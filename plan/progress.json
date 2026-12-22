@@ -1,0 +1,39 @@
+{
+  "updated": "22-12-2026",
+  "stages": [
+    {"id": "0", "name": "Baseline and setup", "prototype": 1, "gate": "Python tests green, setup files in place, plan published", "steps": [
+      {"t": "Review the Python code", "s": "done", "e": "37 backend modules, 139 tools and 43 tables listed; engine, mapping, cash flow and workbook code read in full or in part"},
+      {"t": "Run the Python tests", "s": "done", "e": "474 passed, 7 skipped (test pack folder not in the zip)"},
+      {"t": "Claude setup files", "s": "done", "e": "CLAUDE.md, 3 rule files, 2 skills, settings, docs"},
+      {"t": "HTML plan and tracker", "s": "done", "e": "This page"}]},
+    {"id": "1", "name": "Engine", "prototype": 1, "gate": "27 published figures match for both years; cash flow ties on generated books", "steps": [
+      {"t": "Trial balance reading: CSV and Excel, must sum to zero", "s": "next"},
+      {"t": "Balance sheet, profit and loss, other comprehensive income, changes in equity", "s": "next"},
+      {"t": "Cash flow, indirect method", "s": "next"},
+      {"t": "Notes and earnings per share", "s": "next"},
+      {"t": "Ind AS 118 preview", "s": "next"}]},
+    {"id": "2", "name": "Linked Excel", "prototype": 1, "gate": "Every statement cell is a live formula and equals the engine", "steps": [
+      {"t": "Workbook with formulas from the trial balance to each statement", "s": "next"},
+      {"t": "Recalculation check, inside the app and in LibreOffice", "s": "next"}]},
+    {"id": "3", "name": "Agents", "prototype": 1, "gate": "No wrong head is proposed on either test company; agents are refused every write", "steps": [
+      {"t": "Orchestrator and mapping swarm", "s": "next"},
+      {"t": "Evaluator, disclosure, verifier, learner", "s": "next"}]},
+    {"id": "4", "name": "App and screens", "prototype": 1, "gate": "Full walk passes with no console error and a screenshot per stage", "steps": [
+      {"t": "Local server, two sign-ins, guard, audit chain", "s": "next"},
+      {"t": "C1, C2, M1, F1, F2", "s": "next"},
+      {"t": "M2, N1, F3, F4, G1, G2", "s": "next"},
+      {"t": "End to end run with Word report", "s": "next"}]},
+    {"id": "5", "name": "Reports in Word", "prototype": 2, "gate": "Each report scores 4 of 5 or more from the independent check", "steps": [
+      {"t": "Opinion triggers, confirmed by a person", "s": "later"},
+      {"t": "Auditor's report with CARO, Board's report, AGM notice", "s": "later"},
+      {"t": "Note numbers in reports taken from the same statements", "s": "later"}]},
+    {"id": "6", "name": "Working papers", "prototype": 2, "gate": "Python results reproduced to the rupee", "steps": [
+      {"t": "Fixed assets, Schedule II and income-tax depreciation", "s": "later"},
+      {"t": "Current and deferred tax", "s": "later"},
+      {"t": "Ratios, ageing and the remaining Schedule III disclosures", "s": "later"}]},
+    {"id": "7", "name": "Other entities and release", "prototype": 3, "gate": "Seven synthetic entities match; installer runs on a clean Windows PC", "steps": [
+      {"t": "Division I, LLP, firm, proprietor, AOP, non-profit; Receipts and Payments", "s": "later"},
+      {"t": "Consolidation", "s": "later"},
+      {"t": "Encrypted client files, desktop window, installer", "s": "later"}]}
+  ]
+}

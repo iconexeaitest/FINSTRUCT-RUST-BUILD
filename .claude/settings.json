@@ -1,0 +1,10 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cargo build:*)", "Bash(cargo test:*)", "Bash(cargo clippy:*)", "Bash(cargo fmt:*)", "Bash(cargo run -p finstruct:*)",
+      "Bash(python3 plan/build_plan.py)", "Bash(git status)", "Bash(git diff:*)", "Bash(git log:*)"
+    ],
+    "ask": ["Bash(git push:*)"],
+    "deny": ["Read(./.env)", "Read(./**/*.db)", "Read(./**/*.key)", "Edit(./reference-python/**)", "Write(./reference-python/**)"]
+  }
+}

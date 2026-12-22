@@ -1,0 +1,8 @@
+/target
+*.db
+*.db-*
+.env
+*.key
+/output_run_*/
+node_modules/
+.claude/settings.local.json

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FinStruct build plan</title>
+<meta name="claude:search" content="Build plan and progress tracker for rebuilding FinStruct, a trial balance to financial statements app, in Rust. Shows progress by stage, a gallery of screen prototypes, the architecture, built-in agents, code review findings, module inventory, Ind AS 118 support and parity checks. Also: project roadmap, build tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&family=Ubuntu:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#17121a);--sunk:light-dark(#f4f3f2,#201a22);--ink:light-dark(#26131f,#ede6ea);--ink2:light-dark(#6b5e66,#b4a9af);--line:light-dark(#e2ddda,#3a3138);--acc:light-dark(#c9410f,#f07a4e);--fill:#e95420;--deep:#3b1730;--ok:light-dark(#3b7d3a,#7bc47a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Montserrat,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Ubuntu,Arial,sans-serif;line-height:1.15;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px);font-weight:700;line-height:1.05}h2{font-size:clamp(25px,3.4vw,34px);font-weight:700}h3{font-size:18px;font-weight:500}
+.w{max-width:1240px;margin:auto;padding:0 clamp(16px,3vw,36px)}
+section{padding:56px 0}section.s{background:var(--sunk)}
+p{max-width:70ch;margin:12px 0}a{color:var(--acc)}
+.top{background:var(--deep);color:#fff;padding:48px 0 0}
+.top .g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:end}
+.top p{color:#e6d9e1}.top img{width:100%;display:block;border-radius:6px 6px 0 0}
+.big{display:flex;gap:16px;align-items:baseline;margin:26px 0 10px}.big b{font:700 64px/1 Ubuntu,Arial;color:#ffb08f}.big span{max-width:22ch}
+.bar{height:14px;background:#ffffff2e;display:flex;gap:3px;margin-bottom:40px}.bar i{flex:1;background:#ffffff2e}.bar i.done{background:var(--fill)}.bar i.now{background:#ffb08f}
+nav{background:var(--bg);border-bottom:1px solid var(--line)}nav .scroll{display:flex;gap:26px;padding-block:14px;white-space:nowrap;font-size:15px}nav a{color:var(--ink);text-decoration:none}nav a:hover{color:var(--acc)}
+@media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
+pre,.scroll{overflow-x:auto}.scroll a{flex:none}
+.st{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,2fr);gap:6px 24px;padding:22px 0;border-top:1px solid var(--line)}
+.st .n{font:700 34px/1 Ubuntu,Arial;color:var(--ink2)}.st.done .n{color:var(--ok)}.st.now .n{color:var(--acc)}
+.st small,.cap small{color:var(--ink2);font-size:14px;display:block;margin-top:6px}
+.st ul{list-style:none;margin:0;padding:0}.st li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:5px 0}
+.tag{font-size:13px;font-weight:600;border:1px solid currentColor;border-radius:4px;padding:1px 8px;height:24px;width:max-content;color:var(--ink2)}.tag.done{color:var(--ok)}.tag.now{color:var(--acc)}
+.pg{font:500 20px Ubuntu,Arial;margin:34px 0 12px}
+.shots{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:34px 28px}
+.shots button{all:unset;cursor:zoom-in;display:block;width:100%}.shots button:focus-visible{outline:3px solid var(--fill);outline-offset:3px}
+.shots img{width:100%;display:block;border:1px solid var(--line);border-radius:4px}.cap{margin-top:10px}.cap b{font-weight:600}
+dialog{border:0;padding:0;background:#17121a;color:#fff;max-width:min(1440px,96vw);width:96vw}dialog::backdrop{background:#17121ae0}dialog img{width:100%;display:block}dialog div{display:flex;gap:16px;justify-content:space-between;align-items:center;padding:8px 16px}dialog button{font:600 16px Montserrat,Arial;min-height:44px;padding:0 18px;background:#fff;color:#26131f;border:0;border-radius:4px;cursor:pointer}
+.flow{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:24px 0}.flow div{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:14px}.flow .you{background:var(--fill);color:#1d0a02;border-color:var(--fill)}.flow b{display:block;font-weight:600;margin-bottom:4px}.flow span{font-size:14px;line-height:1.4;display:block}
+table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text-align:start;font-weight:600;border-bottom:2px solid var(--fill);padding:8px 14px 8px 0}td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 48px;margin-top:20px}.two ul{padding-inline-start:20px;margin:10px 0}.two li{margin:6px 0}
+@media(max-width:820px){.top .g,.two,.shots{grid-template-columns:minmax(0,1fr)}.flow{grid-template-columns:minmax(0,1fr)}.st{grid-template-columns:44px minmax(0,1fr)}.st ul{grid-column:1/-1}}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;color:var(--ink2)}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w g">
+<div><h1>FinStruct in Rust: build plan and tracker</h1>
+<p>The first prototype takes an Ind AS company from trial balance to linked Excel, with the built-in agents and the Ind AS 118 preview. Reports and other entities follow.</p>
+<div class="big"><b id="pct"></b><span id="pctl"></span></div><div class="bar" id="bar" aria-hidden="true"></div></div>
+<img id="hero" alt="Profit and loss screen with the current format beside the Ind AS 118 preview">
+</div></header>
+<nav><div class="w scroll"><a href="#tracker">Tracker</a><a href="#screens">Screens</a><a href="#agents">Agents</a><a href="#design">Architecture</a><a href="#findings">Code review</a><a href="#modules">Modules</a><a href="#indas118">Ind AS 118</a><a href="#checks">Checks and risks</a></div></nav>
+
+<section id="tracker"><div class="w"><h2>Progress by stage</h2><p>A stage closes only when its gate is met. Updated <span id="upd"></span>.</p><div id="stages"></div></div></section>
+
+<section class="s" id="screens"><div class="w"><h2>Screens, simplest first</h2><p>VoucherFlow's look, with FinStruct's own screen codes. Figures are from the synthetic company, Meridian Home Appliances. Select a screen to enlarge it.</p><div id="shots"></div></div></section>
+
+<section id="agents"><div class="w"><h2>Agents propose, a person decides</h2>
+<p>An orchestrator runs the agents in a fixed order and stops where a person is needed. The same trial balance and rules always give the same run. An outside AI model stays off unless the office switches it on.</p>
+<div class="flow"><div><b>1. Intake</b><span>Reads the file, proves it sums to zero in both years, lists odd balances</span></div><div><b>2. Mapping swarm</b><span>Firm rules, past confirmations, similar names, Schedule III library and Ind AS 118 category, all in parallel</span></div><div><b>3. Evaluator</b><span>Scores the votes and holds back every conflict</span></div><div class="you"><b>4. You</b><span>Confirm each head, answer what was held, settle wrong-side balances</span></div><div><b>5. Disclosure and Verifier</b><span>Ask for missing facts, rebuild the figures a second way, recalculate the workbook</span></div></div>
+<p>The Learner then offers a firm rule when a person chose a different head. The server refuses an agent that tries to confirm a mapping, post an entry, change a figure, answer a fact, sign or lock.</p></div></section>
+
+<section class="s" id="design"><div class="w"><h2>Architecture</h2>
+<table class="stack"><thead><tr><th>Part</th><th>Built with</th><th>Does</th></tr></thead><tbody>
+<tr><td>Engine</td><td>Rust, whole paise</td><td>Statements, cash flow, notes, earnings per share, both profit and loss formats</td></tr>
+<tr><td>Agents</td><td>Rust threads</td><td>Orchestrator, voters, evaluator, disclosure, verifier, learner</td></tr>
+<tr><td>Linked Excel</td><td>rust_xlsxwriter, formualizer</td><td>Writes live formulas, recalculates them and compares each cell with the engine</td></tr>
+<tr><td>Local server</td><td>axum, SQLite</td><td>Two sign-ins, one guard on every write, year lock, tamper-evident audit chain. Listens on this PC only</td></tr>
+<tr><td>Screens</td><td>HTML, CSS, JavaScript</td><td>One file per screen. In the browser first, in a desktop window (Tauri 2) at release</td></tr>
+</tbody></table></div></section>
+
+<section id="findings"><div class="w"><h2>What the code review settled</h2>
+<table class="stack"><thead><tr><th>Finding</th><th>Evidence</th><th>In the rebuild</th></tr></thead><tbody>
+<tr><td>The Python code is healthy</td><td>474 tests pass, 7 are skipped because the test pack is not in the zip</td><td>Safe to use as the reference for parity</td></tr>
+<tr><td>Cash flow puts the credit loss allowance in the wrong place</td><td>It is added back as non-cash and then deducted from investing, while the receivables movement already carries it. On the synthetic company this moves ₹5 lakh between operating and investing. Total cash is right</td><td>Each non-cash item is matched to its own balance sheet line, with a test</td></tr>
+<tr><td>Cash flow prints reclassifications as offsetting pairs</td><td>Second verifier report, defect W1. The linked workbook scored 3 of 5</td><td>A reclassification moves between two lines and never prints as a pair</td></tr>
+<tr><td>Reports quote note numbers that do not match the statements</td><td>Second verifier report, defect X1</td><td>Reports will read the number from the same statements</td></tr>
+<tr><td>Notes lack company header, units and footer</td><td>Second verifier report, item 9e</td><td>Header, units and footer on every sheet</td></tr>
+<tr><td>Crore can be chosen below ₹100 crore of total income</td><td>The synthetic company's own facts file does so</td><td>The unit is offered only where Schedule III allows it</td></tr>
+</tbody></table></div></section>
+
+<section class="s" id="modules"><div class="w"><h2>Module inventory</h2>
+<table class="stack"><thead><tr><th>Python module</th><th>Job</th><th>Rust home</th><th>Prototype</th></tr></thead><tbody>
+<tr><td>importer, intake</td><td>Read the trial balance</td><td>engine</td><td>1 (CSV, Excel); Tally XML later</td></tr>
+<tr><td>mapping, mapping_engine</td><td>Propose and confirm heads</td><td>agents, app</td><td>1</td></tr>
+<tr><td>statements, eps, adjustments</td><td>Statements, cash flow, entries</td><td>engine</td><td>1</td></tr>
+<tr><td>xl_linked</td><td>Linked workbook</td><td>workbook</td><td>1</td></tr>
+<tr><td>harness, db, settings, client, vault</td><td>Roles, storage, audit</td><td>app</td><td>1; vault with encryption later</td></tr>
+<tr><td>agents/graph, agents/engagement</td><td>Agents and gates</td><td>agents</td><td>1</td></tr>
+<tr><td>disclosure, applicability</td><td>Missing facts, which statements apply</td><td>agents, engine</td><td>1 in part, 2 in full</td></tr>
+<tr><td>opinion, reporting, reports, word_reports</td><td>Auditor's report, Board's report, notice</td><td>reports (docx-rs)</td><td>2</td></tr>
+<tr><td>fixedassets, taxcomp</td><td>Depreciation, current and deferred tax</td><td>engine</td><td>2</td></tr>
+<tr><td>rp, consol, consol_ext</td><td>Receipts and Payments, consolidation</td><td>engine</td><td>3</td></tr>
+<tr><td>ai_corner</td><td>Optional AI model, masked</td><td>agents</td><td>3, off by default</td></tr>
+<tr><td>desktop_bridge, desktop.py, launch.py</td><td>Window and start-up</td><td>Retire. Tauri 2 replaces them</td><td>3</td></tr>
+</tbody></table>
+<p>The Python app is retired only after every module above matches or is dropped by decision. Until then it stays under <code>reference-python/</code>, unchanged.</p></div></section>
+
+<section id="indas118"><div class="w"><h2>Ind AS 118 from FY 2027-28</h2>
+<div class="two"><div><h3>What changes</h3><ul><li>In force from 1 April 2027, so FY 2027-28 for a March year end</li><li>FY 2026-27 is restated, with a line by line reconciliation</li><li>Income and expenses fall into operating, investing, financing, income taxes and discontinued operations</li><li>Two new subtotals: operating profit, and profit before financing and income taxes</li></ul></div>
+<div><h3>How FinStruct handles it</h3><ul><li>Prototype 1 shows the new format beside the current one, from the same trial balance, marked "Preview, not for issue"</li><li>It lists what moved between the formats and proves that profit is the same</li><li>Where the category depends on a fact, such as an exchange gain, it asks a person</li><li>Release for issue waits for a reading of the English Gazette text</li></ul></div></div>
+<p>Source: Companies (Indian Accounting Standards) Second Amendment Rules, 2026, G.S.R. 1068, 16 December 2026. Paragraph-level detail so far comes from secondary articles.</p></div></section>
+
+<section class="s" id="checks"><div class="w"><h2>Checks and risks</h2>
+<div class="two"><div><h3>What proves prototype 1</h3><ul><li>27 published figures of Indian Terrain Fashions, FY 2025-26, for both years where the trial balance can give them</li><li>The answer key of the synthetic company</li><li>Generated random books: the balance sheet balances and the cash flow ties every time</li><li>The workbook recalculated by two separate programs</li><li>Agents scored against the known heads of both companies</li><li>A full walk of the app in a browser, with a screenshot at each stage</li></ul></div>
+<div><h3>Risks</h3><ul><li><b>Word contents list.</b> The Rust Word library shows page 1 for every heading until Word refreshes it. Prove a fix before prototype 2.</li><li><b>Microsoft Excel and Word.</b> Not available where the build runs. Needs one check on a Windows PC.</li><li><b>Ind AS 118 wording.</b> English Gazette text still to be read.</li><li><b>Real client data.</b> Not before encryption is in. Prototype 1 is for synthetic or published data.</li></ul></div></div></div></section>
+
+<dialog id="dlg"><div><span id="dt"></span><button id="dc">Close</button></div><img id="di" alt=""></dialog>
+<script>
+{
+const P=__PROGRESS__,S=__SCREENS__,$=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const L={done:'Done',now:'Building',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===1).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
+$('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of prototype 1 are done';$('upd').textContent=P.updated;
+$('bar').innerHTML=one.map(s=>`<i class="${s.s}"></i>`).join('');
+$('hero').src=S.find(s=>s.ref==='F2').img;
+$('stages').innerHTML=[1,2,3].map(p=>`<div class="pg">${p<3?'Prototype '+p:'Beta release'}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
+$('shots').innerHTML=[1,2].map(n=>`<div class="pg">${n===1?'First: from trial balance to statements':'Then: entries, notes, agents and review'}</div><div class="shots">${S.filter(s=>s.step===n).map(s=>`<figure style="margin:0"><button data-r="${s.ref}" aria-label="Enlarge ${e(s.title)}"><img loading="lazy" src="${s.img}" alt="${e(s.title)} screen"></button><figcaption class="cap"><b>${s.ref} ${e(s.title)}</b> <span class="tag ${s.built?'done':''}" style="display:inline-block">${s.built?'Built':'Design'}</span><small>${e(s.caption)}</small></figcaption></figure>`).join('')}</div>`).join('');
+$('shots').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const s=S.find(x=>x.ref===b.dataset.r);$('di').src=s.img;$('di').alt=s.title;$('dt').textContent=s.ref+' '+s.title;$('dlg').showModal()});
+$('dc').onclick=()=>$('dlg').close();$('di').onclick=()=>$('dlg').close();
+for(const t of document.querySelectorAll('table.stack'))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent);
+}
+</script>
+</body>
+</html>

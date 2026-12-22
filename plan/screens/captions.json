@@ -1,0 +1,11 @@
+[
+{"ref":"C1","file":"C1.png","title":"Client master","caption":"Client facts decide which statements and formats apply. Receipts and Payments is not offered to a company.","step":1},
+{"ref":"C2","file":"C2.png","title":"Trial balance import","caption":"The file is accepted only if it sums to zero. One receivable with a credit balance is flagged.","step":1},
+{"ref":"M1","file":"M1.png","title":"Mapping with agent votes","caption":"Agents vote on each ledger. Conflicts are held back and only a person confirms.","step":1},
+{"ref":"F1","file":"F1.png","title":"Balance sheet","caption":"Built from the trial balance after entry E-01 is posted. Figures cannot be typed over.","step":1},
+{"ref":"F2","file":"F2.png","title":"Profit and loss with Ind AS 118 preview","caption":"The current format and the Ind AS 118 preview, from the same trial balance, with the lines that moved.","step":1},
+{"ref":"M2","file":"M2.png","title":"Adjustments","caption":"A balanced entry drafted by an agent waits for a person, with its effect shown before posting.","step":2},
+{"ref":"N1","file":"N1.png","title":"Notes","caption":"Notes come from the trial balance. Missing facts are asked for and never estimated.","step":2},
+{"ref":"G1","file":"G1.png","title":"Agent run","caption":"What each agent read and proposed, and where the run stopped for a person.","step":2},
+{"ref":"G2","file":"G2.png","title":"Review and lock","caption":"The reviewer signs with a separate sign-in. The year cannot be locked while a check is open.","step":2}
+]
