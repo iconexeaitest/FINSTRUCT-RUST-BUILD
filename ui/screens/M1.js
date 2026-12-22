@@ -3,7 +3,7 @@ const CAT = { operating: 'Operating', investing: 'Investing', financing: 'Financ
 const VOTER = { R: 'Memory: firm rule', P: 'Memory: confirmed before', F: 'Code in the file', G: 'Knowledge: group in the books', L: 'Knowledge: Schedule III library', S: 'Similar names', A: 'Outside AI, a suggestion only' };
 const MARK = { held: ['Needs you', 'r'], check: ['To check', 'o'], agreed: ['Agreed', 'o'], confirmed: ['Confirmed', 'g'] };
 SCREENS.M1 = {
-  title: 'Mapping', sub: 'Give each ledger its Schedule III head. Agents propose and a person confirms',
+  title: 'Mapping', sub: 'Give each ledger its head in the statements. Agents propose and a person confirms',
   draw() {
     const y = S.y, all = y.ledgers, by = s => all.filter(l => s.includes(l.status)), off = noEdit();
     if (!all.length) return { body: closed() };

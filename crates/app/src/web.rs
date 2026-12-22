@@ -144,23 +144,6 @@ async fn block<T: Send + 'static>(f: impl FnOnce() -> Result<T, Fail> + Send + '
     tokio::task::spawn_blocking(f).await.unwrap_or_else(|_| Err(Fail(StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong inside the program. Nothing was saved".into())))
 }
 
-/// The cash flow lines a person may choose for a balance, and for an income or an expense.
-fn flow_lines(statement: &str) -> Vec<Value> {
-    use finstruct_engine::cashflow::{choices, class};
-    Master::div2()
-        .statement(statement)
-        .map(choices)
-        .find(|c| !c.is_empty())
-        .unwrap_or_default()
-        .into_iter()
-        .map(|(key, label)| json!({"line": key, "label": label, "class": class(key)}))
-        .collect()
-}
-
-fn heads() -> Vec<Value> {
-    Master::div2().lines.iter().filter(|l| l.mappable()).map(|l| json!({"code": l.code, "head": head(l), "statement": l.statement, "group": l.group})).collect()
-}
-
 async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
     block(move || {
         let who = user(&app, &h).ok();
@@ -178,14 +161,12 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         }
         let rules: Vec<Value> = c
             .prepare("SELECT id,words,debit,code,status,by_whom FROM rules ORDER BY id DESC")
-            .and_then(|mut q| q.query_map([], |r| { let code: String = r.get(3)?; Ok(json!({"id": r.get::<_, i64>(0)?, "words": r.get::<_, String>(1)?, "debit": r.get::<_, bool>(2)?, "head": Master::div2().get(&code).map(head), "status": r.get::<_, String>(4)?, "by": r.get::<_, Option<String>>(5)?})) })?.collect())
+            .and_then(|mut q| q.query_map([], |r| { let code: String = r.get(3)?; Ok(json!({"id": r.get::<_, i64>(0)?, "words": r.get::<_, String>(1)?, "debit": r.get::<_, bool>(2)?, "head": Master::find(&code).map(head), "status": r.get::<_, String>(4)?, "by": r.get::<_, Option<String>>(5)?})) })?.collect())
             .map_err(|e| bad(dberr(e)))?;
         out["user"] = json!({"name": who.name, "role": who.role});
         out["clients"] = json!(clients);
         out["years"] = json!(years);
         out["rules"] = json!(rules);
-        out["heads"] = json!(heads());
-        out["flow_lines"] = json!({"BS": flow_lines("BS"), "PL": flow_lines("PL")});
         out["audit_ok"] = json!(db::audit_break(&c).map_err(|e| bad(dberr(e)))?.is_none());
         out["trial"] = json!(trial::list(&c).map_err(|e| bad(dberr(e)))?);
         let office = settings::get(&c);

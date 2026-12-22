@@ -9,7 +9,7 @@ use finstruct_engine::{
     build, cashflow, facts,
     money::{parse_amount, show},
     statements::RowKind,
-    tb, Category, EntryLine, Master,
+    tb, Category, EntryLine, Format, Master,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
@@ -70,16 +70,10 @@ pub fn guard(c: &Connection, u: &User, action: &str, b: &Value) -> Res<Option<i6
         return Ok(b["year"].as_i64());
     }
     let id = b["year"].as_i64().ok_or("Open a client year first")?;
-    let row: Option<(Option<String>, String, String)> = c
-        .query_row("SELECT y.locked_by,c.entity,c.division FROM years y JOIN clients c ON c.id=y.client WHERE y.id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
-        .optional()
-        .map_err(dberr)?;
-    let (locked, entity, division) = row.ok_or("This year does not exist")?;
+    let row: Option<Option<String>> = c.query_row("SELECT locked_by FROM years WHERE id=?1", [id], |r| r.get(0)).optional().map_err(dberr)?;
+    let locked = row.ok_or("This year does not exist")?;
     if locked.is_some() {
         return Err("This year is locked. The reviewer can unlock it with a reason".into());
-    }
-    if category(&entity, &division) != "INDAS" {
-        return Err("This version prepares statements for Ind AS companies only".into());
     }
     Ok(Some(id))
 }
@@ -103,9 +97,10 @@ fn bytes(b: &Value) -> Res<Vec<u8>> {
     base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again".into())
 }
 
-fn code_of(b: &Value, key: &str) -> Res<String> {
+/// A head of this year's own format. A code of another format is refused.
+fn code_of(format: Format, b: &Value, key: &str) -> Res<String> {
     let c = b[key].as_str().unwrap_or("");
-    Master::div2().get(c).filter(|l| l.mappable()).map(|l| l.code.clone()).ok_or_else(|| "Choose a Schedule III head".into())
+    Master::of(format).get(c).filter(|l| l.mappable()).map(|l| l.code.clone()).ok_or_else(|| "Choose a head from the list".into())
 }
 
 fn touch(c: &Connection, year: i64) -> Res<()> {
@@ -238,7 +233,7 @@ fn suggest(db: &std::sync::Mutex<Connection>, u: &User, year: i64) -> Res<Value>
                 .map_err(dberr)?;
             c.last_insert_rowid()
         };
-        let got = ai::ask(&ai, &part, &text);
+        let got = ai::ask(&ai, y.kind(), &part, &text);
         let result = match &got {
             Ok(v) => format!("{} of {} answered", v.len(), part.len()),
             Err(e) => e.clone(),
@@ -314,8 +309,20 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                         return Err("A locked year uses these details. Unlock it first".into());
                     }
                     let began: i64 = c.query_row("SELECT COUNT(*) FROM ledgers l JOIN years y ON y.id=l.year WHERE y.client=?1", [cid], |r| r.get(0)).map_err(dberr)?;
-                    if began > 0 && category(entity, division) != "INDAS" {
-                        return Err("This client has a trial balance under Schedule III Division II. The framework cannot change now".into());
+                    let was = model::clients(c)?.into_iter().find(|x| x.id == cid).ok_or("This client does not exist")?;
+                    let kind = category(entity, division);
+                    if was.category != kind {
+                        if began > 0 {
+                            return Err("This client has a trial balance in another format. The entity type and framework cannot change now".into());
+                        }
+                        // An empty year follows the client into its new format.
+                        for (y, end) in c
+                            .prepare("SELECT id,year_end FROM years WHERE client=?1")
+                            .and_then(|mut q| q.query_map([cid], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, i32>(1)?)))?.collect::<Result<Vec<_>, _>>())
+                            .map_err(dberr)?
+                        {
+                            c.execute("UPDATE years SET format=?2 WHERE id=?1", params![y, model::format(&Value::Null, kind, end)?]).map_err(dberr)?;
+                        }
                     }
                     if c.execute(
                         "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7,ai=?8,blanks=?9 WHERE id=?1",
@@ -349,14 +356,11 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "year_new" => {
             let client = b["client"].as_i64().ok_or("Choose a client")?;
             let who = model::clients(c)?.into_iter().find(|x| x.id == client).ok_or("This client does not exist")?;
-            if who.category != "INDAS" {
-                return Err("This version prepares statements for Ind AS companies only".into());
-            }
             let end = b["year_end"].as_i64().filter(|y| (2017..=2035).contains(y)).ok_or("Choose a financial year")?;
             let usual = settings::get(c).unit;
             let unit = b["unit"].as_str().unwrap_or(&usual);
             model::unit(unit)?;
-            let format = model::format(b, end as i32)?;
+            let format = model::format(b, who.category, end as i32)?;
             c.execute("INSERT INTO years(client,year_end,unit,format,changed) VALUES(?1,?2,?3,?4,?5)", params![client, end, unit, format, now()]).map_err(|e| {
                 if e.to_string().contains("UNIQUE") {
                     "This year is already open for this client".into()
@@ -377,7 +381,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             Ok(json!({}))
         }
         "format" => {
-            let format = model::format(b, load(c, id)?.year_end)?;
+            let y = load(c, id)?;
+            let format = model::format(b, y.client.category, y.year_end)?;
             c.execute("UPDATE years SET format=?2 WHERE id=?1", params![id, format]).map_err(dberr)?;
             touch(c, id)?;
             log("Format of the statements", format.into())?;
@@ -508,7 +513,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "confirm" => {
             let y = load(c, id)?;
             let ids: Vec<i64> = serde_json::from_value(b["ids"].clone()).map_err(|_| "Choose a ledger")?;
-            let chosen = if b["code"].is_null() { None } else { Some(code_of(b, "code")?) };
+            let chosen = if b["code"].is_null() { None } else { Some(code_of(y.kind(), b, "code")?) };
             if ids.is_empty() {
                 return Err("Choose a ledger".into());
             }
@@ -527,7 +532,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 )
                 .map_err(dberr)?;
                 carry_category(c, l.id)?;
-                let m = Master::div2().get(&code).map(head).unwrap_or_default();
+                let m = Master::find(&code).map(head).unwrap_or_default();
                 log(
                     "Mapping confirmed",
                     format!(
@@ -556,7 +561,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "category" => {
             let y = load(c, id)?;
             let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
-            if !l.code.as_deref().and_then(|c| Master::div2().get(c)).is_some_and(|m| m.statement == "PL") {
+            if !l.code.as_deref().and_then(Master::find).filter(|_| y.kind() == Format::Div2).is_some_and(|m| m.statement == "PL") {
                 return Err("Only a confirmed income or expense ledger has a category".into());
             }
             let cat = b["category"].as_str().and_then(Category::parse).ok_or("Choose a category")?;
@@ -568,7 +573,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "flow" => {
             let y = load(c, id)?;
             let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
-            let m = l.code.as_deref().and_then(|c| Master::div2().get(c)).ok_or("Confirm the head of this ledger first")?;
+            let m = l.code.as_deref().and_then(Master::find).ok_or("Confirm the head of this ledger first")?;
             let own = cashflow::flow_for(m);
             if let Some(why) = own.fixed {
                 return Err(format!("This ledger has no class to choose. {why}"));
@@ -627,6 +632,12 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             for (key, value) in given {
                 let ask = asks.iter().find(|a| a.key == key);
                 let cell = facts::table_fact(&pack, key);
+                // A small entity may leave out the cash flow. An Ind AS company may not.
+                if key == "cf.omit" && y.kind() != Format::Div2 {
+                    labels.push("Cash flow statement left out".into());
+                    ready.push((key, if value.is_null() { None } else { Some(facts::clean(facts::Kind::Text, value.as_str().unwrap_or(""))?) }));
+                    continue;
+                }
                 labels.push(match (ask, key.split('.').nth(1).or(key.strip_prefix("skip:"))) {
                     (Some(a), _) => a.label.clone(),
                     (None, _) if cell.is_some() && key.starts_with("custom.") => format!("A table of its own: {}", value.as_str().unwrap_or("removed").trim()),
@@ -677,7 +688,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                     Value::Number(n) => n.as_i64().ok_or_else(|| "An amount is not whole paise".to_string()),
                     _ => Ok(0),
                 };
-                let line = EntryLine { name: text(l, "name", "A ledger name", 200)?, code: code_of(l, "code")?, cy: amount("cy")?, py: amount("py")? };
+                let line = EntryLine { name: text(l, "name", "A ledger name", 200)?, code: code_of(y.kind(), l, "code")?, cy: amount("cy")?, py: amount("py")? };
                 if (line.cy, line.py) != (0, 0) {
                     lines.push(line);
                 }
@@ -969,7 +980,7 @@ fn offer_rule(c: &Connection, l: &model::LedgerRow, code: &str) -> Res<Option<Va
     if c.execute("INSERT OR IGNORE INTO rules(words,debit,code,status) VALUES(?1,?2,?3,'offered')", params![r.words, r.debit, r.code]).map_err(dberr)? == 0 {
         return Ok(None);
     }
-    Ok(Some(json!({"id": c.last_insert_rowid(), "words": r.words, "debit": r.debit, "code": r.code, "head": Master::div2().get(code).map(head)})))
+    Ok(Some(json!({"id": c.last_insert_rowid(), "words": r.words, "debit": r.debit, "code": r.code, "head": Master::find(code).map(head)})))
 }
 
 fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
@@ -987,7 +998,7 @@ fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
         .and_then(|mut q| q.query_map([id, y.client.id], |r| Ok(Past { name: r.get(0)?, debit: r.get(1)?, code: r.get(2)?, same_client: r.get(3)? }))?.collect::<Result<_, _>>())
         .map_err(dberr)?;
     let items: Vec<agents::Item> = y.ledgers.iter().map(|l| l.item()).collect();
-    let run = agents::map_ledgers(&items, &Knowledge { rules, past, tolerance: y.settings.tolerance });
+    let run = agents::map_ledgers(&items, &Knowledge { format: y.kind(), rules, past, tolerance: y.settings.tolerance });
     for p in &run.proposals {
         c.execute("UPDATE ledgers SET proposal=?2 WHERE id=?1", params![p.id, json!(p).to_string()]).map_err(dberr)?;
     }

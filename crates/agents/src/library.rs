@@ -193,5 +193,9 @@ pub fn vocabulary() -> &'static HashSet<String> {
 fn other_term(format: Format, l: &MasterLine) -> Option<&'static MasterLine> {
     let other = if let Some(h) = l.heading.strip_prefix("Long-term ") { format!("Short-term {h}") } else { format!("Long-term {}", l.heading.strip_prefix("Short-term ")?) };
     let name = words(&l.sub_heading);
-    Master::of(format).lines.iter().filter(|o| o.mappable() && o.heading == other).max_by_key(|o| (words(&o.sub_heading).iter().filter(|w| name.contains(w)).count(), std::cmp::Reverse(o.order)))
+    Master::of(format)
+        .lines
+        .iter()
+        .filter(|o| o.mappable() && o.heading == other)
+        .max_by_key(|o| (words(&o.sub_heading).iter().filter(|w| name.contains(w)).count(), std::cmp::Reverse(o.order)))
 }

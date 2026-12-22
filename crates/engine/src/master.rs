@@ -93,6 +93,25 @@ impl Format {
     pub fn is_company(self) -> bool {
         matches!(self, Format::Div1 | Format::Div2)
     }
+    /// The name of the statement of the year's result.
+    pub fn result_title(self) -> &'static str {
+        if self.is_non_profit() {
+            "Income and Expenditure Account"
+        } else {
+            "Statement of Profit and Loss"
+        }
+    }
+    /// Who signs for the entity, and the number that goes under the signature.
+    pub fn signs(self) -> (&'static str, &'static str) {
+        match self {
+            Format::Div1 | Format::Div2 => ("Director", "DIN:"),
+            Format::Llp => ("Designated partner", "DPIN:"),
+            Format::Prop => ("Proprietor", ""),
+            Format::Part => ("Partner", ""),
+            Format::Aop => ("Member authorised to sign", ""),
+            Format::Npo => ("Trustee or office bearer", ""),
+        }
+    }
     /// Associations and trusts draw up an income and expenditure account.
     pub fn is_non_profit(self) -> bool {
         matches!(self, Format::Aop | Format::Npo)

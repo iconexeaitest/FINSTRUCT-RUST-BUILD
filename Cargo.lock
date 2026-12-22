@@ -936,6 +936,7 @@ dependencies = [
  "axum",
  "base64 0.22.1",
  "chrono",
+ "csv",
  "finstruct-agents",
  "finstruct-connect",
  "finstruct-engine",

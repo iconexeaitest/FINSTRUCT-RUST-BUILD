@@ -110,17 +110,21 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     let cash = |y: usize| b.by_code().iter().filter(|(c, _)| Master::of(b.format).get(c).is_some_and(|l| l.is_cash())).map(|(_, v)| v[y]).sum::<Paise>();
     let d = p.cy("cf.close") - cash(0);
     let left = if within { tb[1] - tb[0] } else { 0 };
-    v.push(check(
-        "cash",
-        "Cash flow",
-        d == left,
-        if d == 0 {
-            format!("Ends at ₹ {}, as in the balance sheet", show(cash(0)))
-        } else {
-            format!("Differs from cash and bank by ₹ {}, from the difference in the trial balance", show(d))
-        },
-        format!("Differs from cash and bank by {}", show(d)),
-    ));
+    if let Some(why) = b.cash_flow_left_out() {
+        v.push(check("cash", "Cash flow", true, format!("Left out: {why}"), String::new()));
+    } else {
+        v.push(check(
+            "cash",
+            "Cash flow",
+            d == left,
+            if d == 0 {
+                format!("Ends at ₹ {}, as in the balance sheet", show(cash(0)))
+            } else {
+                format!("Differs from cash and bank by ₹ {}, from the difference in the trial balance", show(d))
+            },
+            format!("Differs from cash and bank by {}", show(d)),
+        ));
+    }
     if let Some(close) = p.py("cf.close") {
         let d = close - cash(1);
         v.push(check("cash_py", "Last year's cash flow", d == 0, "Ends at last year's cash and bank".into(), format!("Differs from last year's cash and bank by {}", show(d))));

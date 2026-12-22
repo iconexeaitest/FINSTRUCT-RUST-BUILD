@@ -411,9 +411,6 @@ async fn a_new_trial_balance_keeps_what_a_person_confirmed() {
     let cash = find(&v, "Cash in hand").unwrap();
     assert_eq!((cash["cy"].as_i64(), cash["status"].as_str()), (Some(150_000), Some("confirmed")));
     assert!(find(&v, "=2+3").is_none());
-    // Statements are for Ind AS companies only in this version.
-    let llp = o.act(&o.maker, "client_save", json!({"name": "An LLP", "entity": "LLP"})).await.unwrap()["client"].clone();
-    assert!(o.act(&o.maker, "year_new", json!({"client": llp, "year_end": 2026, "unit": "lakh"})).await.unwrap_err().1.contains("Ind AS companies only"));
 }
 
 #[tokio::test]
@@ -523,4 +520,131 @@ async fn the_test_files_behave_as_the_guide_says() {
     assert!(read("2 Out by Rs 2.csv", 0).is_err());
     assert_eq!(read("2 Out by Rs 2.csv", 300).unwrap().rows.iter().map(|r| r.cy).sum::<i64>(), 200);
     assert!(read("3 Does not tally - out by Rs 73,70,000.csv", 300).unwrap_err().join(" ").contains("73,70,000"));
+}
+
+fn sent(name: &str) -> Value {
+    use base64::Engine;
+    let path = format!("{}/../../tests/data/formats/{name}", env!("CARGO_MANIFEST_DIR"));
+    json!(base64::engine::general_purpose::STANDARD.encode(std::fs::read(path).unwrap()))
+}
+
+/// The user's trial balances from start to finish, with totals added from the file's own account types.
+#[tokio::test]
+async fn every_format_goes_from_the_trial_balance_to_a_signed_year() {
+    let o = Office::new("formats").await;
+    // What a person chooses for the names that the agents hold: ledger, words of the head.
+    let person: [(&str, &str, &str, &[(&str, &str)]); 4] = [
+        (
+            "llp",
+            "LLP",
+            "",
+            &[
+                ("Bank Balance", "Balances with banks — current accounts"),
+                ("Professional Fees Income", "Sale of services"),
+                ("Employee Cost", "Salaries, wages and bonus"),
+                ("Depreciation and Amortization", "Depreciation on tangible assets"),
+                ("Current Year Loss", "Partners' current account"),
+            ],
+        ),
+        ("prop", "PROPRIETORSHIP", "", &[("Current Year Loss", "Balance at the beginning of the year")]),
+        (
+            "part",
+            "PARTNERSHIP",
+            "",
+            &[("Inventory", "Stock-in-trade"), ("Manufacturing Expenses", "Administrative and other expenses"), ("Current Year Loss", "Capital accounts (fluctuating)")],
+        ),
+        (
+            "div1",
+            "COMPANY",
+            "I",
+            &[
+                ("Term Loan from Bank", "Long-term borrowings: Term loans from banks"),
+                ("Current Maturity of Long Term Debt", "Current maturities of long-term debt"),
+                ("CSR Payable", "Other payables"),
+                ("Investments in Equity Shares (Unquoted)", "Investment in equity instruments"),
+                ("Trade Receivables - More than 6 months", "exceeding six months"),
+                ("Revenue from Operations - Domestic", "Sale of products"),
+                ("Revenue from Operations - Export", "Sale of products"),
+                ("Current Year Loss", "Surplus in the Statement of Profit and Loss"),
+            ],
+        ),
+    ];
+    for (id, entity, division, choices) in person {
+        let name = format!("{id}_one_year.csv");
+        let c = o.act(&o.maker, "client_save", json!({"name": format!("Test {id}"), "entity": entity, "division": division})).await.unwrap()["client"].clone();
+        let y = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "rupee"})).await.unwrap()["year"].as_i64().unwrap();
+        o.act(&o.maker, "tb_file", json!({"year": y, "name": name, "data": sent(&name)})).await.unwrap();
+        o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
+        let v = o.year(y).await;
+        assert!(v["kind"] == id, "{}", v["kind"]);
+        assert!(o.act(&o.maker, "confirm", json!({"year": y, "ids": [v["ledgers"][0]["id"]], "code": "IA_AS008"})).await.unwrap_err().1.contains("Choose a head"));
+        for l in v["ledgers"].as_array().unwrap() {
+            let chosen = choices.iter().find(|x| l["name"] == x.0);
+            assert_eq!(l["status"] == "held", chosen.is_some(), "{id}: {} is {}", l["name"], l["status"]);
+            let code = chosen.map(|x| {
+                let heads = v["heads"].as_array().unwrap();
+                heads.iter().find(|h| h["head"].as_str().unwrap().contains(x.1)).unwrap_or_else(|| panic!("{id}: no head {}", x.1))["code"].clone()
+            });
+            o.act(&o.maker, "confirm", json!({"year": y, "ids": [l["id"]], "code": code})).await.unwrap();
+        }
+        // The totals, from the file alone.
+        let mut r = csv::Reader::from_path(format!("{}/../../tests/data/formats/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let (mut assets, mut result) = (0i64, 0i64);
+        for row in r.records().map(Result::unwrap) {
+            let net = (row[4].parse::<f64>().unwrap() * 100.0).round() as i64 - (row[5].parse::<f64>().unwrap() * 100.0).round() as i64;
+            match &row[2] {
+                t if t.ends_with("Asset") => assets += net,
+                "Income" | "Expense" => result -= net,
+                _ => {}
+            }
+        }
+        let v = o.year(y).await;
+        let value =
+            |sheet: &str, key: &str| v["pack"][sheet]["lines"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap_or_else(|| panic!("{id} {key}"))["cy"].as_i64().unwrap();
+        assert_eq!(value("bs", "bs.assets"), assets, "{id}: assets");
+        assert_eq!(value("bs", "bs.el"), assets, "{id}: the other side");
+        assert_eq!(value("pl", "pl.pat"), result, "{id}: result");
+        assert!(v["asks"].as_array().unwrap().iter().any(|a| a["key"] == "py.none"), "{id}: last year is missing, so a person is asked");
+        let shut: Vec<_> = v["gates"].as_array().unwrap().iter().filter(|g| g["ok"] == false).map(|g| g["label"].clone()).collect();
+        assert!(shut.iter().all(|g| ["Notes and facts", "Balances on the wrong side", "Cash flow"].contains(&g.as_str().unwrap())), "{id}: {shut:?}");
+        println!("{id}: assets {assets}, result {result}, open {shut:?}");
+        // The cash flow of a first year may be left out with a reason, and comes back.
+        assert!(o.act(&o.maker, "fact", json!({"year": y, "key": "cf.omit", "value": " "})).await.is_err());
+        o.act(&o.maker, "fact", json!({"year": y, "key": "cf.omit", "value": "A small entity"})).await.unwrap();
+        let v = o.year(y).await;
+        assert!(v["cash_flow_left_out"] == "A small entity" && v["pack"]["cfs"]["lines"].as_array().unwrap().is_empty());
+        // Every open fact and table, then a signature.
+        for w in v["wrong_side"].as_array().unwrap() {
+            o.act(&o.maker, "keep_side", json!({"year": y, "id": w["id"], "reason": "As in the books"})).await.unwrap();
+        }
+        for a in v["asks"].as_array().unwrap().iter().filter(|a| a["value"].is_null() && a["optional"] == false) {
+            let value = if a["kind"] == "text" { "Nil" } else { "1000" };
+            o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": value})).await.unwrap();
+        }
+        for t in v["pack"]["notes"].as_array().unwrap().iter().flat_map(|n| n["tables"].as_array().into_iter().flatten()) {
+            let _ = o.act(&o.maker, "fact", json!({"year": y, "key": format!("skip:{}", t["id"].as_str().unwrap()), "value": "Not needed for the test"})).await;
+        }
+        o.act(&o.maker, "submit", json!({"year": y})).await.unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        o.act(&o.checker, "lock", json!({"year": y})).await.unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        // The kind of entity cannot change under a trial balance.
+        o.act(&o.checker, "unlock", json!({"year": y, "reason": "Test"})).await.unwrap();
+        assert!(o.act(&o.maker, "client_save", json!({"id": c, "name": format!("Test {id}"), "entity": "TRUST"})).await.unwrap_err().1.contains("cannot change"));
+    }
+}
+
+/// The user's two LLP files that do not tally are there to be stopped: nothing comes in, and nothing can be approved or locked.
+#[tokio::test]
+async fn a_file_that_does_not_tally_is_never_approved_or_locked() {
+    let o = Office::new("untallied").await;
+    let c = o.act(&o.maker, "client_save", json!({"name": "An LLP", "entity": "LLP"})).await.unwrap()["client"].clone();
+    let y = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap();
+    for (file, out) in [("llp_small_does_not_tally.xlsx", "73,70,000"), ("llp_big_does_not_tally.xlsx", "1,68,00,000")] {
+        let r = o.act(&o.maker, "tb_file", json!({"year": y, "name": file, "data": sent(file)})).await.unwrap();
+        assert!(r["errors"].to_string().contains(out), "{r}");
+        assert!(o.act(&o.maker, "tb_accept", json!({"year": y})).await.is_err());
+        assert!(o.act(&o.maker, "submit", json!({"year": y})).await.is_err());
+        assert!(o.act(&o.checker, "lock", json!({"year": y})).await.is_err());
+        let v = o.year(y).await;
+        assert!(v["ledgers"].as_array().unwrap().is_empty() && v["locked"].is_null() && v["stage"]["next"] == "Trial balance is out of balance");
+    }
 }

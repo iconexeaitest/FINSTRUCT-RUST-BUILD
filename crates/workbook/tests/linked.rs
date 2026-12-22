@@ -1,6 +1,6 @@
 //! The workbook must equal the engine after recalculation, here and in LibreOffice.
 use calamine::{Data, Reader};
-use finstruct_engine::{build, tb, Books, Entry, EntryLine, Ledger, Unit};
+use finstruct_engine::{build, tb, Books, Entry, EntryLine, Format, Ledger, Unit};
 use std::collections::BTreeMap;
 
 fn books(file: &str, unit: Unit, facts: &[(&str, &str)]) -> Books {
@@ -9,7 +9,18 @@ fn books(file: &str, unit: Unit, facts: &[(&str, &str)]) -> Books {
     let ledgers =
         t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
     let facts: BTreeMap<String, String> = facts.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-    Books { company: "Test & Co <Limited>".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts, tolerance: 0, look: Default::default() }
+    Books {
+        company: "Test & Co <Limited>".into(),
+        format: Default::default(),
+        year_end: 2026,
+        unit,
+        ledgers,
+        entries: vec![],
+        reclass: vec![],
+        facts,
+        tolerance: 0,
+        look: Default::default(),
+    }
 }
 
 fn meridian() -> Books {
@@ -67,6 +78,35 @@ fn every_statement_cell_equals_the_engine() {
         assert!(x.differences.is_empty(), "{:#?}", x.differences);
         assert!(x.compared > 300, "{}", x.compared);
         println!("{} cells compared, {} KB", x.compared, x.bytes.len() / 1024);
+    }
+}
+
+#[test]
+fn every_format_outside_ind_as_equals_the_engine() {
+    for (format, id) in [(Format::Llp, "llp"), (Format::Prop, "prop"), (Format::Part, "part"), (Format::Aop, "aop"), (Format::Npo, "npo"), (Format::Div1, "div1")] {
+        for omit in [false, true] {
+            let mut b = books(&format!("formats/{id}_two_years.csv"), Unit::Rupee, &[]);
+            b.format = format;
+            if omit {
+                b.facts.insert("cf.omit".into(), "Exempt as a small entity".into());
+            }
+            // Every cell of every table has a figure, so each formula is compared.
+            for (n, f) in build(&b).notes.iter().flat_map(|n| &n.tables).flat_map(|t| t.figures()).enumerate() {
+                if let Some(k) = f.4 {
+                    b.facts.insert(k.clone(), (n as i64 * 137_351 - 90_000).to_string());
+                }
+            }
+            let p = build(&b);
+            assert_eq!(p.cfs.lines.is_empty(), omit);
+            let x = finstruct_workbook::export(&b, &p, true).unwrap();
+            assert!(x.differences.is_empty(), "{id}: {:#?}", x.differences);
+            assert!(x.compared > 150, "{id}: {}", x.compared);
+            let mut w: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(&x.bytes)).unwrap();
+            assert!(!w.sheet_names().iter().any(|s| s.starts_with("PL_118") || s == "SOCE"), "{id}");
+            let checks = w.worksheet_range("Checks").unwrap();
+            assert!(checks.rows().skip(4).filter(|r| !matches!(r[0], Data::Empty)).all(|r| r[3] == Data::String("OK".into())), "{id}: {checks:?}");
+            println!("{id}: {} cells compared", x.compared);
+        }
     }
 }
 

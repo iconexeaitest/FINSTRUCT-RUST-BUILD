@@ -3,7 +3,7 @@ use crate::db;
 use crate::settings::{self, Settings};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
-use finstruct_engine::{build, cashflow, checks, facts, money::show, Books, Category, Entry, EntryLine, Ledger, Master, Pack, Paise, Reclass, Unit};
+use finstruct_engine::{build, cashflow, checks, facts, money::show, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit};
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -139,6 +139,19 @@ pub fn unit(name: &str) -> Res<Unit> {
     serde_json::from_value(json!(name)).map_err(|_| "Choose a unit of presentation".into())
 }
 
+/// The format of the statements by kind of entity. An Ind AS company may choose by year, see `formats`.
+fn own_format(category: &str) -> Option<&'static str> {
+    Some(match category {
+        "AS" => "DIV1",
+        "LLP" => "LLP",
+        "FIRM" => "PART",
+        "TRUST" => "NPO",
+        "AOP" => "AOP",
+        "IND" => "PROP",
+        _ => return None,
+    })
+}
+
 /// The formats an Ind AS company may choose for a year, the usual one first.
 /// Ind AS 118 is in force from FY 2027-28. FY 2026-27 is signed under Division II and may be prepared in the new format as its comparatives.
 pub fn formats(year_end: i32) -> &'static [&'static str] {
@@ -148,7 +161,10 @@ pub fn formats(year_end: i32) -> &'static [&'static str] {
         _ => &["IA118"],
     }
 }
-pub fn format(b: &Value, year_end: i32) -> Res<&'static str> {
+pub fn format(b: &Value, category: &str, year_end: i32) -> Res<&'static str> {
+    if let Some(own) = own_format(category) {
+        return Ok(own);
+    }
     let open = formats(year_end);
     let Some(want) = b["format"].as_str() else { return Ok(open[0]) };
     open.iter().find(|f| **f == want).copied().ok_or_else(|| match want {
@@ -281,12 +297,25 @@ impl Year {
     }
     /// Ind AS 118 is the format from FY 2027-28, and is only a preview here.
     pub fn new_format_applies(&self) -> bool {
-        self.year_end >= 2028
+        self.kind() == Format::Div2 && self.year_end >= 2028
+    }
+    /// The master behind this year's format.
+    pub fn kind(&self) -> Format {
+        match self.format.as_str() {
+            "DIV1" => Format::Div1,
+            "LLP" => Format::Llp,
+            "PROP" => Format::Prop,
+            "PART" => Format::Part,
+            "AOP" => Format::Aop,
+            "NPO" => Format::Npo,
+            _ => Format::Div2,
+        }
     }
     /// The books as confirmed so far. Drafts and rejected entries are never part of them.
     pub fn books(&self) -> Books {
         Books {
             company: self.client.name.clone(),
+            format: self.kind(),
             year_end: self.year_end,
             unit: self.unit,
             ledgers: self
@@ -429,7 +458,7 @@ impl Year {
     }
 
     pub fn bundle(&self, c: &Connection, cache: &mut Cache) -> Res<Value> {
-        let master = Master::div2();
+        let master = Master::of(self.kind());
         let label = |code: &str| master.get(code).map(head).unwrap_or_default();
         let books = self.books();
         let flows: HashMap<i64, Value> = books
@@ -447,7 +476,7 @@ impl Year {
                 let p = l.proposal.as_ref();
                 let status = if l.code.is_some() { "confirmed" } else if p.is_none_or(|p| p.hold.is_some()) { "held" } else if p.is_some_and(|p| p.score >= AGREED) { "agreed" } else { "check" };
                 let code = l.code.as_deref().or(p.and_then(|p| p.code.as_deref()));
-                let pl = code.filter(|c| master.get(c).is_some_and(|m| m.statement == "PL")).map(|c| master.category(c));
+                let pl = code.filter(|c| self.kind() == Format::Div2 && master.get(c).is_some_and(|m| m.statement == "PL")).map(|c| master.category(c));
                 json!({"id": l.id, "name": l.name, "group": l.group, "cy": l.cy, "py": l.py, "code": l.code, "head": code.map(label), "by": l.by, "status": status, "proposal": p,
                     "category": l.category.clone().map(Value::from).or(pl.as_ref().map(|r| json!(r.cat))), "category_why": pl.as_ref().map(|r| r.why.clone()), "category_ask": pl.as_ref().filter(|_| l.category.is_none()).and_then(|r| r.ask.clone()), "category_chosen": l.category.is_some(), "flow": flows.get(&l.id)})
             })
@@ -464,7 +493,7 @@ impl Year {
             gate["result"] = json!(format!("{} ledgers confirmed", self.ledgers.len()));
         }
         let mut out = json!({
-            "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
+            "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
             "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
@@ -477,7 +506,7 @@ impl Year {
                 .wrong_side()
                 .iter()
                 .map(|l| {
-                    let to = agents::opposite(&l.code);
+                    let to = agents::opposite(self.kind(), &l.code);
                     json!({"id": l.id, "name": l.name, "code": l.code, "head": label(&l.code), "cy": l.cy, "py": l.py, "to": to, "to_head": to.map(label)})
                 })
                 .collect();
@@ -529,6 +558,22 @@ pub fn head(l: &finstruct_engine::master::MasterLine) -> String {
     }
 }
 
+fn heads(format: Format) -> Vec<Value> {
+    Master::of(format).lines.iter().filter(|l| l.mappable()).map(|l| json!({"code": l.code, "head": head(l), "statement": l.statement, "group": l.group})).collect()
+}
+
+/// The cash flow lines a person may choose for a balance, and for an income or an expense.
+fn flow_lines(format: Format, statement: &str) -> Vec<Value> {
+    Master::of(format)
+        .statement(statement)
+        .map(cashflow::choices)
+        .find(|c| !c.is_empty())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(key, label)| json!({"line": key, "label": label, "class": cashflow::class(key)}))
+        .collect()
+}
+
 /// Puts another program's statement beside this one. It only compares; it never changes a figure.
 fn compare(r: &(String, String, String, Vec<Row>), y: &Year, pack: &Pack) -> Value {
     use agents::words::key;
@@ -546,7 +591,7 @@ fn compare(r: &(String, String, String, Vec<Row>), y: &Year, pack: &Pack) -> Val
         for l in &y.ledgers {
             ours.entry(key(&l.name)).or_default().push(l.cy);
         }
-        let result: Paise = -y.ledgers.iter().filter(|l| l.code.as_deref().and_then(|c| Master::div2().get(c)).is_some_and(|m| m.statement != "BS")).map(|l| l.cy).sum::<Paise>();
+        let result: Paise = -y.ledgers.iter().filter(|l| l.code.as_deref().and_then(Master::find).is_some_and(|m| m.statement != "BS")).map(|l| l.cy).sum::<Paise>();
         for name in ["Current Year Earnings", "Net Profit/Loss", "Net Profit", "Net Profit Loss"] {
             ours.entry(key(name)).or_insert_with(|| vec![result]);
         }

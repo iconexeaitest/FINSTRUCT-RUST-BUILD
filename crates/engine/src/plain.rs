@@ -99,7 +99,7 @@ pub(crate) fn build(books: &Books) -> Pack {
         n.tables = tables(books, &live, n, h);
     }
     notes.extend(own_notes(books, &live, last));
-    let cfs = cashflow::build(books, &live);
+    let cfs = if books.cash_flow_left_out().is_some() { Sheet::new("cf", "") } else { cashflow::build(books, &live) };
     let empty = |id: &str| Sheet::new(id, "");
     let mut pack = Pack {
         bs,

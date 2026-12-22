@@ -4,6 +4,8 @@
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
 const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']], ['Testing', ['T1']]];
+/* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it. */
+const screens = () => RAIL.flatMap(r => r[1]).filter(r => r !== 'F4' || !S.y || S.y.kind === 'div2');
 /* Screens that need no client year. */
 const OFFICE = ['H1', 'C1', 'S1', 'T1'];
 
@@ -112,14 +114,14 @@ async function sendFile(file, f) {
   for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
   await f({ name: file.name, data: btoa(s) });
 }
-const headName = code => S.state.heads.find(h => h.code === code)?.head || code;
-/* Search box over the Schedule III heads. The chosen code is in the hidden field. */
+const headName = code => S.y.heads.find(h => h.code === code)?.head || code;
+/* Search box over the heads of this year's format. The chosen code is in the hidden field. */
 function headPicker(name, value = '') {
-  return `<div data-heads><input type="hidden" name="${name}" value="${esc(value)}"><input data-headfind value="${esc(value ? headName(value) : '')}" placeholder="Type a part of the head" autocomplete="off" aria-label="Schedule III head" autofocus><div class="heads" hidden></div></div>`;
+  return `<div data-heads><input type="hidden" name="${name}" value="${esc(value)}"><input data-headfind value="${esc(value ? headName(value) : '')}" placeholder="Type a part of the head" autocomplete="off" aria-label="Head in the statements" autofocus><div class="heads" hidden></div></div>`;
 }
 function headList(el) {
   const box = el.closest('[data-heads]'), q = el.value.trim().toLowerCase().split(/\s+/);
-  const hits = S.state.heads.filter(h => q.every(w => (h.head + ' ' + h.code).toLowerCase().includes(w))).slice(0, 60);
+  const hits = S.y.heads.filter(h => q.every(w => (h.head + ' ' + h.code).toLowerCase().includes(w))).slice(0, 60);
   const l = $('.heads', box);
   l.hidden = false;
   l.innerHTML = hits.map(h => `<button type="button" data-head="${h.code}">${esc(h.head)}</button>`).join('') || '<button type="button" disabled>No head matches</button>';
@@ -184,7 +186,7 @@ function rail() {
   }
   const todo = S.state.trial.filter(t => t.result !== 'passed').length;
   if (todo) n.T1 = todo;
-  return RAIL.map(([h, list]) => `<h6>${h}</h6>` + list.map(r => {
+  return RAIL.map(([h, list]) => `<h6>${h}</h6>` + list.filter(r => screens().includes(r)).map(r => {
     const off = !y && !OFFICE.includes(r);
     return `<div class="ri${r === S.screen ? ' on' : ''}" data-go="${r}" tabindex="0" role="button"${off ? ' style="color:var(--ink3)" aria-disabled="true"' : ''}><span class="ref">${r}</span><span>${SCREENS[r].title}</span><span class="n${n[r] ? ' hot' : ''}">${n[r] || ''}</span></div>`;
   }).join('')).join('');
@@ -213,6 +215,7 @@ function draw() {
   const root = $('#root'), st = S.state;
   if (!st.user) { signIn(root); return; }
   if (!S.y && !OFFICE.includes(S.screen)) S.screen = 'H1';
+  if (!screens().includes(S.screen)) S.screen = 'F1';
   const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
   const tabs = v.tabs || [];
   root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span><button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
@@ -308,7 +311,7 @@ function palette() {
   w.className = 'pal';
   w.innerHTML = '<input aria-label="Go to screen" placeholder="Type a screen name or reference"><div></div>';
   document.body.append(w);
-  const i = w.firstChild, b = w.lastChild, all = RAIL.flatMap(r => r[1]).map(r => [r, SCREENS[r].title]);
+  const i = w.firstChild, b = w.lastChild, all = screens().map(r => [r, SCREENS[r].title]);
   let n = 0, h = [];
   const list = () => { h = all.filter(x => x.join(' ').toLowerCase().includes(i.value.trim().toLowerCase())); n = Math.max(0, Math.min(n, h.length - 1)); b.innerHTML = h.map((x, k) => `<a data-pick="${x[0]}" class="${k === n ? 'on' : ''}"><span>${x[0]}</span>${x[1]}</a>`).join('') || '<a>No screen matches</a>'; };
   i.oninput = () => { n = 0; list(); };
@@ -393,7 +396,7 @@ document.addEventListener('keydown', ev => {
   if ($('.scrim')) return;
   if (c && k.toLowerCase() === 'f') { ev.preventDefault(); return find(); }
   if (ev.altKey && k === 'Enter') { ev.preventDefault(); if ($('.fullv')) return unfull(); const p = $('.work .fp'); return p && full(p); }
-  if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); const all = RAIL.flatMap(r => r[1]), i = all.indexOf(S.screen) + (k === 'ArrowDown' ? 1 : -1); return all[i] && go(all[i]); }
+  if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); const all = screens(), i = all.indexOf(S.screen) + (k === 'ArrowDown' ? 1 : -1); return all[i] && go(all[i]); }
   if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b && !b.hasAttribute('data-nokey')) { ev.preventDefault(); b.click(); } return; }
   if (ev.target.closest('input,select,textarea') && !ev.target.closest('.findbar')) return;
   if (ev.target.matches('.ri') && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return go(ev.target.dataset.go); }

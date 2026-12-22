@@ -128,7 +128,7 @@ fn more_facts(pack: &Pack) -> Vec<(String, String)> {
         let Term::Fact { cy, py, .. } = t else { continue };
         for (key, year) in [(cy, "this year"), (py, "last year")] {
             if !out.iter().any(|o| o.0 == *key) {
-                let item = key.split('.').nth(1).and_then(|c| Master::div2().get(c));
+                let item = key.split('.').nth(1).and_then(Master::find);
                 out.push((key.clone(), item.map_or(format!("Dividends paid, {year}"), |m| format!("Tax on: {}, {year}", m.sub_heading))));
             }
         }
@@ -427,13 +427,16 @@ impl<'a> Writer<'a> {
         let firm = if look.firm.is_empty() { String::new() } else { format!("For {}", look.firm) };
         let number = format!("Firm registration number: {}", look.firm_no);
         let place = if look.place.is_empty() { "Place and date:".into() } else { format!("Place: {}   Date:", look.place) };
+        let (signer, id) = self.books.format.signs();
+        let second = if self.books.format == finstruct_engine::Format::Prop { "" } else { signer };
+        let own = if self.books.format.is_company() { "For and on behalf of the Board".into() } else { format!("For {}", self.books.company) };
         for (r, a, b) in [
-            (0, "As per our report of even date", "For and on behalf of the Board"),
+            (0, "As per our report of even date", own.as_str()),
             (1, firm.as_str(), ""),
-            (3, "Chartered Accountants", "Director"),
-            (4, number.trim_end(), "DIN:"),
-            (6, "Partner, membership number:", "Director"),
-            (7, place.as_str(), "DIN:"),
+            (3, "Chartered Accountants", signer),
+            (4, number.trim_end(), id),
+            (6, "Partner, membership number:", second),
+            (7, place.as_str(), id),
         ] {
             for (col, text) in [(0, a), (2, b)] {
                 if !text.is_empty() {
@@ -458,9 +461,17 @@ impl<'a> Writer<'a> {
         ws.set_print_fit_to_pages(1, 1);
         ws.write_with_format(0, 0, "Financial statements, linked workbook", &self.st.title)?;
         for (r, l, v) in [
-            (2, "Company", b.company.clone()),
+            (2, if b.format.is_company() { "Company" } else { "Entity" }, b.company.clone()),
             (3, "Year ended", format!("31 March {year}")),
-            (4, "Framework", if b.new_format_applies() { "Ind AS, with Ind AS 118 (draft). Division II for comparison" } else { "Ind AS, Schedule III Division II" }.into()),
+            (
+                4,
+                "Framework",
+                match b.format {
+                    finstruct_engine::Format::Div2 if b.new_format_applies() => "Ind AS, with Ind AS 118 (draft). Division II for comparison".into(),
+                    finstruct_engine::Format::Div2 => "Ind AS, Schedule III Division II".into(),
+                    f => format!("Accounting Standards, {}", f.name()),
+                },
+            ),
             (5, "Amounts in", b.unit.label().into()),
             (7, "Status", if self.draft { "Draft, not signed" } else { "Signed off and locked in FinStruct" }.into()),
         ] {
@@ -472,11 +483,12 @@ impl<'a> Writer<'a> {
         for (i, t) in [
             "How the sheets connect",
             "Trial_Balance and Entries hold the figures. Notes add them by Schedule III code.",
-            "BS and PL read the notes. SOCE and CFS read the same sheets. Change a figure on Trial_Balance or Entries and every statement follows.",
+            "BS and PL read the notes, and the other statements read the same sheets. Change a figure on Trial_Balance or Entries and every statement follows.",
             "Yellow cells may be typed in. Every other figure is a formula.",
             "PL_118 is the Ind AS 118 format, not for issue. PL_118_Reco reconciles it with PL for both years.",
         ]
         .iter()
+        .take(if p.pl118.lines.is_empty() { 4 } else { 5 })
         .enumerate()
         {
             ws.merge_range(9 + i as u32, 0, 9 + i as u32, 1, t, if i == 0 { &self.st.group } else { &self.st.wrap })?;
@@ -498,14 +510,20 @@ impl<'a> Writer<'a> {
 
         let mut ws = Worksheet::new();
         ws.set_name("PL")?;
-        self.header(&mut ws, &format!("Statement of Profit and Loss for the year ended 31 March {year}"), true)?;
+        self.header(&mut ws, &format!("{} for the year ended 31 March {year}", b.format.result_title()), true)?;
         self.columns(&mut ws, 4, false)?;
         self.statement(&mut ws, &p.pl)?;
-        ws.write_with_format(5 + p.pl.lines.len() as u32 + 1, 0, "Other comprehensive income", &self.st.group)?;
-        self.statement(&mut ws, &p.oci)?;
+        if !p.oci.lines.is_empty() {
+            ws.write_with_format(5 + p.pl.lines.len() as u32 + 1, 0, "Other comprehensive income", &self.st.group)?;
+            self.statement(&mut ws, &p.oci)?;
+        }
         let row = 5 + (p.pl.lines.len() + p.oci.lines.len()) as u32 + 3;
-        ws.write_with_format(row, 0, "Earnings per equity share (₹)", &self.st.group)?;
-        for (i, (label, v)) in [("Basic", p.eps.basic), ("Diluted", p.eps.diluted)].iter().enumerate() {
+        let eps = [("Basic", p.eps.basic), ("Diluted", p.eps.diluted)];
+        let eps = if b.format.is_company() { &eps[..] } else { &[] };
+        if !eps.is_empty() {
+            ws.write_with_format(row, 0, "Earnings per equity share (₹)", &self.st.group)?;
+        }
+        for (i, (label, v)) in eps.iter().enumerate() {
             let r = row + 1 + i as u32;
             ws.write_with_format(r, 0, *label, &self.st.text)?;
             for (y, value) in v.iter().enumerate() {
@@ -527,11 +545,13 @@ impl<'a> Writer<'a> {
                 ws.write_formula_with_format(r, col, self.formula(&ws, r, col, &f), &base().set_num_format("#,##0.00;(#,##0.00)"))?;
             }
         }
-        self.sign_block(&mut ws, row + 5)?;
+        self.sign_block(&mut ws, if eps.is_empty() { row - 1 } else { row + 5 })?;
         ws.set_print_fit_to_pages(1, 1);
         wb.push_worksheet(ws);
 
-        wb.push_worksheet(self.equity()?);
+        if !p.soce.lines.is_empty() {
+            wb.push_worksheet(self.equity()?);
+        }
 
         let mut ws = Worksheet::new();
         ws.set_name("CFS")?;
@@ -540,10 +560,23 @@ impl<'a> Writer<'a> {
         self.statement(&mut ws, &p.cfs)?;
         self.sign_block(&mut ws, 5 + p.cfs.lines.len() as u32 + 2)?;
         ws.set_print_fit_to_pages(1, 1);
-        wb.push_worksheet(ws);
+        if !p.cfs.lines.is_empty() {
+            wb.push_worksheet(ws);
+        }
 
         wb.push_worksheet(self.notes()?);
+        if !p.pl118.lines.is_empty() {
+            self.new_format(&mut wb)?;
+        }
+        self.data_sheets(&mut wb)?;
+        wb.push_worksheet(self.checks()?);
+        wb.save_to_buffer()
+    }
 
+    /// The Ind AS 118 statement and its reconciliation with Division II.
+    fn new_format(&self, wb: &mut Workbook) -> Result<(), XlsxError> {
+        let (b, p) = (self.books, self.pack);
+        let year = b.year_end;
         let mut ws = Worksheet::new();
         ws.set_name("PL_118")?;
         self.header(
@@ -579,10 +612,7 @@ impl<'a> Writer<'a> {
         self.statement(&mut ws, &p.recon)?;
         ws.set_print_fit_to_pages(1, 0);
         wb.push_worksheet(ws);
-
-        self.data_sheets(&mut wb)?;
-        wb.push_worksheet(self.checks()?);
-        wb.save_to_buffer()
+        Ok(())
     }
 
     fn equity(&self) -> Result<Worksheet, XlsxError> {
@@ -633,7 +663,12 @@ impl<'a> Writer<'a> {
         ws.set_landscape();
         ws.set_repeat_rows(0, 4)?;
         self.fact_note(&mut ws, 5, "note.corporate", "1. Corporate information")?;
-        self.fact_note(&mut ws, 8, "note.policies", "2. Material accounting policies")?;
+        self.fact_note(
+            &mut ws,
+            8,
+            "note.policies",
+            if self.books.format == finstruct_engine::Format::Div2 { "2. Material accounting policies" } else { "2. Significant accounting policies" },
+        )?;
         let mut last = NOTES_TOP;
         for n in &self.pack.notes {
             let row = self.cells[&n.lines[0].key][0].row;
@@ -645,6 +680,9 @@ impl<'a> Writer<'a> {
             }
         }
         for (key, title) in [("note.shares", "Equity share capital: rights attached to the shares"), ("note.contingent", "Contingent liabilities and commitments")] {
+            if key == "note.shares" && !self.books.format.is_company() {
+                continue;
+            }
             last = self.fact_note(&mut ws, last, key, title)?;
         }
         Ok(ws)
@@ -731,8 +769,8 @@ impl<'a> Writer<'a> {
     }
 
     fn data_sheets(&self, wb: &mut Workbook) -> Result<(), XlsxError> {
-        let master = Master::div2();
         let b = self.books;
+        let master = Master::of(b.format);
         let num = |v: Paise, input: bool| {
             let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
             if input {
@@ -829,7 +867,7 @@ impl<'a> Writer<'a> {
         // Cash flow reclassifications
         let mut ws = Worksheet::new();
         ws.set_name("CFS_Reclass")?;
-        self.header(&mut ws, "Non-cash items and moves within the cash flow, in rupees (Ind AS 7, paragraph 43)", false)?;
+        self.header(&mut ws, "Non-cash items and moves within the cash flow, in rupees ", false)?;
         for (c, (h, w)) in [("Description", 56.0), ("From line", 56.0), ("To line", 56.0), ("Amount", 24.0), ("Reason", 50.0)].iter().enumerate() {
             ws.write_with_format(3, c as u16, *h, if c == 3 { &self.st.head_num } else { &self.st.head })?;
             ws.set_column_width(c as u16, *w)?;
@@ -894,6 +932,9 @@ impl<'a> Writer<'a> {
             ("eps.dilutive.cy", "Potential equity shares, this year"),
             ("eps.dilutive.py", "Potential equity shares, last year"),
         ] {
+            if !b.format.is_company() {
+                break;
+            }
             let r = self.fact_row[k];
             ws.write_with_format(r, 0, "Earnings per share", &base())?;
             ws.write_with_format(r, 1, label, &base())?;
@@ -918,31 +959,27 @@ impl<'a> Writer<'a> {
             }
         }
         let r = |k: &str, y: usize| self.cell_ref(k, y, "Checks");
-        let cash: Vec<String> = Master::div2().statement("BS").filter(|m| m.heading == "Cash and cash equivalents").map(|m| m.code.clone()).collect();
+        let cash: Vec<String> = Master::of(self.books.format).statement("BS").filter(|m| m.is_cash()).map(|m| m.code.clone()).collect();
         let cash = |c: &str| cash.iter().map(|k| format!("SUMIFS(TB_{c},TB_CODE,\"{k}\")+SUMIFS(EN_{c},EN_CODE,\"{k}\")")).collect::<Vec<_>>().join("+");
         let adds = |y: usize| EQUITY_ROWS.iter().map(|(k, _)| format!("{}{}", if *k == "close" { "-" } else { "+" }, r(&format!("soce.total.{k}"), y))).collect::<String>();
-        let rows: Vec<(&str, String, Option<String>)> = vec![
-            ("Trial balance sums to zero", "SUM(TB_CY)".into(), Some("SUM(TB_PY)".into())),
-            ("Entries are balanced", "SUM(EN_CY)".into(), Some("SUM(EN_PY)".into())),
-            ("Total assets less total equity and liabilities", format!("{}-{}", r("bs.assets", 0), r("bs.el", 0)), Some(format!("{}-{}", r("bs.assets", 1), r("bs.el", 1)))),
-            (
-                "Profit in the current format less profit in Ind AS 118",
-                format!("{}-{}", r("pl.pat", 0), r("p118.pat", 0)),
-                Some(format!("{}-{}", r("pl.pat", 1), r("p118.pat", 1))),
-            ),
-            (
-                "Changes in equity less equity in the balance sheet",
-                format!("{}-{}", r("soce.total.close", 0), r("bs.equity", 0)),
-                self.pack.py("soce.total.close").map(|_| format!("{}-{}", r("soce.total.close", 1), r("bs.equity", 1))),
-            ),
-            (
-                "Cash flow less cash and bank",
-                format!("{}-({})/Divisor", r("cf.close", 0), cash("CY")),
-                self.pack.py("cf.close").map(|_| format!("{}-({})/Divisor", r("cf.close", 1), cash("PY"))),
-            ),
-            ("Total equity: the rows less the closing balance", adds(0), self.pack.py("soce.total.close").map(|_| adds(1))),
-        ];
-        for (i, (label, cy, py)) in rows.iter().enumerate() {
+        let with = |on: bool, f: &dyn Fn(usize) -> String, last: bool| on.then(|| (f(0), last.then(|| f(1))));
+        let (soce, cfs) = (!self.pack.soce.lines.is_empty(), !self.pack.cfs.lines.is_empty());
+        let last = self.pack.py("soce.total.close").is_some();
+        // The label, the difference in both years where last year is known, and how far the accepted trial balance difference may carry.
+        let unit = self.books.unit.rupees() as f64;
+        let rows: Vec<(&str, String, Option<String>, f64)> = [
+            ("Trial balance sums to zero", with(true, &|y| ["SUM(TB_CY)", "SUM(TB_PY)"][y].into(), true), 1.0),
+            ("Entries are balanced", with(true, &|y| ["SUM(EN_CY)", "SUM(EN_PY)"][y].into(), true), 0.0),
+            ("Total assets less total equity and liabilities", with(true, &|y| format!("{}-{}", r("bs.assets", y), r("bs.el", y)), true), 1.0 / unit),
+            ("Profit in the current format less profit in Ind AS 118", with(!self.pack.pl118.lines.is_empty(), &|y| format!("{}-{}", r("pl.pat", y), r("p118.pat", y)), true), 0.0),
+            ("Changes in equity less equity in the balance sheet", with(soce, &|y| format!("{}-{}", r("soce.total.close", y), r("bs.equity", y)), last), 0.0),
+            ("Cash flow less cash and bank", with(cfs, &|y| format!("{}-({})/Divisor", r("cf.close", y), cash(["CY", "PY"][y])), self.pack.py("cf.close").is_some()), 2.0 / unit),
+            ("Total equity: the rows less the closing balance", with(soce, &adds, last), 0.0),
+        ]
+        .into_iter()
+        .filter_map(|(label, f, carry)| f.map(|(cy, py)| (label, cy, py, carry)))
+        .collect();
+        for (i, (label, cy, py, carry)) in rows.iter().enumerate() {
             let row = 4 + i as u32;
             let x = row + 1;
             ws.write_with_format(row, 0, *label, &self.st.text)?;
@@ -952,12 +989,7 @@ impl<'a> Writer<'a> {
                 None => ws.write_with_format(row, 2, "not given", &base().set_italic().set_font_color("A86400").set_align(FormatAlign::Right))?,
             };
             // The trial balance, the balance sheet and the cash flow may carry the difference the office accepted.
-            let allowed = match i {
-                0 => self.books.tolerance as f64 / 100.0,
-                2 => self.books.tolerance as f64 / 100.0 / self.books.unit.rupees() as f64,
-                5 => self.books.tolerance as f64 / 50.0 / self.books.unit.rupees() as f64,
-                _ => 0.0,
-            };
+            let allowed = self.books.tolerance as f64 / 100.0 * carry;
             let result = if allowed > 0.0 {
                 format!("=IF(AND(B{x}=0,N(C{x})=0),\"OK\",IF(AND(ABS(B{x})<={allowed}+0.005,ABS(N(C{x}))<={allowed}+0.005),\"WITHIN TOLERANCE\",\"CHECK\"))")
             } else {

@@ -125,17 +125,17 @@ fn every_format_matches_its_answer_key() {
         sound(&b, &p, id);
         let headed = |h: &str, y: usize| -> i64 { p.pl.lines.iter().filter(|l| l.label.starts_with(h)).filter_map(|l| [l.cy, l.py][y]).sum() };
         for (k, want) in key {
-            for y in 0..2 {
+            for (y, want) in want.iter().enumerate() {
                 let got = match *k {
                     "sales" => headed("Revenue from operations", y),
                     "tax" => headed("Tax expense", y),
                     "wear" => headed("Depreciation", y),
                     k if k.starts_with("cf.") && y == 1 => continue,
                     // One result only where there is no tax line.
-                    "pl.pbt" if p.values.get(*k).is_none() => p.values["pl.pat"][y].unwrap(),
+                    "pl.pbt" if !p.values.contains_key(*k) => p.values["pl.pat"][y].unwrap(),
                     k => p.values[k][y].unwrap(),
                 };
-                assert_eq!(got, want[y] * 100, "{id} {k}, year {y}");
+                assert_eq!(got, want * 100, "{id} {k}, year {y}");
                 figures += 1;
             }
         }
