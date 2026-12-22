@@ -1,5 +1,5 @@
 //! The two answer keys. Amounts in hundredths of a crore, as printed.
-use finstruct_engine::{build, checks, facts, tb, Books, Ledger, Pack, Reclass, Unit};
+use finstruct_engine::{build, checks, facts, notes::Cell, tb, Books, Ledger, Pack, Reclass, Unit};
 use std::collections::BTreeMap;
 
 fn books(file: &str, unit: Unit) -> Books {
@@ -255,6 +255,9 @@ fn birlanu_equity_matches_its_published_statements() {
         ("Equity instruments through OCI, this year", open(&p, "IA_EL008", "close", 0), 32.46),
         ("Equity instruments through OCI, last year", open(&p, "IA_EL008", "close", 1), 31.02),
         ("Dividend, last year", open(&p, "IA_EL006", "dividend", 1), -1_696.70),
+        ("Total dividends, this year", open(&p, "total", "dividend", 0), -2_262.27),
+        ("Total dividends, last year", open(&p, "total", "dividend", 1), -1_696.70),
+        ("Total equity, closing this year", open(&p, "total", "close", 0), 119_300.67),
         ("Other movements in retained earnings, last year", open(&p, "IA_EL006", "other", 1), 0.0),
         ("Non-current tax assets", p.values[&p.bs.lines.iter().find(|l| l.label.starts_with("Non-current tax assets")).unwrap().key][0], 1_564.60),
     ] {
@@ -263,6 +266,11 @@ fn birlanu_equity_matches_its_published_statements() {
     for c in checks::run(&b, &p) {
         assert!(c.ok, "{} {}", c.label, c.result);
     }
+    // A row that is left out, or that carries the caption of another, does not pass.
+    let mut short = p.clone();
+    short.soce.lines.retain(|l| l.key != "soce.total.dividend");
+    let failed: Vec<_> = checks::run(&b, &short).into_iter().filter(|c| !c.ok).map(|c| c.id).collect();
+    assert_eq!(failed, ["equity", "equity_py"]);
     // Lines a person may need are offered even when nothing is on them yet.
     for k in ["cf.noncash", "cf.inv.acquisitions"] {
         assert!(p.cfs.get(k).is_some(), "{k}");
@@ -303,6 +311,42 @@ fn note_tables_tie_to_the_books_or_say_what_is_missing() {
     }
     let t = find(&build(&b), "receivables0");
     assert!(!t.open(), "{:?}", t.problem);
+    // Rows some companies need: stock of an acquired business, a tax reconciliation that also covers other items,
+    // dues to small enterprises outside trade payables, and the amount spent on CSR. Published figures, in lakh.
+    let mut set = |rows: &[(&str, f64)]| {
+        for (k, v) in rows {
+            b.facts.insert(format!("t.{k}"), ((v * 10_000_000.0).round() as i64).to_string());
+        }
+    };
+    let kinds: Vec<String> = find(&p, "inventories").figures().filter_map(|f| f.4.cloned()).filter(|k| k.contains(".open-")).collect();
+    assert_eq!(kinds.len(), 3, "{kinds:?}");
+    set(&[
+        ("inventories.open-IA_AS037.1", 17_895.16),
+        ("inventories.open-IA_AS036.1", 586.49),
+        ("inventories.open-IA_AS038.1", 417.09),
+        ("inventories.acquired.1", 1_260.54),
+        ("inventories.trial.1", 4.89),
+        ("tax.rate.0", -318.17),
+        ("tax.disallowed.0", 1_919.09),
+        ("tax.exempt.0", -525.17),
+        // The report counts the (1,153.84) of earlier years here; the table has a row of its own for it.
+        ("tax.other.0", -944.59 + 1_153.84),
+        ("tax.oci.0", -9.39),
+        ("msmed.outside.0", 391.26),
+        ("csr.spent.0", 210.92),
+    ]);
+    b.facts.insert("t.shares.open.n1".into(), "7540899".into());
+    b.facts.insert("t.shares.issue.n1".into(), "0".into());
+    b.facts.insert("t.shares.issue.n0".into(), "0".into());
+    b.facts.insert("list.promoters".into(), "First|3059212|51376\nSecond|0|308763\nThird|500|0".into());
+    let p = build(&b);
+    let t = find(&p, "inventories");
+    assert_eq!(p.values[&t.ties[1].key][0], Some(0), "last year's inventories tie");
+    assert_eq!(p.values["t.msmed.principal.0"][0], Some(66_103_700_000), "principal of 6,610.37");
+    assert_eq!(p.values[&find(&p, "tax").ties[0].key][0], Some(0), "the tax reconciliation ties");
+    // Change in the number of shares over the number at the start of the year, not the change in the holding.
+    let change: Vec<String> = find(&p, "promoters").rows.iter().map(|r| if let Some(Cell::Text { text }) = r.cells.last() { text.clone() } else { String::new() }).collect();
+    assert_eq!(change, ["5,854.55%", "-100.00%", "n/a"]);
     // A table that does not apply is left out with a reason.
     b.facts.insert("skip:payables1".into(), "First year of the disclosure".into());
     assert!(!find(&build(&b), "payables1").open());

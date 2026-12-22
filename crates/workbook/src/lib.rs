@@ -4,7 +4,7 @@
 use calamine::{Data, Reader};
 use finstruct_engine::money::Unit;
 use finstruct_engine::notes::{self, Cell as TableCell, Table};
-use finstruct_engine::statements::{Line, Pack, RowKind, Sheet, Term};
+use finstruct_engine::statements::{Line, Pack, RowKind, Sheet, Term, EQUITY_ROWS};
 use finstruct_engine::{cashflow, Books, Look, Master, Paise};
 use rust_xlsxwriter::{Format, FormatAlign, FormatBorder, Formula, Workbook, Worksheet, XlsxError};
 use std::collections::{HashMap, HashSet};
@@ -67,6 +67,27 @@ pub fn export(books: &Books, pack: &Pack, draft: bool) -> Result<Export, String>
             compared += 1;
             if got.is_none_or(|g| (g * per - want as f64).abs() > 0.5) {
                 differences.push(format!("{} row {}: Excel gives {got:?}, the engine {}", cell.sheet, cell.row + 1, want as f64 / per));
+            }
+        }
+    }
+    // Percentages of holdings are words in the engine and formulas in Excel.
+    for t in pack.notes.iter().flat_map(shown) {
+        for (r, row) in t.rows.iter().enumerate() {
+            for (c, cell) in row.cells.iter().enumerate() {
+                let TableCell::Text { text } = cell else { continue };
+                if text == "–" {
+                    continue;
+                }
+                let at = first.tables[&t.id] + 2 + r as u32;
+                let got = results.get(&("Notes".to_string(), at, 2 + c as u16));
+                let same = match text.strip_suffix('%').and_then(|v| v.replace(',', "").parse::<f64>().ok()) {
+                    Some(want) => got.and_then(|g| g.parse::<f64>().ok()).is_some_and(|g| (g * 100.0 - want).abs() < 0.0051),
+                    None => got == Some(text),
+                };
+                compared += 1;
+                if !same {
+                    differences.push(format!("Notes row {}: Excel gives {got:?}, the engine {text}", at + 1));
+                }
             }
         }
     }
@@ -246,7 +267,7 @@ impl<'a> Writer<'a> {
                 col += 1;
                 continue;
             }
-            let r = ["open", "profit", "oci", "dividend", "other", "close"].iter().position(|r| l.key.ends_with(&format!(".{r}"))).expect("equity row") as u32;
+            let r = EQUITY_ROWS.iter().position(|(r, _)| l.key.ends_with(&format!(".{r}"))).expect("equity row") as u32;
             self.cells.insert(l.key.clone(), [Cell { sheet: "SOCE", row: 6 + r, col }, Cell { sheet: "SOCE", row: 15 + r, col }]);
         }
         for (i, l) in self.books.ledgers.iter().enumerate() {
@@ -650,11 +671,12 @@ impl<'a> Writer<'a> {
                     TableCell::Blank => {}
                     TableCell::Text { text } => {
                         let of = |y: usize| format!("{}{}/{}", col_name(2 + 2 * y as u16), at + 1, self.cell_ref(&format!("t.shares.close.n{y}"), 0, "Notes"));
-                        let f = if i < 4 { of(i / 2) } else { format!("{}-{}", of(0), of(1)) };
+                        let (now, was) = (format!("{}{}", col_name(2), at + 1), format!("{}{}", col_name(4), at + 1));
+                        let f = if i < 4 { of(i / 2) } else { format!("IF({was}=0,\"n/a\",({now}-{was})/{was})") };
                         if text == "–" {
                             ws.write_with_format(at, col, "needed", &base().set_align(FormatAlign::Right))?;
                         } else {
-                            ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format("0.00%").set_align(FormatAlign::Top))?;
+                            ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format("#,##0.00%").set_align(FormatAlign::Right))?;
                         }
                     }
                     TableCell::Figure { line, count, fact } => match self.line_formula(line, 0, "Notes") {
@@ -887,6 +909,7 @@ impl<'a> Writer<'a> {
         let r = |k: &str, y: usize| self.cell_ref(k, y, "Checks");
         let cash: Vec<String> = Master::div2().statement("BS").filter(|m| m.heading == "Cash and cash equivalents").map(|m| m.code.clone()).collect();
         let cash = |c: &str| cash.iter().map(|k| format!("SUMIFS(TB_{c},TB_CODE,\"{k}\")+SUMIFS(EN_{c},EN_CODE,\"{k}\")")).collect::<Vec<_>>().join("+");
+        let adds = |y: usize| EQUITY_ROWS.iter().map(|(k, _)| format!("{}{}", if *k == "close" { "-" } else { "+" }, r(&format!("soce.total.{k}"), y))).collect::<String>();
         let rows: Vec<(&str, String, Option<String>)> = vec![
             ("Trial balance sums to zero", "SUM(TB_CY)".into(), Some("SUM(TB_PY)".into())),
             ("Entries are balanced", "SUM(EN_CY)".into(), Some("SUM(EN_PY)".into())),
@@ -906,14 +929,15 @@ impl<'a> Writer<'a> {
                 format!("{}-({})/Divisor", r("cf.close", 0), cash("CY")),
                 self.pack.py("cf.close").map(|_| format!("{}-({})/Divisor", r("cf.close", 1), cash("PY"))),
             ),
+            ("Total equity: the rows less the closing balance", adds(0), self.pack.py("soce.total.close").map(|_| adds(1))),
         ];
         for (i, (label, cy, py)) in rows.iter().enumerate() {
             let row = 4 + i as u32;
             let x = row + 1;
             ws.write_with_format(row, 0, *label, &self.st.text)?;
-            ws.write_formula_with_format(row, 1, self.formula(&ws, row, 1, &format!("=ROUND({cy},2)")), &self.figure(RowKind::Line, 0))?;
+            ws.write_formula_with_format(row, 1, self.formula(&ws, row, 1, &format!("=ROUND({},2)", cy.trim_start_matches('+'))), &self.figure(RowKind::Line, 0))?;
             match py {
-                Some(f) => ws.write_formula_with_format(row, 2, self.formula(&ws, row, 2, &format!("=ROUND({f},2)")), &self.figure(RowKind::Line, 0))?,
+                Some(f) => ws.write_formula_with_format(row, 2, self.formula(&ws, row, 2, &format!("=ROUND({},2)", f.trim_start_matches('+'))), &self.figure(RowKind::Line, 0))?,
                 None => ws.write_with_format(row, 2, "not given", &base().set_italic().set_font_color("A86400").set_align(FormatAlign::Right))?,
             };
             // The trial balance, the balance sheet and the cash flow may carry the difference the office accepted.

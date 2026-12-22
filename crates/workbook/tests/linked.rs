@@ -49,7 +49,12 @@ fn every_statement_cell_equals_the_engine() {
     let mut full = books(
         "birlanu_fy26.csv",
         Unit::Lakh,
-        &[("list.holders", "A Holder|700|600\nB Holder|0|50"), ("list.promoters", "A Promoter|700|600"), ("list.dtl", "Depreciation|900|50|0"), ("dividend.cy", "500")],
+        &[
+            ("list.holders", "A Holder|700|600\nB Holder|0|50"),
+            ("list.promoters", "A Promoter|700|600\nSold|0|600\nNew|50|0"),
+            ("list.dtl", "Depreciation|900|50|0"),
+            ("dividend.cy", "500"),
+        ],
     );
     for (n, f) in build(&full).notes.iter().flat_map(|n| &n.tables).flat_map(|t| t.figures()).enumerate() {
         if let Some(k) = f.4 {

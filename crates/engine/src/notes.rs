@@ -101,6 +101,11 @@ impl Make {
         let key = self.key(row, col);
         Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: true }]), count: false, fact: Some(key) }
     }
+    /// Nil until a person enters it. Only for a row most companies do not have, in a table that a tie covers.
+    fn may(&self, row: &str, col: &str) -> Cell {
+        let key = self.key(row, col);
+        Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: false }]), count: false, fact: Some(key) }
+    }
     fn count(c: Cell) -> Cell {
         match c {
             Cell::Figure { line, fact, .. } => Cell::Figure { line, count: true, fact },
@@ -185,8 +190,12 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             }
             if any(&small) {
                 let mut m = Make::new(b, "msmed", "Dues to micro and small enterprises, MSMED Act, 2006", two(true));
-                let cells = (0..2).map(|y| m.known("principal", &y.to_string(), balance(&small, y, -1))).collect();
-                m.row(RowKind::Line, "Principal amount remaining unpaid at the year end", cells);
+                let cells = (0..2).map(|y| m.known("payables", &y.to_string(), balance(&small, y, -1))).collect();
+                m.row(RowKind::Line, "Principal in trade payables", cells);
+                let cells = (0..2).map(|y| m.need("outside", &y.to_string())).collect();
+                m.row(RowKind::Line, "Principal in other liabilities, such as dues for capital goods", cells);
+                let cells = ["0", "1"].map(|y| m.known("principal", y, vec![m.at("payables", y, 1), m.at("outside", y, 1)])).into();
+                m.row(RowKind::Subtotal, "Principal amount remaining unpaid at the year end", cells);
                 for (k, label) in [
                     ("interest", "Interest due on the above and remaining unpaid"),
                     ("late", "Principal paid beyond the appointed day during the year"),
@@ -243,6 +252,11 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
                     let cells = vec![m.known(&format!("open-{c}"), "0", balance(&[c], 1, 1)), m.need(&format!("open-{c}"), "1")];
                     m.row(RowKind::Line, label, cells);
                 }
+                let added = [("acquired", "Add: stock that came with an acquired business"), ("trial", "Add: stock from trial run production")];
+                for (k, label) in added {
+                    let cells = ["0", "1"].map(|y| m.may(k, y)).into();
+                    m.row(RowKind::Line, label, cells);
+                }
                 m.head("Closing stock");
                 for (c, label) in &kinds {
                     let cells = (0..2).map(|y| m.known(&format!("close-{c}"), &y.to_string(), balance(&[c], y, -1))).collect();
@@ -250,7 +264,7 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
                 }
                 let total = (0..2).map(|y| m.known("total", &y.to_string(), balance(&["IA_PL012", "IA_PL013"], y, 1))).collect();
                 m.row(RowKind::Total, "Net (increase) / decrease", total);
-                let rows: Vec<String> = kinds.iter().flat_map(|k| [format!("open-{}", k.0), format!("close-{}", k.0)]).collect();
+                let rows: Vec<String> = kinds.iter().flat_map(|k| [format!("open-{}", k.0), format!("close-{}", k.0)]).chain(added.iter().map(|a| a.0.to_string())).collect();
                 sums_to(
                     &mut m,
                     &rows.iter().map(String::as_str).collect::<Vec<_>>(),
@@ -285,13 +299,16 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             }
             if live("IA_PL035") {
                 let mut m = Make::new(b, "csr", "Corporate social responsibility, section 135", two(false));
-                for (k, label) in
-                    [("required", "Amount required to be spent during the year"), ("short", "Shortfall at the end of the year"), ("before", "Total of previous years' shortfall")]
-                {
+                for (k, label) in [
+                    ("required", "Amount required to be spent during the year"),
+                    ("spent", "Amount spent during the year"),
+                    ("short", "Shortfall at the end of the year"),
+                    ("before", "Total of previous years' shortfall"),
+                ] {
                     let cells = (0..2).map(|y| m.need(k, &y.to_string())).collect();
                     m.row(RowKind::Line, label, cells);
                     if k == "required" {
-                        let cells = (0..2).map(|y| m.known("spent", &y.to_string(), balance(&["IA_PL035"], y, 1))).collect();
+                        let cells = (0..2).map(|y| m.known("charged", &y.to_string(), balance(&["IA_PL035"], y, 1))).collect();
                         m.row(RowKind::Line, "Amount charged to profit and loss", cells);
                     }
                 }
@@ -313,9 +330,15 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             }
             let earlier = (0..2).map(|y| m.known("earlier", &y.to_string(), balance(&["IA_PL044"], y, 1))).collect();
             m.row(RowKind::Line, "Tax relating to earlier years", earlier);
+            let oci = (0..2).map(|y| m.may("oci", &y.to_string())).collect();
+            m.row(RowKind::Line, "Less: tax on other comprehensive income, if counted above", oci);
             let total = (0..2).map(|y| m.known("total", &y.to_string(), balance(&["IA_PL042", "IA_PL043", "IA_PL058", "IA_PL044"], y, 1))).collect();
             m.row(RowKind::Total, "Tax expense", total);
-            sums_to(&mut m, &["rate", "disallowed", "exempt", "other", "earlier"], "total", 2, "The items do not come to the tax expense");
+            for y in ["0", "1"] {
+                let mut t: Vec<Term> = ["rate", "disallowed", "exempt", "other", "earlier"].iter().map(|r| m.at(r, y, 1)).collect();
+                t.extend([m.at("oci", y, -1), m.at("total", y, -1)]);
+                m.tie("The items do not come to the tax expense", t);
+            }
             out.push(m.t);
         }
         "Deferred tax liabilities (net)" | "Deferred tax assets (net)" => {
@@ -521,7 +544,7 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
     let held = |id: &str, title: &str, change: bool| {
         let mut cols: Vec<String> = year.iter().flat_map(|y| [format!("Shares, {y}"), format!("% held, {y}")]).collect();
         if change {
-            cols.push("% change".into());
+            cols.push("% change in shares".into());
         }
         let mut m = Make::new(b, id, title, cols);
         let key = format!("list.{id}");
@@ -543,6 +566,17 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
     vec![m.t, held("holders", "Shareholders holding more than 5%", false), held("promoters", "Shares held by promoters", true)]
 }
 
+/// Hundredths of a percent as text, with Indian grouping.
+fn percent(v: i64) -> String {
+    format!("{}{}%", if v < 0 { "-" } else { "" }, crate::money::show(v.abs()))
+}
+
+/// A part of a whole in hundredths of a percent, in whole numbers, rounded half away from zero.
+fn share_of(part: i64, whole: i64) -> i64 {
+    let (p, w) = (part as i128 * 10_000, whole as i128);
+    ((p.abs() + w / 2) / w) as i64 * part.signum()
+}
+
 /// After the figures are known: what is still needed, what does not tie, and each holder's share.
 pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Paise>; 2]>) {
     let at = |k: &str| values.get(k).and_then(|v| v[0]);
@@ -553,17 +587,17 @@ pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Pais
                 match c {
                     Cell::Figure { line, .. } => line.cy = at(&line.key),
                     Cell::Text { text } if text.starts_with('%') => {
-                        // Hundredths of a percent, in whole numbers.
                         let part = |y: usize| -> Option<i64> {
                             let whole = at(&format!("t.shares.close.n{y}")).filter(|w| *w > 0)?;
-                            Some(((held[2 * y]? as i128 * 10_000 + whole as i128 / 2) / whole as i128) as i64)
+                            Some(share_of(held[2 * y]?, whole))
                         };
-                        let v = match text.as_str() {
-                            "%0" => part(0),
-                            "%1" => part(1),
-                            _ => part(0).zip(part(1)).map(|(a, b)| a - b),
-                        };
-                        *text = v.map_or("–".into(), |v| format!("{}{}.{:02}%", if v < 0 { "-" } else { "" }, v.abs() / 100, v.abs() % 100));
+                        *text = match text.as_str() {
+                            "%0" => part(0).map(percent),
+                            "%1" => part(1).map(percent),
+                            // Schedule III: the change in the number of shares over the number at the start of the year.
+                            _ => held[0].zip(held[2]).map(|(now, was)| if was > 0 { percent(share_of(now - was, was)) } else { "n/a".into() }),
+                        }
+                        .unwrap_or("–".into());
                     }
                     _ => {}
                 }

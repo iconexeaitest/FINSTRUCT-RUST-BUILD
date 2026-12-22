@@ -524,6 +524,16 @@ fn sentence(s: &str) -> String {
     }
 }
 
+/// The rows of each component and of the total, in the order they are shown.
+pub const EQUITY_ROWS: [(&str, &str); 6] = [
+    ("open", "Balance at the beginning of the year"),
+    ("profit", "Profit / (loss) for the year"),
+    ("oci", "Other comprehensive income, net of tax"),
+    ("dividend", "Dividends paid"),
+    ("other", "Issue of shares, transfers and other movements"),
+    ("close", "Balance at the end of the year"),
+];
+
 fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sheet {
     let master = Master::div2();
     let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]);
@@ -540,7 +550,7 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
             }
         }
     }
-    let mut totals: [Vec<Term>; 6] = Default::default();
+    let mut totals: [Vec<Term>; EQUITY_ROWS.len()] = Default::default();
     for (c, label, close) in &cols {
         s.head(RowKind::Group, label);
         let k = |r: &str| format!("soce.{c}.{r}");
@@ -557,40 +567,26 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
         }
         oci.extend(tax_split(c, &live));
         let paid = if c == "IA_EL006" { vec![Term::Fact { cy: "dividend.cy".into(), py: "dividend.py".into(), k: -1, need: false }] } else { vec![] };
-        s.add(RowKind::Line, &k("open"), "Balance at the beginning of the year", None, vec![line_prev(close, 1)]);
+        s.add(RowKind::Line, &k("open"), EQUITY_ROWS[0].1, None, vec![line_prev(close, 1)]);
         s.lines.last_mut().expect("line").py_fact = true;
-        s.add(RowKind::Line, &k("profit"), "Profit / (loss) for the year", None, result);
-        s.add(RowKind::Line, &k("oci"), "Other comprehensive income, net of tax", None, oci);
-        s.add(RowKind::Line, &k("dividend"), "Dividends paid", None, paid);
-        s.add(
-            RowKind::Line,
-            &k("other"),
-            "Issue of shares, transfers and other movements",
-            None,
-            vec![line(close, 1), line(k("open"), -1), line(k("profit"), -1), line(k("oci"), -1), line(k("dividend"), -1)],
-        );
+        s.add(RowKind::Line, &k("profit"), EQUITY_ROWS[1].1, None, result);
+        s.add(RowKind::Line, &k("oci"), EQUITY_ROWS[2].1, None, oci);
+        s.add(RowKind::Line, &k("dividend"), EQUITY_ROWS[3].1, None, paid);
+        s.add(RowKind::Line, &k("other"), EQUITY_ROWS[4].1, None, vec![line(close, 1), line(k("open"), -1), line(k("profit"), -1), line(k("oci"), -1), line(k("dividend"), -1)]);
         s.add(
             RowKind::Subtotal,
             &k("close"),
-            "Balance at the end of the year",
+            EQUITY_ROWS[5].1,
             None,
             vec![line(k("open"), 1), line(k("profit"), 1), line(k("oci"), 1), line(k("dividend"), 1), line(k("other"), 1)],
         );
-        for (i, r) in ["open", "profit", "oci", "other", "close"].iter().enumerate() {
-            totals[i].push(line(k(r), 1));
+        for (total, (r, _)) in totals.iter_mut().zip(EQUITY_ROWS) {
+            total.push(line(k(r), 1));
         }
     }
     s.head(RowKind::Group, "Total equity");
-    let labels = [
-        "Balance at the beginning of the year",
-        "Profit / (loss) for the year",
-        "Other comprehensive income, net of tax",
-        "Dividends paid",
-        "Issue of shares, transfers and other movements",
-        "Balance at the end of the year",
-    ];
-    for (i, r) in ["open", "profit", "oci", "other", "close"].iter().enumerate() {
-        s.add(if i == 5 { RowKind::Total } else { RowKind::Line }, &format!("soce.total.{r}"), labels[i], None, std::mem::take(&mut totals[i]));
+    for (total, (r, label)) in totals.into_iter().zip(EQUITY_ROWS) {
+        s.add(if r == "close" { RowKind::Total } else { RowKind::Line }, &format!("soce.total.{r}"), label, None, total);
     }
     s
 }

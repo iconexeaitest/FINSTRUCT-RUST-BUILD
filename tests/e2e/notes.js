@@ -31,16 +31,16 @@
   nilRest('msmed');
   if (tables.materials) { const m = k => cy('t.materials.' + k); put('t.materials.open.1', -m('close.1')); put('t.materials.buy.0', m('total.0') - m('open.0') - m('close.0')); put('t.materials.buy.1', m('total.1')); }
   if (tables.inventories) {
-    const opens = tables.inventories.rows.flatMap(r => r.cells).filter(c => c.fact).map(c => c.fact), kinds = opens.map(k => k.split('.')[2].slice(5));
+    const opens = tables.inventories.rows.flatMap(r => r.cells).filter(c => c.fact?.includes('.open-')).map(c => c.fact), kinds = opens.map(k => k.split('.')[2].slice(5));
     let left = cy('t.inventories.total.1') - kinds.reduce((a, c) => a + cy(`t.inventories.close-${c}.1`), 0);
     kinds.forEach((c, i) => { const v = i === kinds.length - 1 ? left : -cy(`t.inventories.close-${c}.1`); left -= v; put(opens[i], v); });
   }
   for (const n of [0, 1]) {
     for (const [id, a, b] of [['repairs', 'plant', 'buildings'], ['auditor', 'audit', 'tax']]) if (tables[id]) { const v = cy(`t.${id}.total.${n}`), x = Math.round(v * 0.7); put(`t.${id}.${a}.${n}`, x); put(`t.${id}.${b}.${n}`, v - x); }
     if (tables.tax) { const rate = Math.round(cy(`t.tax.pbt.${n}`) * 0.25168); put(`t.tax.rate.${n}`, rate); put(`t.tax.disallowed.${n}`, cy(`t.tax.total.${n}`) - rate - cy(`t.tax.earlier.${n}`)); }
-    if (tables.csr) put(`t.csr.required.${n}`, cy(`t.csr.spent.${n}`));
+    if (tables.csr) for (const k of ['required', 'spent']) put(`t.csr.${k}.${n}`, cy(`t.csr.charged.${n}`));
   }
-  ['repairs', 'auditor', 'tax', 'csr'].forEach(nilRest);
+  ['inventories', 'repairs', 'auditor', 'tax', 'csr'].forEach(nilRest);
   if (tables.shares) {
     const par = 1000;
     for (const n of [0, 1]) { count(`t.shares.authorised.n${n}`, 15000000); put(`t.shares.authorised.a${n}`, 15000000 * par); }

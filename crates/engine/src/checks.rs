@@ -2,7 +2,7 @@
 use crate::books::Books;
 use crate::master::Master;
 use crate::money::{show, Paise, Unit};
-use crate::statements::Pack;
+use crate::statements::{Pack, RowKind};
 use serde::Serialize;
 
 #[derive(Clone, Debug, Serialize)]
@@ -35,6 +35,23 @@ pub fn second_calculation(b: &Books) -> [[Paise; 4]; 2] {
     }
     for y in &mut out {
         y[1] += y[2] + y[3];
+    }
+    out
+}
+
+/// The columns of the statement of changes in equity whose rows, as shown, do not add up to the closing balance.
+fn columns_out(p: &Pack, y: usize) -> Vec<String> {
+    let mut out = Vec::new();
+    let (mut name, mut sum): (&str, Paise) = ("", 0);
+    for l in &p.soce.lines {
+        let v = if y == 0 { l.cy } else { l.py };
+        match l.kind {
+            RowKind::Group => (name, sum) = (&l.label, 0),
+            RowKind::Line => sum += v.unwrap_or(0),
+            // A closing balance that is not known yet is asked for elsewhere.
+            _ if v.is_some_and(|v| v != sum) => out.push(format!("{name}, by {}", show(v.unwrap_or(0) - sum))),
+            _ => {}
+        }
     }
     out
 }
@@ -79,12 +96,13 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
         format!("{} against {}", show(p.cy("pl.pat")), show(p.cy("p118.pat"))),
     ));
     let eq = p.cy("soce.total.close") - p.cy("bs.equity");
+    let down = columns_out(p, 0);
     v.push(check(
         "equity",
         "Changes in equity",
-        eq == 0,
-        format!("Closes at ₹ {}, as in the balance sheet", show(p.cy("bs.equity"))),
-        format!("Differs from the balance sheet by {}", show(eq)),
+        eq == 0 && down.is_empty(),
+        format!("Every column adds down, and the total closes at ₹ {}, as in the balance sheet", show(p.cy("bs.equity"))),
+        if eq != 0 { format!("Differs from the balance sheet by {}", show(eq)) } else { format!("Does not add down: {}", down.join(", ")) },
     ));
     let cash = |y: usize| b.by_code().iter().filter(|(c, _)| Master::div2().get(c).is_some_and(|l| l.heading == "Cash and cash equivalents")).map(|(_, v)| v[y]).sum::<Paise>();
     let d = p.cy("cf.close") - cash(0);
@@ -106,7 +124,14 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     }
     if let Some(close) = p.py("soce.total.close") {
         let d = close - p.py("bs.equity").unwrap_or(0);
-        v.push(check("equity_py", "Last year's changes in equity", d == 0, "Closes at last year's equity".into(), format!("Differs by {}", show(d))));
+        let down = columns_out(p, 1);
+        v.push(check(
+            "equity_py",
+            "Last year's changes in equity",
+            d == 0 && down.is_empty(),
+            "Every column adds down, and the total closes at last year's equity".into(),
+            if d != 0 { format!("Differs by {}", show(d)) } else { format!("Does not add down: {}", down.join(", ")) },
+        ));
     }
     let second = second_calculation(b);
     let mine = |y: usize| {
