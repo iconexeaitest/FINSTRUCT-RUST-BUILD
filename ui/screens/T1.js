@@ -2,7 +2,7 @@
 /* What to try in this version, and what the two people found. The user guide holds the same list. */
 const RESULT = { passed: ['Passed', 'g'], failed: ['Failed', 'r'], '': ['Not tested', 'o'] };
 SCREENS.T1 = {
-  title: 'Test tracker', sub: 'What to try in prototype 1, and what you found. The user guide has the same list with pictures', office: true,
+  title: 'Test tracker', sub: 'What to try in this version, and what you found. The user guide has the same list with pictures', office: true,
   draw() {
     const all = S.state.trial, of = r => all.filter(t => t.result === r);
     const tabs = [{ id: 'all', t: 'All tests', n: all.length }, { id: 'todo', t: 'Not tested', n: of('').length }, { id: 'failed', t: 'Failed', n: of('failed').length, hot: true }, { id: 'passed', t: 'Passed', n: of('passed').length }], tab = tabOf(tabs);
