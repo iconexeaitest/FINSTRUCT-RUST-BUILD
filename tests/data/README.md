@@ -8,4 +8,6 @@
 
 Published rounding: last year's current liabilities add to 212.87 crore against a printed 212.86, so the trial balance carries a ledger of ₹1,00,000 named "Rounding difference". Last year's expenses, profit, equity and liabilities may therefore differ from print by 0.01 crore.
 
-`tests/files/` holds the three files that go out with the program. They carry Meridian's figures without codes: one tallies, one is out by ₹ 2, one by ₹ 73,70,000. `data/trial.json` is the test list of the T1 screen and of the user guide; after changing it or a screen, walk the screens and run `docs/guide/build_guide.py`.
+`formats/` holds the formats outside Ind AS. `*_two_years.csv` are our own invented books that tally in both years, with the head each ledger should get. `*_one_year.csv` are the synthetic trial balances the office gave; they tally. The two LLP workbooks do not tally, by ₹ 73,70,000 and ₹ 1,68,00,000, on purpose: they prove that such a file is never approved or locked.
+
+`tests/files/` holds the files that go out with the program. Files 1 to 3 carry Meridian's figures without codes: one tallies, one is out by ₹ 2, one by ₹ 73,70,000. Files 4 to 9 are the two-year books of `formats/`. `data/trial.json` is the test list of the T1 screen and of the user guide; after changing it or a screen, walk the screens and run `docs/guide/build_guide.py`.

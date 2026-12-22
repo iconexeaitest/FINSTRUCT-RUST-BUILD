@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <tr><td>Connectors</td><td>Tally XML port, Zoho Books sign-in</td><td>Read only. A person accepts what was read. Tally stays on this PC or the office network</td></tr>
 <tr><td>Linked Excel</td><td>rust_xlsxwriter, formualizer</td><td>Writes live formulas, recalculates them and compares each cell with the engine</td></tr>
 <tr><td>Local server</td><td>axum, SQLite</td><td>Two sign-ins, one guard on every write, year lock, tamper-evident audit chain. Listens on this PC only</td></tr>
-<tr><td>Screens</td><td>HTML, CSS, JavaScript</td><td>One file per screen. In the browser first, in a desktop window (Tauri 2) at release</td></tr>
+<tr><td>Screens</td><td>HTML, CSS, JavaScript</td><td>One file per screen. Shown in the program's own window (Tauri 2). No browser and no open port</td></tr>
 </tbody></table></div></section>
 
 <section id="findings"><div class="w"><h2>What the code review settled</h2>

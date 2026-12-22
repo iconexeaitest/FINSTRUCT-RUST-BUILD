@@ -228,10 +228,66 @@
    ]
   },
   {
+   "id": "F",
+   "name": "Formats outside Ind AS",
+   "prototype": 2,
+   "gate": "Every synthetic client goes from its trial balance to a signed year, and no ledger gets a wrong head that is agreed",
+   "steps": [
+    {
+     "t": "Calculation: LLP, Division I, proprietor, partnership, AOP, not-for-profit",
+     "s": "done",
+     "e": "Statements and notes equal the answer keys in both years; 2,000 generated books balance"
+    },
+    {
+     "t": "Mapping with each format's own heads",
+     "s": "done",
+     "e": "371 of 404 ledgers agreed correctly, 32 held for a person, one accepted exception"
+    },
+    {
+     "t": "Linked Excel in each format",
+     "s": "done",
+     "e": "Every cell equals the engine"
+    },
+    {
+     "t": "Screens, from import to signature",
+     "s": "done",
+     "e": "Walked in a browser at four window widths, with a picture of each statement"
+    },
+    {
+     "t": "A file that does not tally is never approved or locked",
+     "s": "done",
+     "e": "Both of your untallied LLP files are refused: out by ₹ 73,70,000 and ₹ 1,68,00,000"
+    }
+   ]
+  },
+  {
+   "id": "W",
+   "name": "Own window, installer and data folder",
+   "prototype": 2,
+   "gate": "The installed program opens on Windows with no port open and no browser, and removing it leaves the data",
+   "steps": [
+    {
+     "t": "Own window (Tauri 2) with no web address",
+     "s": "done",
+     "e": "The screens talk to the program in memory. No port is open"
+    },
+    {
+     "t": "Data folder chosen by a person, at first start and in Settings",
+     "s": "done",
+     "e": "A move copies the data, compares it and then changes over. The old file is kept"
+    },
+    {
+     "t": "64-bit Windows installer",
+     "s": "now",
+     "e": "No administrator rights needed. Tested on Windows by installing, opening and removing it"
+    }
+   ]
+  },
+  {
    "id": "5",
    "name": "Audit report and Board's report",
    "prototype": 2,
-   "gate": "You are satisfied with prototype 1 first; then each report scores 4 of 5 or more from the independent check",
+   "gate": "Each report scores 4 of 5 or more from the independent check",
    "steps": [
     {
      "t": "Opinion triggers, confirmed by a person",
@@ -269,14 +325,10 @@
   },
   {
    "id": "7",
-   "name": "Other entities and release",
+   "name": "Release",
    "prototype": 3,
-   "gate": "Seven synthetic entities match; installer runs on a clean Windows PC",
+   "gate": "Installer runs on a clean Windows PC",
    "steps": [
-    {
-     "t": "Division I, LLP, firm, proprietor, AOP, non-profit; Receipts and Payments",
-     "s": "later"
-    },
     {
      "t": "Consolidation",
      "s": "later"
@@ -286,8 +338,9 @@
      "s": "done"
     },
     {
-     "t": "Desktop window, installer, signed program",
-     "s": "later"
+     "t": "Signed program, so that Windows shows no warning",
+     "s": "later",
+     "e": "Needs a code signing certificate in the firm's name"
     }
    ]
   },

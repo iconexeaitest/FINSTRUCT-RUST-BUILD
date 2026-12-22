@@ -1,20 +1,22 @@
 # FinStruct (Rust rebuild)
 
-FinStruct turns a trial balance into Schedule III financial statements for an Indian CA office. This is a rebuild in Rust of the Python app kept under `reference-python/`. The Python app is reference only: never edit it, and keep it until the Rust results match.
+FinStruct turns a trial balance into financial statements for an Indian CA office: Schedule III for companies, and the LLP, proprietor, partnership, AOP and not-for-profit formats. This is a rebuild in Rust of the Python app kept under `reference-python/`. The Python app is reference only: never edit it, and keep it until the Rust results match.
 
 ## Rules that decide everything
 
 1. The trial balance is the only source of figures. It must sum to zero in both years, or be out by no more than the office's limit (nil to ₹ 3, set on S1). An accepted difference is shown and recorded, never put into a ledger. A figure changes only through a mapping, a posted entry or a new trial balance.
 2. Never invent a fact. A fact that the trial balance cannot hold is asked for, and shown as missing until a person answers.
 3. Agents read and propose. Only a signed-in person confirms a mapping, posts an entry, answers a fact, signs or locks. The server enforces this in `guard` in `crates/app/src/actions.rs`; no screen check replaces it.
-4. The preparer cannot sign and the reviewer cannot edit. A locked year refuses every write.
+4. The preparer cannot sign and the reviewer cannot edit. A locked year refuses every write. A file outside the limit is never accepted, so such a year can never be sent, signed or locked.
 5. Money is a whole number of paise (`i64`). No floating point in the engine. Round only when showing.
-6. Receipts and Payments is for non-company entities only. A company gets a cash flow statement as its client master says.
-7. The financial year decides the format (`formats` in `crates/app/src/model.rs`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
+6. Receipts and Payments is for AOPs and not-for-profit clients, from the cash book, never worked out from the trial balance. An Ind AS company always gets a cash flow statement. Any other client may leave it out, only with a reason a person gives (fact `cf.omit`).
+7. The client decides the format (`own_format` in `crates/app/src/model.rs`), and for an Ind AS company the financial year does (`formats`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
 8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view. One main panel at full width; details slide over it only when opened; a name is never cut; the command bar has the main button, one more, and the rest under More. Check 900, 1,100, 1,280 and 1,440 px.
-9. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
-10. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`). A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
-11. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
+9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. The port exists only in the development server.
+10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place.
+11. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
+12. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`); the formats outside Ind AS follow the captions in `data/masters/FORMATS.json`. A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
+13. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
 
 ## Where things are
 
@@ -24,22 +26,33 @@ FinStruct turns a trial balance into Schedule III financial statements for an In
 | `crates/agents` | Orchestrator, mapping swarm, guardrail, memory, knowledge, security, evaluator, disclosure, verifier, learner. Depends on the engine only |
 | `crates/connect` | TallyPrime and Zoho Books, read only. Stand-in servers for tests |
 | `crates/workbook` | Linked Excel writer and its recalculation check |
-| `crates/app` | Local server, database, sign-in, guard, audit chain. Builds the `finstruct` program |
+| `crates/app` | Routes, database, sign-in, guard, audit chain, data folder. Builds `finstruct`, the development server |
+| `crates/desktop` | The program for users: `FinStruct.exe`, one Tauri 2 window around `crates/app` |
+| `installer/` | NSIS script, and the check that installs, opens and removes the program on Windows |
 | `ui/` | Screens: plain HTML, CSS and JavaScript, one file per screen |
-| `data/` | Masters and rules as data. Each rule carries its source |
+| `data/` | Masters and rules as data. Each rule carries its source. `trial.json` is the test list of T1 and of the user guide |
 | `docs/`, `plan/` | Architecture, setup, law notes, build plan and tracker |
 
 ## Commands
 
 ```
 cargo test --workspace            # all tests, parity included
-cargo run -p finstruct            # start on http://127.0.0.1:7118
+cargo run -p finstruct            # development: the screens in a browser on http://127.0.0.1:7118
+cargo run -p finstruct-desktop    # the program's own window (Linux needs libwebkit2gtk-4.1-dev)
 cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all
 cargo run -p finstruct-connect --example standin    # Tally on 9000, Zoho Books on 9100
 node tests/e2e/walk.mjs http://127.0.0.1:7118/ output_run_<date>/screens   # empty data folder
+node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format outside Ind AS, four widths
+python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
+
+## Scope now: prototype 2
+
+In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice, reference library with citations beside notes, open points on F3 and F4. Help menu and the chart of clients by category come last, after the full build.
+
+A report takes every figure and note number from the locked or current statements. A person confirms each opinion trigger; nothing is assumed when a question is unanswered.
 
 ## Working here
 
@@ -48,6 +61,9 @@ python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.j
 - A bug fix starts with a test that fails.
 - Update `plan/progress.json` when a step is finished, with the evidence, then rebuild the plan page.
 - A connector secret never enters the repository, the database, a log or the audit trail.
+- Push to a prototype branch, never to `main`. A push builds and tests the installer on Windows.
+- F4 is only for Ind AS companies; other formats show movements in their notes.
+- After changing a screen or `data/trial.json`, walk the screens and rebuild the guide.
 - Test data is synthetic or published. Never commit client data, databases, keys or passwords.
 - Indian formats: 1,23,456.00 grouping, brackets for negatives, dd-mm-yyyy dates, British spelling.
 - Screen text is plain and short. Refer to screens by their code (C1, M1, F2).

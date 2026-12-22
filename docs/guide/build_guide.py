@@ -1,7 +1,8 @@
-"""Makes the user guide for prototype 1 from data/trial.json and the pictures of the screen walk.
+"""Makes the user guide from data/trial.json and the pictures of the two screen walks.
 
     SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
-    python3 docs/guide/build_guide.py <pictures>
+    SCALE=2 DATA_TO=<folder> node tests/e2e/formats.mjs <address> <pictures 2>      (on a new, empty data folder)
+    python3 docs/guide/build_guide.py <pictures> <pictures 2>
 """
 import glob
 import io
@@ -19,9 +20,9 @@ from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
 HERE = Path(__file__).resolve().parent
-PICTURES = Path(sys.argv[1])
+PICTURES = [Path(p) for p in sys.argv[1:]]
 TESTS = json.loads((HERE.parents[1] / "data/trial.json").read_text(encoding="utf-8"))
-CAPTIONS = {re.sub(r"^\d+-|\.png$", "", s["file"]): s["text"] for s in json.loads((PICTURES / "stages.json").read_text())}
+CAPTIONS = {re.sub(r"^\d+-|\.png$", "", s["file"]): s["text"] for p in reversed(PICTURES) for s in json.loads((p / "stages.json").read_text())}
 
 doc = Document()
 page = doc.sections[0]
@@ -71,7 +72,7 @@ def numbered(items):
 
 
 def picture(name):
-    file = glob.glob(str(PICTURES / f"[0-9][0-9]-{name}.png"))[0]
+    file = next(f for p in PICTURES for f in glob.glob(str(p / f"[0-9][0-9]-{name}.png")))
     im = Image.open(file).convert("RGB")
     im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
     data = io.BytesIO()
@@ -127,23 +128,25 @@ def field(p, code):
         p.add_run()._r.append(e)
 
 
-page.header.paragraphs[0].add_run("FinStruct prototype 1: user guide and test checklist")
+page.header.paragraphs[0].add_run("FinStruct prototype 2: user guide and test checklist")
 foot = page.footer.paragraphs[0]
 foot.add_run("Every company and figure in the pictures is invented. Page ")
 field(foot, "PAGE")
-doc.core_properties.title, doc.core_properties.author = "FinStruct prototype 1: user guide and test checklist", "FinStruct"
+doc.core_properties.title, doc.core_properties.author = "FinStruct prototype 2: user guide and test checklist", "FinStruct"
 
-para("FinStruct prototype 1: user guide and test checklist", "Title")
-para("FinStruct turns a trial balance into Schedule III financial statements. Prototype 1 prepares them for **Ind AS companies**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
+para("FinStruct prototype 2: user guide and test checklist", "Title")
+para("FinStruct turns a trial balance into financial statements. Prototype 2 prepares them for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
 
-heading("1. First start and sign-in", 1)
+heading("1. Install, first start and sign-in", 1)
 para("**There is no preset username or password.** You create both sign-ins on the first screen.", keep=True)
-numbered(["Unzip the download and open **finstruct.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
-          "The program opens in your browser at http://127.0.0.1:7118. If it does not, type that address yourself.",
+numbered(["Unzip the download and open **FinStruct-0.2.0-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+          "Open FinStruct from the desktop or the Start menu. It opens in its own window. It uses no browser and opens no web address on your computer.",
+          "**If you used prototype 1 on this computer**, close it first. Your sign-ins and clients are already there, so sign in as before.",
           "Enter a name and a password for the **preparer**, and another name and another password for the **reviewer**. Each password needs at least 10 characters.",
-          "Choose **Save both people**, then sign in as the preparer."])
+          "Under **Where the data is kept**, choose the folder for your client data. The reviewer can change it later in Settings.",
+          "Choose **Save and start**, then sign in as the preparer."])
 para("Write both passwords down and keep them safe. This version cannot reset a forgotten password. If you test alone, use two names, such as Preparer and Reviewer, and switch between them.")
-picture("first-run")
+picture("first-start")
 
 heading("2. Who does what, and where", 1)
 table([["Person", "Can do", "Cannot do"],
@@ -151,7 +154,7 @@ table([["Person", "Can do", "Cannot do"],
        ["Reviewer", "Post or reject entries, return the year, sign and lock, unlock with a reason, change settings", "Change the figures or the mapping"]], [2.8, 8.2, 6])
 table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for a person"], ["C1 Client master", "Enter the client, the year and the format"], ["C2 Trial balance import", "Read a file, TallyPrime or Zoho Books"],
        ["M1 Mapping", "Give each ledger its Schedule III head"], ["M2 Adjustments", "Correct wrong-side balances and pass entries"], ["N1 Notes", "Enter facts and fill the note tables"],
-       ["F1 to F4", "Read the balance sheet, profit and loss, cash flow and changes in equity"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
+       ["F1 to F4", "Read the balance sheet, profit and loss and cash flow, and for Ind AS companies the changes in equity"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
        ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
 para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back and **F1** lists the rest.")
 
@@ -167,7 +170,7 @@ for area, tests in groupby(TESTS, key=lambda t: t["area"]):
         for s in t["see"]:
             para(s, "List Bullet")
         for name in t["pictures"]:
-            if name != "first-run":
+            if name != "first-start":
                 picture(name)
 
 doc.add_page_break()
@@ -182,9 +185,9 @@ for s in ["Compare every total with the signed statements of that year before yo
           "As the reviewer, open Settings and note the recovery key. Keep it away from this computer.",
           "Leave the AI corner off unless you decide to use it. The built-in agents work without it and send nothing out.",
           "TallyPrime and Zoho Books were tested only against stand-ins, not against a live company. Check the totals after reading.",
-          "Not in this version: LLPs, non-Ind AS companies, firms, trusts and AOPs, the auditor's report and the Board's report."]:
+          "Not in this version: the auditor's report, the Board's report and the AGM notice."]:
     para(s, "List Bullet")
 
-out = HERE / "FinStruct prototype 1 - User guide.docx"
+out = HERE / "FinStruct prototype 2 - User guide.docx"
 doc.save(out)
 print(out, out.stat().st_size // 1024, "KB")

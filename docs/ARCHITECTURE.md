@@ -1,7 +1,8 @@
 # Architecture
 
 ```
-screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
+window (crates/desktop)
+  screens (ui/)  ->  server code (crates/app)  ->  engine (crates/engine)
                      | guard, sign-in, lock          ^
                      | audit chain, SQLite           |
                      +-> agents (crates/agents) -----+
@@ -12,7 +13,8 @@ screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
 - **Engine.** Pure functions over `Books`: ledgers with confirmed codes, posted entries, cash flow reclassifications and facts. Returns statements with every line's key, note and both years in paise.
 - **Agents.** The orchestrator is a supervisor with a fixed order: Intake, Security (holds names with formulas, instructions or hidden text), then the swarm in parallel (Memory: firm rules and past confirmations; Knowledge: Schedule III library and the group in the books; File reader; Name matcher), then the Evaluator, then the Guardrail, which can only hold. It stops at the person gate. After a person confirms every ledger and settles each wrong-side balance it runs Disclosure and the Verifier. Agents get data in and return proposals; they hold no session and no database handle. No outside framework or AI model is used, so the same books always give the same run.
 - **Verifier.** Adds up the trial balance a second way, by balance side and statement only, and compares it with the engine. It also recalculates the linked workbook and compares every statement cell.
-- **Server.** Listens on 127.0.0.1 only. Each write passes one guard: who is signed in, what the role may do, and whether the year is locked. Each write adds a row to the audit chain, where every row carries the fingerprint of the row before it.
+- **Window.** The installed program is one Tauri 2 window. The page asks for `finstruct://localhost/...`; the web view hands the request to the program in memory, and `Door` (`crates/app/src/window.rs`) passes it to the same routes. No port is open, so a browser, a website or another computer has nothing to connect to. The sign-in stays in `Door` and never reaches the page. The window can show no other address, has no Tauri commands, and removes the settings through which another program could open the web view for debugging. A program that already runs as the same Windows user can still read what that user can: that is the limit of any desktop program, and the reason the file on the disk is encrypted.
+- **Server code.** Only the development server listens, on 127.0.0.1. Each write passes one guard: who is signed in, what the role may do, and whether the year is locked. Each write adds a row to the audit chain, where every row carries the fingerprint of the row before it.
 - **Cash flow.** Each ledger has one class and line, from its head (`cashflow::flow_for`) or from a person (`Ledger::flow`). A changed class takes the amount out of one line and puts it in another, so the total cannot move. Non-cash items, tax and reserves have no class to choose. Part of an amount moves through a reclassification.
 - **Connectors.** Tally is read over its XML port, on this computer or the office network only. Zoho Books is read with a read-only sign-in kept in Windows Credential Manager. Both give the same preview as a file, and a person accepts it. Zoho's own balance sheet and profit and loss are read for comparison only.
 - **Workbook.** Written twice: once to be recalculated, then again with the results stored, so that a viewer that does not calculate still shows figures.
@@ -20,7 +22,9 @@ screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
 ## Decisions
 | Decision | Reason |
 |---|---|
-| Prototype 1 opens in the browser | The window (Tauri 2) wraps the same server later without a change to the screens |
+| Prototype 1 opened in the browser; from prototype 2 the program has its own window | The office asked for it for security. The screens and routes did not change |
+| The data folder is chosen by a person, and remembered in `data-folder.txt` in the usual folder | As in VoucherFlow. The usual folder is always there, also when the chosen drive is not |
+| The database is held by one program at a time, with no side files | The folder may be on a network drive, where SQLite's shared log is not safe |
 | One database encrypted with SQLCipher (AES-256), key in Windows Credential Manager | The way VoucherFlow does it. The reviewer keeps a recovery key. Exported Excel files are not encrypted |
 | Masters and rules are data files | A change in the law is a data change with a date and a source |
 

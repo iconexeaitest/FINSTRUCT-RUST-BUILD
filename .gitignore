@@ -6,3 +6,4 @@
 /output_run_*/
 node_modules/
 .claude/settings.local.json
+/crates/desktop/gen/
