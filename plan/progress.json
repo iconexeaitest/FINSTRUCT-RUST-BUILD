@@ -278,7 +278,7 @@
     },
     {
      "t": "64-bit Windows installer",
-     "s": "now",
+     "s": "done",
      "e": "No administrator rights needed. Tested on Windows by installing, opening and removing it"
     }
    ]
@@ -303,6 +303,11 @@
      "t": "Note numbers in reports taken from the same statements",
      "s": "done",
      "e": "Answers that do not fit the figures must be corrected or explained before signing"
+    },
+    {
+     "t": "Independent check of the three reports",
+     "s": "done",
+     "e": "Round 1: 3 of 5 each. Sixteen checks against the books added, wording corrected. Round 2: 4 of 5 each"
     }
    ]
   },
