@@ -1,4 +1,5 @@
 'use strict';
+const fillSample = () => S.y.client.sample && canEdit() ? more(btn('Fill the sample records', 'sample')) : '';
 SCREENS.N1 = {
   title: 'Notes', sub: 'Laid out as listed companies publish them. The trial balance fills the notes; client records fill the placeholders',
   draw() {
@@ -13,7 +14,7 @@ SCREENS.N1 = {
     if (tab === 'place') return placeholders(y, tabs, off);
     if (tab !== 'notes') {
       const list = tab === 'facts' ? [...need, ...bare] : y.asks.filter(a => !need.includes(a) && !bare.includes(a)), groups = [...new Set(list.map(a => a.group))];
-      return { tabs, tab, cmd: btn('Save all on this page', 'save', { main: true, off: off || (list.length ? '' : 'Nothing to save') }) + (off ? '' : why('An empty box is left open. For nil, enter 0 or write Nil')), body: `<form class="pagebody" id="facts">${groups.map(g => `<h3 class="eh">${g}</h3>${list.filter(a => a.group === g).map(a => factBox(a, off)).join('')}`).join('') || '<div class="empty"><h3>Nothing left to enter</h3><p>Every fact that the statements need has an answer.</p></div>'}</form>` };
+      return { tabs, tab, cmd: btn('Save all on this page', 'save', { main: true, off: off || (list.length ? '' : 'Nothing to save') }) + fillSample() + (off ? '' : why('An empty box is left open. For nil, enter 0 or write Nil')), body: `<form class="pagebody" id="facts">${groups.map(g => `<h3 class="eh">${g}</h3>${list.filter(a => a.group === g).map(a => factBox(a, off)).join('')}`).join('') || '<div class="empty"><h3>Nothing left to enter</h3><p>Every fact that the statements need has an answer.</p></div>'}</form>` };
     }
     const word = (note, title, key) => ({ note, title, key, lines: [] });
     const notes = [word(1, 'Corporate information', 'note.corporate'), word(2, 'Material accounting policies', 'note.policies'), ...y.pack.notes, word('', 'Contingent liabilities and commitments', 'note.contingent')];
@@ -23,10 +24,20 @@ SCREENS.N1 = {
     const rows = notes.map(n => `<tr data-row="${id(n)}" class="${n === cur ? 'sel' : ''}"><td class="mono">${n.note}</td><td title="${esc(n.title)}">${esc(n.title)}</td></tr>`);
     const extra = n => (n.tables || []).map(t => tableOpen(t) ? placeLine(t) + (!t.problem && t.rows.some(r => r.cells.some(c => c.is === 'calc' && c.text !== '–')) ? noteTable(t, true) : '') : t.left_out && t.list && !t.rows.length ? '' : noteTable(t, true)).join('') + (n.title === 'Equity share capital' ? `<h3 class="eh">Rights attached to the shares</h3><p style="white-space:pre-wrap">${esc(y.asks.find(a => a.key === 'note.shares')?.value ?? 'Not given yet. Enter it under Facts to enter.')}</p>` : '');
     const words = n => `<div class="grid"><div class="fp sheet" data-full="${esc(n.title)}">${fullBtn}<div class="sh"><b>${n.note ? n.note + '. ' : ''}${esc(n.title)}</b></div><p style="white-space:pre-wrap;line-height:1.6">${esc(y.asks.find(a => a.key === n.key)?.value ?? 'Not given yet. Enter it under Facts to enter.')}</p></div></div>`;
-    return { tabs, tab, cmd: btn('Next note with a blank placeholder', 'next', { main: true, off: waits.length ? '' : 'Every note is complete' }) + btn('Export linked Excel', 'excel') + (waits.length ? why(`${waits.length} notes wait for client records`) : ''), body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['No.', 44], ['Note']], rows)}</div><div id="note" style="min-height:0;display:grid">${cur.key ? words(cur) : statement([cur], cur.title, `Note ${cur.note}: ${cur.title}`, { after: extra(cur) })}</div></div>` };
+    return { tabs, tab, cmd: btn('Next note with a blank placeholder', 'next', { main: true, off: waits.length ? '' : 'Every note is complete' }) + btn('Export linked Excel', 'excel') + fillSample() + (waits.length ? why(`${waits.length} notes wait for client records`) : ''), body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['No.', 44], ['Note']], rows)}</div><div id="note" style="min-height:0;display:grid">${cur.key ? words(cur) : statement([cur], cur.title, `Note ${cur.note}: ${cur.title}`, { after: extra(cur) })}</div></div>` };
   },
   edit(id) { S.tab.N1 = 'done'; draw(); },
   on: {
+    sample: () => dialog('Fill the sample records', '<p>Enters invented facts and note tables for this sample company. What you typed is replaced. This choice does not exist for a real client.</p>', 'Fill them', async () => {
+      const send = cells => api('do/fact', { year: S.y.id, cells });
+      await send(Object.fromEntries(Object.entries(sampleFacts()).filter(([k]) => S.y.asks.some(a => a.key === k))));
+      await refresh();
+      const all = Object.entries(sampleRecords());
+      await send(Object.fromEntries(all.filter(([k]) => !k.startsWith('list.'))));
+      for (const [key, value] of all.filter(([k]) => k.startsWith('list.'))) await api('do/fact', { year: S.y.id, key, value });
+      await refresh();
+      say('Invented records entered');
+    }),
     next() {
       const list = S.y.pack.notes, open = list.filter(noteOpen), at = list.findIndex(n => String(n.note) === S.sel.N1);
       S.sel.N1 = String((open.find(n => list.indexOf(n) > at) || open[0]).note);

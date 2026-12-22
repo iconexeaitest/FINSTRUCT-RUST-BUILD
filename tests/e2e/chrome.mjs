@@ -24,7 +24,7 @@ export async function open(url, { width = 1440, height = 900, port = 9333, downl
   };
   const send = (method, params = {}) => new Promise((ok, no) => { waiting.set(++id, [ok, no]); ws.send(JSON.stringify({ id, method, params })); });
   await Promise.all(['Page', 'Runtime', 'Log', 'DOM'].map(d => send(d + '.enable')));
-  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false });
+  await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: +process.env.SCALE || 1, mobile: false });
   if (downloads) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
   await send('Page.navigate', { url });
   const js = async code => {

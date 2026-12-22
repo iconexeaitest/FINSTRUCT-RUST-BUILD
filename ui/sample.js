@@ -1,6 +1,18 @@
-// Invented answers for every note table of the sample company, worked out so that each table ties to the books.
-// Runs in the page. Returns the cells and lists to send, keyed as the program keeps them.
-(() => {
+'use strict';
+/* Invented records for the sample company only, so that a full year can be tried without a client's papers. */
+function sampleFacts() {
+  const facts = {
+    'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
+    'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
+    'note.contingent': 'Nil',
+    'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
+  };
+  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 3, 'cf.finance-costs': 207, 'cf.investing-income': -13, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 13, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
+  for (const [k, v] of Object.entries(last)) facts['py:' + k] = (v * 100000).toFixed(2);
+  return facts;
+}
+/* Answers for every note table, worked out so that each table ties to the books. Keyed as the program keeps them. */
+function sampleRecords() {
   const y = S.y, out = {}, rupees = v => (v / 100).toFixed(2);
   const tables = Object.fromEntries(y.pack.notes.flatMap(n => n.tables || []).map(t => [t.id, t]));
   const cy = k => { for (const t of Object.values(tables)) for (const r of t.rows) for (const c of r.cells) if (c.is === 'figure' && c.line.key === k) return c.line.cy; return undefined; };
@@ -88,4 +100,4 @@
     for (let i = 0; i < 11; i++) words(`t.ratios.why${i}.0`, 'Higher sales and a lower loan balance');
   }
   return out;
-})()
+}

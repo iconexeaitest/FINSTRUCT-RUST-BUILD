@@ -50,7 +50,15 @@ jobs:
           }
           Stop-Process -Id $p.Id
           if (-not $ok) { throw 'The program did not start' }
+      # The download: the program, the user guide and the invented trial balances to test with.
+      - shell: pwsh
+        run: |
+          New-Item -ItemType Directory 'package\Test files' | Out-Null
+          Copy-Item target\release\finstruct.exe package
+          Copy-Item 'docs\guide\*.docx' package
+          Copy-Item 'tests\files\*.csv' 'package\Test files'
       - uses: actions/upload-artifact@v4
         with:
           name: FinStruct-Windows
-          path: target/release/finstruct.exe
+          path: package
+          if-no-files-found: error

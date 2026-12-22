@@ -1,0 +1,190 @@
+"""Makes the user guide for prototype 1 from data/trial.json and the pictures of the screen walk.
+
+    SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
+    python3 docs/guide/build_guide.py <pictures>
+"""
+import glob
+import io
+import json
+import re
+import sys
+from itertools import groupby
+from pathlib import Path
+
+from docx import Document
+from docx.enum.text import WD_ALIGN_PARAGRAPH
+from docx.oxml import OxmlElement, parse_xml
+from docx.oxml.ns import qn
+from docx.shared import Cm, Pt, RGBColor
+from PIL import Image
+
+HERE = Path(__file__).resolve().parent
+PICTURES = Path(sys.argv[1])
+TESTS = json.loads((HERE.parents[1] / "data/trial.json").read_text(encoding="utf-8"))
+CAPTIONS = {re.sub(r"^\d+-|\.png$", "", s["file"]): s["text"] for s in json.loads((PICTURES / "stages.json").read_text())}
+
+doc = Document()
+page = doc.sections[0]
+page.page_width, page.page_height = Cm(21), Cm(29.7)
+page.left_margin = page.right_margin = Cm(2)
+page.top_margin, page.bottom_margin = Cm(2.2), Cm(1.8)
+
+
+def style(name, size, bold=None, before=0, after=6):
+    s = doc.styles[name]
+    s.font.name, s.font.size = "Arial", Pt(size)
+    if bold is not None:
+        s.font.bold, s.font.color.rgb = bold, RGBColor(0x26, 0x13, 0x1F)
+    fonts = s.element.get_or_add_rPr().find(qn("w:rFonts"))
+    for a in [a for a in fonts.attrib if "heme" in a]:
+        del fonts.attrib[a]
+    for a in ("ascii", "hAnsi", "cs", "eastAsia"):
+        fonts.set(qn("w:" + a), "Arial")
+    s.paragraph_format.space_before, s.paragraph_format.space_after = Pt(before), Pt(after)
+
+
+for name, size, bold, before, after in [("Normal", 12, None, 0, 6), ("Title", 14, True, 0, 4), ("Heading 1", 14, True, 14, 6), ("Heading 2", 14, True, 12, 4),
+                                        ("List Number", 12, None, 0, 3), ("List Bullet", 12, None, 0, 3), ("Header", 12, None, 0, 0), ("Footer", 12, None, 0, 0)]:
+    style(name, size, bold, before, after)
+
+
+def para(text, kind=None, keep=False):
+    p = doc.add_paragraph(style=kind)
+    for i, part in enumerate(text.split("**")):
+        p.add_run(part).bold = bool(i % 2) or None
+    p.paragraph_format.keep_with_next = keep
+    return p
+
+
+def heading(text, level):
+    p = doc.add_heading(text, level)
+    if level == 1:
+        border = parse_xml('<w:pBdr xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:bottom w:val="single" w:sz="12" w:space="3" w:color="2F6F8F"/></w:pBdr>')
+        p._p.get_or_add_pPr().insert_element_before(border, "w:shd", "w:tabs", "w:spacing", "w:ind", "w:jc", "w:outlineLvl")
+
+
+def numbered(items):
+    for i, text in enumerate(items, 1):
+        p = para(f"{i}.\t{text}")
+        p.paragraph_format.left_indent, p.paragraph_format.first_line_indent, p.paragraph_format.space_after = Cm(0.9), Cm(-0.9), Pt(3)
+        p.paragraph_format.tab_stops.add_tab_stop(Cm(0.9))
+
+
+def picture(name):
+    file = glob.glob(str(PICTURES / f"[0-9][0-9]-{name}.png"))[0]
+    im = Image.open(file).convert("RGB")
+    im = im.resize((1600, round(im.height * 1600 / im.width)), Image.LANCZOS)
+    data = io.BytesIO()
+    im.save(data, "JPEG", quality=82)
+    data.seek(0)
+    p = doc.add_paragraph()
+    p.paragraph_format.keep_with_next, p.paragraph_format.space_after = True, Pt(2)
+    p.add_run().add_picture(data, width=Cm(17))
+    p._p.find(".//" + qn("wp:docPr")).set("descr", CAPTIONS[name])
+    para(CAPTIONS[name]).paragraph_format.space_after = Pt(10)
+
+
+def tick(cell):
+    """A box that Word ticks with a click."""
+    cell.paragraphs[0].alignment = WD_ALIGN_PARAGRAPH.CENTER
+    cell.paragraphs[0]._p.append(parse_xml(
+        '<w:sdt xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:w14="http://schemas.microsoft.com/office/word/2010/wordml"><w:sdtPr>'
+        '<w14:checkbox><w14:checked w14:val="0"/><w14:checkedState w14:val="2612" w14:font="MS Gothic"/><w14:uncheckedState w14:val="2610" w14:font="MS Gothic"/></w14:checkbox></w:sdtPr>'
+        '<w:sdtContent><w:r><w:rPr><w:rFonts w:ascii="MS Gothic" w:hAnsi="MS Gothic" w:eastAsia="MS Gothic" w:hint="eastAsia"/><w:sz w:val="24"/></w:rPr><w:t>\u2610</w:t></w:r></w:sdtContent></w:sdt>'))
+
+
+def table(rows, widths, ticks=()):
+    t = doc.add_table(rows=0, cols=len(widths))
+    t.style, t.autofit = "Table Grid", False
+    for i, row in enumerate(rows):
+        cells = t.add_row().cells
+        for j, text in enumerate(row):
+            cells[j].width = Cm(widths[j])
+            p = cells[j].paragraphs[0]
+            p.paragraph_format.space_after = Pt(2)
+            if i and j in ticks:
+                tick(cells[j])
+                continue
+            p.add_run(text).bold = i == 0 or None
+            if i == 0:
+                cells[j]._tc.get_or_add_tcPr().append(parse_xml('<w:shd xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" w:val="clear" w:fill="E6EEF2"/>'))
+        pr = t.rows[-1]._tr.get_or_add_trPr()
+        pr.append(OxmlElement("w:cantSplit"))
+        if i == 0:
+            pr.append(OxmlElement("w:tblHeader"))
+    for column, w in zip(t.columns, widths):
+        column.width = Cm(w)
+    doc.add_paragraph().paragraph_format.space_after = Pt(0)
+
+
+def field(p, code):
+    for kind in ("begin", None, "end"):
+        e = OxmlElement("w:fldChar" if kind else "w:instrText")
+        if kind:
+            e.set(qn("w:fldCharType"), kind)
+        else:
+            e.text = code
+        p.add_run()._r.append(e)
+
+
+page.header.paragraphs[0].add_run("FinStruct prototype 1: user guide and test checklist")
+foot = page.footer.paragraphs[0]
+foot.add_run("Every company and figure in the pictures is invented. Page ")
+field(foot, "PAGE")
+doc.core_properties.title, doc.core_properties.author = "FinStruct prototype 1: user guide and test checklist", "FinStruct"
+
+para("FinStruct prototype 1: user guide and test checklist", "Title")
+para("FinStruct turns a trial balance into Schedule III financial statements. Prototype 1 prepares them for **Ind AS companies**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
+
+heading("1. First start and sign-in", 1)
+para("**There is no preset username or password.** You create both sign-ins on the first screen.", keep=True)
+numbered(["Unzip the download and open **finstruct.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+          "The program opens in your browser at http://127.0.0.1:7118. If it does not, type that address yourself.",
+          "Enter a name and a password for the **preparer**, and another name and another password for the **reviewer**. Each password needs at least 10 characters.",
+          "Choose **Save both people**, then sign in as the preparer."])
+para("Write both passwords down and keep them safe. This version cannot reset a forgotten password. If you test alone, use two names, such as Preparer and Reviewer, and switch between them.")
+picture("first-run")
+
+heading("2. Who does what, and where", 1)
+table([["Person", "Can do", "Cannot do"],
+       ["Preparer", "Add clients, import the trial balance, confirm heads, draft entries, enter facts and notes, send for review", "Post entries, sign, lock, change settings"],
+       ["Reviewer", "Post or reject entries, return the year, sign and lock, unlock with a reason, change settings", "Change the figures or the mapping"]], [2.8, 8.2, 6])
+table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for a person"], ["C1 Client master", "Enter the client, the year and the format"], ["C2 Trial balance import", "Read a file, TallyPrime or Zoho Books"],
+       ["M1 Mapping", "Give each ledger its Schedule III head"], ["M2 Adjustments", "Correct wrong-side balances and pass entries"], ["N1 Notes", "Enter facts and fill the note tables"],
+       ["F1 to F4", "Read the balance sheet, profit and loss, cash flow and changes in equity"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
+       ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
+para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back and **F1** lists the rest.")
+
+heading("3. One full year, step by step", 1)
+para("Use the files in the **Test files** folder, or the sample company, before you load a real client. All their figures are invented.")
+for area, tests in groupby(TESTS, key=lambda t: t["area"]):
+    for t in tests:
+        heading(f"{t['id']}. {t['title']}", 2)
+        para(f"{area}. " + ("Done by both people." if t["who"] == "Both" else f"Done by the {t['who'].lower()}."), keep=True)
+        para("**Do this**", keep=True)
+        numbered(t["do"])
+        para("**You should see**", keep=True)
+        for s in t["see"]:
+            para(s, "List Bullet")
+        for name in t["pictures"]:
+            if name != "first-run":
+                picture(name)
+
+doc.add_page_break()
+heading("4. Test checklist", 1)
+para("Click a box to tick it. The **Test tracker** screen (T1) holds the same list, keeps your results with the name and time, and saves them as a file you can send back.")
+picture("tracker")
+table([["Test", "What to test", "Passed", "Failed", "What you found"]] + [[t["id"], t["title"], "", "", ""] for t in TESTS], [1.4, 6.6, 1.9, 1.8, 5.3], ticks=(2, 3))
+
+heading("5. Before you use a real client", 1)
+for s in ["Compare every total with the signed statements of that year before you rely on a figure.",
+          "The database on your computer is encrypted. An exported Excel file is not, so store it as you store other client files.",
+          "As the reviewer, open Settings and note the recovery key. Keep it away from this computer.",
+          "Leave the AI corner off unless you decide to use it. The built-in agents work without it and send nothing out.",
+          "TallyPrime and Zoho Books were tested only against stand-ins, not against a live company. Check the totals after reading.",
+          "Not in this version: LLPs, non-Ind AS companies, firms, trusts and AOPs, the auditor's report and the Board's report."]:
+    para(s, "List Bullet")
+
+out = HERE / "FinStruct prototype 1 - User guide.docx"
+doc.save(out)
+print(out, out.stat().st_size // 1024, "KB")

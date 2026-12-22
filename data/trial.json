@@ -1,0 +1,408 @@
+[
+ {
+  "id": "A1",
+  "area": "Start",
+  "title": "Start the program and add the two people",
+  "who": "Both",
+  "do": [
+   "Unzip the download and open finstruct.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Enter a name and a password of 10 or more characters for the preparer and for the reviewer.",
+   "Choose Save both people, then sign in as the preparer."
+  ],
+  "see": [
+   "The program opens in your browser at http://127.0.0.1:7118.",
+   "The same name or the same password for both people is refused."
+  ],
+  "pictures": [
+   "first-run"
+  ]
+ },
+ {
+  "id": "A2",
+  "area": "Start",
+  "title": "Try a wrong password",
+  "who": "Both",
+  "do": [
+   "Sign out: click your name at the top right.",
+   "Sign in with a wrong password, then with the right one."
+  ],
+  "see": [
+   "The wrong password is refused with a message. The right one opens Home."
+  ],
+  "pictures": []
+ },
+ {
+  "id": "B1",
+  "area": "Client and trial balance",
+  "title": "Add a client and see the format follow the year",
+  "who": "Preparer",
+  "do": [
+   "On Home (H1), choose New client and enter a name. Keep Company and Ind AS.",
+   "Change the year end from 2026 to 2027 and then to 2028, and watch the format."
+  ],
+  "see": [
+   "Year end 2026: Division II.",
+   "Year end 2027: a choice between Division II alone and Division II with Ind AS 118.",
+   "Year end 2028: Ind AS 118."
+  ],
+  "pictures": [
+   "client",
+   "format-2028"
+  ]
+ },
+ {
+  "id": "B2",
+  "area": "Client and trial balance",
+  "title": "Import a trial balance that does not tally",
+  "who": "Preparer",
+  "do": [
+   "Add a test client for year end 2026. On Trial balance import (C2), choose the file \"3 Does not tally - out by Rs 73,70,000.csv\" from the Test files folder.",
+   "Then open Balance sheet (F1), and Review and lock (G2) as the reviewer."
+  ],
+  "see": [
+   "The file is refused with the exact difference, and no ledger is imported.",
+   "The balance sheet stays closed. The year cannot be sent, signed or locked."
+  ],
+  "pictures": [
+   "refused"
+  ]
+ },
+ {
+  "id": "B3",
+  "area": "Client and trial balance",
+  "title": "Import a trial balance that is out by ₹ 2",
+  "who": "Preparer",
+  "do": [
+   "On C2, choose the file \"2 Out by Rs 2.csv\".",
+   "Read the message, then choose Do not use it."
+  ],
+  "see": [
+   "The file is allowed because the office limit is ₹ 3. The difference is shown and no ledger is changed.",
+   "With the limit set to nil in Settings (S1, Checks), the same file is refused."
+  ],
+  "pictures": [
+   "within-tolerance"
+  ]
+ },
+ {
+  "id": "B4",
+  "area": "Client and trial balance",
+  "title": "Import a trial balance that tallies",
+  "who": "Preparer",
+  "do": [
+   "On C2, choose the file \"1 Tallies.csv\" and choose Accept trial balance.",
+   "Or, on Home, use More, then Open the sample company. It holds the same figures."
+  ],
+  "see": [
+   "92 ledgers are read, with this year and last year. Mapping (M1) opens."
+  ],
+  "pictures": [
+   "import"
+  ]
+ },
+ {
+  "id": "B5",
+  "area": "Client and trial balance",
+  "title": "Read from TallyPrime (only if you have it)",
+  "who": "Preparer",
+  "do": [
+   "Open the company in TallyPrime. In Tally: F1, Settings, Connectivity, act as Both or Server, port 9000.",
+   "On C2, choose From Tally, pick the company and read the trial balance."
+  ],
+  "see": [
+   "Every ledger arrives with its Tally group. The totals match the trial balance in Tally."
+  ],
+  "pictures": [
+   "tally",
+   "tally-read"
+  ]
+ },
+ {
+  "id": "B6",
+  "area": "Client and trial balance",
+  "title": "Read from Zoho Books (only if you have it)",
+  "who": "Preparer",
+  "do": [
+   "On C2, choose More, then From Zoho Books, and connect once with a read-only sign-in.",
+   "Read the trial balance. Then open the tab Compare with the books."
+  ],
+  "see": [
+   "The ledgers arrive, and the balance sheet and profit and loss of Zoho Books are compared line by line."
+  ],
+  "pictures": [
+   "zoho",
+   "compare"
+  ]
+ },
+ {
+  "id": "C1",
+  "area": "Mapping",
+  "title": "Check the heads that the agents propose",
+  "who": "Preparer",
+  "do": [
+   "On Mapping (M1), read the list. Open Details to see why a head was proposed."
+  ],
+  "see": [
+   "Clear names have a proposed head. Unclear names are held for you and are not guessed.",
+   "Nothing is confirmed until a person confirms it."
+  ],
+  "pictures": [
+   "mapping",
+   "mapping-details"
+  ]
+ },
+ {
+  "id": "C2",
+  "area": "Mapping",
+  "title": "Confirm the heads",
+  "who": "Preparer",
+  "do": [
+   "Under More, confirm the agreed ledgers after reading them.",
+   "For each held ledger, use Choose head and pick the Schedule III head."
+  ],
+  "see": [
+   "The count at the bottom rises until every ledger is confirmed. The statements then open."
+  ],
+  "pictures": [
+   "confirm-agreed",
+   "choose-head"
+  ]
+ },
+ {
+  "id": "D1",
+  "area": "Adjustments",
+  "title": "Correct a balance on the wrong side",
+  "who": "Both",
+  "do": [
+   "As the preparer, open Adjustments (M2) and choose Draft an entry on a debtor with a credit balance. Save the draft.",
+   "Sign in as the reviewer, open M2 and choose Post this entry."
+  ],
+  "see": [
+   "The preparer cannot post. After the reviewer posts, the balance moves to the right head and the statements still tally."
+  ],
+  "pictures": [
+   "wrong-side",
+   "entry",
+   "post"
+  ]
+ },
+ {
+  "id": "E1",
+  "area": "Notes",
+  "title": "Enter the facts a trial balance cannot give",
+  "who": "Preparer",
+  "do": [
+   "On Notes (N1), open Facts to enter. Type a few, then choose Save all on this page.",
+   "In the sample company only, More, then Fill the sample records, enters invented figures for the rest."
+  ],
+  "see": [
+   "The program asks for each fact and invents none. The count of open facts falls."
+  ],
+  "pictures": [
+   "facts",
+   "notes"
+  ]
+ },
+ {
+  "id": "E2",
+  "area": "Notes",
+  "title": "Fill a placeholder, first with a wrong total",
+  "who": "Preparer",
+  "do": [
+   "On N1, open Placeholders and choose a table such as the ageing of trade payables.",
+   "Enter figures that do not come to the balance, and save. Then enter the right figures."
+  ],
+  "see": [
+   "The wrong total keeps the note open and shows the difference. The right total closes it."
+  ],
+  "pictures": [
+   "placeholders",
+   "note-fill",
+   "note-refused"
+  ]
+ },
+ {
+  "id": "F1",
+  "area": "Statements",
+  "title": "Check the balance sheet",
+  "who": "Preparer",
+  "do": [
+   "Open Balance sheet (F1). Use Full view, and the ⤢ button beside a part.",
+   "Compare a few lines with the trial balance."
+  ],
+  "see": [
+   "The format is vertical, with this year beside last year. Both sides are equal in both years.",
+   "The full view of a part lists the ledgers behind each line."
+  ],
+  "pictures": [
+   "balance-sheet",
+   "balance-sheet-part"
+  ]
+ },
+ {
+  "id": "F2",
+  "area": "Statements",
+  "title": "Check the profit and loss and the Ind AS 118 view",
+  "who": "Preparer",
+  "do": [
+   "Open Profit and loss (F2). Look at the tabs for Ind AS 118 and the reconciliation."
+  ],
+  "see": [
+   "Profit after tax is the same in both formats. The Ind AS 118 view is marked as a draft for this year."
+  ],
+  "pictures": [
+   "profit-and-loss",
+   "ind-as-118",
+   "reconciliation"
+  ]
+ },
+ {
+  "id": "F3",
+  "area": "Statements",
+  "title": "Check the cash flow and move one ledger",
+  "who": "Preparer",
+  "do": [
+   "Open Cash flow (F3), then the tab that lists the class of each ledger.",
+   "Change one ledger from operating to investing, look at the statement, and change it back."
+  ],
+  "see": [
+   "The amount moves between the headings. Closing cash stays equal to cash and bank in the trial balance."
+  ],
+  "pictures": [
+   "cash-flow",
+   "cash-flow-class"
+  ]
+ },
+ {
+  "id": "F4",
+  "area": "Statements",
+  "title": "Check the changes in equity",
+  "who": "Preparer",
+  "do": [
+   "Open Changes in equity (F4) and look at both tabs."
+  ],
+  "see": [
+   "Each reserve runs from opening to closing. The closing figures agree with the balance sheet."
+  ],
+  "pictures": [
+   "equity"
+  ]
+ },
+ {
+  "id": "G1",
+  "area": "Review and lock",
+  "title": "See what each agent did",
+  "who": "Both",
+  "do": [
+   "Open Agent run (G1)."
+  ],
+  "see": [
+   "Each agent, what it read and what it found are listed, and where the run stopped for a person."
+  ],
+  "pictures": [
+   "agents"
+  ]
+ },
+ {
+  "id": "G2",
+  "area": "Review and lock",
+  "title": "Send, sign and lock",
+  "who": "Both",
+  "do": [
+   "With checks still open, look at Send to the reviewer on Review and lock (G2).",
+   "When every check passes, send the year. Sign in as the reviewer and choose Sign and lock year."
+  ],
+  "see": [
+   "While a check is open, the year cannot be sent or signed. The preparer never sees a sign button.",
+   "After signing, the year shows as locked."
+  ],
+  "pictures": [
+   "sent",
+   "locked"
+  ]
+ },
+ {
+  "id": "G3",
+  "area": "Review and lock",
+  "title": "Try to change a locked year",
+  "who": "Both",
+  "do": [
+   "As the preparer, try to change a head or a fact in the locked year.",
+   "As the reviewer, choose Unlock year and give a reason. Then open the Audit trail tab."
+  ],
+  "see": [
+   "The change is refused. Unlocking needs a reason.",
+   "The audit trail lists each step with the person and the time."
+  ],
+  "pictures": [
+   "audit-trail"
+  ]
+ },
+ {
+  "id": "H1",
+  "area": "Output",
+  "title": "Export to Excel and print",
+  "who": "Both",
+  "do": [
+   "On any statement, choose Export linked Excel and open the file in Excel. Change one amount in its trial balance sheet.",
+   "Use Print or save as PDF on a statement."
+  ],
+  "see": [
+   "The Excel figures equal the screen, and the statements recalculate from the trial balance sheet.",
+   "The printout is readable and nothing is cut off."
+  ],
+  "pictures": []
+ },
+ {
+  "id": "I1",
+  "area": "Settings",
+  "title": "Change the rounding and the trial balance limit",
+  "who": "Reviewer",
+  "do": [
+   "As the reviewer, open Settings (S1). Change the unit or rounding and save, then look at F1.",
+   "As the preparer, open S1."
+  ],
+  "see": [
+   "The statements show the new rounding and still tally. The preparer can read the settings but not change them."
+  ],
+  "pictures": [
+   "settings",
+   "settings-tolerance"
+  ]
+ },
+ {
+  "id": "I2",
+  "area": "Settings",
+  "title": "Check the AI corner and the backup",
+  "who": "Reviewer",
+  "do": [
+   "Open the AI corner tab. Leave it off for client work unless you decide otherwise.",
+   "On Office and security, choose Back up now, and Show the recovery key."
+  ],
+  "see": [
+   "AI is off at the start. The backup names the file it saved.",
+   "Keep the recovery key away from this computer. Without it, a copied database cannot be opened elsewhere."
+  ],
+  "pictures": [
+   "settings-ai",
+   "settings-office"
+  ]
+ },
+ {
+  "id": "J1",
+  "area": "Your own client",
+  "title": "Run one Ind AS client and compare it with the signed statements",
+  "who": "Both",
+  "do": [
+   "Import the client's trial balance and complete each stage from C2 to G2.",
+   "Compare each statement with the signed financial statements of that year."
+  ],
+  "see": [
+   "Every total agrees, or you can explain the difference from an adjustment outside the books.",
+   "Write down each ledger that got a wrong head and each line that differs."
+  ],
+  "pictures": [
+   "home"
+  ]
+ }
+]
