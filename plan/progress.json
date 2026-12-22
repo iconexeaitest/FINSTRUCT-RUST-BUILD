@@ -233,6 +233,26 @@
      "s": "later"
     }
    ]
+  },
+  {
+   "id": "S",
+   "name": "Study corner (proposed, not yet approved)",
+   "prototype": 3,
+   "gate": "You approve the plan; every note names its source; no ICAI or IFRS standard text is stored without permission",
+   "steps": [
+    {
+     "t": "Simplified notes and search, offline",
+     "s": "later"
+    },
+    {
+     "t": "Practice questions",
+     "s": "later"
+    },
+    {
+     "t": "Offline language model, as a trial",
+     "s": "later"
+    }
+   ]
   }
  ]
 }
