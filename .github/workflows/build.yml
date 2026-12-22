@@ -21,6 +21,7 @@ jobs:
             ~/.cargo/registry
             target
           key: test-${{ hashFiles('Cargo.lock') }}
+          restore-keys: test-
       - run: cargo test --workspace
   windows:
     runs-on: windows-latest
@@ -33,6 +34,7 @@ jobs:
             ~/.cargo/registry
             target
           key: build-${{ hashFiles('Cargo.lock') }}
+          restore-keys: build-
       - run: cargo build --release -p finstruct
       # Starts the program on Windows and asks for its first page.
       - shell: pwsh

@@ -327,6 +327,6 @@ input,select,textarea{box-sizing:border-box;max-width:100%}
 .work{grid-row:4}.fitnote{min-height:26px}
 .nthead{display:flex;align-items:center;gap:10px;margin-top:22px}.nthead .eh{margin:0;flex:1}.ntwrap{overflow-x:auto}
 .nt-t td.num{width:auto!important}.nt-t td.given{background:var(--edit)}.nt-t .ask{width:auto}.nt-t tr.hd td{vertical-align:bottom}.nt-t .num:nth-child(3){font-weight:400}.nt-t tr.t .num{font-weight:700}
-.fillt td{padding:3px 4px}.fillt input{width:100%;min-width:96px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--edit);color:var(--ink);text-align:right;font:400 12.5px var(--f-num)}.fillt [data-n]{text-align:left;min-width:190px;font-family:var(--f-body)}
+.fillt td{padding:3px 4px}.fillt input{width:100%;min-width:96px;border:1px solid var(--line);border-radius:4px;padding:5px 6px;background:var(--edit);color:var(--ink);text-align:right;font:400 12.5px var(--f-num)}.fillt [data-n],.fillt [data-t]{text-align:left;min-width:190px;font-family:var(--f-body)}
 .nt-t tr.hd td{white-space:normal!important;line-height:1.25}.nt-t tr.hd td.num{padding-left:4px!important}.nt.err{color:var(--open);font-weight:500}.fullv.sheet:has(.ntwrap){padding-left:max(20px,calc(50vw - 600px))!important;padding-right:max(20px,calc(50vw - 600px))!important}
 #note table.vs .nn{display:none}#note .n2 td{white-space:normal}.n2 tr[data-row] td:nth-child(2){white-space:normal;line-height:1.3}

@@ -21,5 +21,5 @@ screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
 | Decision | Reason |
 |---|---|
 | Prototype 1 opens in the browser | The window (Tauri 2) wraps the same server later without a change to the screens |
-| Database is not yet encrypted | Prototype 1 is for synthetic data. Encryption per client file comes before any client data |
+| One database encrypted with SQLCipher (AES-256), key in Windows Credential Manager | The way VoucherFlow does it. The reviewer keeps a recovery key. Exported Excel files are not encrypted |
 | Masters and rules are data files | A change in the law is a data change with a date and a source |

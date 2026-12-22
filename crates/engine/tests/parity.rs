@@ -345,7 +345,7 @@ fn note_tables_tie_to_the_books_or_say_what_is_missing() {
     assert_eq!(p.values["t.msmed.principal.0"][0], Some(66_103_700_000), "principal of 6,610.37");
     assert_eq!(p.values[&find(&p, "tax").ties[0].key][0], Some(0), "the tax reconciliation ties");
     // Change in the number of shares over the number at the start of the year, not the change in the holding.
-    let change: Vec<String> = find(&p, "promoters").rows.iter().map(|r| if let Some(Cell::Text { text }) = r.cells.last() { text.clone() } else { String::new() }).collect();
+    let change: Vec<String> = find(&p, "promoters").rows.iter().map(|r| if let Some(Cell::Calc { text, .. }) = r.cells.last() { text.clone() } else { String::new() }).collect();
     assert_eq!(change, ["5,854.55%", "-100.00%", "n/a"]);
     // A table that does not apply is left out with a reason.
     b.facts.insert("skip:payables1".into(), "First year of the disclosure".into());

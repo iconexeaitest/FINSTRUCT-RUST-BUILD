@@ -68,7 +68,7 @@ const shares = v => v === null ? '' : v === 0 ? '–' : v < 0 ? `(${indian(-v)})
 /* One table of a note, in the layout listed companies publish. Yellow cells are entered by a person. */
 function noteTable(t, off) {
   if (t.left_out) return `<h3 class="eh">${esc(t.title)}</h3><p class="nt">Left out: ${esc(t.left_out)} ${off ? '' : `<button class="tb" data-act="unskip" data-arg="${t.id}">Put it back</button>`}</p>`;
-  const cell = c => c.is === 'blank' ? '<td></td>' : c.is === 'text' ? `<td class="num">${esc(c.text)}</td>` : c.line.cy === null ? `<td class="ask">${c.fact ? 'Needed' : ''}</td>` : `<td class="num${c.fact ? ' given' : ''}">${c.count ? shares(c.line.cy) : fig(c.line.cy)}</td>`;
+  const cell = c => c.is === 'blank' ? '<td></td>' : c.is === 'text' ? `<td>${esc(c.text)}</td>` : c.is === 'calc' ? `<td class="num">${esc(c.text)}</td>` : c.is === 'words' ? (c.text ? `<td class="given">${esc(c.text)}</td>` : c.need ? '<td class="ask">Needed</td>' : '<td></td>') : c.line.cy === null ? `<td class="ask">${c.fact ? 'Needed' : ''}</td>` : `<td class="num${c.fact ? ' given' : ''}">${c.count ? shares(c.line.cy) : fig(c.line.cy)}</td>`;
   const n = t.cols.length;
   const rows = t.rows.map(r => r.kind === 'group' ? `<tr class="gh"><td colspan="${n + 1}">${esc(r.label)}</td></tr>` : `<tr class="${r.kind === 'total' ? 't gt' : r.kind === 'subtotal' ? 't' : ''}"><td>${esc(r.label)}</td>${r.cells.map(cell).join('')}</tr>`).join('');
   const state = t.problem ? `<p class="err nt">${esc(t.problem)}</p>` : '';
@@ -82,22 +82,21 @@ function fillTable(t) {
   const hint = '<p>Amounts in full rupees, shares in numbers. A block copied from Excel can be pasted into any cell. An empty cell stays open.</p>';
   if (t.list) {
     const was = t.rows.filter(r => r.kind === 'line');
-    const pct = t.id === 'holders' || t.id === 'promoters';
-    const line = r => `<tr><td><input data-n value="${esc(r?.label || '')}" maxlength="200" aria-label="Name"></td>${t.list.cols.map(([c], i) => `<td>${box('data-c', r ? money(r.cells[pct ? i * 2 : i]) : '', c)}</td>`).join('')}</tr>`;
-    const f = dialog(t.title, `${hint}<table class="legs fillt"><tr class="hd"><td>Name</td>${t.list.cols.map(([c]) => `<td class="num">${esc(c)}</td>`).join('')}</tr><tbody>${[...was, null, null, null].map(line).join('')}</tbody></table><button type="button" class="btn" data-more>Add a row</button>`, 'Save', f => {
-      const rows = $$('.fillt tbody:last-of-type tr', f).map(r => [$('[data-n]', r).value.trim().replaceAll('|', '/'), ...$$('[data-c]', r).map(x => x.value.trim() || '0')]).filter(r => r[0] || r.slice(1).some(v => v !== '0'));
+    const line = r => `<tr><td><input data-n value="${esc(r?.label || '')}" maxlength="200" aria-label="Name"></td>${(own => t.list.cols.map(([c, is], i) => `<td>${box(is === 'text' ? 'data-c data-t' : 'data-c', own[i] ? (is === 'text' ? own[i].text : money(own[i])) : '', c)}</td>`).join(''))(r ? r.cells.filter(c => c.is === 'figure' || c.is === 'text') : [])}</tr>`;
+    const f = dialog(t.title, `${hint}<table class="legs fillt"><tr class="hd"><td>Name</td>${t.list.cols.map(([c, is]) => `<td${is === 'text' ? '' : ' class="num"'}>${esc(c)}</td>`).join('')}</tr><tbody>${[...was, null, null, null].map(line).join('')}</tbody></table><button type="button" class="btn" data-more>Add a row</button>`, 'Save', f => {
+      const rows = $$('.fillt tbody:last-of-type tr', f).map(r => [$('[data-n]', r).value.trim().replaceAll('|', '/'), ...$$('[data-c]', r).map(x => x.value.trim().replaceAll('|', '/') || ('t' in x.dataset ? '' : '0'))]).filter(r => r[0] || r.slice(1).some(v => v !== '0' && v !== ''));
       return act('fact', { key: t.list.key, value: rows.length ? rows.map(r => r.join('|')).join('\n') : null }, 'Saved');
     }, true);
     $('[data-more]', f).onclick = () => $('.fillt tbody:last-of-type', f).insertAdjacentHTML('beforeend', line(null));
     return pasteInto(f);
   }
   const has = t.rows.filter(r => r.kind === 'group' || r.cells.some(c => c.fact));
-  const f = dialog(t.title, `${hint}<div class="ntwrap"><table class="legs fillt"><tr class="hd"><td>Particulars</td>${t.cols.map(c => `<td class="num">${esc(c)}</td>`).join('')}</tr>${has.map(r => r.kind === 'group' ? `<tr class="gh"><td colspan="${t.cols.length + 1}">${esc(r.label)}</td></tr>` : `<tr><td>${esc(r.label)}</td>${r.cells.map((c, i) => c.fact ? `<td>${box(`data-c data-k="${esc(c.fact)}" data-was="${esc(money(c))}"`, money(c), `${r.label}, ${t.cols[i]}`)}</td>` : `<td class="num">${c.is === 'figure' && c.line.cy !== null ? (c.count ? shares(c.line.cy) : paise(c.line.cy)) : ''}</td>`).join('')}</tr>`).join('')}</table></div><button type="button" class="btn" data-nil>Put nil in the empty cells</button>`, 'Save', f => {
+  const f = dialog(t.title, `${hint}<div class="ntwrap"><table class="legs fillt"><tr class="hd"><td>Particulars</td>${t.cols.map(c => `<td class="num">${esc(c)}</td>`).join('')}</tr>${has.map(r => r.kind === 'group' ? `<tr class="gh"><td colspan="${t.cols.length + 1}">${esc(r.label)}</td></tr>` : `<tr><td>${esc(r.label)}</td>${r.cells.map((c, i) => c.is === 'words' ? `<td><input data-t data-c data-k="${esc(c.fact)}" data-was="${esc(c.text || '')}" value="${esc(c.text || '')}" maxlength="1000" aria-label="${esc(r.label + ', ' + t.cols[i])}"></td>` : c.fact ? `<td>${box(`data-c data-k="${esc(c.fact)}" data-was="${esc(money(c))}"`, money(c), `${r.label}, ${t.cols[i]}`)}</td>` : `<td class="num">${c.is === 'figure' && c.line.cy !== null ? (c.count ? shares(c.line.cy) : paise(c.line.cy)) : ''}</td>`).join('')}</tr>`).join('')}</table></div><button type="button" class="btn" data-nil>Put nil in the empty cells</button>`, 'Save', f => {
     const cells = Object.fromEntries($$('[data-k]', f).filter(x => x.value.trim() !== x.dataset.was).map(x => [x.dataset.k, x.value.trim() || null]));
     if (!Object.keys(cells).length) return say('Nothing was changed');
     return act('fact', { cells }, 'Saved');
   }, true);
-  $('[data-nil]', f).onclick = () => $$('[data-k]', f).forEach(x => { if (!x.value.trim()) x.value = '0'; });
+  $('[data-nil]', f).onclick = () => $$('[data-k]', f).forEach(x => { if (!x.value.trim() && !('t' in x.dataset)) x.value = '0'; });
   pasteInto(f);
 }
 function pasteInto(f) {

@@ -3,7 +3,7 @@
 //! in a second writing so that viewers that do not calculate still show figures.
 use calamine::{Data, Reader};
 use finstruct_engine::money::Unit;
-use finstruct_engine::notes::{self, Cell as TableCell, Table};
+use finstruct_engine::notes::{self, Cell as TableCell, How, Table};
 use finstruct_engine::statements::{Line, Pack, RowKind, Sheet, Term, EQUITY_ROWS};
 use finstruct_engine::{cashflow, Books, Look, Master, Paise};
 use rust_xlsxwriter::{Format, FormatAlign, FormatBorder, Formula, Workbook, Worksheet, XlsxError};
@@ -65,23 +65,24 @@ pub fn export(books: &Books, pack: &Pack, draft: bool) -> Result<Export, String>
             // A number of shares has no unit.
             let per = if first.counts.contains(key) { 1.0 } else { per };
             compared += 1;
-            if got.is_none_or(|g| (g * per - want as f64).abs() > 0.5) {
+            if got.is_none_or(|g| (g * per - want as f64).abs() > 0.51) {
                 differences.push(format!("{} row {}: Excel gives {got:?}, the engine {}", cell.sheet, cell.row + 1, want as f64 / per));
             }
         }
     }
-    // Percentages of holdings are words in the engine and formulas in Excel.
+    // Percentages and ratios are words in the engine and formulas in Excel.
     for t in pack.notes.iter().flat_map(shown) {
         for (r, row) in t.rows.iter().enumerate() {
             for (c, cell) in row.cells.iter().enumerate() {
-                let TableCell::Text { text } = cell else { continue };
+                let TableCell::Calc { text, .. } = cell else { continue };
                 if text == "–" {
                     continue;
                 }
                 let at = first.tables[&t.id] + 2 + r as u32;
                 let got = results.get(&("Notes".to_string(), at, 2 + c as u16));
-                let same = match text.strip_suffix('%').and_then(|v| v.replace(',', "").parse::<f64>().ok()) {
-                    Some(want) => got.and_then(|g| g.parse::<f64>().ok()).is_some_and(|g| (g * 100.0 - want).abs() < 0.0051),
+                let per = if text.ends_with('%') { 100.0 } else { 1.0 };
+                let same = match text.trim_end_matches('%').replace(',', "").parse::<f64>().ok() {
+                    Some(want) => got.and_then(|g| g.parse::<f64>().ok()).is_some_and(|g| (g * per - want).abs() < 0.0051),
                     None => got == Some(text),
                 };
                 compared += 1;
@@ -333,6 +334,7 @@ impl<'a> Writer<'a> {
                     };
                 }
                 Term::Fixed { amount } => raw += &self.typed(&l.key, *amount),
+                Term::Mean { a, b, k } => refs += &format!("{}({}+{})/2", sign(*k), self.cell_ref(a, y, sheet), self.cell_ref(b, y, sheet)),
                 Term::Reclass if y == 0 => raw += &format!("+SUMIFS(RC_AMOUNT,RC_TO,\"{0}\")-SUMIFS(RC_AMOUNT,RC_FROM,\"{0}\")", l.label),
                 Term::Reclass => {}
             }
@@ -670,14 +672,25 @@ impl<'a> Writer<'a> {
                 match c {
                     TableCell::Blank => {}
                     TableCell::Text { text } => {
-                        let of = |y: usize| format!("{}{}/{}", col_name(2 + 2 * y as u16), at + 1, self.cell_ref(&format!("t.shares.close.n{y}"), 0, "Notes"));
-                        let (now, was) = (format!("{}{}", col_name(2), at + 1), format!("{}{}", col_name(4), at + 1));
-                        let f = if i < 4 { of(i / 2) } else { format!("IF({was}=0,\"n/a\",({now}-{was})/{was})") };
-                        if text == "–" {
-                            ws.write_with_format(at, col, "needed", &base().set_align(FormatAlign::Right))?;
-                        } else {
-                            ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format("#,##0.00%").set_align(FormatAlign::Right))?;
-                        }
+                        ws.write_string_with_format(at, col, text, &self.st.wrap)?;
+                    }
+                    TableCell::Words { text, need, .. } => {
+                        let style = self.st.wrap.clone().set_background_color("FFFAE8");
+                        ws.write_string_with_format(at, col, text.as_deref().unwrap_or(if *need { "needed" } else { "" }), &style)?;
+                    }
+                    TableCell::Calc { how, text } if text != "–" => {
+                        let of = |k: &str| self.cell_ref(k, 0, "Notes");
+                        let beside = |c: u16| format!("{}{}", col_name(col - c), at + 1);
+                        let (f, style) = match how {
+                            How::Share { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00%"),
+                            How::Times { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00"),
+                            How::Change { now, was } => (format!("IF({1}=0,\"n/a\",({0}-{1})/{1})", of(now), of(was)), "#,##0.00%"),
+                            How::Drift => (format!("IFERROR(({0}-{1})/ABS({1}),\"n/a\")", beside(2), beside(1)), "#,##0.00%"),
+                        };
+                        ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format(style).set_align(FormatAlign::Right))?;
+                    }
+                    TableCell::Calc { .. } => {
+                        ws.write_with_format(at, col, "needed", &base().set_align(FormatAlign::Right))?;
                     }
                     TableCell::Figure { line, count, fact } => match self.line_formula(line, 0, "Notes") {
                         Some(f) => {

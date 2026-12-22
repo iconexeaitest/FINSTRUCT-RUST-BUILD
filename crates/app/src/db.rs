@@ -22,9 +22,96 @@ CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
 ";
 
+const KEY: &str = "database_key";
+
+fn valid(key: &str) -> bool {
+    key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
+}
+
+/// The key of this Windows user, which the reviewer can see as the recovery key.
+pub fn key() -> Option<String> {
+    crate::secrets::get(KEY).filter(|k| valid(k))
+}
+
+fn unlocks(path: &std::path::Path, key: &str) -> rusqlite::Result<Connection> {
+    let c = Connection::open(path)?;
+    c.execute_batch(&format!("PRAGMA key = \"x'{key}'\";"))?;
+    // A wrong key shows only when the first page is read.
+    c.query_row("SELECT count(*) FROM sqlite_master", [], |r| r.get::<_, i64>(0))?;
+    Ok(c)
+}
+
+fn is_plain(path: &std::path::Path) -> bool {
+    use std::io::Read;
+    let mut head = [0u8; 16];
+    std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"SQLite format 3\0"
+}
+
+/// Opens the database, encrypted with AES-256 (SQLCipher). The key is made once and kept in Windows Credential
+/// Manager, never beside the file. On another computer the key is read from `recovery-key.txt`, which is then removed.
 pub fn open(path: &std::path::Path) -> Result<Connection, String> {
-    let c = Connection::open(path).map_err(|e| format!("The database {} could not be opened: {e}", path.display()))?;
-    prepare(c)
+    let failed = |e: String| format!("The database {} could not be opened: {e}", path.display());
+    let exists = path.metadata().is_ok_and(|m| m.len() > 0);
+    let plain = exists && is_plain(path);
+    if exists && !plain {
+        if let Some(c) = key().and_then(|k| unlocks(path, &k).ok()) {
+            return prepare(c);
+        }
+        let note = path.with_file_name("recovery-key.txt");
+        let given = std::fs::read_to_string(&note).unwrap_or_default().trim().to_lowercase();
+        if valid(&given) {
+            let c = unlocks(path, &given).map_err(|_| failed("the key in recovery-key.txt does not belong to it".into()))?;
+            crate::secrets::put(KEY, &given)?;
+            let _ = std::fs::remove_file(note);
+            return prepare(c);
+        }
+        return Err(failed(format!("its key is not on this computer. Save the recovery key as {}, then start FinStruct again", note.display())));
+    }
+    static MAKING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+    let making = MAKING.lock();
+    let k = match key() {
+        Some(k) => k,
+        None => {
+            let mut bytes = [0u8; 32];
+            getrandom::fill(&mut bytes).map_err(|e| failed(e.to_string()))?;
+            let k = hex(&bytes);
+            crate::secrets::put(KEY, &k)?;
+            k
+        }
+    };
+    drop(making);
+    if plain {
+        encrypt(path, &k).map_err(|e| failed(e.to_string()))?;
+    }
+    prepare(unlocks(path, &k).map_err(|e| failed(e.to_string()))?)
+}
+
+/// Writes a complete copy, encrypted with the key.
+pub fn copy_to(c: &Connection, file: &std::path::Path, key: &str) -> rusqlite::Result<()> {
+    c.execute("ATTACH DATABASE ?1 AS safe KEY ?2", params![file.to_string_lossy(), format!("x'{key}'")])?;
+    let done = c.query_row("SELECT sqlcipher_export('safe')", [], |_| Ok(()));
+    c.execute_batch("DETACH DATABASE safe")?;
+    done
+}
+
+/// Turns a database of an earlier version into an encrypted one. The plain file goes only after the copy is complete.
+fn encrypt(path: &std::path::Path, key: &str) -> Result<(), Box<dyn std::error::Error>> {
+    let copy = path.with_extension("encrypting");
+    let _ = std::fs::remove_file(&copy);
+    let rows = |c: &Connection| c.query_row("SELECT (SELECT count(*) FROM audit)*1000000+(SELECT count(*) FROM ledgers)", [], |r| r.get::<_, i64>(0));
+    let before = {
+        let c = Connection::open(path)?;
+        copy_to(&c, &copy, key)?;
+        rows(&c)?
+    };
+    if rows(&unlocks(&copy, key)?)? != before {
+        return Err("the encrypted copy is not complete".into());
+    }
+    for old in ["db-wal", "db-shm"] {
+        let _ = std::fs::remove_file(path.with_extension(old));
+    }
+    std::fs::rename(&copy, path)?;
+    Ok(())
 }
 
 pub fn prepare(c: Connection) -> Result<Connection, String> {

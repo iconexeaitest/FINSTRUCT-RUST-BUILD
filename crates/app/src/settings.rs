@@ -136,7 +136,8 @@ pub fn back_up(c: &Connection, why: &str) -> Res<Option<String>> {
     let failed = |e: String| format!("The backup could not be written to {}: {e}", folder.display());
     std::fs::create_dir_all(&folder).map_err(|e| failed(e.to_string()))?;
     let file = folder.join(format!("FinStruct {} {why}.db", chrono::Local::now().format("%Y-%m-%d %H%M%S")));
-    c.execute("VACUUM INTO ?1", [file.to_string_lossy()]).map_err(|e| failed(e.to_string()))?;
+    let key = db::key().ok_or_else(|| failed("the key is not on this computer".into()))?;
+    db::copy_to(c, &file, &key).map_err(|e| failed(e.to_string()))?;
     let day = chrono::Local::now().format("%Y-%m-%d").to_string();
     db::set_setting(c, "last_backup", &format!("{day}|{}", file.display())).map_err(model::dberr)?;
     Ok(Some(file.display().to_string()))

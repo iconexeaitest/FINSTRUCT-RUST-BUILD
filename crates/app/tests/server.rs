@@ -243,7 +243,7 @@ async fn each_person_does_only_their_part() {
     ] {
         assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the preparer can do this".into()), "{a}");
     }
-    for a in ["entry_post", "entry_reject", "return", "lock", "unlock", "settings_save", "ai_key", "ai_key_drop", "ai_test", "backup_now"] {
+    for a in ["entry_post", "entry_reject", "return", "lock", "unlock", "settings_save", "ai_key", "ai_key_drop", "ai_test", "backup_now", "recovery_key"] {
         assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the reviewer can do this".into()), "{a}");
     }
     // An action that is not listed is refused, whoever asks.
@@ -344,6 +344,7 @@ async fn the_audit_trail_cannot_be_changed_unseen() {
     let o = Office::new("audit").await;
     let y = o.mapped().await;
     let c = Connection::open(&o.file).unwrap();
+    c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", db::key().unwrap())).unwrap();
     assert!(c.execute("UPDATE audit SET detail='x'", []).is_err());
     assert!(c.execute("DELETE FROM audit", []).is_err());
     assert!(o.get(&format!("/api/audit/{y}")).await.1.as_array().unwrap().len() > 4);
@@ -420,4 +421,47 @@ async fn the_new_format_cannot_be_signed() {
     let v = o.year(y).await;
     assert_eq!(v["new_format_applies"], true);
     assert!(v["gates"].as_array().unwrap().iter().any(|g| g["label"] == "Format" && g["ok"] == false));
+}
+
+/// The file on the disk is of no use without the key: not the database, not a backup, not one of an earlier version.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_database_is_encrypted_on_the_disk() {
+    let o = Office::new("encrypted").await;
+    let key = o.act(&o.checker, "recovery_key", json!({})).await.unwrap()["key"].as_str().unwrap().to_string();
+    let backup = o.act(&o.checker, "backup_now", json!({})).await.unwrap()["file"].as_str().unwrap().to_string();
+    for file in [o.file.clone(), backup.into()] {
+        // What is not written into the file yet stands in the log beside it.
+        let bytes = [std::fs::read(&file).unwrap(), std::fs::read(file.with_extension("db-wal")).unwrap_or_default()].concat();
+        assert!(bytes.len() > 4096 && !bytes.starts_with(b"SQLite format 3") && !bytes.windows(4).any(|w| w == b"Asha"), "{}", file.display());
+        let c = rusqlite::Connection::open(&file).unwrap();
+        assert!(c.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0)).is_err(), "it does not open without the key");
+        let c = rusqlite::Connection::open(&file).unwrap();
+        c.execute_batch(&format!("PRAGMA key = \"x'{key}'\";")).unwrap();
+        assert_eq!(c.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0)).unwrap(), 2);
+    }
+    // A plain database of the first version is encrypted when it is opened, with everything in it.
+    let old = std::env::temp_dir().join(format!("finstruct-test-old-{}.db", std::process::id()));
+    let _ = std::fs::remove_file(&old);
+    let c = db::prepare(rusqlite::Connection::open(&old).unwrap()).unwrap();
+    db::audit(&c, "Asha", None, "Made before encryption", "").unwrap();
+    drop(c);
+    assert!(std::fs::read(&old).unwrap().starts_with(b"SQLite format 3"));
+    let c = db::open(&old).unwrap();
+    assert!(db::audit_break(&c).unwrap().is_none());
+    assert_eq!(c.query_row("SELECT count(*) FROM audit", [], |r| r.get::<_, i64>(0)).unwrap(), 1);
+    drop(c);
+    assert!(!std::fs::read(&old).unwrap().starts_with(b"SQLite format 3"));
+    // Another computer: the wrong key is refused, the recovery key opens it.
+    let folder = std::env::temp_dir().join(format!("finstruct-test-moved-{}", std::process::id()));
+    std::fs::create_dir_all(&folder).unwrap();
+    let moved = folder.join("finstruct.db");
+    let c = rusqlite::Connection::open(&moved).unwrap();
+    c.execute_batch(&format!("PRAGMA key = \"x'{}'\"; CREATE TABLE t(a);", "ab".repeat(32))).unwrap();
+    drop(c);
+    assert!(db::open(&moved).unwrap_err().contains("its key is not on this computer"));
+    std::fs::write(folder.join("recovery-key.txt"), "cd".repeat(32)).unwrap();
+    assert!(db::open(&moved).unwrap_err().contains("does not belong"));
+    for f in [&old, &moved] {
+        let _ = std::fs::remove_file(f);
+    }
 }

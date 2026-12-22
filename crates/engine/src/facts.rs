@@ -2,6 +2,7 @@
 use crate::books::Books;
 use crate::master::Master;
 use crate::money::parse_amount;
+use crate::notes::{Cell, Col};
 use crate::statements::{taxed_apart, Pack, RowKind};
 use serde::Serialize;
 
@@ -114,7 +115,7 @@ pub fn still_open(asks: &[Ask], pack: &Pack) -> Vec<String> {
     facts.chain(tables.map(|(n, t)| format!("Note {}, {}{}", n.note.unwrap_or(0), t.title, t.problem.as_ref().map_or(String::new(), |p| format!(": {p}"))))).collect()
 }
 
-/// A fact in a note table: its kind, if the table asks for it. `list.` keys hold rows and `skip:` keys a reason.
+/// A fact in a note table: its kind, if the table asks for it. `list.` keys hold rows and `skip:` keys a reason. A cell may ask for words.
 pub fn table_fact(pack: &Pack, key: &str) -> Option<TableFact> {
     let tables = || pack.notes.iter().flat_map(|n| &n.tables);
     if let Some(id) = key.strip_prefix("skip:") {
@@ -123,18 +124,24 @@ pub fn table_fact(pack: &Pack, key: &str) -> Option<TableFact> {
     if let Some(l) = tables().filter_map(|t| t.list.as_ref()).find(|l| l.key == key) {
         return Some(TableFact::Rows(l.cols.iter().map(|c| c.1).collect()));
     }
+    if tables().flat_map(|t| &t.rows).flat_map(|r| &r.cells).any(|c| matches!(c, Cell::Words { fact, .. } if fact == key)) {
+        return Some(TableFact::Reason);
+    }
     tables().flat_map(|t| t.figures()).find(|f| f.4.is_some_and(|k| k == key)).map(|f| TableFact::Figure { count: f.3 })
 }
 
 pub enum TableFact {
     Figure { count: bool },
-    Rows(Vec<bool>),
+    Rows(Vec<Col>),
     Reason,
 }
 
 impl TableFact {
     pub fn clean(&self, text: &str) -> Result<String, String> {
-        let figure = |count: bool, t: &str| clean(if count { Kind::Count } else { Kind::Amount }, if t.trim().is_empty() { "0" } else { t });
+        let cell = |col: Col, t: &str| match col {
+            Col::Text => Ok(t.trim().chars().take(200).collect()),
+            _ => clean(if col == Col::Count { Kind::Count } else { Kind::Amount }, if t.trim().is_empty() { "0" } else { t }),
+        };
         match self {
             TableFact::Reason => clean(Kind::Text, text),
             // Shares bought back make the number negative.
@@ -150,7 +157,7 @@ impl TableFact {
                     if name.is_empty() || parts.len() != cols.len() + 1 {
                         return Err("Each row needs a name and its figures".into());
                     }
-                    let figures = cols.iter().zip(&parts[1..]).map(|(c, t)| figure(*c, t)).collect::<Result<Vec<_>, _>>()?;
+                    let figures = cols.iter().zip(&parts[1..]).map(|(c, t)| cell(*c, t)).collect::<Result<Vec<_>, _>>()?;
                     rows.push(format!("{}|{}", name.chars().take(200).collect::<String>(), figures.join("|")));
                 }
                 if rows.is_empty() {

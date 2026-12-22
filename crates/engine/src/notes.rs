@@ -12,7 +12,20 @@ use std::collections::HashMap;
 #[serde(tag = "is", rename_all = "snake_case")]
 pub enum Cell {
     Blank,
+    /// Words from a list a person wrote.
     Text {
+        text: String,
+    },
+    /// Words a person enters in this cell. `need` keeps the table open while they are missing.
+    Words {
+        fact: String,
+        text: Option<String>,
+        need: bool,
+    },
+    /// A percentage or a ratio worked out from other cells: `–` while they are unknown, `n/a` over nil.
+    Calc {
+        #[serde(skip)]
+        how: How,
         text: String,
     },
     /// `count` is a number of shares, not an amount. `fact` is set when a person enters it.
@@ -21,6 +34,28 @@ pub enum Cell {
         count: bool,
         fact: Option<String>,
     },
+}
+
+/// How a `Calc` cell is worked out. The names are keys of other cells.
+#[derive(Clone, Debug)]
+pub enum How {
+    /// A part of a whole, in percent.
+    Share { over: String, under: String },
+    /// One amount over another, as a number of times.
+    Times { over: String, under: String },
+    /// The change from one amount to another, in percent of the earlier one.
+    Change { now: String, was: String },
+    /// The change between the first two ratios of the row, in percent of the second.
+    Drift,
+}
+
+/// What a column of a list holds.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum Col {
+    Amount,
+    Count,
+    Text,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -51,8 +86,8 @@ pub struct Table {
 #[derive(Clone, Debug, Serialize)]
 pub struct List {
     pub key: String,
-    /// Column name, and whether it is a count.
-    pub cols: Vec<(String, bool)>,
+    /// The columns after the name.
+    pub cols: Vec<(String, Col)>,
 }
 
 impl Table {
@@ -71,10 +106,15 @@ impl Table {
 
 /// Reads a list a person wrote: one row to a line, cells separated by `|`.
 pub fn list_rows(text: &str) -> Vec<(String, Vec<i64>)> {
+    list_words(text).into_iter().map(|(n, v)| (n, v.iter().map(|v| v.parse().unwrap_or(0)).collect())).collect()
+}
+
+/// The same with every cell as it was written.
+pub fn list_words(text: &str) -> Vec<(String, Vec<String>)> {
     text.lines()
         .filter_map(|l| {
-            let mut p = l.split('|');
-            Some((p.next()?.to_string(), p.map(|v| v.parse().unwrap_or(0)).collect()))
+            let mut p = l.split('|').map(String::from);
+            Some((p.next()?, p.collect()))
         })
         .collect()
 }
@@ -105,6 +145,11 @@ impl Make {
     fn may(&self, row: &str, col: &str) -> Cell {
         let key = self.key(row, col);
         Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: false }]), count: false, fact: Some(key) }
+    }
+    /// Words a person enters.
+    fn words(&self, b: &Books, row: &str, col: &str, need: bool) -> Cell {
+        let fact = self.key(row, col);
+        Cell::Words { text: b.facts.get(&fact).cloned(), fact, need }
     }
     fn count(c: Cell) -> Cell {
         match c {
@@ -369,7 +414,7 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
                     m.tie(if c == "0" { "The opening amounts do not come to last year's balance" } else { "The closing amounts do not come to this year's balance" }, t);
                 }
             }
-            m.t.list = Some(List { key, cols: cols[..3].iter().map(|c| (c.clone(), false)).collect() });
+            m.t.list = Some(List { key, cols: cols[..3].iter().map(|c| (c.clone(), Col::Amount)).collect() });
             out.push(m.t);
         }
         _ => {}
@@ -553,58 +598,68 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
             let mut cells = Vec::new();
             for y in 0..2 {
                 cells.push(Make::count(m.known(&r, &y.to_string(), vec![Term::Fixed { amount: v.get(y).copied().unwrap_or(0) }])));
-                cells.push(Cell::Text { text: format!("%{y}") });
+                cells.push(calc(How::Share { over: m.key(&r, &y.to_string()), under: format!("t.shares.close.n{y}") }));
             }
             if change {
-                cells.push(Cell::Text { text: "%c".into() });
+                // Schedule III: the change in the number of shares over the number at the start of the year.
+                cells.push(calc(How::Change { now: m.key(&r, "0"), was: m.key(&r, "1") }));
             }
             m.row(RowKind::Line, name, cells);
         }
-        m.t.list = Some(List { key, cols: year.iter().map(|y| (format!("Shares, {y}"), true)).collect() });
+        m.t.list = Some(List { key, cols: year.iter().map(|y| (format!("Shares, {y}"), Col::Count)).collect() });
         m.t
     };
     vec![m.t, held("holders", "Shareholders holding more than 5%", false), held("promoters", "Shares held by promoters", true)]
 }
 
-/// Hundredths of a percent as text, with Indian grouping.
-fn percent(v: i64) -> String {
-    format!("{}{}%", if v < 0 { "-" } else { "" }, crate::money::show(v.abs()))
+fn calc(how: How) -> Cell {
+    Cell::Calc { how, text: "–".into() }
 }
 
-/// A part of a whole in hundredths of a percent, in whole numbers, rounded half away from zero.
-fn share_of(part: i64, whole: i64) -> i64 {
-    let (p, w) = (part as i128 * 10_000, whole as i128);
-    ((p.abs() + w / 2) / w) as i64 * part.signum()
-}
-
-/// After the figures are known: what is still needed, what does not tie, and each holder's share.
+/// After the figures are known: ratios and percentages, what is still needed, and what does not tie.
 pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Paise>; 2]>) {
     let at = |k: &str| values.get(k).and_then(|v| v[0]);
+    // `None` while a part is unknown, `Some(None)` over nil.
+    let over = |a: &str, b: &str| -> Option<Option<f64>> { at(a).zip(at(b)).map(|(a, b)| (b != 0).then(|| a as f64 / b as f64)) };
+    let show = |v: Option<Option<f64>>, percent: bool| match v {
+        None => "–".to_string(),
+        Some(None) => "n/a".into(),
+        Some(Some(v)) => {
+            let h = (v * if percent { 10_000.0 } else { 100.0 }).round() as i64;
+            format!("{}{}{}", if h < 0 { "-" } else { "" }, crate::money::show(h.abs()), if percent { "%" } else { "" })
+        }
+    };
     for t in tables {
         for r in &mut t.rows {
-            let held: Vec<Option<Paise>> = r.cells.iter().map(|c| if let Cell::Figure { line, .. } = c { at(&line.key) } else { None }).collect();
+            let mut seen: Vec<Option<Option<f64>>> = Vec::new();
+            let mut large = false;
             for c in &mut r.cells {
                 match c {
                     Cell::Figure { line, .. } => line.cy = at(&line.key),
-                    Cell::Text { text } if text.starts_with('%') => {
-                        let part = |y: usize| -> Option<i64> {
-                            let whole = at(&format!("t.shares.close.n{y}")).filter(|w| *w > 0)?;
-                            Some(share_of(held[2 * y]?, whole))
+                    Cell::Calc { how, text } => {
+                        let (v, percent) = match how {
+                            How::Share { over: a, under } => (over(a, under), true),
+                            How::Times { over: a, under } => (over(a, under), false),
+                            How::Change { now, was } => (over(now, was).map(|v| v.map(|v| v - 1.0)), true),
+                            How::Drift => {
+                                let v = seen.first().copied().flatten().zip(seen.get(1).copied().flatten());
+                                let v = v.map(|(a, b)| a.zip(b).filter(|(_, b)| *b != 0.0).map(|(a, b)| (a - b) / b.abs()));
+                                large = v.flatten().is_some_and(|v| v.abs() > 0.25);
+                                (v, true)
+                            }
                         };
-                        *text = match text.as_str() {
-                            "%0" => part(0).map(percent),
-                            "%1" => part(1).map(percent),
-                            // Schedule III: the change in the number of shares over the number at the start of the year.
-                            _ => held[0].zip(held[2]).map(|(now, was)| if was > 0 { percent(share_of(now - was, was)) } else { "n/a".into() }),
-                        }
-                        .unwrap_or("–".into());
+                        seen.push(v);
+                        *text = show(v, percent);
                     }
+                    // Schedule III asks for a reason only when a ratio moved by more than a quarter.
+                    Cell::Words { need, .. } if !seen.is_empty() => *need = large,
                     _ => {}
                 }
             }
         }
-        t.needed =
-            t.figures().filter(|f| f.4.is_some() && f.2.cy.is_none()).count() + usize::from(t.list.as_ref().is_some_and(|_| !t.rows.iter().any(|r| r.kind == RowKind::Line)));
+        let words = t.rows.iter().flat_map(|r| &r.cells).filter(|c| matches!(c, Cell::Words { text: None, need: true, .. })).count();
+        let empty_list = t.list.as_ref().is_some_and(|_| !t.rows.iter().any(|r| r.kind == RowKind::Line));
+        t.needed = t.figures().filter(|f| f.4.is_some() && f.2.cy.is_none()).count() + words + usize::from(empty_list);
         t.problem = t.ties.iter().find_map(|l| at(&l.key).filter(|v| *v != 0).map(|v| format!("{}. Difference: ₹ {}", l.label, crate::money::show(v))));
     }
 }

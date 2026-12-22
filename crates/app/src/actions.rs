@@ -46,7 +46,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
     Some(match action {
         "client_save" | "year_new" | "sample" | "rule" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" => (Either, false),
-        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" => (Reviewer, false),
+        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" => (Reviewer, false),
         "unit" | "format" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm"
         | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw"
         | "ai_suggest" => (Preparer, true),
@@ -861,6 +861,11 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             secrets::put(ai::KEY, key)?;
             audit(c, &u.name, None, "AI key saved", "Kept outside the database").map_err(dberr)?;
             Ok(json!({}))
+        }
+        "recovery_key" => {
+            let key = db::key().ok_or("The key is not on this computer")?;
+            audit(c, &u.name, None, "Recovery key shown", "").map_err(dberr)?;
+            Ok(json!({"key": key}))
         }
         "ai_key_drop" => {
             secrets::delete(ai::KEY);

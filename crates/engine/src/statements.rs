@@ -44,6 +44,12 @@ pub enum Term {
     Fixed {
         amount: i64,
     },
+    /// The average of two other lines of the same year.
+    Mean {
+        a: String,
+        b: String,
+        k: i64,
+    },
     /// Cash flow reclassifications into and out of this line. This year only.
     Reclass,
 }
@@ -58,6 +64,7 @@ impl Term {
             Term::Item { id, prev, k } => Term::Item { id, prev, k: -k },
             Term::Fact { cy, py, k, need } => Term::Fact { cy, py, k: -k, need },
             Term::Fixed { amount } => Term::Fixed { amount: -amount },
+            Term::Mean { a, b, k } => Term::Mean { a, b, k: -k },
             Term::Reclass => Term::Reclass,
         }
     }
@@ -757,6 +764,7 @@ fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>)
                     Term::Line { key, prev, k } => value(c, key, year + *prev as usize).map(|v| k * v),
                     Term::Fact { cy, py, k, need } => c.books.amount_fact(if year == 0 { cy } else { py }).map(|v| k * v).or(if *need { None } else { Some(0) }),
                     Term::Fixed { amount } => Some(*amount),
+                    Term::Mean { a, b, k } => value(c, a, year).zip(value(c, b, year)).map(|(a, b)| k * div_round(a + b, 2)),
                     Term::Reclass if year == 0 => Some(
                         c.books
                             .reclass
