@@ -1,0 +1,319 @@
+//! The server through its own front door: who may do what, what is refused, and that a refusal changes nothing.
+use axum::{body::Body, http::Request, Router};
+use finstruct::{db, web};
+use http_body_util::BodyExt;
+use rusqlite::Connection;
+use serde_json::{json, Value};
+use tower::ServiceExt;
+
+struct Office {
+    app: Router,
+    file: std::path::PathBuf,
+    maker: String,
+    checker: String,
+}
+
+async fn call(app: &Router, method: &str, path: &str, cookie: &str, body: Option<Value>, extra: &[(&str, &str)]) -> (u16, Value, String) {
+    let mut r = Request::builder().method(method).uri(path);
+    let given = |k: &str| extra.iter().any(|e| e.0 == k);
+    if !given("host") {
+        r = r.header("host", "127.0.0.1:7118");
+    }
+    if method == "POST" && !given("no-mark") {
+        r = r.header("x-finstruct", "1");
+    }
+    for (k, v) in extra.iter().filter(|e| e.0 != "no-mark") {
+        r = r.header(*k, *v);
+    }
+    let req = r.header("cookie", cookie).header("content-type", "application/json").body(body.map_or(Body::empty(), |b| Body::from(b.to_string()))).unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status().as_u16();
+    let set = res.headers().get("set-cookie").map(|v| v.to_str().unwrap().split(';').next().unwrap().to_string()).unwrap_or_default();
+    let bytes = res.into_body().collect().await.unwrap().to_bytes();
+    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null), set)
+}
+
+impl Office {
+    async fn new(name: &str) -> Self {
+        let file = std::env::temp_dir().join(format!("finstruct-test-{name}-{}.db", std::process::id()));
+        let _ = std::fs::remove_file(&file);
+        let app = web::router(web::App::new(db::open(&file).unwrap(), 7118));
+        let s = call(
+            &app,
+            "POST",
+            "/api/setup",
+            "",
+            Some(json!({"preparer": {"name": "Asha", "password": "prepare-2026"}, "reviewer": {"name": "Vikram", "password": "review-2026x"}})),
+            &[],
+        )
+        .await;
+        assert_eq!(s.0, 200, "{}", s.1);
+        let maker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Asha", "password": "prepare-2026"})), &[]).await.2;
+        let checker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Vikram", "password": "review-2026x"})), &[]).await.2;
+        assert!(maker.starts_with("fs=") && checker.starts_with("fs="));
+        Office { app, file, maker, checker }
+    }
+    async fn act(&self, who: &str, action: &str, body: Value) -> Result<Value, (u16, String)> {
+        let (s, v, _) = call(&self.app, "POST", &format!("/api/do/{action}"), who, Some(body), &[]).await;
+        if s == 200 {
+            Ok(v)
+        } else {
+            Err((s, v["error"].as_str().unwrap_or("").to_string()))
+        }
+    }
+    async fn get(&self, path: &str) -> (u16, Value) {
+        let r = call(&self.app, "GET", path, &self.maker, None, &[]).await;
+        (r.0, r.1)
+    }
+    async fn year(&self, id: i64) -> Value {
+        self.get(&format!("/api/year/{id}")).await.1
+    }
+    /// The sample company, with every ledger confirmed.
+    async fn mapped(&self) -> i64 {
+        let y = self.act(&self.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
+        self.act(&self.maker, "tb_accept", json!({"year": y})).await.unwrap();
+        self.act(&self.maker, "confirm_agreed", json!({"year": y})).await.unwrap();
+        for l in self.year(y).await["ledgers"].as_array().unwrap().iter().filter(|l| l["code"].is_null()) {
+            self.act(&self.maker, "confirm", json!({"year": y, "ids": [l["id"]], "code": l["proposal"]["code"]})).await.unwrap();
+        }
+        y
+    }
+}
+impl Drop for Office {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.file);
+    }
+}
+
+fn figure(year: &Value, sheet: &str, key: &str, column: &str) -> i64 {
+    year["pack"][sheet]["lines"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap()[column].as_i64().unwrap()
+}
+
+/// Answers every open fact of the sample so that last year ties too.
+async fn answer(o: &Office, y: i64) {
+    for a in o.year(y).await["asks"].as_array().unwrap() {
+        let v = match (a["key"].as_str().unwrap(), a["kind"].as_str().unwrap()) {
+            ("ageing.receivables", _) => "11,00,00,000|0|0|0|0|0",
+            ("py:soce.IA_EL001.open", _) => "10,00,00,000",
+            ("py:soce.IA_EL002.open", _) => "5,00,00,000",
+            ("py:soce.IA_EL003.open", _) => "2,00,00,000",
+            (_, "text") => "Nil",
+            (_, "count") => "100000",
+            _ => "0",
+        };
+        o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": v})).await.unwrap();
+    }
+    // Last year's cash flow has to end at last year's cash.
+    let v = o.year(y).await;
+    let gap = figure(&v, "cfs", "cf.open", "cy") - figure(&v, "cfs", "cf.close", "py");
+    let text = format!("{}{}.{:02}", if gap < 0 { "-" } else { "" }, gap.abs() / 100, gap.abs() % 100);
+    o.act(&o.maker, "fact", json!({"year": y, "key": "py:cf.wc.payables", "value": text})).await.unwrap();
+}
+
+#[tokio::test]
+async fn only_this_computer_and_only_signed_in_people() {
+    let o = Office::new("door").await;
+    assert_eq!(o.get("/api/state").await.0, 200);
+    for h in [("host", "evil.example"), ("host", "127.0.0.1:9999"), ("origin", "http://evil.example"), ("origin", "null")] {
+        assert_eq!(call(&o.app, "GET", "/api/state", &o.maker, None, &[h]).await.0, 403, "{h:?}");
+    }
+    // A plain web form cannot send the header that a change needs.
+    assert_eq!(call(&o.app, "POST", "/api/do/sample", &o.maker, Some(json!({})), &[("no-mark", "")]).await.0, 403);
+    for cookie in ["", "fs=0000"] {
+        assert_eq!(call(&o.app, "POST", "/api/do/sample", cookie, Some(json!({})), &[]).await.0, 401);
+        assert_eq!(call(&o.app, "GET", "/api/year/1", cookie, None, &[]).await.0, 401);
+    }
+    // Before anyone signs in, the state says nothing about clients.
+    assert!(call(&o.app, "GET", "/api/state", "", None, &[]).await.1["clients"].is_null());
+    // Setting up again cannot replace the two people.
+    let again = json!({"preparer": {"name": "A", "password": "aaaaaaaaaa"}, "reviewer": {"name": "B", "password": "bbbbbbbbbb"}});
+    assert_eq!(call(&o.app, "POST", "/api/setup", "", Some(again), &[]).await.0, 400);
+}
+
+#[tokio::test]
+async fn wrong_passwords_are_slowed_down() {
+    let o = Office::new("login").await;
+    let try_with = |p: &'static str| call(&o.app, "POST", "/api/login", "", Some(json!({"name": "Vikram", "password": p})), &[]);
+    for _ in 0..5 {
+        assert_eq!(try_with("guess").await.0, 401);
+    }
+    assert_eq!(try_with("review-2026x").await.0, 429);
+}
+
+#[tokio::test]
+async fn each_person_does_only_their_part() {
+    let o = Office::new("roles").await;
+    let y = o.mapped().await;
+    for a in [
+        "client_save",
+        "tb_file",
+        "tb_accept",
+        "run",
+        "confirm",
+        "confirm_agreed",
+        "category",
+        "flow",
+        "fact",
+        "entry_save",
+        "keep_side",
+        "reclass_add",
+        "submit",
+        "rule",
+        "zoho_connect",
+        "tally_tb",
+    ] {
+        assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the preparer can do this".into()), "{a}");
+    }
+    for a in ["entry_post", "entry_reject", "return", "lock", "unlock"] {
+        assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the reviewer can do this".into()), "{a}");
+    }
+    // An action that is not listed is refused, whoever asks.
+    for a in ["delete_audit", "agent_confirm", "sql"] {
+        assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "There is no such action".into()), "{a}");
+    }
+}
+
+#[tokio::test]
+async fn held_ledgers_are_never_confirmed_together() {
+    let o = Office::new("held").await;
+    let y = o.act(&o.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
+    assert_eq!(o.year(y).await["ledgers"].as_array().unwrap().len(), 0, "nothing is in the books until a person accepts it");
+    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
+    let v = o.year(y).await;
+    let all = v["ledgers"].as_array().unwrap();
+    assert!(all.iter().all(|l| l["code"].is_null()), "no agent confirms a ledger");
+    assert!(v["pack"].is_null(), "no statement before the gate");
+    let held: Vec<_> = all.iter().filter(|l| l["status"] == "held").map(|l| l["id"].clone()).collect();
+    assert_eq!(held.len(), 3);
+    assert!(o.act(&o.maker, "confirm", json!({"year": y, "ids": held})).await.unwrap_err().1.contains("is held"));
+    o.act(&o.maker, "confirm_agreed", json!({"year": y})).await.unwrap();
+    let v = o.year(y).await;
+    assert!(v["ledgers"].as_array().unwrap().iter().filter(|l| held.contains(&l["id"])).all(|l| l["code"].is_null()));
+    assert!(o.act(&o.maker, "confirm", json!({"year": y, "ids": [held[0]], "code": "NOT_A_HEAD"})).await.is_err());
+    assert!(o.act(&o.maker, "submit", json!({"year": y})).await.unwrap_err().1.contains("Mapping"));
+}
+
+#[tokio::test]
+async fn an_entry_needs_two_people() {
+    let o = Office::new("entry").await;
+    let y = o.mapped().await;
+    let w = o.year(y).await["wrong_side"][0].clone();
+    let entry = |a: &str, b: &str| json!({"year": y, "narration": "Advance received", "lines": [{"name": w["name"], "code": w["code"], "cy": a, "py": "0"}, {"name": w["name"], "code": w["to"], "cy": b, "py": "0"}]});
+    assert!(o.act(&o.maker, "entry_save", entry("20,00,000.00", "-19,99,999.99")).await.unwrap_err().1.contains("0.01"));
+    let before = figure(&o.year(y).await, "bs", "bs.assets", "cy");
+    o.act(&o.maker, "entry_save", entry("20,00,000.00", "-20,00,000.00")).await.unwrap();
+    let v = o.year(y).await;
+    assert_eq!(figure(&v, "bs", "bs.assets", "cy"), before, "a draft moves no figure");
+    let id = v["entries"][0]["id"].clone();
+    o.act(&o.checker, "entry_post", json!({"year": y, "id": id})).await.unwrap();
+    assert_eq!(figure(&o.year(y).await, "bs", "bs.assets", "cy") - before, 200_000_000);
+    assert!(o.act(&o.checker, "entry_post", json!({"year": y, "id": id})).await.unwrap_err().1.contains("already posted"));
+    assert!(o.act(&o.maker, "entry_drop", json!({"year": y, "id": id})).await.unwrap_err().1.contains("already posted"));
+}
+
+#[tokio::test]
+async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
+    let o = Office::new("lock").await;
+    let y = o.mapped().await;
+    let w = o.year(y).await["wrong_side"][0]["id"].clone();
+    o.act(&o.maker, "keep_side", json!({"year": y, "id": w, "reason": "Set off by contract"})).await.unwrap();
+    assert!(o.act(&o.checker, "lock", json!({"year": y})).await.is_err(), "signing waits for the preparer");
+    assert!(o.act(&o.maker, "submit", json!({"year": y})).await.unwrap_err().1.contains("Notes and facts"));
+    answer(&o, y).await;
+    let open: Vec<Value> = o.year(y).await["gates"].as_array().unwrap().iter().filter(|g| g["ok"] == false).cloned().collect();
+    assert!(open.is_empty(), "{open:?}");
+    o.act(&o.maker, "submit", json!({"year": y})).await.unwrap();
+
+    // A change after sending takes the year back. The reviewer signs only what they saw.
+    let v = o.year(y).await;
+    let ledger = |line: &str| v["ledgers"].as_array().unwrap().iter().find(|l| l["flow"]["line"] == line).unwrap()["id"].clone();
+    let close = figure(&v, "cfs", "cf.close", "cy");
+    o.act(&o.maker, "flow", json!({"year": y, "id": ledger("cf.wc.other-assets"), "line": "cf.inv.deposits"})).await.unwrap();
+    assert_eq!(figure(&o.year(y).await, "cfs", "cf.close", "cy"), close);
+    assert!(o.act(&o.checker, "lock", json!({"year": y})).await.is_err());
+    assert!(o.act(&o.maker, "flow", json!({"year": y, "id": ledger("cf.close"), "line": "cf.inv.ppe"})).await.unwrap_err().1.contains("no class"));
+    o.act(&o.maker, "submit", json!({"year": y})).await.unwrap();
+    o.act(&o.checker, "lock", json!({"year": y})).await.unwrap();
+
+    let signed = o.year(y).await["pack"].clone();
+    for (who, a) in [
+        (&o.maker, "tb_file"),
+        (&o.maker, "confirm"),
+        (&o.maker, "unconfirm"),
+        (&o.maker, "fact"),
+        (&o.maker, "flow"),
+        (&o.maker, "run"),
+        (&o.maker, "entry_save"),
+        (&o.maker, "withdraw"),
+        (&o.checker, "entry_post"),
+        (&o.checker, "return"),
+        (&o.checker, "lock"),
+    ] {
+        assert!(o.act(who, a, json!({"year": y})).await.unwrap_err().1.contains("locked"), "{a}");
+    }
+    let client = o.year(y).await["client"]["id"].clone();
+    assert!(o.act(&o.maker, "client_save", json!({"id": client, "name": "Other", "entity": "COMPANY", "division": "II"})).await.unwrap_err().1.contains("locked"));
+    assert_eq!(o.year(y).await["pack"], signed);
+    assert_eq!(o.get(&format!("/api/export/{y}")).await.0, 200);
+    assert!(o.act(&o.checker, "unlock", json!({"year": y})).await.unwrap_err().1.to_lowercase().contains("reason"));
+    o.act(&o.checker, "unlock", json!({"year": y, "reason": "Late bill"})).await.unwrap();
+    assert!(o.year(y).await["locked"].is_null());
+}
+
+#[tokio::test]
+async fn the_audit_trail_cannot_be_changed_unseen() {
+    let o = Office::new("audit").await;
+    let y = o.mapped().await;
+    let c = Connection::open(&o.file).unwrap();
+    assert!(c.execute("UPDATE audit SET detail='x'", []).is_err());
+    assert!(c.execute("DELETE FROM audit", []).is_err());
+    assert!(o.get(&format!("/api/audit/{y}")).await.1.as_array().unwrap().len() > 4);
+    assert_eq!(o.get("/api/state").await.1["audit_ok"], true);
+    // Someone with the file who takes the guards off is still seen.
+    let guards: Vec<String> =
+        c.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit'").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    assert!(!guards.is_empty());
+    for g in guards {
+        c.execute(&format!("DROP TRIGGER \"{g}\""), []).unwrap();
+    }
+    assert_eq!(c.execute("UPDATE audit SET detail='nothing happened' WHERE rowid=3", []).unwrap(), 1);
+    assert_eq!(o.get("/api/state").await.1["audit_ok"], false);
+}
+
+#[tokio::test]
+async fn a_new_trial_balance_keeps_what_a_person_confirmed() {
+    use base64::Engine;
+    let o = Office::new("again").await;
+    let c = o.act(&o.maker, "client_save", json!({"name": "Small Co", "entity": "COMPANY", "division": "II"})).await.unwrap()["client"].clone();
+    let y = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "rupee"})).await.unwrap()["year"].as_i64().unwrap();
+    let file = |rows: &str| json!({"year": y, "name": "tb.csv", "data": base64::engine::general_purpose::STANDARD.encode(format!("Ledger,Closing,Last year\n{rows}"))});
+    let bad = o.act(&o.maker, "tb_file", file("Cash in hand,1000,800\nEquity share capital,-900,-800\n")).await.unwrap();
+    assert!(bad["errors"][0].as_str().unwrap().contains("100.00"), "{bad}");
+    assert!(o.act(&o.maker, "tb_accept", json!({"year": y})).await.is_err(), "a refused file cannot be accepted");
+    let good = o.act(&o.maker, "tb_file", file("Cash in hand,1000,800\n=2+3,-200,0\nEquity share capital,-800,-800\n")).await.unwrap();
+    assert!(good["errors"].is_null(), "{good}");
+    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
+    let find = |v: &Value, n: &str| v["ledgers"].as_array().unwrap().iter().find(|l| l["name"] == n).cloned();
+    let v = o.year(y).await;
+    assert_eq!(find(&v, "=2+3").unwrap()["status"], "held", "a name that looks like a formula goes to a person");
+    o.act(&o.maker, "confirm", json!({"year": y, "ids": [find(&v, "Cash in hand").unwrap()["id"]]})).await.unwrap();
+    o.act(&o.maker, "tb_file", file("Cash in hand,1500,800\nEquity share capital,-1500,-800\n")).await.unwrap();
+    assert_eq!(o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap()["kept"], 1);
+    let v = o.year(y).await;
+    let cash = find(&v, "Cash in hand").unwrap();
+    assert_eq!((cash["cy"].as_i64(), cash["status"].as_str()), (Some(150_000), Some("confirmed")));
+    assert!(find(&v, "=2+3").is_none());
+    // Statements are for Ind AS companies only in this version.
+    let llp = o.act(&o.maker, "client_save", json!({"name": "An LLP", "entity": "LLP"})).await.unwrap()["client"].clone();
+    assert!(o.act(&o.maker, "year_new", json!({"client": llp, "year_end": 2026, "unit": "lakh"})).await.unwrap_err().1.contains("Ind AS companies only"));
+}
+
+#[tokio::test]
+async fn the_new_format_cannot_be_signed() {
+    let o = Office::new("118").await;
+    let c = o.act(&o.maker, "client_save", json!({"name": "Later Co", "entity": "COMPANY", "division": "II"})).await.unwrap()["client"].clone();
+    let y = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2028, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap();
+    let v = o.year(y).await;
+    assert_eq!(v["new_format_applies"], true);
+    assert!(v["gates"].as_array().unwrap().iter().any(|g| g["label"] == "Format" && g["ok"] == false));
+}

@@ -1,0 +1,403 @@
+'use strict';
+/* The frame around every screen: data, layout, dialogs, full view and shortcuts.
+   A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
+const SCREENS = {};
+const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: true, find: '' };
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']]];
+
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const $ = (q, el = document) => el.querySelector(q);
+const $$ = (q, el = document) => [...el.querySelectorAll(q)];
+
+/* ---------- figures: layout only ---------- */
+const indian = n => { const s = String(n); return s.length < 4 ? s : s.slice(0, -3).replace(/\B(?=(\d\d)+$)/g, ',') + ',' + s.slice(-3); };
+const western = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
+const paise = v => { const a = Math.abs(v); return indian(Math.floor(a / 100)) + '.' + String(a % 100).padStart(2, '0'); };
+const side = v => paise(v) + (v < 0 ? ' Cr' : ' Dr');
+/* A statement figure in the unit of presentation, rounded half away from zero as the engine does. */
+const fig = v => {
+  if (v === null || v === undefined) return '';
+  const u = S.y.unit_rupees, a = Math.abs(v), h = Math.floor(a / u) + ((a % u) * 2 >= u ? 1 : 0);
+  if (h === 0) return '–';
+  const t = (S.y.unit === 'rupee' ? indian : western)(Math.floor(h / 100)) + '.' + String(h % 100).padStart(2, '0');
+  return v < 0 ? `(${t})` : t;
+};
+const fy = e => `FY ${e - 1}-${String(e % 100).padStart(2, '0')}`;
+const dot = c => `<span class="dot ${c}"></span>`;
+
+/* ---------- server ---------- */
+async function api(path, body) {
+  let r;
+  try {
+    r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', 'x-finstruct': '1' }, body: JSON.stringify(body) });
+  } catch { throw new Error('FinStruct is not running. Open it again'); }
+  const v = await r.json().catch(() => ({}));
+  if (r.status === 401 && S.state?.user) { S.state = null; await refresh(); }
+  if (!r.ok) throw new Error(v.error || 'Something went wrong. Nothing was saved');
+  return v;
+}
+/* Sends one change for the open year, then draws the year again from the server. */
+async function act(name, body = {}, done) {
+  const v = await api('do/' + name, { year: S.y?.id, ...body });
+  await refresh();
+  if (done) say(typeof done === 'function' ? done(v) : done);
+  return v;
+}
+async function refresh() {
+  S.state = await api('state');
+  if (S.state.user && S.y) S.y = await api('year/' + S.y.id);
+  else if (!S.state.user) S.y = null;
+  draw();
+}
+async function openYear(id, screen) {
+  S.y = await api('year/' + id);
+  S.sel = {}; S.tick.clear(); S.tab = {}; S.find = '';
+  go(screen || S.y.stage.screen);
+}
+let busy = false;
+/* Runs a handler once at a time and shows what went wrong. */
+async function guard(f) {
+  if (busy) return;
+  busy = true;
+  document.body.style.cursor = 'progress';
+  try { await f(); } catch (e) { say(e.message, true); } finally { busy = false; document.body.style.cursor = ''; }
+}
+
+/* ---------- small parts ---------- */
+let sayTimer;
+function say(text, bad) {
+  $$('.toast').forEach(x => x.remove());
+  const d = document.createElement('div');
+  d.className = 'toast' + (bad ? ' err' : ''); d.setAttribute('role', 'status'); d.textContent = text;
+  document.body.append(d);
+  clearTimeout(sayTimer); sayTimer = setTimeout(() => d.remove(), bad ? 9000 : 3500);
+}
+/* A dialog. `ok` gets the form and returns a promise; the dialog stays open when it fails. */
+function dialog(title, html, okText, ok, wide) {
+  shut();
+  const w = document.createElement('div');
+  w.className = 'scrim';
+  w.innerHTML = `<form class="dlg${wide ? ' wide' : ''}" role="dialog" aria-label="${esc(title)}"><h3>${esc(title)}</h3><div class="in">${html}<div class="msg err" hidden></div></div><div class="ft"><button type="button" class="btn" data-shut>${ok ? 'Cancel' : 'Close'}</button>${ok ? `<button class="btn pri">${esc(okText)}</button>` : ''}</div></form>`;
+  document.body.append(w);
+  const f = $('form', w);
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    if (!ok) return shut();
+    guard(async () => {
+      try { await ok(f); if (w.isConnected) w.remove(); } catch (e) { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; m.scrollIntoView({ block: 'nearest' }); }
+    });
+  };
+  ($('[autofocus]', f) || $('input,select,textarea', f) || $('.ft .btn:last-child', f)).focus();
+  return f;
+}
+const val = (f, n) => f.elements[n]?.type === 'checkbox' ? f.elements[n].checked : (f.elements[n]?.value ?? '').trim();
+const field = (label, input, full, hint) => `<div class="f${full ? ' full' : ''}"><label>${esc(label)}${input}</label>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</div>`;
+const input = (name, value = '', more = '') => `<input name="${name}" value="${esc(value)}" ${more}>`;
+const select = (name, list, value) => `<select name="${name}">${list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+const askReason = (title, text, okText, f) => dialog(title, `<p>${esc(text)}</p><div class="form">${field('Reason', '<textarea name="reason" maxlength="500" autofocus></textarea>', true)}</div>`, okText, fm => f(val(fm, 'reason')));
+const pickFile = (accept, f) => {
+  const i = document.createElement('input');
+  i.type = 'file'; i.accept = accept;
+  i.onchange = () => i.files[0] && guard(() => sendFile(i.files[0], f));
+  i.click();
+};
+async function sendFile(file, f) {
+  if (file.size > 30 * 1024 * 1024) throw new Error('The file is larger than 30 MB');
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768));
+  await f({ name: file.name, data: btoa(s) });
+}
+const headName = code => S.state.heads.find(h => h.code === code)?.head || code;
+/* Search box over the Schedule III heads. The chosen code is in the hidden field. */
+function headPicker(name, value = '') {
+  return `<div data-heads><input type="hidden" name="${name}" value="${esc(value)}"><input data-headfind value="${esc(value ? headName(value) : '')}" placeholder="Type a part of the head" autocomplete="off" aria-label="Schedule III head" autofocus><div class="heads" hidden></div></div>`;
+}
+function headList(el) {
+  const box = el.closest('[data-heads]'), q = el.value.trim().toLowerCase().split(/\s+/);
+  const hits = S.state.heads.filter(h => q.every(w => (h.head + ' ' + h.code).toLowerCase().includes(w))).slice(0, 60);
+  const l = $('.heads', box);
+  l.hidden = false;
+  l.innerHTML = hits.map(h => `<button type="button" data-head="${h.code}">${esc(h.head)}</button>`).join('') || '<button type="button" disabled>No head matches</button>';
+}
+const btn = (text, act, o = {}) => `<button class="btn${o.main ? ' pri' : ''}" data-act="${act}"${o.arg !== undefined ? ` data-arg="${esc(o.arg)}"` : ''}${o.off ? ' disabled' : ''}>${esc(text)}${o.main ? '<kbd>Ctrl ↵</kbd>' : ''}</button>${o.off ? `<span class="why">${esc(o.off)}</span>` : ''}`;
+const more = (...b) => b.filter(Boolean).length ? `<details class="more"><summary class="btn">More ▾</summary><div>${b.filter(Boolean).join('')}</div></details>` : '';
+const why = t => `<span class="why">${esc(t)}</span>`;
+const part = (title, html, open = true) => `<details class="ds"${open ? ' open' : ''}><summary>${esc(title)}</summary>${html}</details>`;
+const fullBtn = '<button class="fb" data-full-btn title="View on the full screen (Alt+Enter)">⤢ Full view</button>';
+const empty = (title, text, buttons = '') => `<div class="grid"><div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts">${buttons}</div></div></div>`;
+const preparer = () => S.state.user.role === 'preparer';
+const canEdit = () => preparer() && !S.y?.locked;
+const noEdit = () => S.y?.locked ? 'The year is locked' : preparer() ? '' : 'Only the preparer can change this';
+/* A table that rows can be chosen in. cols: [title, width, class, only in full view] */
+function table(cols, rows, foot = '') {
+  const c = cols.map(([, w, , fo]) => `<col${w ? ` style="width:${w}px"` : ''}${fo ? ' class="fo"' : ''}>`).join('');
+  const h = cols.map(([t, , k, fo]) => `<th class="${k || ''}${fo ? ' fo' : ''}">${esc(t)}</th>`).join('');
+  return `<table style="width:100%"><colgroup>${c}</colgroup><thead><tr>${h}</tr></thead><tbody>${rows.join('') || `<tr class="none"><td colspan="${cols.length}" style="color:var(--ink2)">Nothing here</td></tr>`}</tbody>${foot}</table>`;
+}
+const gridWrap = (title, html, note = '', cls = '') => `<div class="gridwrap fp" data-full="${esc(title)}"><div class="grid ${cls}">${html}</div><div class="fitnote"><span>${note}</span></div>${fullBtn}</div>`;
+
+/* ---------- one vertical statement ---------- */
+function statement(sheets, title, sub, o = {}) {
+  const [d1, d2] = o.dates || [`31-03-${S.y.year_end}`, `31-03-${S.y.year_end - 1}`];
+  let n = -1, rows = '';
+  for (const sheet of sheets) {
+    if (sheet.head) rows += `<tr class="sd"><td colspan="4">${esc(sheet.head)}</td></tr>`;
+    for (const l of sheet.lines) {
+      if (l.kind === 'section') { rows += `<tr class="sd"><td colspan="4">${esc(l.label)}</td></tr>`; continue; }
+      if (l.kind === 'group') {
+        n++;
+        rows += `<tr class="gh" data-s="${n}"><td colspan="4">${esc(l.label)}${o.parts ? `<button class="pb2" data-part="${n}" aria-label="View ${esc(l.label)} fully" title="View this part with its ledgers">⤢</button>` : ''}</td></tr>`;
+        continue;
+      }
+      const cls = l.kind === 'total' ? 't gt dbl' : l.kind === 'subtotal' ? 't' : '';
+      const py = l.py === null && l.py_fact ? '<td class="ask">Asked for</td>' : `<td class="num">${fig(l.py)}</td>`;
+      rows += `<tr class="${cls}" data-s="${n}" data-line="${esc(l.key)}"><td>${esc(l.label)}</td><td class="num nn">${l.note ?? ''}</td><td class="num">${fig(l.cy)}</td>${py}</tr>`;
+      if (o.parts) for (const b of S.y.behind[l.key] || []) rows += `<tr class="led" data-s="${n}"><td>${esc(b.label)}</td><td></td><td class="num">${fig(b.cy)}</td><td class="num">${fig(b.py)}</td></tr>`;
+    }
+  }
+  return `<div class="grid"><div class="fp sheet" data-full="${esc(title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${esc(sub)}${o.mark ? ` <span class="watermark">${esc(o.mark)}</span>` : S.y.locked ? '' : ' <span class="watermark">DRAFT</span>'}</span></div>
+<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(S.y.unit_label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${o.after || ''}</div></div>`;
+}
+/* Statements open only when every ledger is confirmed. */
+function closed() {
+  if (S.y.pack) return '';
+  const left = S.y.ledgers.filter(l => !l.code).length;
+  return S.y.ledgers.length ? empty('The statements are closed', `${left} of ${S.y.ledgers.length} ledgers still need a person to confirm their head.`, btn('Go to mapping', 'go', { arg: 'M1', main: true })) : empty('No trial balance yet', 'Import the trial balance first.', btn('Go to import', 'go', { arg: 'C2', main: true }));
+}
+
+/* ---------- frame ---------- */
+function rail() {
+  const y = S.y, n = {};
+  if (y) {
+    const open = y.ledgers.filter(l => !l.code).length;
+    if (open) n.M1 = open;
+    const m2 = (y.wrong_side?.length || 0) + y.entries.filter(e => e.status === 'draft').length;
+    if (m2) n.M2 = m2;
+    const asks = (y.asks || []).filter(a => a.value === null || a.problem).length;
+    if (asks) n.N1 = asks;
+  }
+  return RAIL.map(([h, list]) => `<h6>${h}</h6>` + list.map(r => {
+    const off = !y && r !== 'H1' && r !== 'C1';
+    return `<div class="ri${r === S.screen ? ' on' : ''}" data-go="${r}" tabindex="0" role="button"${off ? ' style="color:var(--ink3)" aria-disabled="true"' : ''}><span class="ref">${r}</span><span>${SCREENS[r].title}</span><span class="n${n[r] ? ' hot' : ''}">${n[r] || ''}</span></div>`;
+  }).join('')).join('');
+}
+function signBox() {
+  const y = S.y, u = S.state.user;
+  if (!y || S.screen === 'H1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
+  return `Prepared by <b>${y.submitted ? esc(y.submitted[0]) : 'not sent yet'}</b><br>Signed by <b>${y.locked ? esc(y.locked[0]) + ' · ' + esc(y.locked[1].slice(0, 10)) : 'not yet'}</b>`;
+}
+function foot() {
+  const y = S.y, out = [];
+  if (y?.client.sample) out.push('<span><b>Synthetic data</b></span>');
+  if (!y) out.push('<span>No client file is open</span>');
+  else {
+    const c = y.ledgers.filter(l => l.code).length;
+    if (y.ledgers.length) out.push(`<span><b>${c}</b> of ${y.ledgers.length} confirmed</span>`);
+    if (y.pack) out.push(`<span>Checks: <b>${y.gates.filter(g => g.ok).length}</b> of ${y.gates.length} pass</span>`);
+    out.push(`<span>${y.locked ? 'Signed and locked' : 'Draft, not signed'}</span>`);
+    out.push(`<span>Next: ${esc(y.stage.next)}</span>`);
+  }
+  return out.join('') + '<button class="ghost" data-keys>Shortcuts <span class="kbd">F1</span></button>';
+}
+function draw() {
+  const root = $('#root'), st = S.state;
+  if (!st.user) { signIn(root); return; }
+  if (!S.y && !['H1', 'C1'].includes(S.screen)) S.screen = 'H1';
+  const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
+  const tabs = v.tabs || [];
+  root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span><button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
+<label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><span class="grow"></span>
+<span class="pill"><i class="off"></i>AI · off</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
+<span class="sw">${['slate', 'aubergine', 'orange'].map(a => `<button data-accent="${a}" aria-label="${a} accent" aria-pressed="${document.documentElement.dataset.accent === a}" style="background:${{ slate: '#2F6F8F', aubergine: '#77216F', orange: '#E95420' }[a]}"></button>`).join('')}</span>
+<button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
+<div class="body"><nav class="rail">${rail()}</nav><main class="main"><div class="head"><span class="stamp">${S.screen}</span><div class="title"><h1>${sc.title}</h1><p>${sc.sub}</p></div><div class="sign">${signBox()}</div></div>
+<div class="cmd">${v.cmd || ''}${v.side ? `<button class="ghost" data-hide>${S.side ? 'Hide details' : 'Show details'}</button>` : ''}</div>
+<div class="strip"${tabs.length ? '' : ' hidden'}>${tabs.map(t => `<button data-tab="${t.id}" aria-selected="${t.id === v.tab}"${t.hot && t.n ? ' class="flag"' : ''}>${esc(t.t)}${t.n === undefined ? '' : `<b>${t.n}</b>`}</button>`).join('')}</div>
+<div class="work${v.side && S.side ? '' : ' nodrawer'}">${v.body}${v.side ? `<aside class="drawer">${v.side}</aside>` : ''}</div></main></div><footer class="status">${foot()}</footer></div>`;
+  $$('.grid,.pagebody,.drawer').forEach((e, i) => { if (S.last === S.screen + v.tab) e.scrollTop = keep[i] || 0; });
+  S.last = S.screen + v.tab;
+  if (S.find) applyFind();
+}
+function go(r) {
+  if (!SCREENS[r]) return;
+  if (!S.y && !['H1', 'C1'].includes(r)) return say('Open a client year first');
+  unfull(); S.screen = r; S.tick.clear(); S.find = ''; $$('.findbar').forEach(x => x.remove());
+  history.replaceState(null, '', '#' + r);
+  draw();
+  $('.rail .on')?.scrollIntoView({ block: 'nearest' });
+}
+function tabOf(list) { const t = S.tab[S.screen]; return list.some(x => x.id === t) ? t : list[0].id; }
+
+function signIn(root) {
+  const setup = S.state.setup;
+  const pass = (n, l) => field(l, `<input name="${n}" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>`, true);
+  root.innerHTML = `<div class="gate-in"><form><h1>FinStruct</h1>${setup
+    ? `<p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>A password has at least 10 characters. It is stored only as a one-way hash, so it cannot be recovered.</p>`
+    : `<p>Sign in to continue</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div>`}<div class="msg err" hidden></div><button class="btn pri">${setup ? 'Save both people' : 'Sign in'}</button></form></div>`;
+  const f = $('form', root);
+  $('[autofocus]', f).focus();
+  f.onsubmit = ev => {
+    ev.preventDefault();
+    guard(async () => {
+      try {
+        if (setup) await api('setup', { preparer: { name: val(f, 'p'), password: f.elements.pp.value }, reviewer: { name: val(f, 'r'), password: f.elements.rp.value } });
+        else { await api('login', { name: val(f, 'p'), password: f.elements.pp.value }); S.screen = 'H1'; }
+        await refresh();
+        if (setup) say('Both people are saved. Sign in as the preparer to begin');
+      } catch (e) { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; }
+    });
+  };
+}
+
+/* ---------- full view ---------- */
+function unfull() {
+  $$('.fullv').forEach(x => x.classList.remove('fullv', 'part'));
+  $$('.fbar').forEach(x => x.remove());
+  $$('tr.off').forEach(x => x.classList.remove('off'));
+}
+function full(p, n) {
+  unfull();
+  let t = p.dataset.full;
+  p.classList.add('fullv');
+  if (n !== undefined) {
+    p.classList.add('part');
+    $$('tr[data-s]', p).forEach(x => x.classList.toggle('off', x.dataset.s !== n));
+    t += ' · ' + $(`.gh[data-s="${n}"] td`, p).firstChild.textContent;
+  }
+  const b = document.createElement('div');
+  b.className = 'fbar';
+  b.innerHTML = `<button class="btn" data-back>← Back <kbd>Esc</kbd></button><b>${esc(t)}</b><span>${S.y ? esc(S.y.client.name) + ' · ' + fy(S.y.year_end) : ''}</span>`;
+  document.body.append(b);
+  p.scrollTop = 0;
+}
+
+/* ---------- find on this screen ---------- */
+function applyFind() {
+  const q = S.find.toLowerCase();
+  $$('.work tbody tr:not(.none):not(.hd)').forEach(r => { r.style.display = !q || r.textContent.toLowerCase().includes(q) ? '' : 'none'; });
+}
+function find() {
+  if (!$('.findbar')) {
+    const d = document.createElement('div');
+    d.className = 'pal findbar';
+    d.innerHTML = '<input aria-label="Find on this screen" placeholder="Find a ledger, client or figure on this screen. Esc to clear">';
+    document.body.append(d);
+    $('input', d).oninput = e => { S.find = e.target.value.trim(); applyFind(); };
+  }
+  $('.findbar input').focus();
+}
+
+/* ---------- shortcuts ---------- */
+const KEYS = [['Ctrl K', 'Go to a screen: type its name or its reference, such as M1'], ['Ctrl F', 'Find a client, ledger or figure on this screen'], ['F1', 'Show these shortcuts'], ['Alt ↑  Alt ↓', 'Previous or next screen'], ['↑  ↓', 'Move through the rows'], ['Ctrl ↑  Ctrl ↓', 'First or last row'], ['Shift ↑  Shift ↓', 'Select several rows'], ['Space', 'Tick or untick the row'], ['Enter', 'Open the row'], ['F2', 'Change the head, or edit the fact'], ['Ctrl Enter', 'Press the main button on the screen'], ['Alt Enter', 'View this part on the full screen'], ['Esc', 'Go back, close a panel or cancel']];
+const keysHelp = () => dialog('Keyboard shortcuts', `<table class="legs keys">${KEYS.map(k => `<tr><td>${k[0].split('  ').map(x => `<span class="kbd">${x}</span>`).join('')}</td><td>${k[1]}</td></tr>`).join('')}</table><p class="nt">Signing, locking and unlocking a year have no shortcut.</p>`);
+const shut = () => $$('.pal,.scrim').forEach(x => x.remove());
+function palette() {
+  shut();
+  const w = document.createElement('div');
+  w.className = 'pal';
+  w.innerHTML = '<input aria-label="Go to screen" placeholder="Type a screen name or reference"><div></div>';
+  document.body.append(w);
+  const i = w.firstChild, b = w.lastChild, all = RAIL.flatMap(r => r[1]).map(r => [r, SCREENS[r].title]);
+  let n = 0, h = [];
+  const list = () => { h = all.filter(x => x.join(' ').toLowerCase().includes(i.value.trim().toLowerCase())); n = Math.max(0, Math.min(n, h.length - 1)); b.innerHTML = h.map((x, k) => `<a data-pick="${x[0]}" class="${k === n ? 'on' : ''}"><span>${x[0]}</span>${x[1]}</a>`).join('') || '<a>No screen matches</a>'; };
+  i.oninput = () => { n = 0; list(); };
+  i.onkeydown = e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); n += e.key === 'ArrowDown' ? 1 : -1; list(); }
+    if (e.key === 'Enter' && h[n]) { e.preventDefault(); e.stopPropagation(); shut(); go(h[n][0]); }
+  };
+  list(); i.focus();
+}
+const rowsNow = () => $$('.work tr[data-row]').filter(r => r.offsetParent);
+function selectRow(r, extend) {
+  if (!r) return;
+  const was = S.sel[S.screen];
+  S.sel[S.screen] = r.dataset.row;
+  if (extend) { S.tick.add(r.dataset.row); if (was) S.tick.add(was); }
+  $$('tr.sel').forEach(x => x.classList.remove('sel'));
+  r.classList.add('sel');
+  $$('.work tr[data-row]').forEach(x => x.classList.toggle('tick', S.tick.has(x.dataset.row)));
+  r.scrollIntoView({ block: 'nearest' });
+  const v = SCREENS[S.screen].draw();
+  const d = $('.drawer'), cmd = $('.cmd');
+  if (d && v.side) d.innerHTML = v.side;
+  if (cmd) cmd.innerHTML = (v.cmd || '') + (v.side ? `<button class="ghost" data-hide>${S.side ? 'Hide details' : 'Show details'}</button>` : '');
+}
+const run = (name, arg, el) => {
+  const f = SCREENS[S.screen].on?.[name] || COMMON[name];
+  if (f) guard(async () => f(arg, el));
+};
+const COMMON = {
+  go: r => go(r),
+  excel: () => download('export/' + S.y.id),
+  print: () => { window.print(); },
+  who: () => dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>`, 'Sign out', async () => { await api('logout', {}); S.y = null; await refresh(); }),
+};
+async function download(path) {
+  const r = await fetch('/api/' + path);
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The file could not be made');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(await r.blob());
+  a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || 'FinStruct';
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
+  say(a.download + ' saved to your downloads');
+}
+
+document.addEventListener('click', ev => {
+  const t = ev.target, on = q => t.closest(q);
+  if (!on('.more')) $$('.more[open]').forEach(x => { x.open = false; });
+  if (on('[data-back]')) return unfull();
+  if (on('[data-shut]') || t.classList.contains('scrim')) return shut();
+  let e;
+  if ((e = on('[data-head]'))) { const b = e.closest('[data-heads]'); $('input[type=hidden]', b).value = e.dataset.head; $('[data-headfind]', b).value = headName(e.dataset.head); $('.heads', b).hidden = true; return; }
+  if ((e = on('[data-pick]'))) { shut(); return go(e.dataset.pick); }
+  if (!on('.pal')) $$('.pal:not(.findbar)').forEach(x => x.remove());
+  if (on('[data-pal]')) return palette();
+  if (on('[data-keys]')) return keysHelp();
+  if ((e = on('[data-part]'))) return full(e.closest('.fp'), e.dataset.part);
+  if ((e = on('[data-full-btn]'))) return full(e.closest('.fp'));
+  if (on('[data-hide]')) { S.side = !S.side; return draw(); }
+  if ((e = on('.sw [data-accent]'))) { document.documentElement.dataset.accent = e.dataset.accent; keepLook(); return draw(); }
+  if (on('[data-theme-btn]')) { const h = document.documentElement; h.dataset.theme = h.dataset.theme === 'dark' ? 'light' : 'dark'; keepLook(); return draw(); }
+  if ((e = on('[data-go]'))) return go(e.dataset.go);
+  if ((e = on('[data-tab]'))) { S.tab[S.screen] = e.dataset.tab; S.sel[S.screen] = undefined; S.tick.clear(); return draw(); }
+  if ((e = on('[data-act]'))) { const m = e.closest('.more'); if (m) m.open = false; return run(e.dataset.act, e.dataset.arg, e); }
+  if ((e = on('tr[data-row]')) && !on('select,input,button')) { if (ev.ctrlKey || ev.metaKey) { S.tick.has(e.dataset.row) ? S.tick.delete(e.dataset.row) : S.tick.add(e.dataset.row); } return selectRow(e, ev.shiftKey); }
+});
+document.addEventListener('submit', ev => ev.preventDefault());
+document.addEventListener('dblclick', ev => { const r = ev.target.closest('tr[data-row]'); if (r && SCREENS[S.screen].open) guard(async () => SCREENS[S.screen].open(r.dataset.row)); });
+document.addEventListener('input', ev => { if (ev.target.matches('[data-headfind]')) { $('input[type=hidden]', ev.target.closest('[data-heads]')).value = ''; headList(ev.target); } });
+document.addEventListener('focusin', ev => { if (ev.target.matches('[data-headfind]') && !ev.target.value) headList(ev.target); });
+document.addEventListener('change', ev => { const e = ev.target.closest('[data-change]'); if (e) run(e.dataset.change, e.dataset.arg, e); });
+document.addEventListener('dragover', ev => { ev.preventDefault(); $('.drop')?.classList.toggle('over', !!ev.target.closest('.drop')); });
+document.addEventListener('drop', ev => { ev.preventDefault(); $('.drop')?.classList.remove('over'); const f = ev.dataTransfer.files[0], h = SCREENS[S.screen].dropped; if (f && h && S.y) guard(() => sendFile(f, h)); });
+document.addEventListener('keydown', ev => {
+  const k = ev.key, c = ev.ctrlKey || ev.metaKey, sc = SCREENS[S.screen];
+  if (!S.state?.user) return;
+  if (k === 'Escape') { if ($('.pal,.scrim')) { shut(); if (S.find) { S.find = ''; applyFind(); } } else unfull(); return; }
+  if (k === 'F1') { ev.preventDefault(); return keysHelp(); }
+  if (c && k.toLowerCase() === 'k') { ev.preventDefault(); return palette(); }
+  if ($('.scrim')) return;
+  if (c && k.toLowerCase() === 'f') { ev.preventDefault(); return find(); }
+  if (ev.altKey && k === 'Enter') { ev.preventDefault(); if ($('.fullv')) return unfull(); const p = $('.work .fp'); return p && full(p); }
+  if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); const all = RAIL.flatMap(r => r[1]), i = all.indexOf(S.screen) + (k === 'ArrowDown' ? 1 : -1); return all[i] && go(all[i]); }
+  if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b && !b.hasAttribute('data-nokey')) { ev.preventDefault(); b.click(); } return; }
+  if (ev.target.closest('input,select,textarea') && !ev.target.closest('.findbar')) return;
+  if (ev.target.matches('.ri') && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return go(ev.target.dataset.go); }
+  const rows = rowsNow(), at = rows.findIndex(r => r.dataset.row === S.sel[S.screen]);
+  if (k === 'ArrowDown' || k === 'ArrowUp') {
+    if (!rows.length) return;
+    ev.preventDefault();
+    const to = c ? (k === 'ArrowDown' ? rows.length - 1 : 0) : Math.max(0, Math.min(rows.length - 1, at + (k === 'ArrowDown' ? 1 : -1)));
+    return selectRow(rows[to], ev.shiftKey);
+  }
+  if (ev.target.closest('button,summary,input')) return;
+  if (at < 0) return;
+  if (k === ' ') { ev.preventDefault(); const r = rows[at].dataset.row; S.tick.has(r) ? S.tick.delete(r) : S.tick.add(r); return selectRow(rows[at]); }
+  if (k === 'Enter' && sc.open) { ev.preventDefault(); return guard(async () => sc.open(rows[at].dataset.row)); }
+  if (k === 'F2' && sc.edit) { ev.preventDefault(); return guard(async () => sc.edit(rows[at].dataset.row)); }
+});
+function keepLook() { try { localStorage.setItem('look', JSON.stringify({ a: document.documentElement.dataset.accent, t: document.documentElement.dataset.theme || 'light' })); } catch { /* the choice lasts until the window closes */ } }
+try { const l = JSON.parse(localStorage.getItem('look')); if (l) { document.documentElement.dataset.accent = l.a; document.documentElement.dataset.theme = l.t; } } catch { /* first use */ }
+window.addEventListener('DOMContentLoaded', () => { const h = location.hash.slice(1); if (SCREENS[h]) S.screen = h; guard(refresh); });

@@ -1,0 +1,31 @@
+{
+  "source": "Companies (Indian Accounting Standards) Second Amendment Rules, 2026, G.S.R. 1068, 16 December 2026. Applied from secondary articles; English Gazette text still to be read (docs/IND_AS_118.md).",
+  "in_force_from": "2027-04-01",
+  "default": "operating",
+  "codes": {
+    "IA_PL004": {"cat": "investing", "why": "Return on deposits and other financial assets"},
+    "IA_PL048": {"cat": "investing", "why": "Return on financial assets"},
+    "IA_PL005": {"cat": "investing", "why": "Return on investments"},
+    "IA_PL006": {"cat": "investing", "why": "Fair value gain on investments"},
+    "IA_PL049": {"cat": "investing", "why": "Gain on sale of investments"},
+    "IA_PL050": {"cat": "investing", "why": "Return on investment in a firm"},
+    "IA_PL051": {"cat": "investing", "why": "Gain on derecognition of financial assets"},
+    "IA_PL057": {"cat": "investing", "why": "Loss on derecognition of financial assets"},
+    "IA_PL056": {"cat": "investing", "why": "Fair value loss on investments"},
+    "IA_PL019": {"cat": "financing", "why": "Interest on borrowings"},
+    "IA_PL020": {"cat": "financing", "why": "Interest on lease liabilities"},
+    "IA_PL053": {"cat": "financing", "why": "Cost of redeemable preference shares"},
+    "IA_PL054": {"cat": "financing", "why": "Borrowing cost"},
+    "IA_PL021": {"cat": "financing", "why": "Borrowing cost"},
+    "IA_PL022": {"cat": "financing", "why": "Unwinding of discount on a liability"},
+    "IA_PL042": {"cat": "income_taxes", "why": "Income tax"},
+    "IA_PL043": {"cat": "income_taxes", "why": "Income tax"},
+    "IA_PL044": {"cat": "income_taxes", "why": "Income tax"},
+    "IA_PL058": {"cat": "income_taxes", "why": "Income tax"},
+    "IA_PL045": {"cat": "discontinued", "why": "Discontinued operations"},
+    "IA_PL046": {"cat": "discontinued", "why": "Discontinued operations"},
+    "IA_PL008": {"cat": "operating", "ask": "What caused the exchange gain? Trade balances go to operating, loans to financing, investments and deposits to investing.", "why": "Follows the item that caused it"},
+    "IA_PL039": {"cat": "operating", "ask": "What caused the exchange loss? Trade balances go to operating, loans to financing, investments and deposits to investing.", "why": "Follows the item that caused it"},
+    "IA_PL055": {"cat": "operating", "ask": "Interest on a tax shortfall: is it part of income tax under your accounting policy, or a financing cost?", "why": "Depends on the accounting policy"}
+  }
+}

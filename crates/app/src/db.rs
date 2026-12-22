@@ -1,0 +1,85 @@
+//! The database and the audit chain.
+use rusqlite::{params, Connection, OptionalExtension};
+use sha2::{Digest, Sha256};
+
+const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL CHECK(role IN('preparer','reviewer')), secret TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, cin TEXT NOT NULL DEFAULT '', entity TEXT NOT NULL, division TEXT NOT NULL DEFAULT '', lending INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0, changed TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
+CREATE TABLE IF NOT EXISTS ledgers(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), pos INTEGER NOT NULL, name TEXT NOT NULL, grp TEXT, file_code TEXT, cy INTEGER NOT NULL, py INTEGER NOT NULL, code TEXT, category TEXT, flow TEXT, by_whom TEXT, at TEXT, proposal TEXT);
+CREATE INDEX IF NOT EXISTS ledgers_year ON ledgers(year);
+CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), no INTEGER NOT NULL, narration TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','posted','rejected')), maker TEXT NOT NULL, checker TEXT, reason TEXT, UNIQUE(year, no));
+CREATE TABLE IF NOT EXISTS reclass(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), description TEXT NOT NULL, from_line TEXT NOT NULL, to_line TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS facts(year INTEGER NOT NULL REFERENCES years(id), key TEXT NOT NULL, value TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(year, key));
+CREATE TABLE IF NOT EXISTS rules(id INTEGER PRIMARY KEY, words TEXT NOT NULL, debit INTEGER NOT NULL, code TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('offered','accepted','rejected')), by_whom TEXT, UNIQUE(words, debit, code));
+CREATE TABLE IF NOT EXISTS runs(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), at TEXT NOT NULL, by_whom TEXT NOT NULL, record TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS reports(year INTEGER NOT NULL REFERENCES years(id), kind TEXT NOT NULL, source TEXT NOT NULL, at TEXT NOT NULL, rows TEXT NOT NULL, PRIMARY KEY(year, kind));
+CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), by_whom TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, year INTEGER, action TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, print TEXT NOT NULL);
+CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
+CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
+";
+
+pub fn open(path: &std::path::Path) -> Result<Connection, String> {
+    let c = Connection::open(path).map_err(|e| format!("The database {} could not be opened: {e}", path.display()))?;
+    prepare(c)
+}
+
+pub fn prepare(c: Connection) -> Result<Connection, String> {
+    c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")
+        .and_then(|_| c.execute_batch(SCHEMA))
+        .map_err(|e| format!("The database could not be prepared: {e}"))?;
+    Ok(c)
+}
+
+pub fn now() -> String {
+    chrono::Local::now().format("%d-%m-%Y %H:%M:%S").to_string()
+}
+
+pub fn hex(bytes: &[u8]) -> String {
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+fn print(prev: &str, at: &str, who: &str, year: Option<i64>, action: &str, detail: &str) -> String {
+    let mut h = Sha256::new();
+    for part in [prev, at, who, &year.map(|y| y.to_string()).unwrap_or_default(), action, detail] {
+        h.update((part.len() as u64).to_le_bytes());
+        h.update(part.as_bytes());
+    }
+    hex(&h.finalize())
+}
+
+pub fn audit(c: &Connection, who: &str, year: Option<i64>, action: &str, detail: &str) -> rusqlite::Result<()> {
+    let prev: String = c.query_row("SELECT print FROM audit ORDER BY id DESC LIMIT 1", [], |r| r.get(0)).optional()?.unwrap_or_default();
+    let at = now();
+    c.execute(
+        "INSERT INTO audit(at,who,year,action,detail,prev,print) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        params![at, who, year, action, detail, prev, print(&prev, &at, who, year, action, detail)],
+    )?;
+    Ok(())
+}
+
+/// The first row that does not follow from the one before it, if any.
+pub fn audit_break(c: &Connection) -> rusqlite::Result<Option<i64>> {
+    let mut q = c.prepare("SELECT id,at,who,year,action,detail,prev,print FROM audit ORDER BY id")?;
+    let mut rows = q.query([])?;
+    let mut last = String::new();
+    while let Some(r) = rows.next()? {
+        let (id, prev, own): (i64, String, String) = (r.get(0)?, r.get(6)?, r.get(7)?);
+        let s = |i| r.get::<_, String>(i);
+        if prev != last || own != print(&prev, &s(1)?, &s(2)?, r.get(3)?, &s(4)?, &s(5)?) {
+            return Ok(Some(id));
+        }
+        last = own;
+    }
+    Ok(None)
+}
+
+pub fn setting(c: &Connection, key: &str) -> String {
+    c.query_row("SELECT value FROM settings WHERE key=?1", [key], |r| r.get(0)).unwrap_or_default()
+}
+
+pub fn set_setting(c: &Connection, key: &str, value: &str) -> rusqlite::Result<()> {
+    c.execute("INSERT INTO settings(key,value) VALUES(?1,?2) ON CONFLICT(key) DO UPDATE SET value=?2", [key, value]).map(|_| ())
+}

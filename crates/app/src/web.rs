@@ -1,0 +1,360 @@
+//! The local web server: sign-in, the read routes and one write route.
+use crate::actions::{act, guard, outside, Pending, User};
+use crate::db::{self, audit};
+use crate::model::{self, dberr, head, load, Cache, Res};
+use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use argon2::Argon2;
+use axum::body::Bytes;
+use axum::extract::{DefaultBodyLimit, Path, Request, State};
+use axum::http::{header, HeaderMap, StatusCode};
+use axum::middleware::{from_fn_with_state, Next};
+use axum::response::{IntoResponse, Response};
+use axum::routing::{get, post};
+use axum::{Json, Router};
+use finstruct_engine::{build, Master};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::PoisonError;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+const DAY: Duration = Duration::from_secs(12 * 3600);
+
+pub struct App {
+    pub db: Mutex<Connection>,
+    pub port: u16,
+    sessions: Mutex<HashMap<String, (i64, Instant)>>,
+    /// Wrong passwords in a row, and when the last one was.
+    misses: Mutex<(u32, Option<Instant>)>,
+    pending: Mutex<Pending>,
+    cache: Mutex<Cache>,
+}
+
+impl App {
+    pub fn new(db: Connection, port: u16) -> Arc<Self> {
+        Arc::new(App { db: Mutex::new(db), port, sessions: Default::default(), misses: Default::default(), pending: Default::default(), cache: Default::default() })
+    }
+}
+type S = State<Arc<App>>;
+
+struct Fail(StatusCode, String);
+impl IntoResponse for Fail {
+    fn into_response(self) -> Response {
+        (self.0, Json(json!({"error": self.1}))).into_response()
+    }
+}
+fn bad(e: impl Into<String>) -> Fail {
+    Fail(StatusCode::BAD_REQUEST, e.into())
+}
+
+macro_rules! ui {
+    ($($path:literal => $kind:literal),* $(,)?) => {
+        fn ui_file(path: &str) -> Option<(&'static str, &'static [u8])> {
+            match path { $($path => Some(($kind, include_bytes!(concat!("../../../ui/", $path)))),)* _ => None }
+        }
+    };
+}
+ui! {
+    "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
+    "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
+    "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
+    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript",
+    "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
+}
+
+pub fn router(app: Arc<App>) -> Router {
+    Router::new()
+        .route("/", get(|| async { page("index.html") }))
+        .route("/ui/{*path}", get(|Path(p): Path<String>| async move { page(&p) }))
+        .route("/api/state", get(state))
+        .route("/api/setup", post(setup))
+        .route("/api/login", post(login))
+        .route("/api/logout", post(logout))
+        .route("/api/year/{id}", get(year))
+        .route("/api/audit/{id}", get(trail))
+        .route("/api/export/{id}", get(export))
+        .route("/api/run/{id}", get(run_record))
+        .route("/api/template", get(template))
+        .route("/api/do/{action}", post(do_action))
+        .layer(DefaultBodyLimit::max(45 * 1024 * 1024))
+        .layer(from_fn_with_state(app.clone(), only_here))
+        .with_state(app)
+}
+
+fn page(path: &str) -> Response {
+    match ui_file(path) {
+        Some((kind, bytes)) => ([(header::CONTENT_TYPE, kind)], bytes).into_response(),
+        None => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
+/// Answers only this computer's own pages. A website open in the same browser cannot reach the data: its
+/// host name or origin gives it away, and a write also needs a header that a plain form cannot send.
+async fn only_here(State(app): S, req: Request, next: Next) -> Response {
+    if !from_this_computer(app.port, &req) {
+        return Fail(StatusCode::FORBIDDEN, "This address answers only the FinStruct window on this computer".into()).into_response();
+    }
+    let mut r = next.run(req).await;
+    let h = r.headers_mut();
+    for (k, v) in [
+        (header::CONTENT_SECURITY_POLICY, "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'self'; form-action 'none'; frame-ancestors 'none'; base-uri 'none'"),
+        (header::X_CONTENT_TYPE_OPTIONS, "nosniff"),
+        (header::REFERRER_POLICY, "no-referrer"),
+        (header::CACHE_CONTROL, "no-store"),
+    ] {
+        h.insert(k, v.parse().expect("fixed header"));
+    }
+    r
+}
+
+fn from_this_computer(port: u16, req: &Request) -> bool {
+    let text = |h: header::HeaderName| req.headers().get(h).and_then(|v| v.to_str().ok());
+    let mine = |s: &str| s == format!("127.0.0.1:{port}") || s == format!("localhost:{port}");
+    let host = text(header::HOST).is_some_and(mine);
+    let origin = text(header::ORIGIN).is_none_or(|o| o.strip_prefix("http://").is_some_and(mine));
+    host && origin && (req.method() == "GET" || req.headers().contains_key("x-finstruct"))
+}
+
+fn cookie(h: &HeaderMap) -> Option<String> {
+    h.get(header::COOKIE)?.to_str().ok()?.split(';').find_map(|c| c.trim().strip_prefix("fs=").map(Into::into))
+}
+
+fn user(app: &App, h: &HeaderMap) -> Result<User, Fail> {
+    let out = || Fail(StatusCode::UNAUTHORIZED, "Sign in first".into());
+    let key = cookie(h).ok_or_else(out)?;
+    let id = {
+        let mut s = app.sessions.lock().unwrap_or_else(PoisonError::into_inner);
+        s.retain(|_, v| v.1.elapsed() < DAY);
+        s.get(&key).ok_or_else(out)?.0
+    };
+    app.db
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .query_row("SELECT name,role FROM users WHERE id=?1", [id], |r| Ok(User { name: r.get(0)?, role: r.get(1)? }))
+        .map_err(|_| out())
+}
+
+/// Work with the database happens off the async threads.
+async fn block<T: Send + 'static>(f: impl FnOnce() -> Result<T, Fail> + Send + 'static) -> Result<T, Fail> {
+    tokio::task::spawn_blocking(f).await.unwrap_or_else(|_| Err(Fail(StatusCode::INTERNAL_SERVER_ERROR, "Something went wrong inside the program. Nothing was saved".into())))
+}
+
+/// The cash flow lines a person may choose for a balance, and for an income or an expense.
+fn flow_lines(statement: &str) -> Vec<Value> {
+    use finstruct_engine::cashflow::{choices, class};
+    Master::div2()
+        .statement(statement)
+        .map(choices)
+        .find(|c| !c.is_empty())
+        .unwrap_or_default()
+        .into_iter()
+        .map(|(key, label)| json!({"line": key, "label": label, "class": class(key)}))
+        .collect()
+}
+
+fn heads() -> Vec<Value> {
+    Master::div2().lines.iter().filter(|l| l.mappable()).map(|l| json!({"code": l.code, "head": head(l), "statement": l.statement, "group": l.group})).collect()
+}
+
+async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let who = user(&app, &h).ok();
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let users: i64 = c.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))?;
+        let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string()});
+        let Some(who) = who else { return Ok(Json(out)) };
+        let clients = model::clients(&c).map_err(bad)?;
+        let mut years = Vec::new();
+        let ids: Vec<i64> = c.prepare("SELECT id FROM years ORDER BY client, year_end DESC").and_then(|mut q| q.query_map([], |r| r.get(0))?.collect()).map_err(|e| bad(dberr(e)))?;
+        for id in ids {
+            let y = load(&c, id).map_err(bad)?;
+            let s = y.stage();
+            years.push(json!({"id": id, "client": y.client.id, "year_end": y.year_end, "stage": s.key, "next": s.next, "with": s.with, "screen": s.screen, "changed": y.changed}));
+        }
+        let rules: Vec<Value> = c
+            .prepare("SELECT id,words,debit,code,status,by_whom FROM rules ORDER BY id DESC")
+            .and_then(|mut q| q.query_map([], |r| { let code: String = r.get(3)?; Ok(json!({"id": r.get::<_, i64>(0)?, "words": r.get::<_, String>(1)?, "debit": r.get::<_, bool>(2)?, "head": Master::div2().get(&code).map(head), "status": r.get::<_, String>(4)?, "by": r.get::<_, Option<String>>(5)?})) })?.collect())
+            .map_err(|e| bad(dberr(e)))?;
+        out["user"] = json!({"name": who.name, "role": who.role});
+        out["clients"] = json!(clients);
+        out["years"] = json!(years);
+        out["rules"] = json!(rules);
+        out["heads"] = json!(heads());
+        out["flow_lines"] = json!({"BS": flow_lines("BS"), "PL": flow_lines("PL")});
+        out["audit_ok"] = json!(db::audit_break(&c).map_err(|e| bad(dberr(e)))?.is_none());
+        out["zoho"] = json!({"connected": crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS, "stand_in": std::env::var_os("FINSTRUCT_ZOHO_STANDIN").is_some()});
+        Ok(Json(out))
+    })
+    .await
+}
+
+fn hash(password: &str) -> Res<String> {
+    if password.chars().count() < 10 {
+        return Err("A password needs at least 10 characters".into());
+    }
+    Argon2::default().hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng)).map(|h| h.to_string()).map_err(|e| e.to_string())
+}
+
+async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let person = |k: &str| -> Res<(String, String)> {
+            let name = b[k]["name"].as_str().unwrap_or("").trim().to_string();
+            if name.is_empty() || name.chars().count() > 80 {
+                return Err(format!("Enter the {k}'s name"));
+            }
+            Ok((name, hash(b[k]["password"].as_str().unwrap_or(""))?))
+        };
+        let (p, r) = (person("preparer").map_err(bad)?, person("reviewer").map_err(bad)?);
+        if p.0.eq_ignore_ascii_case(&r.0) {
+            return Err(bad("The preparer and the reviewer must be two people"));
+        }
+        if b["preparer"]["password"] == b["reviewer"]["password"] {
+            return Err(bad("The two passwords must differ"));
+        }
+        let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let tx = c.transaction().map_err(|e| bad(dberr(e)))?;
+        let n: i64 = tx.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))?;
+        if n > 0 {
+            return Err(bad("The two people are already set up"));
+        }
+        (|| -> rusqlite::Result<()> {
+            tx.execute("INSERT INTO users(name,role,secret) VALUES(?1,'preparer',?2),(?3,'reviewer',?4)", params![p.0, p.1, r.0, r.1])?;
+            audit(&tx, "Setup", None, "People added", &format!("{} as preparer, {} as reviewer", p.0, r.0))
+        })()
+        .map_err(|e| bad(dberr(e)))?;
+        tx.commit().map_err(|e| bad(dberr(e)))?;
+        Ok(Json(json!({})))
+    })
+    .await
+}
+
+async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
+    block(move || {
+        {
+            let m = app.misses.lock().unwrap_or_else(PoisonError::into_inner);
+            if m.0 >= 5 && m.1.is_some_and(|t| t.elapsed() < Duration::from_secs(30)) {
+                return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "Too many wrong passwords. Wait 30 seconds".into()));
+            }
+        }
+        let row: Option<(i64, String, String)> = app
+            .db
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .query_row("SELECT id,name,secret FROM users WHERE name=?1", [b["name"].as_str().unwrap_or("").trim()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+            .optional()
+            .map_err(|e| bad(dberr(e)))?;
+        let good =
+            row.as_ref().is_some_and(|r| PasswordHash::new(&r.2).is_ok_and(|h| Argon2::default().verify_password(b["password"].as_str().unwrap_or("").as_bytes(), &h).is_ok()));
+        let Some((id, name, _)) = row.filter(|_| good) else {
+            let mut m = app.misses.lock().unwrap_or_else(PoisonError::into_inner);
+            *m = (m.0 + 1, Some(Instant::now()));
+            return Err(Fail(StatusCode::UNAUTHORIZED, "The name or the password is wrong".into()));
+        };
+        *app.misses.lock().unwrap_or_else(PoisonError::into_inner) = (0, None);
+        let mut raw = [0u8; 32];
+        getrandom::fill(&mut raw).map_err(|e| bad(e.to_string()))?;
+        let key = db::hex(&raw);
+        app.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(key.clone(), (id, Instant::now()));
+        audit(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &name, None, "Signed in", "").map_err(|e| bad(dberr(e)))?;
+        Ok(([(header::SET_COOKIE, format!("fs={key}; HttpOnly; SameSite=Strict; Path=/"))], Json(json!({}))).into_response())
+    })
+    .await
+}
+
+async fn logout(State(app): S, h: HeaderMap) -> Response {
+    if let Some(k) = cookie(&h) {
+        app.sessions.lock().unwrap_or_else(PoisonError::into_inner).remove(&k);
+    }
+    ([(header::SET_COOKIE, "fs=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")], Json(json!({}))).into_response()
+}
+
+async fn year(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut out = load(&c, id).and_then(|y| y.bundle(&c, &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))).map_err(bad)?;
+        if let Some((source, t)) = app.pending.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
+            out["pending"] = json!({"source": source, "tb": t});
+        }
+        Ok(Json(out))
+    })
+    .await
+}
+
+async fn trail(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let rows: Vec<Value> = c
+            .prepare("SELECT id,at,who,action,detail,print FROM audit WHERE year=?1 ORDER BY id DESC LIMIT 1000")
+            .and_then(|mut q| q.query_map([id], |r| Ok(json!({"no": r.get::<_, i64>(0)?, "at": r.get::<_, String>(1)?, "who": r.get::<_, String>(2)?, "action": r.get::<_, String>(3)?, "detail": r.get::<_, String>(4)?, "print": r.get::<_, String>(5)?})))?.collect())
+            .map_err(|e| bad(dberr(e)))?;
+        Ok(Json(json!(rows)))
+    })
+    .await
+}
+
+fn download(kind: &str, name: &str, bytes: Vec<u8>) -> Response {
+    let safe: String = name.chars().map(|c| if c.is_ascii_alphanumeric() || ".-_ ".contains(c) { c } else { '_' }).collect();
+    ([(header::CONTENT_TYPE, kind.to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{safe}\""))], bytes).into_response()
+}
+
+async fn export(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let y = load(&c, id).map_err(bad)?;
+        if !y.mapped() {
+            return Err(bad("Confirm the mapping first"));
+        }
+        let books = y.books();
+        let x = finstruct_workbook::export(&books, &build(&books), y.locked.is_none()).map_err(bad)?;
+        if !x.differences.is_empty() {
+            return Err(bad(format!("The workbook does not agree with the statements in {} cells, so it was not given out", x.differences.len())));
+        }
+        audit(&c, &who.name, Some(id), "Excel exported", if y.locked.is_some() { "Final" } else { "Draft" }).map_err(|e| bad(dberr(e)))?;
+        let name = format!("{} FY {}-{:02}{}.xlsx", y.client.name, y.year_end - 1, y.year_end % 100, if y.locked.is_some() { "" } else { " DRAFT" });
+        Ok(download("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &name, x.bytes))
+    })
+    .await
+}
+
+async fn run_record(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let b = load(&c, id).and_then(|y| y.bundle(&c, &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))).map_err(bad)?;
+        let votes: Vec<Value> =
+            b["ledgers"].as_array().into_iter().flatten().map(|l| json!({"ledger": l["name"], "proposal": l["proposal"], "confirmed": l["code"], "by": l["by"]})).collect();
+        let text = serde_json::to_vec_pretty(&json!({"client": b["client"]["name"], "year_end": b["year_end"], "run": b["run"], "steps": b["steps"], "ledgers": votes}))
+            .unwrap_or_default();
+        Ok(download("application/json", "Agent run record.json", text))
+    })
+    .await
+}
+
+async fn template() -> Response {
+    download(
+        "text/csv",
+        "Trial balance template.csv",
+        "\u{feff}Ledger,Group,Final closing,Last year\nCash in hand,Cash-in-Hand,1000.00,800.00\nEquity share capital,Capital Account,-1000.00,-800.00\n".into(),
+    )
+}
+
+async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body: Bytes) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        let b: Value = serde_json::from_slice(&body).map_err(|_| bad("The request could not be read"))?;
+        guard(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &who, &action, &b).map_err(|e| Fail(StatusCode::FORBIDDEN, e))?;
+        let out = outside(&app.db, &action, &b).map_err(bad)?;
+        let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let tx = c.transaction().map_err(|e| bad(dberr(e)))?;
+        // An error drops the transaction, so a change is saved whole or not at all.
+        let r = act(&tx, &who, &action, &b, out, &mut app.pending.lock().unwrap_or_else(PoisonError::into_inner), &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))
+            .map_err(bad)?;
+        tx.commit().map_err(|e| bad(dberr(e)))?;
+        Ok(Json(r))
+    })
+    .await
+}

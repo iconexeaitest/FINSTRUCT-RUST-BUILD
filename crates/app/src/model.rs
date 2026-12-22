@@ -1,0 +1,523 @@
+//! One client year, read from the database, and what the screens see of it.
+use crate::db;
+use finstruct_agents::{self as agents, Proposal, AGREED};
+use finstruct_connect::report::Row;
+use finstruct_engine::{build, cashflow, checks, facts, money::show, Books, Category, Entry, EntryLine, Ledger, Master, Pack, Paise, Reclass, Unit};
+use rusqlite::{Connection, OptionalExtension};
+use serde::Serialize;
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, HashMap};
+
+pub type Res<T> = Result<T, String>;
+pub fn dberr(e: rusqlite::Error) -> String {
+    format!("The database refused this: {e}")
+}
+
+#[derive(Clone, Serialize)]
+pub struct Client {
+    pub id: i64,
+    pub name: String,
+    pub cin: String,
+    pub entity: String,
+    pub division: String,
+    pub lending: bool,
+    pub sample: bool,
+    pub changed: String,
+    pub category: &'static str,
+}
+
+/// Dashboard category. A section 8 company is a company, so its division decides.
+pub fn category(entity: &str, division: &str) -> &'static str {
+    match entity {
+        "COMPANY" | "SECTION8" => {
+            if division == "II" {
+                "INDAS"
+            } else {
+                "AS"
+            }
+        }
+        "LLP" => "LLP",
+        "PARTNERSHIP" => "FIRM",
+        "TRUST" | "NPO" => "TRUST",
+        "AOP_BOI" => "AOP",
+        _ => "IND",
+    }
+}
+pub const ENTITIES: [&str; 8] = ["COMPANY", "SECTION8", "LLP", "PARTNERSHIP", "TRUST", "NPO", "AOP_BOI", "PROPRIETORSHIP"];
+
+pub fn clients(c: &Connection) -> Res<Vec<Client>> {
+    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
+    let rows = q.query_map([], |r| {
+        let (entity, division): (String, String) = (r.get(3)?, r.get(4)?);
+        Ok(Client {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            cin: r.get(2)?,
+            category: category(&entity, &division),
+            entity,
+            division,
+            lending: r.get(5)?,
+            sample: r.get(6)?,
+            changed: r.get(7)?,
+        })
+    });
+    rows.and_then(Iterator::collect).map_err(dberr)
+}
+
+pub struct LedgerRow {
+    pub id: i64,
+    pub name: String,
+    pub group: Option<String>,
+    pub file_code: Option<String>,
+    pub cy: Paise,
+    pub py: Paise,
+    pub code: Option<String>,
+    pub category: Option<String>,
+    pub flow: Option<String>,
+    pub by: Option<String>,
+    pub proposal: Option<Proposal>,
+}
+
+impl LedgerRow {
+    pub fn item(&self) -> agents::Item {
+        agents::Item { id: self.id, name: self.name.clone(), group: self.group.clone(), file_code: self.file_code.clone(), cy: self.cy, py: self.py }
+    }
+}
+
+#[derive(Serialize)]
+pub struct EntryRow {
+    pub id: i64,
+    pub no: i64,
+    pub narration: String,
+    pub lines: Vec<EntryLine>,
+    pub status: String,
+    pub maker: String,
+    pub checker: Option<String>,
+    pub reason: Option<String>,
+}
+
+#[derive(Serialize)]
+pub struct ReclassRow {
+    pub id: i64,
+    #[serde(flatten)]
+    pub item: Reclass,
+}
+
+pub struct Year {
+    pub id: i64,
+    pub client: Client,
+    pub year_end: i32,
+    pub unit: Unit,
+    pub source: String,
+    pub tb_notes: Value,
+    pub tb_problem: Option<String>,
+    pub submitted: Option<(String, String)>,
+    pub locked: Option<(String, String)>,
+    pub fingerprint: Option<String>,
+    pub changed: String,
+    pub ledgers: Vec<LedgerRow>,
+    pub entries: Vec<EntryRow>,
+    pub reclass: Vec<ReclassRow>,
+    pub facts: BTreeMap<String, String>,
+    pub reports: Vec<(String, String, String, Vec<Row>)>,
+}
+
+pub fn unit_name(u: Unit) -> String {
+    serde_json::to_value(u).ok().and_then(|v| v.as_str().map(Into::into)).unwrap_or_default()
+}
+pub fn unit(name: &str) -> Res<Unit> {
+    serde_json::from_value(json!(name)).map_err(|_| "Choose a unit of presentation".into())
+}
+
+pub fn load(c: &Connection, id: i64) -> Res<Year> {
+    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String);
+    let h: Head = c
+        .query_row("SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed FROM years WHERE id=?1", [id], |r| {
+            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
+        })
+        .optional()
+        .map_err(dberr)?
+        .ok_or("This year does not exist")?;
+    let client = clients(c)?.into_iter().find(|x| x.id == h.0).ok_or("This client does not exist")?;
+    fn all<T>(c: &Connection, sql: &str, id: i64, f: impl FnMut(&rusqlite::Row) -> rusqlite::Result<T>) -> Res<Vec<T>> {
+        c.prepare(sql).and_then(|mut q| q.query_map([id], f)?.collect()).map_err(dberr)
+    }
+    fn parsed<T: serde::de::DeserializeOwned>(r: &rusqlite::Row, i: usize) -> rusqlite::Result<T> {
+        serde_json::from_str(&r.get::<_, String>(i)?).map_err(|e| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, Box::new(e)))
+    }
+    let ledgers = all(c, "SELECT id,name,grp,file_code,cy,py,code,category,by_whom,proposal,flow FROM ledgers WHERE year=?1 ORDER BY pos", id, |r| {
+        Ok(LedgerRow {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            group: r.get(2)?,
+            file_code: r.get(3)?,
+            cy: r.get(4)?,
+            py: r.get(5)?,
+            code: r.get(6)?,
+            category: r.get(7)?,
+            flow: r.get(10)?,
+            by: r.get(8)?,
+            proposal: r.get::<_, Option<String>>(9)?.and_then(|p| serde_json::from_str(&p).ok()),
+        })
+    })?;
+    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason FROM entries WHERE year=?1 ORDER BY no", id, |r| {
+        Ok(EntryRow { id: r.get(0)?, no: r.get(1)?, narration: r.get(2)?, lines: parsed(r, 3)?, status: r.get(4)?, maker: r.get(5)?, checker: r.get(6)?, reason: r.get(7)? })
+    })?;
+    let reclass = all(c, "SELECT id,description,from_line,to_line,amount,reason FROM reclass WHERE year=?1 ORDER BY id", id, |r| {
+        Ok(ReclassRow { id: r.get(0)?, item: Reclass { description: r.get(1)?, from_line: r.get(2)?, to_line: r.get(3)?, amount: r.get(4)?, reason: r.get(5)? } })
+    })?;
+    let facts = all(c, "SELECT key,value FROM facts WHERE year=?1", id, |r| Ok((r.get(0)?, r.get(1)?)))?.into_iter().collect();
+    let reports = all(c, "SELECT kind,source,at,rows FROM reports WHERE year=?1 ORDER BY kind", id, |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, parsed(r, 3)?)))?;
+    Ok(Year {
+        id,
+        client,
+        year_end: h.1,
+        unit: unit(&h.2)?,
+        source: h.3,
+        tb_notes: serde_json::from_str(&h.4).unwrap_or(Value::Null),
+        tb_problem: h.5,
+        submitted: h.6.zip(h.7),
+        locked: h.8.zip(h.9),
+        fingerprint: h.10,
+        changed: h.11,
+        ledgers,
+        entries,
+        reclass,
+        facts,
+        reports,
+    })
+}
+
+/// What the verifier found when it recalculated the workbook, kept until the books change.
+pub type Verified = Result<(usize, Vec<String>), String>;
+#[derive(Default)]
+pub struct Cache(HashMap<i64, (String, Verified)>);
+
+impl Cache {
+    fn verified(&mut self, id: i64, books: &Books, pack: &Pack) -> Verified {
+        let print = fingerprint(books);
+        match self.0.get(&id) {
+            Some((p, v)) if *p == print => v.clone(),
+            _ => {
+                let v = finstruct_workbook::export(books, pack, true).map(|x| (x.compared, x.differences));
+                self.0.insert(id, (print, v.clone()));
+                v
+            }
+        }
+    }
+}
+
+pub fn fingerprint(books: &Books) -> String {
+    use sha2::{Digest, Sha256};
+    db::hex(&Sha256::digest(serde_json::to_vec(books).unwrap_or_default()))
+}
+
+pub struct Stage {
+    pub key: &'static str,
+    pub next: String,
+    /// preparer, reviewer or nobody
+    pub with: &'static str,
+    pub screen: &'static str,
+}
+
+/// A row on the review screen.
+#[derive(Serialize)]
+pub struct Gate {
+    pub label: String,
+    pub result: String,
+    pub ok: bool,
+    pub screen: &'static str,
+}
+
+fn plural(n: usize, one: &str, many: &str) -> String {
+    if n == 1 {
+        format!("1 {one}")
+    } else {
+        format!("{n} {many}")
+    }
+}
+
+impl Year {
+    pub fn confirmed(&self) -> usize {
+        self.ledgers.iter().filter(|l| l.code.is_some()).count()
+    }
+    pub fn mapped(&self) -> bool {
+        !self.ledgers.is_empty() && self.confirmed() == self.ledgers.len()
+    }
+    /// Ind AS 118 is the format from FY 2027-28, and is only a preview here.
+    pub fn new_format_applies(&self) -> bool {
+        self.year_end >= 2028
+    }
+    /// The books as confirmed so far. Drafts and rejected entries are never part of them.
+    pub fn books(&self) -> Books {
+        Books {
+            company: self.client.name.clone(),
+            year_end: self.year_end,
+            unit: self.unit,
+            ledgers: self
+                .ledgers
+                .iter()
+                .filter_map(|l| {
+                    Some(Ledger {
+                        id: l.id,
+                        name: l.name.clone(),
+                        code: l.code.clone()?,
+                        category: l.category.as_deref().and_then(Category::parse),
+                        flow: l.flow.clone(),
+                        cy: l.cy,
+                        py: l.py,
+                    })
+                })
+                .collect(),
+            entries: self.entries.iter().filter(|e| e.status == "posted").map(|e| Entry { no: e.no, narration: e.narration.clone(), lines: e.lines.clone() }).collect(),
+            reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
+            facts: self.facts.clone(),
+        }
+    }
+    pub fn drafts(&self) -> usize {
+        self.entries.iter().filter(|e| e.status == "draft").count()
+    }
+
+    /// The stage comes from the gates, never from a typed status.
+    pub fn stage(&self) -> Stage {
+        let s = |key, next: String, with, screen| Stage { key, next, with, screen };
+        if self.locked.is_some() {
+            return s("locked", "Locked".into(), "nobody", "F1");
+        }
+        if self.ledgers.is_empty() {
+            return match &self.tb_problem {
+                Some(p) => s("tb", p.clone(), "preparer", "C2"),
+                None => s("none", "Import the trial balance".into(), "preparer", "C2"),
+            };
+        }
+        let left = self.ledgers.len() - self.confirmed();
+        if left > 0 {
+            return s("mapping", format!("{} to confirm", plural(left, "ledger", "ledgers")), "preparer", "M1");
+        }
+        if self.submitted.is_some() {
+            return s("review", "Waiting for the reviewer to sign".into(), "reviewer", "G2");
+        }
+        let books = self.books();
+        let wrong = books.wrong_side();
+        let undrafted = wrong.iter().filter(|w| !self.entries.iter().any(|e| e.status == "draft" && e.lines.iter().any(|x| x.name == w.name && x.code == w.code))).count();
+        if undrafted > 0 {
+            return s("notes", format!("{} on the wrong side", plural(undrafted, "balance", "balances")), "preparer", "M2");
+        }
+        if self.drafts() > 0 {
+            return s("notes", format!("{} to check", plural(self.drafts(), "entry", "entries")), "reviewer", "M2");
+        }
+        let asks = facts::asks(&books, &build(&books));
+        let open = asks.iter().filter(|a| a.value.is_none() || a.problem.is_some()).count();
+        if open > 0 {
+            return s("notes", format!("{} to enter", plural(open, "fact", "facts")), "preparer", "N1");
+        }
+        s("notes", "Send to the reviewer".into(), "preparer", "G2")
+    }
+
+    /// Everything that must be true before the year can be signed.
+    pub fn gates(&self, c: &Connection, cache: &mut Cache) -> Res<Vec<Gate>> {
+        let mut v = Vec::new();
+        let mut add = |label: &str, ok: bool, good: String, bad: String, screen| v.push(Gate { label: label.into(), result: if ok { good } else { bad }, ok, screen });
+        let n = self.ledgers.len();
+        add(
+            "Mapping",
+            self.mapped(),
+            format!("{n} of {n} confirmed by a person"),
+            if n == 0 { "No trial balance yet".into() } else { format!("{} of {n} confirmed by a person", self.confirmed()) },
+            "M1",
+        );
+        if self.mapped() {
+            let books = self.books();
+            let pack = build(&books);
+            for k in checks::run(&books, &pack) {
+                let screen = match k.id.as_str() {
+                    "tb" => "C2",
+                    "entries" => "M2",
+                    "cash" | "cash_py" => "F3",
+                    "equity" | "equity_py" => "F4",
+                    "profit" => "F2",
+                    "unit" => "C1",
+                    _ => "F1",
+                };
+                add(&k.label, k.ok, k.result.clone(), k.result, screen);
+            }
+            let side = books.wrong_side().len();
+            add("Balances on the wrong side", side == 0, "None left".into(), format!("{} an entry or a reason", plural(side, "ledger needs", "ledgers need")), "M2");
+            add("Draft entries", self.drafts() == 0, "None waiting".into(), format!("{} for the reviewer to post or reject", plural(self.drafts(), "entry", "entries")), "M2");
+            let asks = facts::asks(&books, &pack);
+            let open: Vec<&facts::Ask> = asks.iter().filter(|a| a.value.is_none() || a.problem.is_some()).collect();
+            add(
+                "Notes and facts",
+                open.is_empty(),
+                format!("All {} answered", asks.len()),
+                open.first().map(|a| format!("{} open. First: {}", open.len(), a.problem.clone().unwrap_or(a.label.clone()))).unwrap_or_default(),
+                "N1",
+            );
+            let x = cache.verified(self.id, &books, &pack);
+            let (ok, text) = match &x {
+                Ok((n, d)) if d.is_empty() => (true, format!("{n} cells recalculated and compared: no difference")),
+                Ok((n, d)) => (false, format!("{} of {n} cells differ", d.len())),
+                Err(e) => (false, e.clone()),
+            };
+            add("Linked Excel", ok, text.clone(), text, "F1");
+        }
+        let broken = db::audit_break(c).map_err(dberr)?;
+        add("Audit trail", broken.is_none(), "Every row follows from the one before it".into(), format!("Row {} was changed after it was written", broken.unwrap_or(0)), "G2");
+        if self.new_format_applies() {
+            add("Format", false, String::new(), "Ind AS 118 applies to this year. This version gives only a preview, so the year cannot be signed".into(), "F2");
+        }
+        Ok(v)
+    }
+
+    pub fn bundle(&self, c: &Connection, cache: &mut Cache) -> Res<Value> {
+        let master = Master::div2();
+        let label = |code: &str| master.get(code).map(head).unwrap_or_default();
+        let books = self.books();
+        let flows: HashMap<i64, Value> = books
+            .ledgers
+            .iter()
+            .filter_map(|l| {
+                let f = cashflow::flow_of(l)?;
+                Some((l.id, json!({"line": f.line, "class": f.class, "fixed": f.fixed, "chosen": l.flow.is_some()})))
+            })
+            .collect();
+        let ledgers: Vec<Value> = self
+            .ledgers
+            .iter()
+            .map(|l| {
+                let p = l.proposal.as_ref();
+                let status = if l.code.is_some() { "confirmed" } else if p.is_none_or(|p| p.hold.is_some()) { "held" } else if p.is_some_and(|p| p.score >= AGREED) { "agreed" } else { "check" };
+                let code = l.code.as_deref().or(p.and_then(|p| p.code.as_deref()));
+                let pl = code.filter(|c| master.get(c).is_some_and(|m| m.statement == "PL")).map(|c| master.category(c));
+                json!({"id": l.id, "name": l.name, "group": l.group, "cy": l.cy, "py": l.py, "code": l.code, "head": code.map(label), "by": l.by, "status": status, "proposal": p,
+                    "category": l.category.clone().map(Value::from).or(pl.as_ref().map(|r| json!(r.cat))), "category_why": pl.as_ref().map(|r| r.why.clone()), "category_ask": pl.as_ref().filter(|_| l.category.is_none()).and_then(|r| r.ask.clone()), "category_chosen": l.category.is_some(), "flow": flows.get(&l.id)})
+            })
+            .collect();
+        let run: Option<(i64, String, String, String)> = c
+            .query_row("SELECT id,at,by_whom,record FROM runs WHERE year=?1 ORDER BY id DESC LIMIT 1", [self.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))
+            .optional()
+            .map_err(dberr)?;
+        let runs: i64 = c.query_row("SELECT COUNT(*) FROM runs WHERE year=?1", [self.id], |r| r.get(0)).map_err(dberr)?;
+        let mut steps: Vec<Value> = run.as_ref().and_then(|r| serde_json::from_str(&r.3).ok()).unwrap_or_default();
+        let mapped = self.mapped();
+        if let Some(gate) = steps.last_mut().filter(|_| mapped) {
+            gate["state"] = json!("done");
+            gate["result"] = json!(format!("{} ledgers confirmed", self.ledgers.len()));
+        }
+        let mut out = json!({
+            "id": self.id, "client": self.client, "year_end": self.year_end, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
+            "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
+            "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
+            "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
+            "agreed": AGREED,
+        });
+        if mapped {
+            let pack = build(&books);
+            let asks = facts::asks(&books, &pack);
+            let wrong: Vec<Value> = books
+                .wrong_side()
+                .iter()
+                .map(|l| {
+                    let to = agents::opposite(&l.code);
+                    json!({"id": l.id, "name": l.name, "code": l.code, "head": label(&l.code), "cy": l.cy, "py": l.py, "to": to, "to_head": to.map(label)})
+                })
+                .collect();
+            let kept: Vec<Value> = self
+                .facts
+                .iter()
+                .filter_map(|(k, v)| {
+                    let id: i64 = k.strip_prefix("net:")?.parse().ok()?;
+                    let l = self.ledgers.iter().find(|l| l.id == id)?;
+                    Some(json!({"id": id, "name": l.name, "cy": l.cy, "reason": v}))
+                })
+                .collect();
+            let x = cache.verified(self.id, &books, &pack);
+            steps.extend(agents::finish(&books, &pack, &x).into_iter().map(|s| json!(s)));
+            out["reports"] = json!(self.reports.iter().map(|r| compare(r, self, &pack)).collect::<Vec<_>>());
+            out["pack"] = json!(pack);
+            let parts: BTreeMap<&str, Vec<finstruct_engine::statements::Behind>> = [&pack.bs, &pack.pl, &pack.oci, &pack.pl118]
+                .into_iter()
+                .flat_map(|s| &s.lines)
+                .filter(|l| l.kind == finstruct_engine::RowKind::Line)
+                .map(|l| (l.key.as_str(), finstruct_engine::behind(&books, &pack, l)))
+                .collect();
+            out["behind"] = json!(parts);
+            out["asks"] = json!(asks);
+            out["wrong_side"] = json!(wrong);
+            out["kept"] = json!(kept);
+        } else {
+            out["reports"] = json!(self.reports.iter().map(|r| json!({"kind": r.0, "source": r.1, "at": r.2, "rows": []})).collect::<Vec<_>>());
+        }
+        out["steps"] = json!(steps);
+        out["gates"] = json!(self.gates(c, cache)?);
+        let s = self.stage();
+        out["stage"] = json!({"key": s.key, "next": s.next, "with": s.with, "screen": s.screen});
+        let list = |sql: &str| -> Res<Vec<Value>> {
+            c.prepare(sql)
+                .and_then(|mut q| q.query_map([self.id], |r| Ok(json!([r.get::<_, String>(0)?, r.get::<_, String>(1)?, r.get::<_, String>(2)?])))?.collect())
+                .map_err(dberr)
+        };
+        out["comments"] = json!(list("SELECT at,by_whom,text FROM comments WHERE year=?1 ORDER BY id DESC")?);
+        Ok(out)
+    }
+}
+
+/// A head with its place on the balance sheet: "Other financial assets: Security deposits (non-current)".
+pub fn head(l: &finstruct_engine::master::MasterLine) -> String {
+    match l.current {
+        Some(now) if l.statement == "BS" => format!("{} ({})", l.label(), if now { "current" } else { "non-current" }),
+        _ => l.label(),
+    }
+}
+
+/// Puts another program's statement beside this one. It only compares; it never changes a figure.
+fn compare(r: &(String, String, String, Vec<Row>), y: &Year, pack: &Pack) -> Value {
+    use agents::words::key;
+    let (kind, source, at, rows) = r;
+    let mut ours: HashMap<String, Vec<Paise>> = HashMap::new();
+    let schedule = kind.ends_with("_sch3");
+    if schedule {
+        let sheets = if kind.starts_with("bs") { vec![&pack.bs] } else { vec![&pack.pl, &pack.oci] };
+        for l in sheets.iter().flat_map(|s| &s.lines) {
+            if let Some(v) = l.cy {
+                ours.entry(key(&l.label)).or_default().push(v);
+            }
+        }
+    } else {
+        for l in &y.ledgers {
+            ours.entry(key(&l.name)).or_default().push(l.cy);
+        }
+        let result: Paise = -y.ledgers.iter().filter(|l| l.code.as_deref().and_then(|c| Master::div2().get(c)).is_some_and(|m| m.statement != "BS")).map(|l| l.cy).sum::<Paise>();
+        for name in ["Current Year Earnings", "Net Profit/Loss", "Net Profit", "Net Profit Loss"] {
+            ours.entry(key(name)).or_insert_with(|| vec![result]);
+        }
+    }
+    let (mut same, mut differ, mut unmatched) = (0, 0, 0);
+    let out: Vec<Value> = rows
+        .iter()
+        .map(|r| {
+            // A ledger's balance is signed, and a statement shows it on its own side; either sign agrees.
+            let found = ours.get(&key(&r.label));
+            let hit = found.and_then(|v| v.iter().find(|x| **x == r.amount || (!schedule && **x == -r.amount)));
+            let mine = hit.or(found.and_then(|v| v.first())).copied();
+            let state = if hit.is_some() {
+                same += 1;
+                "same"
+            } else if mine.is_some() {
+                differ += 1;
+                "differs"
+            } else {
+                unmatched += 1;
+                "unmatched"
+            };
+            let mine = mine.map(|m| if m == -r.amount { r.amount } else { m });
+            json!({"label": r.label, "depth": r.depth, "total": r.total, "theirs": r.amount, "ours": mine, "state": state})
+        })
+        .collect();
+    json!({"kind": kind, "source": source, "at": at, "rows": out, "same": same, "differs": differ, "unmatched": unmatched})
+}
+
+/// "₹ 20,00,000.00 Cr" for the audit trail.
+pub fn signed(v: Paise) -> String {
+    format!("₹ {} {}", show(v.abs()), if v < 0 { "Cr" } else { "Dr" })
+}

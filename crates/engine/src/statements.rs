@@ -1,0 +1,726 @@
+//! Statements as lines, where each line is a list of terms. The engine adds the terms up, and the
+//! workbook turns the same terms into formulas, so a figure and its formula cannot drift apart.
+use crate::books::Books;
+use crate::cashflow;
+use crate::master::{Category, Master, MasterLine};
+use crate::money::{div_round, Paise};
+use serde::Serialize;
+use std::collections::{BTreeMap, HashMap};
+
+/// One amount added into a line. `prev` reads the year before the column being built.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+#[serde(tag = "t", rename_all = "snake_case")]
+pub enum Term {
+    Code {
+        code: String,
+        prev: bool,
+        k: i64,
+    },
+    Ledger {
+        id: i64,
+        k: i64,
+    },
+    Line {
+        key: String,
+        prev: bool,
+        k: i64,
+    },
+    /// A ledger with the entries posted to it, moved to another line of the cash flow by a person.
+    Item {
+        id: i64,
+        prev: bool,
+        k: i64,
+    },
+    /// Cash flow reclassifications into and out of this line. This year only.
+    Reclass,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RowKind {
+    Section,
+    Group,
+    Line,
+    Subtotal,
+    Total,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Line {
+    pub key: String,
+    pub label: String,
+    pub kind: RowKind,
+    pub note: Option<u32>,
+    pub terms: Vec<Term>,
+    /// Last year cannot be worked out from two balance sheets; it is a fact under this key.
+    pub py_fact: bool,
+    pub cy: Option<Paise>,
+    pub py: Option<Paise>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Sheet {
+    pub id: String,
+    pub title: String,
+    pub note: Option<u32>,
+    pub lines: Vec<Line>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Moved {
+    /// The ledger in the trial balance. `None` for a ledger that only a posted entry carries.
+    pub id: Option<i64>,
+    /// Places of its posted entry lines among all entry lines.
+    pub entries: Vec<usize>,
+    pub ledger: String,
+    pub from: String,
+    pub to: Category,
+    pub amount: Paise,
+    pub why: String,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Eps {
+    pub basic: [Option<Paise>; 2],
+    pub diluted: [Option<Paise>; 2],
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct Pack {
+    pub bs: Sheet,
+    pub pl: Sheet,
+    pub oci: Sheet,
+    pub soce: Sheet,
+    pub cfs: Sheet,
+    pub pl118: Sheet,
+    pub notes: Vec<Sheet>,
+    pub moved: Vec<Moved>,
+    pub eps: Eps,
+    #[serde(skip)]
+    pub values: HashMap<String, [Option<Paise>; 2]>,
+}
+
+impl Pack {
+    pub fn cy(&self, key: &str) -> Paise {
+        self.values.get(key).and_then(|v| v[0]).unwrap_or(0)
+    }
+    pub fn py(&self, key: &str) -> Option<Paise> {
+        self.values.get(key).and_then(|v| v[1])
+    }
+    pub fn sheets(&self) -> impl Iterator<Item = &Sheet> {
+        [&self.bs, &self.pl, &self.oci, &self.soce, &self.cfs, &self.pl118].into_iter().chain(&self.notes)
+    }
+}
+
+pub(crate) fn code(code: &str, k: i64) -> Term {
+    Term::Code { code: code.into(), prev: false, k }
+}
+pub(crate) fn code_prev(code: &str, k: i64) -> Term {
+    Term::Code { code: code.into(), prev: true, k }
+}
+pub(crate) fn line(key: impl Into<String>, k: i64) -> Term {
+    Term::Line { key: key.into(), prev: false, k }
+}
+pub(crate) fn line_prev(key: impl Into<String>, k: i64) -> Term {
+    Term::Line { key: key.into(), prev: true, k }
+}
+
+impl Sheet {
+    pub(crate) fn new(id: &str, title: &str) -> Self {
+        Sheet { id: id.into(), title: title.into(), note: None, lines: Vec::new() }
+    }
+    pub(crate) fn head(&mut self, kind: RowKind, label: &str) {
+        let key = format!("{}.h{}", self.id, self.lines.len());
+        self.lines.push(Line { key, label: label.into(), kind, note: None, terms: vec![], py_fact: false, cy: None, py: None });
+    }
+    pub(crate) fn add(&mut self, kind: RowKind, key: &str, label: &str, note: Option<u32>, terms: Vec<Term>) {
+        self.lines.push(Line { key: key.into(), label: label.into(), kind, note, terms, py_fact: false, cy: None, py: None });
+    }
+    pub fn get(&self, key: &str) -> Option<&Line> {
+        self.lines.iter().find(|l| l.key == key)
+    }
+}
+
+pub(crate) fn slug(s: &str) -> String {
+    s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-")
+}
+
+struct Heading<'a> {
+    key: String,
+    first: &'a MasterLine,
+    codes: Vec<&'a MasterLine>,
+}
+
+/// The reserve each item of other comprehensive income is carried to.
+pub(crate) fn reserve_for(oci: &str) -> &'static str {
+    match oci {
+        "IA_OC002" => "IA_EL008",
+        "IA_OC003" => "IA_EL011",
+        "IA_OC006" => "IA_EL009",
+        "IA_OC007" => "IA_EL010",
+        "IA_OC008" => "IA_EL012",
+        "IA_OC010" | "IA_OC011" => "IA_EL054",
+        _ => "IA_EL006",
+    }
+}
+
+/// Where the tax on other comprehensive income goes: with its item when there is only one, otherwise to retained earnings.
+pub(crate) fn reserve_for_tax(tax: &str, live: &dyn Fn(&str) -> bool) -> &'static str {
+    let items: &[&str] = if tax == "IA_OC005" { &["IA_OC001", "IA_OC002", "IA_OC003", "IA_OC004", "IA_OC010"] } else { &["IA_OC006", "IA_OC007", "IA_OC008", "IA_OC011"] };
+    let used: Vec<&&str> = items.iter().filter(|c| live(c)).collect();
+    if used.len() == 1 {
+        reserve_for(used[0])
+    } else {
+        "IA_EL006"
+    }
+}
+
+/// Schedule III: an item above 1% of revenue or ₹10,00,000, whichever is higher, is shown by itself.
+fn separate_limit(revenue: Paise) -> Paise {
+    (revenue.abs() / 100).max(10_00_000 * 100)
+}
+
+pub fn build(books: &Books) -> Pack {
+    let master = Master::div2();
+    let by_code = books.by_code();
+    let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]);
+    let ledger_live = |c: &str| books.ledgers.iter().any(|l| l.code == c && (l.cy != 0 || l.py != 0));
+    let mut notes: Vec<Sheet> = Vec::new();
+    let mut note_no = 2u32;
+
+    // Headings in statement order, each with the lines used this year or last.
+    let collect = |stmt: &'static str| -> Vec<Heading> {
+        let mut heads: Vec<Heading> = Vec::new();
+        let mut at: HashMap<(String, String), usize> = HashMap::new();
+        for l in master.statement(stmt) {
+            let id = (l.group.clone(), l.heading.clone());
+            let i = *at.entry(id).or_insert_with(|| {
+                heads.push(Heading { key: format!("{}.{}", stmt.to_lowercase(), slug(&format!("{} {}", l.group, l.heading))), first: l, codes: vec![] });
+                heads.len() - 1
+            });
+            if live(&l.code) || ledger_live(&l.code) {
+                heads[i].codes.push(l);
+            }
+        }
+        heads
+    };
+    let bs_heads = collect("BS");
+    let pl_heads = collect("PL");
+    let revenue: Paise =
+        pl_heads.iter().filter(|h| h.first.heading == "Revenue from operations").flat_map(|h| &h.codes).map(|l| -by_code.get(l.code.as_str()).map_or(0, |v| v[0])).sum();
+    let limit = separate_limit(revenue);
+
+    // ---- notes
+    let mut head_note: HashMap<String, u32> = HashMap::new();
+    let pl_total = |key: &str| line(key, 1);
+    for h in bs_heads.iter().chain(&pl_heads) {
+        let equity_result = h.first.heading == "Other equity";
+        if h.codes.is_empty() && !equity_result {
+            continue;
+        }
+        note_no += 1;
+        let mut n = Sheet::new(&format!("n{note_no}"), &h.first.heading);
+        n.note = Some(note_no);
+        let mut total = Vec::new();
+        let mut codes = h.codes.clone();
+        if equity_result {
+            // Reserves that only receive this year's result still need their line.
+            for m in master.lines.iter().filter(|m| m.heading == "Other equity") {
+                let receives = m.code == "IA_EL006"
+                    || master.statement("OCI").any(|o| live(&o.code) && (if o.cf_class == "TAX" { reserve_for_tax(&o.code, &live) } else { reserve_for(&o.code) }) == m.code);
+                if receives && !codes.iter().any(|c| c.code == m.code) {
+                    codes.push(m);
+                }
+            }
+            codes.sort_by_key(|c| c.order);
+        }
+        let net_change = h.first.heading.starts_with("Changes in inventories") && !live("IA_PL013");
+        for l in &codes {
+            let k = l.sign();
+            if l.needs_nature() && !equity_result {
+                // Shown ledger by ledger, because the client's own names say what they are.
+                let named: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code && (h.first.statement == "BS" || x.cy.abs().max(x.py.abs()) > limit)).collect();
+                for x in &named {
+                    let key = format!("{}.L{}", n.id, x.id);
+                    n.add(RowKind::Line, &key, &x.name, None, vec![Term::Ledger { id: x.id, k }]);
+                    total.push(line(key, 1));
+                }
+                let whole = by_code.get(l.code.as_str()).copied().unwrap_or_default();
+                let shown = named.iter().fold([0, 0], |a, x| [a[0] + x.cy, a[1] + x.py]);
+                if whole != shown {
+                    let key = format!("{}.{}", n.id, l.code);
+                    let mut terms = vec![code(&l.code, k)];
+                    terms.extend(named.iter().map(|x| Term::Ledger { id: x.id, k: -k }));
+                    n.add(RowKind::Line, &key, if h.first.statement == "BS" { "Others" } else { "Miscellaneous expenses (each item within the Schedule III limit)" }, None, terms);
+                    total.push(line(key, 1));
+                }
+                continue;
+            }
+            let key = format!("{}.{}", n.id, l.code);
+            let mut terms = vec![code(&l.code, k)];
+            if equity_result {
+                if l.code == "IA_EL006" {
+                    terms.push(pl_total("pl.pat"));
+                }
+                for o in master.statement("OCI").filter(|o| live(&o.code)) {
+                    let to = if o.cf_class == "TAX" { reserve_for_tax(&o.code, &live) } else { reserve_for(&o.code) };
+                    if to == l.code {
+                        terms.push(code(&o.code, -1));
+                    }
+                }
+            }
+            let label = if net_change && l.code == "IA_PL012" { "Net (increase) / decrease in inventories" } else { &l.sub_heading };
+            n.add(RowKind::Line, &key, label, None, terms);
+            total.push(line(key, 1));
+        }
+        let total_key = format!("{}.total", n.id);
+        n.add(RowKind::Total, &total_key, "Total", None, total);
+        head_note.insert(h.key.clone(), note_no);
+        notes.push(n);
+    }
+
+    // ---- balance sheet
+    let mut bs = Sheet::new("bs", "Balance Sheet");
+    let mut side_totals: Vec<(&str, Vec<Term>)> = vec![("ASSETS", vec![]), ("EQUITY_LIAB", vec![])];
+    let parts: [(&str, &str, Option<bool>, &str, &str); 5] = [
+        ("ASSETS", "Non-current assets", Some(false), "bs.nca", "Total non-current assets"),
+        ("ASSETS", "Current assets", Some(true), "bs.ca", "Total current assets"),
+        ("EQUITY_LIAB", "Equity", None, "bs.equity", "Total equity"),
+        ("EQUITY_LIAB", "Non-current liabilities", Some(false), "bs.ncl", "Total non-current liabilities"),
+        ("EQUITY_LIAB", "Current liabilities", Some(true), "bs.cl", "Total current liabilities"),
+    ];
+    for (i, (side, title, current, key, total_label)) in parts.iter().enumerate() {
+        if i == 0 {
+            bs.head(RowKind::Section, "Assets");
+        } else if i == 2 {
+            bs.head(RowKind::Section, "Equity and liabilities");
+        }
+        bs.head(RowKind::Group, title);
+        let mut terms = Vec::new();
+        for h in bs_heads.iter().filter(|h| h.first.side.as_deref() == Some(side) && h.first.current == *current) {
+            let Some(no) = head_note.get(&h.key) else { continue };
+            let label = if h.first.group.contains("Financial") {
+                format!("Financial {}: {}", if *side == "ASSETS" { "assets" } else { "liabilities" }, lower_first(&h.first.heading))
+            } else {
+                sentence(&h.first.heading)
+            };
+            if h.first.heading == "Trade payables" {
+                // Schedule III asks for dues to micro and small enterprises on the face.
+                for l in &h.codes {
+                    let small = l.sub_heading.starts_with("Total outstanding dues of micro");
+                    let k = format!("{}.{}", h.key, if small { "mse" } else { "others" });
+                    let caption = if small { "Financial liabilities: trade payables, micro and small enterprises" } else { "Financial liabilities: trade payables, others" };
+                    bs.add(RowKind::Line, &k, caption, Some(*no), vec![line(format!("n{no}.{}", l.code), 1)]);
+                    terms.push(line(k, 1));
+                }
+                continue;
+            }
+            bs.add(RowKind::Line, &h.key, &label, Some(*no), vec![line(format!("n{no}.total"), 1)]);
+            terms.push(line(&h.key, 1));
+        }
+        bs.add(RowKind::Subtotal, key, total_label, None, terms);
+        side_totals.iter_mut().find(|s| s.0 == *side).expect("side").1.push(line(*key, 1));
+        if i == 1 {
+            bs.add(RowKind::Total, "bs.assets", "Total assets", None, side_totals[0].1.clone());
+        } else if i == 4 {
+            bs.add(RowKind::Total, "bs.el", "Total equity and liabilities", None, side_totals[1].1.clone());
+        }
+    }
+
+    // ---- profit and loss, Schedule III Division II
+    let mut pl = Sheet::new("pl", "Statement of Profit and Loss");
+    let add_group = |pl: &mut Sheet, wanted: &dyn Fn(&str) -> bool| -> Vec<Term> {
+        let mut t = Vec::new();
+        for h in pl_heads.iter().filter(|h| wanted(&h.first.group)) {
+            if let Some(no) = head_note.get(&h.key) {
+                pl.add(RowKind::Line, &h.key, &sentence(&h.first.heading), Some(*no), vec![line(format!("n{no}.total"), 1)]);
+                t.push(line(&h.key, 1));
+            }
+        }
+        t
+    };
+    let negate = |t: Vec<Term>| -> Vec<Term> {
+        t.into_iter()
+            .map(|t| match t {
+                Term::Line { key, prev, k } => Term::Line { key, prev, k: -k },
+                other => other,
+            })
+            .collect()
+    };
+    pl.head(RowKind::Group, "Income");
+    let t = add_group(&mut pl, &|g| g == "Income");
+    pl.add(RowKind::Subtotal, "pl.income", "Total income", None, t);
+    pl.head(RowKind::Group, "Expenses");
+    let t = add_group(&mut pl, &|g| g == "Expenses");
+    pl.add(RowKind::Subtotal, "pl.expenses", "Total expenses", None, t);
+    let exceptional = pl_heads.iter().any(|h| h.first.group.starts_with("Exceptional") && !h.codes.is_empty());
+    pl.add(
+        RowKind::Subtotal,
+        "pl.pbe",
+        if exceptional { "Profit / (loss) before exceptional items and tax" } else { "Profit / (loss) before tax from operations" },
+        None,
+        vec![line("pl.income", 1), line("pl.expenses", -1)],
+    );
+    let mut t = vec![line("pl.pbe", 1)];
+    t.extend(negate(add_group(&mut pl, &|g| g.starts_with("Exceptional"))));
+    pl.add(RowKind::Subtotal, "pl.pbt", "Profit / (loss) before tax", None, t);
+    if !exceptional {
+        pl.lines.retain(|l| l.key != "pl.pbe");
+        pl.lines.last_mut().expect("pbt").terms = vec![line("pl.income", 1), line("pl.expenses", -1)];
+    }
+    let mut t = vec![line("pl.pbt", 1)];
+    t.extend(negate(add_group(&mut pl, &|g| g == "Tax expense")));
+    let disc = add_group(&mut Sheet::new("x", "x"), &|g| g.starts_with("Discontinued"));
+    if disc.is_empty() {
+        pl.add(RowKind::Total, "pl.pat", "Profit / (loss) for the year", None, t);
+    } else {
+        pl.add(RowKind::Subtotal, "pl.cont", "Profit / (loss) from continuing operations", None, t);
+        let mut t = vec![line("pl.cont", 1)];
+        t.extend(add_group(&mut pl, &|g| g.starts_with("Discontinued")));
+        pl.add(RowKind::Total, "pl.pat", "Profit / (loss) for the year", None, t);
+    }
+
+    // ---- other comprehensive income
+    let mut oci = Sheet::new("oci", "Other Comprehensive Income");
+    let mut t = Vec::new();
+    for (title, codes) in
+        [("Items that will not be reclassified to profit or loss", ["A (i)", "A (ii)"]), ("Items that will be reclassified to profit or loss", ["B (i)", "B (ii)"])]
+    {
+        let used: Vec<_> = master.statement("OCI").filter(|l| codes.iter().any(|c| l.heading.starts_with(&format!("{c} "))) && (live(&l.code) || ledger_live(&l.code))).collect();
+        if used.is_empty() {
+            continue;
+        }
+        oci.head(RowKind::Group, title);
+        for l in used {
+            let key = format!("oci.{}", l.code);
+            let label = if l.cf_class == "TAX" { "Income tax on the above" } else { l.sub_heading.as_str() };
+            oci.add(RowKind::Line, &key, label, None, vec![code(&l.code, -1)]);
+            t.push(line(key, 1));
+        }
+    }
+    oci.add(RowKind::Subtotal, "oci.total", "Other comprehensive income for the year, net of tax", None, t);
+    oci.add(RowKind::Total, "oci.tci", "Total comprehensive income for the year", None, vec![line("pl.pat", 1), line("oci.total", 1)]);
+
+    let soce = changes_in_equity(&by_code, &notes);
+    let cfs = cashflow::build(books, &live);
+    let (pl118, moved) = ind_as_118(books, master, &pl_heads, &head_note);
+
+    let mut pack = Pack { bs, pl, oci, soce, cfs, pl118, notes, moved, eps: Eps { basic: [None; 2], diluted: [None; 2] }, values: HashMap::new() };
+    evaluate(&mut pack, books, &by_code);
+    let shares = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).filter(|v| *v > 0);
+    let per = |p: Option<Paise>, s: Option<i64>| Some(div_round(p?, s?));
+    let pat = [Some(pack.cy("pl.pat")), pack.py("pl.pat")];
+    let basic = [per(pat[0], shares("eps.shares.cy")), per(pat[1], shares("eps.shares.py"))];
+    let extra = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
+    let diluted = |i: usize, y: &str| {
+        let d = per(pat[i], shares(&format!("eps.shares.{y}")).map(|s| s + extra(&format!("eps.dilutive.{y}"))))?;
+        // Ind AS 33: potential shares that would reduce a loss per share are not dilutive.
+        Some(if basic[i]? < 0 { basic[i]?.min(d) } else { d })
+    };
+    pack.eps = Eps { basic, diluted: [diluted(0, "cy"), diluted(1, "py")] };
+    pack
+}
+
+fn lower_first(s: &str) -> String {
+    let mut c = s.chars();
+    c.next().map(|f| f.to_lowercase().collect::<String>() + c.as_str()).unwrap_or_default()
+}
+
+/// The master writes some headings in title case; statements use sentence case throughout.
+fn sentence(s: &str) -> String {
+    match s {
+        "Property, Plant and Equipment" => "Property, plant and equipment".into(),
+        other => other.into(),
+    }
+}
+
+fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sheet {
+    let master = Master::div2();
+    let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]);
+    let other = notes.iter().find(|n| n.title == "Other equity").expect("other equity note is always built");
+    let mut s = Sheet::new("soce", "Statement of Changes in Equity");
+    // Code, caption and the note line that holds its closing balance.
+    let mut cols: Vec<(String, String, String)> = Vec::new();
+    for note in notes.iter().filter(|n| ["Equity share capital", "Instruments entirely equity in nature"].contains(&n.title.as_str())).chain([other]) {
+        for l in note.lines.iter().filter(|l| l.kind == RowKind::Line) {
+            let c = l.key.rsplit('.').next().unwrap_or_default();
+            if let Some(m) = master.get(c) {
+                let caption = if m.heading == "Other equity" { &m.sub_heading } else { &m.heading };
+                cols.push((c.to_string(), caption.clone(), l.key.clone()));
+            }
+        }
+    }
+    let mut totals: [Vec<Term>; 5] = Default::default();
+    for (c, label, close) in &cols {
+        s.head(RowKind::Group, label);
+        let k = |r: &str| format!("soce.{c}.{r}");
+        let mut result = vec![];
+        let mut oci = vec![];
+        if c == "IA_EL006" {
+            result.push(line("pl.pat", 1));
+        }
+        for o in master.statement("OCI").filter(|o| live(&o.code)) {
+            let to = if o.cf_class == "TAX" { reserve_for_tax(&o.code, &live) } else { reserve_for(&o.code) };
+            if to == c {
+                oci.push(code(&o.code, -1));
+            }
+        }
+        s.add(RowKind::Line, &k("open"), "Balance at the beginning of the year", None, vec![line_prev(close, 1)]);
+        s.lines.last_mut().expect("line").py_fact = true;
+        s.add(RowKind::Line, &k("profit"), "Profit / (loss) for the year", None, result);
+        s.add(RowKind::Line, &k("oci"), "Other comprehensive income, net of tax", None, oci);
+        s.add(
+            RowKind::Line,
+            &k("other"),
+            "Issue of shares, dividends and other movements",
+            None,
+            vec![line(close, 1), line(k("open"), -1), line(k("profit"), -1), line(k("oci"), -1)],
+        );
+        s.add(RowKind::Subtotal, &k("close"), "Balance at the end of the year", None, vec![line(k("open"), 1), line(k("profit"), 1), line(k("oci"), 1), line(k("other"), 1)]);
+        for (i, r) in ["open", "profit", "oci", "other", "close"].iter().enumerate() {
+            totals[i].push(line(k(r), 1));
+        }
+    }
+    s.head(RowKind::Group, "Total equity");
+    let labels = [
+        "Balance at the beginning of the year",
+        "Profit / (loss) for the year",
+        "Other comprehensive income, net of tax",
+        "Issue of shares, dividends and other movements",
+        "Balance at the end of the year",
+    ];
+    for (i, r) in ["open", "profit", "oci", "other", "close"].iter().enumerate() {
+        s.add(if i == 4 { RowKind::Total } else { RowKind::Line }, &format!("soce.total.{r}"), labels[i], None, std::mem::take(&mut totals[i]));
+    }
+    s
+}
+
+fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap<String, u32>) -> (Sheet, Vec<Moved>) {
+    let mut s = Sheet::new("p118", "Statement of Profit or Loss, Ind AS 118");
+    let mut moved = Vec::new();
+    // category -> heading -> terms, expenses negative
+    let mut lines: BTreeMap<Category, Vec<(String, String, Option<u32>, Vec<Term>)>> = BTreeMap::new();
+    for h in heads {
+        for l in &h.codes {
+            let rule = master.category(&l.code);
+            let ledgers: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code).collect();
+            let away: Vec<_> = ledgers.iter().filter(|x| x.category.is_some_and(|c| c != rule.cat)).collect();
+            let mut put = |cat: Category, terms: Vec<Term>| {
+                let label = match (h.first.heading.as_str(), cat) {
+                    ("Revenue from operations", Category::Operating) => "Revenue".to_string(),
+                    ("Other income", Category::Operating) => "Other operating income".into(),
+                    (_, Category::Investing) => "Income from investments, deposits and other financial assets".into(),
+                    ("Finance costs", Category::Financing) => "Interest and other borrowing costs".into(),
+                    (_, Category::Financing) => "Other financing income and expenses".into(),
+                    ("Exceptional items", _) => "Items shown as exceptional under Schedule III".into(),
+                    ("Tax expense", _) => "Income taxes".into(),
+                    (other, _) => other.to_string(),
+                };
+                let list = lines.entry(cat).or_default();
+                let note = notes.get(&h.key).copied();
+                match list.iter_mut().find(|x| x.1 == label) {
+                    Some(x) => {
+                        x.3.extend(terms);
+                        if x.2 != note {
+                            x.2 = None;
+                        }
+                    }
+                    None => list.push((format!("p118.{}", slug(&format!("{cat:?} {label}"))), label, note, terms)),
+                }
+            };
+            let mut main = vec![code(&l.code, -1)];
+            main.extend(away.iter().map(|x| Term::Item { id: x.id, prev: false, k: 1 }));
+            put(rule.cat, main);
+            for x in &away {
+                put(x.category.expect("filtered"), vec![Term::Item { id: x.id, prev: false, k: -1 }]);
+            }
+            let old = &h.first.heading;
+            for x in &ledgers {
+                let cat = x.category.unwrap_or(rule.cat);
+                let changed = matches!((old.as_str(), cat), ("Other income", _) | ("Finance costs", _) | (_, Category::Investing | Category::Financing));
+                let cy = books.with_entries(x.id)[0];
+                if changed && cy != 0 {
+                    let why = if x.category.is_some_and(|c| c != rule.cat) { "Chosen by a person on M1".to_string() } else { rule.why.clone() };
+                    moved.push(Moved {
+                        id: Some(x.id),
+                        entries: books.entry_lines(x).map(|(i, _)| i).collect(),
+                        ledger: x.name.clone(),
+                        from: old.clone(),
+                        to: cat,
+                        amount: -cy,
+                        why,
+                    });
+                }
+            }
+            if matches!(old.as_str(), "Other income" | "Finance costs") || matches!(rule.cat, Category::Investing | Category::Financing) {
+                let mut new: BTreeMap<&str, (Vec<usize>, Paise)> = BTreeMap::new();
+                for (i, x) in books.entries.iter().flat_map(|e| &e.lines).enumerate().filter(|(_, x)| x.code == l.code && !ledgers.iter().any(|y| y.name == x.name)) {
+                    let at = new.entry(&x.name).or_default();
+                    at.0.push(i);
+                    at.1 -= x.cy;
+                }
+                for (name, (entries, amount)) in new.into_iter().filter(|(_, (_, a))| *a != 0) {
+                    moved.push(Moved { id: None, entries, ledger: name.into(), from: old.clone(), to: rule.cat, amount, why: rule.why.clone() });
+                }
+            }
+        }
+    }
+    let mut block = |s: &mut Sheet, cat: Category, title: &str, carry: Option<&str>, key: &str, total: &str, kind: RowKind| {
+        let mut t: Vec<Term> = carry.map(|c| line(c, 1)).into_iter().collect();
+        if let Some(list) = lines.remove(&cat) {
+            s.head(RowKind::Group, title);
+            for (k, label, note, terms) in list {
+                s.add(RowKind::Line, &k, &label, note, terms);
+                t.push(line(k, 1));
+            }
+        }
+        s.add(kind, key, total, None, t);
+    };
+    block(&mut s, Category::Operating, "Operating", None, "p118.op", "Operating profit / (loss)", RowKind::Subtotal);
+    block(&mut s, Category::Investing, "Investing", Some("p118.op"), "p118.pbf", "Profit / (loss) before financing and income taxes", RowKind::Subtotal);
+    block(&mut s, Category::Financing, "Financing", Some("p118.pbf"), "p118.pbt", "Profit / (loss) before income taxes", RowKind::Subtotal);
+    let has_disc = heads.iter().any(|h| h.first.group.starts_with("Discontinued") && !h.codes.is_empty());
+    if has_disc {
+        block(&mut s, Category::IncomeTaxes, "Income taxes", Some("p118.pbt"), "p118.cont", "Profit / (loss) from continuing operations", RowKind::Subtotal);
+        block(&mut s, Category::Discontinued, "Discontinued operations", Some("p118.cont"), "p118.pat", "Profit / (loss) for the year", RowKind::Total);
+    } else {
+        block(&mut s, Category::IncomeTaxes, "Income taxes", Some("p118.pbt"), "p118.pat", "Profit / (loss) for the year", RowKind::Total);
+    }
+    (s, moved)
+}
+
+/// Works out every line for both years. Lines may refer to lines that come later.
+fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>) {
+    let defs: HashMap<String, (Vec<Term>, bool, bool)> =
+        pack.sheets().flat_map(|s| &s.lines).map(|l| (l.key.clone(), (l.terms.clone(), l.py_fact, matches!(l.kind, RowKind::Section | RowKind::Group)))).collect();
+    let ledgers: HashMap<i64, [Paise; 2]> = books.ledgers.iter().map(|l| (l.id, [l.cy, l.py])).collect();
+    struct Ctx<'a> {
+        defs: &'a HashMap<String, (Vec<Term>, bool, bool)>,
+        books: &'a Books,
+        by_code: &'a HashMap<&'a str, [Paise; 2]>,
+        ledgers: &'a HashMap<i64, [Paise; 2]>,
+        memo: HashMap<(String, usize), Option<Paise>>,
+    }
+    fn value(c: &mut Ctx, key: &str, year: usize) -> Option<Paise> {
+        if year > 1 {
+            return None;
+        }
+        if let Some(v) = c.memo.get(&(key.to_string(), year)) {
+            return *v;
+        }
+        let (terms, py_fact, heading) = c.defs.get(key).unwrap_or_else(|| panic!("line {key} is not defined"));
+        if *heading {
+            return None;
+        }
+        let v = if *py_fact && year == 1 {
+            // Retained earnings in last year's trial balance is its opening balance.
+            if key == "soce.IA_EL006.open" {
+                Some(-c.by_code.get("IA_EL006").map_or(0, |v| v[1]))
+            } else {
+                c.books.amount_fact(&format!("py:{key}"))
+            }
+        } else {
+            let mut total = 0;
+            let mut known = true;
+            for t in terms {
+                let part = match t {
+                    Term::Code { code, prev, k } => {
+                        let y = year + *prev as usize;
+                        if y > 1 {
+                            None
+                        } else {
+                            Some(k * c.by_code.get(code.as_str()).map_or(0, |v| v[y]))
+                        }
+                    }
+                    Term::Ledger { id, k } => Some(k * c.ledgers.get(id).map_or(0, |v| v[year])),
+                    Term::Item { id, prev, k } => {
+                        let y = year + *prev as usize;
+                        if y > 1 {
+                            None
+                        } else {
+                            Some(k * c.books.with_entries(*id)[y])
+                        }
+                    }
+                    Term::Line { key, prev, k } => value(c, key, year + *prev as usize).map(|v| k * v),
+                    Term::Reclass if year == 0 => Some(
+                        c.books
+                            .reclass
+                            .iter()
+                            .map(|r| {
+                                if r.to_line == key {
+                                    r.amount
+                                } else if r.from_line == key {
+                                    -r.amount
+                                } else {
+                                    0
+                                }
+                            })
+                            .sum(),
+                    ),
+                    Term::Reclass => Some(0),
+                };
+                match part {
+                    Some(p) => total += p,
+                    None => known = false,
+                }
+            }
+            known.then_some(total)
+        };
+        c.memo.insert((key.to_string(), year), v);
+        v
+    }
+    let mut ctx = Ctx { defs: &defs, books, by_code, ledgers: &ledgers, memo: HashMap::new() };
+    let keys: Vec<String> = defs.iter().filter(|(_, d)| !d.2).map(|(k, _)| k.clone()).collect();
+    for k in keys {
+        let v = [value(&mut ctx, &k, 0), value(&mut ctx, &k, 1)];
+        pack.values.insert(k, v);
+    }
+    let values = &pack.values;
+    for s in [&mut pack.bs, &mut pack.pl, &mut pack.oci, &mut pack.soce, &mut pack.cfs, &mut pack.pl118].into_iter().chain(&mut pack.notes) {
+        for l in &mut s.lines {
+            if let Some(v) = values.get(&l.key) {
+                [l.cy, l.py] = *v;
+            }
+        }
+    }
+}
+
+/// A ledger, an entry or another line, and what it brings to a statement line.
+#[derive(Clone, Debug, Serialize)]
+pub struct Behind {
+    pub label: String,
+    pub cy: Paise,
+    pub py: Paise,
+}
+
+/// What stands behind a line of the balance sheet, a profit and loss format or a note. The parts add up to the line.
+/// A note is opened down to its ledgers. A total of another statement, such as the profit, stays one part.
+pub fn behind(b: &Books, pack: &Pack, l: &Line) -> Vec<Behind> {
+    let mut out = Vec::new();
+    open_line(b, pack, l, 1, &mut out);
+    out.retain(|x| (x.cy, x.py) != (0, 0));
+    out
+}
+
+fn open_line(b: &Books, pack: &Pack, l: &Line, by: i64, out: &mut Vec<Behind>) {
+    for t in &l.terms {
+        match t {
+            Term::Code { code, prev: false, k } => {
+                let k = k * by;
+                out.extend(b.ledgers.iter().filter(|x| x.code == *code).map(|x| Behind { label: x.name.clone(), cy: k * x.cy, py: k * x.py }));
+                out.extend(b.entries.iter().flat_map(|e| {
+                    e.lines.iter().filter(|x| x.code == *code).map(move |x| Behind { label: format!("Entry E-{:02}: {}", e.no, x.name), cy: k * x.cy, py: k * x.py })
+                }));
+            }
+            Term::Ledger { id, k } => out.extend(b.ledgers.iter().filter(|x| x.id == *id).map(|x| Behind { label: x.name.clone(), cy: k * by * x.cy, py: k * by * x.py })),
+            Term::Line { key, prev: false, k } => match pack.notes.iter().find_map(|n| n.get(key)) {
+                Some(inner) => open_line(b, pack, inner, k * by, out),
+                None => {
+                    let label = pack.sheets().find_map(|s| s.get(key)).map(|x| x.label.clone()).unwrap_or_else(|| key.clone());
+                    out.push(Behind { label, cy: k * by * pack.cy(key), py: k * by * pack.py(key).unwrap_or(0) });
+                }
+            },
+            _ => {}
+        }
+    }
+}

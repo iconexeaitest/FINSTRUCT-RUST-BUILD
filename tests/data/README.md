@@ -1,0 +1,8 @@
+# Test data
+
+| File | What it is |
+|---|---|
+| `meridian.csv` | Meridian Home Appliances Limited. Synthetic, every name and figure invented. Answer key: `reference-python/live-test/synthetic/DIV2/answer_key.md` |
+| `indian_terrain_fy26.csv` | Indian Terrain Fashions Limited, standalone, FY 2025-26. Built from its published 17th Annual Report. Answer key: `reference-python/live-test/indian-terrain-fy26/answer_key.md` |
+
+Published rounding: last year's current liabilities add to 212.87 crore against a printed 212.86, so the trial balance carries a ledger of ₹1,00,000 named "Rounding difference". Last year's expenses, profit, equity and liabilities may therefore differ from print by 0.01 crore.

@@ -1,0 +1,28 @@
+'use strict';
+SCREENS.G2 = {
+  title: 'Review and lock', sub: 'The reviewer checks the year, signs with their own sign-in and locks it',
+  draw() {
+    const y = S.y, open = y.gates.filter(g => !g.ok), me = S.state.user;
+    const tabs = [{ id: 'checks', t: 'Checks', n: y.gates.length }, { id: 'open', t: 'Open', n: open.length, hot: true }, { id: 'comments', t: 'Review comments', n: y.comments.length }, { id: 'trail', t: 'Audit trail' }], tab = tabOf(tabs);
+    const left = open.length ? `${open.length} ${open.length === 1 ? 'check is' : 'checks are'} open` : '';
+    // Signing has no shortcut, so its button is not a main button.
+    const cmd = y.locked ? (me.role === 'reviewer' ? btn('Unlock year', 'unlock') : why('Locked. The reviewer can unlock it with a reason')) + btn('Export final Excel', 'excel')
+      : preparer() ? (y.submitted ? btn('Take back from review', 'withdraw') : btn('Send to the reviewer', 'submit', { off: left })) + btn('Export draft Excel', 'excel')
+        : btn('Sign and lock year', 'lock', { off: y.submitted ? left : 'The preparer has not sent this year' }) + btn('Return to preparer', 'back') + btn('Export draft Excel', 'excel');
+    const boxes = `<div class="so"><div><small>Prepared by</small><b>${esc(y.submitted?.[0] || 'Not sent yet')}</b><span>${y.submitted ? 'Sent ' + esc(y.submitted[1]) : 'The preparer sends the year when every check passes'}</span></div><div><small>Signed by</small><b>${esc(y.locked?.[0] || 'Not signed')}</b><span>${y.locked ? esc(y.locked[1]) : 'Only the reviewer can sign'}</span></div><div><small>Year</small><b>${y.locked ? 'Locked' : 'Open'}</b><span>${fy(y.year_end)}</span></div></div>`;
+    let body;
+    if (tab === 'trail') {
+      if (S.trailOf !== y.id + y.changed) { S.trailOf = y.id + y.changed; S.trail = null; api('audit/' + y.id).then(v => { S.trail = v; if (S.screen === 'G2') draw(); }).catch(e => say(e.message, true)); }
+      body = gridWrap('Audit trail', table([['No.', 56, 'num'], ['When', 150], ['Who', 130], ['What', 200], ['Detail'], ['Fingerprint', 130, '', true]], (S.trail || []).map(r => `<tr><td class="rn">${r.no}</td><td class="mono">${esc(r.at)}</td><td>${esc(r.who)}</td><td><b>${esc(r.action)}</b></td><td>${esc(r.detail)}</td><td class="mono fo">${esc(r.print.slice(0, 14))}</td></tr>`)), 'Each row carries the fingerprint of the row before it, so a change to an old row shows', 'wrap');
+    } else if (tab === 'comments') body = gridWrap('Review comments', table([['When', 160], ['Who', 150], ['Comment']], y.comments.map(c => `<tr><td class="mono">${esc(c[0])}</td><td>${esc(c[1])}</td><td>${esc(c[2])}</td></tr>`)), '', 'wrap');
+    else body = `<div class="gridwrap fp" data-full="Checks"><div class="grid wrap">${checksTable(tab === 'open' ? open : y.gates)}<div style="padding:18px 20px"><h3 class="eh" style="margin-top:0">Sign-off</h3>${boxes}</div></div><div class="fitnote"><span>Click an open check to go to it</span></div>${fullBtn}</div>`;
+    return { tabs, tab, cmd, body };
+  },
+  on: {
+    submit: () => act('submit', {}, 'Sent to the reviewer'),
+    withdraw: () => act('withdraw', {}, 'Taken back'),
+    back: () => dialog('Return to the preparer', `<div class="form">${field('What needs another look', '<textarea name="comment" maxlength="2000" autofocus></textarea>', true)}</div>`, 'Return', f => act('return', { comment: val(f, 'comment') }, 'Returned')),
+    lock: () => dialog('Sign and lock the year', `<p>You are signing the statements of <b>${esc(S.y.client.name)}</b> for ${fy(S.y.year_end)} as ${esc(S.state.user.name)}. Nothing can be changed after this unless you unlock the year with a reason.</p>`, 'Sign and lock', () => act('lock', {}, 'Signed and locked')),
+    unlock: () => askReason('Unlock the year', 'The signature is removed and the preparer can change the year again. The reason stays in the audit trail.', 'Unlock', reason => act('unlock', { reason }, 'Unlocked')),
+  },
+};

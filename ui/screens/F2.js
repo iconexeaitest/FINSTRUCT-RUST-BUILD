@@ -1,0 +1,25 @@
+'use strict';
+const yearCols = () => { const e = S.y.year_end; return [`${e - 1}-${String(e % 100).padStart(2, '0')}`, `${e - 2}-${String((e - 1) % 100).padStart(2, '0')}`]; };
+SCREENS.F2 = {
+  title: 'Profit and loss', sub: 'The current format for issue, and a preview of Ind AS 118 from the same trial balance',
+  draw() {
+    const y = S.y, c = closed();
+    if (c) return { body: c };
+    const asks = y.ledgers.filter(l => l.category_ask), pl = y.ledgers.filter(l => l.category);
+    const tabs = [{ id: 'now', t: 'Current format' }, { id: 'new', t: 'Ind AS 118 preview' }, { id: 'moves', t: 'Category by ledger', n: pl.length, hot: asks.length > 0 }], tab = tabOf(tabs), dates = yearCols();
+    if (tab !== 'now' && y.client.lending) return { tabs, tab, body: empty('No preview for this client', 'The main business is lending or investing. Ind AS 118 gives such companies different categories, which this version does not prepare.') };
+    if (tab === 'new') {
+      const warn = `${asks.length ? `<div class="msg warn">${asks.length} ${asks.length === 1 ? 'ledger needs' : 'ledgers need'} a fact before this preview is complete: ${asks.map(l => esc(l.name)).join(', ')}. Shown under operating until then.</div>` : ''}`;
+      const moved = y.pack.moved.length ? `<h3 class="eh">Lines that move</h3><table class="legs">${y.pack.moved.map(m => `<tr><td>${esc(m.ledger)}<br><small class="nay">${esc(m.why)}</small></td><td>${esc(m.from)} to ${CAT[m.to].toLowerCase()}</td><td class="num">${fig(m.amount)}</td></tr>`).join('')}</table>` : '';
+      return { tabs, tab, cmd: exportCmd() + why('Ind AS 118 applies from 1 April 2027. This is a preview and cannot be signed'), body: statement([y.pack.pl118], 'Ind AS 118 preview', `Statement of profit or loss, year ended 31 March ${y.year_end}`, { parts: true, dates, mark: 'PREVIEW, NOT FOR ISSUE', after: warn + moved }) };
+    }
+    if (tab === 'moves') {
+      const off = noEdit(), sel = l => off ? CAT[l.category] : `<select data-change="category" data-arg="${l.id}" aria-label="Category">${l.category_ask ? '<option selected disabled>Choose</option>' : ''}${Object.entries(CAT).map(([k, t]) => `<option value="${k}"${!l.category_ask && k === l.category ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
+      return { tabs, tab, cmd: why('A person can change a category. The current format does not change'), body: gridWrap('Category by ledger', table([['Ledger', 300], ['Amount ₹', 160, 'num'], ['Category', 150], ['Why']], [...asks, ...pl.filter(l => !l.category_ask)].map(l => `<tr><td>${esc(l.name)}</td><td class="num">${side(l.cy)}</td><td>${sel(l)}</td><td>${l.category_ask ? `<span class="susp">${esc(l.category_ask)}</span>` : l.category_chosen ? 'Chosen by a person' : esc(l.category_why)}</td></tr>`)), '', 'wrap') };
+    }
+    const e = y.pack.eps, r = v => v === null ? '<td class="ask">Asked for</td>' : `<td class="num">${v < 0 ? '(' + paise(v) + ')' : paise(v)}</td>`;
+    const eps = `<table class="legs eg fs vs"><tr class="gh"><td colspan="4">Earnings per equity share (₹)</td></tr><tr><td>Basic</td><td class="num nn"></td>${r(e.basic[0])}${r(e.basic[1])}</tr><tr><td>Diluted</td><td class="num nn"></td>${r(e.diluted[0])}${r(e.diluted[1])}</tr></table>`;
+    return { tabs, tab, cmd: exportCmd() + why('To change a figure, post an entry on M2'), body: statement([y.pack.pl, { head: 'Other comprehensive income', lines: y.pack.oci.lines }], 'Profit and loss', `Statement of profit and loss, year ended 31 March ${y.year_end}`, { parts: true, dates, after: eps }) };
+  },
+  on: { category: (id, el) => act('category', { id: +id, category: el.value }, 'Category saved') },
+};

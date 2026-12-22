@@ -1,0 +1,757 @@
+//! Every change to the data. `permit` is the one guard: who may do it, and whether the year is still open.
+use crate::db::{self, audit, now};
+use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
+use crate::secrets;
+use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
+use finstruct_connect::{report, tally::Tally, two_years, zoho};
+use finstruct_engine::{
+    build, cashflow, facts,
+    money::{parse_amount, show},
+    statements::RowKind,
+    tb, Category, EntryLine, Master,
+};
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::Deserialize;
+use serde_json::{json, Value};
+use std::collections::HashMap;
+use std::sync::PoisonError;
+
+pub struct User {
+    pub name: String,
+    pub role: String,
+}
+
+pub enum Need {
+    Preparer,
+    Reviewer,
+}
+
+/// Who may do what. An action that is not listed is refused.
+pub fn permit(action: &str) -> Option<(Need, bool)> {
+    use Need::*;
+    Some(match action {
+        "client_save" | "year_new" | "sample" | "rule" | "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" => (Preparer, false),
+        "unit" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed"
+        | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" => (Preparer, true),
+        "entry_post" | "entry_reject" | "return" | "lock" => (Reviewer, true),
+        "unlock" => (Reviewer, false),
+        _ => return None,
+    })
+}
+
+pub fn guard(c: &Connection, u: &User, action: &str, b: &Value) -> Res<Option<i64>> {
+    let (need, open_year) = permit(action).ok_or("There is no such action")?;
+    let role = match need {
+        Need::Preparer => "preparer",
+        Need::Reviewer => "reviewer",
+    };
+    if u.role != role {
+        return Err(format!("Only the {role} can do this"));
+    }
+    if !open_year {
+        return Ok(b["year"].as_i64());
+    }
+    let id = b["year"].as_i64().ok_or("Open a client year first")?;
+    let row: Option<(Option<String>, String, String)> = c
+        .query_row("SELECT y.locked_by,c.entity,c.division FROM years y JOIN clients c ON c.id=y.client WHERE y.id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+        .optional()
+        .map_err(dberr)?;
+    let (locked, entity, division) = row.ok_or("This year does not exist")?;
+    if locked.is_some() {
+        return Err("This year is locked. The reviewer can unlock it with a reason".into());
+    }
+    if category(&entity, &division) != "INDAS" {
+        return Err("This version prepares statements for Ind AS companies only".into());
+    }
+    Ok(Some(id))
+}
+
+/// Trial balances and reports read but not yet accepted. The screen shows them; it cannot send them back changed.
+pub type Pending = HashMap<i64, (String, tb::TbFile)>;
+
+fn text(b: &Value, key: &str, what: &str, max: usize) -> Res<String> {
+    let t = b[key].as_str().unwrap_or("").trim().to_string();
+    if t.is_empty() {
+        return Err(format!("{what} is needed"));
+    }
+    if t.chars().count() > max {
+        return Err(format!("{what} is longer than {max} characters"));
+    }
+    Ok(t)
+}
+
+fn bytes(b: &Value) -> Res<Vec<u8>> {
+    use base64::Engine;
+    base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again".into())
+}
+
+fn code_of(b: &Value, key: &str) -> Res<String> {
+    let c = b[key].as_str().unwrap_or("");
+    Master::div2().get(c).filter(|l| l.mappable()).map(|l| l.code.clone()).ok_or_else(|| "Choose a Schedule III head".into())
+}
+
+fn touch(c: &Connection, year: i64) -> Res<()> {
+    // Any change by the preparer takes the year back from review: the reviewer signs what they saw.
+    c.execute("UPDATE years SET changed=?2, submitted_by=NULL, submitted_at=NULL WHERE id=?1", params![year, now()]).map(|_| ()).map_err(dberr)
+}
+
+/// Work on another program, done before the database is locked for the change.
+pub fn outside(c: &std::sync::Mutex<Connection>, action: &str, b: &Value) -> Res<Option<Value>> {
+    let year_end =
+        |id: i64| -> Res<i32> { c.lock().unwrap_or_else(PoisonError::into_inner).query_row("SELECT year_end FROM years WHERE id=?1", [id], |r| r.get(0)).map_err(dberr) };
+    // The lock is let go before anything else asks for it.
+    let stored = || -> Res<ZohoKey> {
+        let c = c.lock().unwrap_or_else(PoisonError::into_inner);
+        zoho_open(&c)
+    };
+    let tally = || {
+        Tally::new(
+            b["host"].as_str().unwrap_or("localhost"),
+            b["port"].as_u64().and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0).ok_or("The port is a number, usually 9000")?,
+        )
+    };
+    let packed = |r: Result<tb::TbFile, Vec<String>>, source: String| -> Value {
+        match r {
+            Ok(t) => json!({"source": source, "tb": t}),
+            Err(e) => json!({"source": source, "errors": e}),
+        }
+    };
+    let one = |e: String| vec![e];
+    Ok(Some(match action {
+        "tally_companies" => json!(tally()?.companies()?),
+        "tally_tb" => {
+            let (t, company, y) = (tally()?, text(b, "company", "The company", 200)?, year_end(b["year"].as_i64().unwrap_or(0))?);
+            let source = format!("Tally: {company}");
+            let from = t.companies()?.into_iter().find(|x| x.name == company).ok_or("That company is not open in Tally")?.books_from;
+            let this = t.trial_balance(&company, y)?;
+            // A company whose books begin this year has no last year to read.
+            let last = if from.as_deref().is_some_and(|f| f >= finstruct_connect::year_dates(y).0.as_str()) { None } else { Some(t.trial_balance(&company, y - 1)?) };
+            let mut r = two_years(this, last, "Tally");
+            if let Ok(t) = &mut r {
+                t.notes.push("Tally's trial balance carries opening stock. Check that closing stock is in the books or posted as an entry".into());
+            }
+            packed(r, source)
+        }
+        "zoho_connect" => {
+            let region = b["region"].as_str().unwrap_or("in");
+            let (id, secret, code) = (text(b, "client_id", "The client ID", 200)?, text(b, "client_secret", "The client secret", 200)?, text(b, "code", "The code", 300)?);
+            let refresh = zoho::first_sign_in(&bases(region)?, &id, &secret, &code)?;
+            secrets::put("zoho_client_secret", &secret)?;
+            secrets::put("zoho_refresh_token", &refresh)?;
+            json!({"client_id": id, "region": region})
+        }
+        "zoho_orgs" => json!(stored()?.sign_in()?.organisations()?),
+        "zoho_tb" => {
+            let (key, y, org) = (stored()?, year_end(b["year"].as_i64().unwrap_or(0))?, text(b, "org", "The organisation", 40)?);
+            let z = key.sign_in()?;
+            let name = z.organisations()?.into_iter().find(|o| o.id == org).ok_or("That organisation is not in this Zoho account")?.name;
+            let source = format!("Zoho Books: {name}");
+            match z.trial_balance(&org, y).map_err(one) {
+                Err(e) => packed(Err(e), source),
+                Ok(this) => packed(z.trial_balance(&org, y - 1).map_err(one).and_then(|last| two_years(this, Some(last), "Zoho Books")), source),
+            }
+        }
+        "zoho_reports" => {
+            let (key, y, org) = (stored()?, year_end(b["year"].as_i64().unwrap_or(0))?, text(b, "org", "The organisation", 40)?);
+            let z = key.sign_in()?;
+            let mut out = Vec::new();
+            for (kind, name) in
+                [("bs", "balancesheet"), ("pl", "profitandloss"), ("bs_sch3", b["bs_sch3"].as_str().unwrap_or("").trim()), ("pl_sch3", b["pl_sch3"].as_str().unwrap_or("").trim())]
+            {
+                if name.is_empty() {
+                    continue;
+                }
+                out.push(match z.statement(&org, name, y) {
+                    Ok(rows) => json!({"kind": kind, "rows": rows}),
+                    Err(e) => json!({"kind": kind, "error": e}),
+                });
+            }
+            json!(out)
+        }
+        _ => return Ok(None),
+    }))
+}
+
+fn bases(region: &str) -> Res<zoho::Bases> {
+    match std::env::var("FINSTRUCT_ZOHO_STANDIN") {
+        Ok(a) => zoho::Bases::stand_in(&a),
+        Err(_) => zoho::Bases::region(region),
+    }
+}
+
+struct ZohoKey {
+    bases: zoho::Bases,
+    id: String,
+    secret: String,
+    refresh: String,
+}
+impl ZohoKey {
+    fn sign_in(&self) -> Res<zoho::Zoho> {
+        zoho::Zoho::sign_in(&self.bases, &self.id, &self.secret, &self.refresh)
+    }
+}
+fn zoho_open(c: &Connection) -> Res<ZohoKey> {
+    let (secret, refresh) = secrets::get("zoho_client_secret").zip(secrets::get("zoho_refresh_token")).ok_or("Connect Zoho Books first")?;
+    Ok(ZohoKey { bases: bases(&db::setting(c, "zoho_region"))?, id: db::setting(c, "zoho_client_id"), secret, refresh })
+}
+
+/// Carries out one action inside a transaction. `out` is what `outside` brought back.
+pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache) -> Res<Value> {
+    let year = guard(c, u, action, b)?;
+    let id = year.unwrap_or(0);
+    let log = |what: &str, detail: String| audit(c, &u.name, year, what, &detail).map_err(dberr);
+    let ledger = |y: &Year, id: i64| y.ledgers.iter().position(|l| l.id == id).ok_or_else(|| "That ledger is not in this year".to_string());
+    match action {
+        "client_save" => {
+            let name = text(b, "name", "The name", 200)?;
+            let cin = b["cin"].as_str().unwrap_or("").trim().to_uppercase();
+            let entity = b["entity"].as_str().filter(|e| ENTITIES.contains(e)).ok_or("Choose an entity type")?;
+            let company = matches!(entity, "COMPANY" | "SECTION8");
+            let division = if company { b["division"].as_str().filter(|d| ["I", "II"].contains(d)).ok_or("Choose the framework")? } else { "" };
+            if !cin.is_empty() && !(company && cin.len() == 21 || !company && cin.len() <= 21) {
+                return Err("A CIN has 21 characters".into());
+            }
+            let lending = b["lending"].as_bool().unwrap_or(false);
+            let twin = |e: rusqlite::Error| if e.to_string().contains("UNIQUE") { "A client with this name is already here".into() } else { dberr(e) };
+            let client = match b["id"].as_i64() {
+                Some(cid) => {
+                    let locked: i64 = c.query_row("SELECT COUNT(*) FROM years WHERE client=?1 AND locked_by IS NOT NULL", [cid], |r| r.get(0)).map_err(dberr)?;
+                    if locked > 0 {
+                        return Err("A locked year uses these details. Unlock it first".into());
+                    }
+                    let began: i64 = c.query_row("SELECT COUNT(*) FROM ledgers l JOIN years y ON y.id=l.year WHERE y.client=?1", [cid], |r| r.get(0)).map_err(dberr)?;
+                    if began > 0 && category(entity, division) != "INDAS" {
+                        return Err("This client has a trial balance under Schedule III Division II. The framework cannot change now".into());
+                    }
+                    if c.execute(
+                        "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7 WHERE id=?1",
+                        params![cid, name, cin, entity, division, lending, now()],
+                    )
+                    .map_err(twin)?
+                        == 0
+                    {
+                        return Err("This client does not exist".into());
+                    }
+                    c.execute("UPDATE years SET submitted_by=NULL, submitted_at=NULL WHERE client=?1", [cid]).map_err(dberr)?;
+                    cid
+                }
+                None => {
+                    c.execute("INSERT INTO clients(name,cin,entity,division,lending,changed) VALUES(?1,?2,?3,?4,?5,?6)", params![name, cin, entity, division, lending, now()])
+                        .map_err(twin)?;
+                    c.last_insert_rowid()
+                }
+            };
+            log("Client saved", format!("{name}, {entity} {division}"))?;
+            Ok(json!({"client": client}))
+        }
+        "year_new" => {
+            let client = b["client"].as_i64().ok_or("Choose a client")?;
+            let who = model::clients(c)?.into_iter().find(|x| x.id == client).ok_or("This client does not exist")?;
+            if who.category != "INDAS" {
+                return Err("This version prepares statements for Ind AS companies only".into());
+            }
+            let end = b["year_end"].as_i64().filter(|y| (2017..=2035).contains(y)).ok_or("Choose a financial year")?;
+            let unit = b["unit"].as_str().unwrap_or("lakh");
+            model::unit(unit)?;
+            c.execute("INSERT INTO years(client,year_end,unit,changed) VALUES(?1,?2,?3,?4)", params![client, end, unit, now()]).map_err(|e| {
+                if e.to_string().contains("UNIQUE") {
+                    "This year is already open for this client".into()
+                } else {
+                    dberr(e)
+                }
+            })?;
+            let y = c.last_insert_rowid();
+            audit(c, &u.name, Some(y), "Year opened", &format!("{}, year ended 31 March {end}, in {unit}", who.name)).map_err(dberr)?;
+            Ok(json!({"year": y}))
+        }
+        "unit" => {
+            let unit = b["unit"].as_str().unwrap_or("");
+            model::unit(unit)?;
+            c.execute("UPDATE years SET unit=?2 WHERE id=?1", params![id, unit]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Unit of presentation", unit.into())?;
+            Ok(json!({}))
+        }
+        "sample" => {
+            let name = "Meridian Home Appliances Limited (sample)";
+            if let Some(y) = c.query_row("SELECT y.id FROM years y JOIN clients c ON c.id=y.client WHERE c.name=?1", [name], |r| r.get::<_, i64>(0)).optional().map_err(dberr)? {
+                return Ok(json!({"year": y}));
+            }
+            c.execute("INSERT INTO clients(name,entity,division,sample,changed) VALUES(?1,'COMPANY','II',1,?2)", params![name, now()]).map_err(dberr)?;
+            c.execute("INSERT INTO years(client,year_end,unit,changed) VALUES(?1,2026,'lakh',?2)", params![c.last_insert_rowid(), now()]).map_err(dberr)?;
+            let y = c.last_insert_rowid();
+            let mut t = tb::read(include_bytes!("../../../tests/data/meridian.csv"), "sample.csv").map_err(|e| e.join(". "))?;
+            // Without its codes, so that the agents do the work.
+            t.rows.iter_mut().for_each(|r| r.code = None);
+            t.columns.retain(|c| c.0 != "Code in the file");
+            audit(c, &u.name, Some(y), "Year opened", "Sample company with synthetic figures").map_err(dberr)?;
+            pending.insert(y, ("Sample file".into(), t));
+            Ok(json!({"year": y}))
+        }
+        "tb_file" | "tally_tb" | "zoho_tb" => {
+            let (source, read) = if action == "tb_file" {
+                let name = text(b, "name", "The file name", 260)?;
+                (format!("File: {name}"), tb::read(&bytes(b)?, &name))
+            } else {
+                let mut o = out.ok_or("Nothing was read")?;
+                let t = if o["tb"].is_null() {
+                    Err(serde_json::from_value(o["errors"].take()).unwrap_or_default())
+                } else {
+                    serde_json::from_value::<TbIn>(o["tb"].take()).map(TbIn::into).map_err(|e| vec![e.to_string()])
+                };
+                (o["source"].as_str().unwrap_or("").to_string(), t)
+            };
+            match read {
+                Ok(t) => {
+                    c.execute("UPDATE years SET tb_problem=NULL WHERE id=?1", [id]).map_err(dberr)?;
+                    let preview = json!({"source": source, "tb": t});
+                    pending.insert(id, (source, t));
+                    Ok(preview)
+                }
+                Err(errors) => {
+                    pending.remove(&id);
+                    c.execute(
+                        "UPDATE years SET tb_problem=?2, changed=?3 WHERE id=?1",
+                        params![id, if errors.iter().any(|e| e.contains("sum to zero")) { "Trial balance is out of balance" } else { "Trial balance could not be read" }, now()],
+                    )
+                    .map_err(dberr)?;
+                    log("Trial balance refused", format!("{source}. {}", errors.first().cloned().unwrap_or_default()))?;
+                    Ok(json!({"source": source, "errors": errors}))
+                }
+            }
+        }
+        "tb_drop" => {
+            pending.remove(&id);
+            Ok(json!({}))
+        }
+        "tb_accept" => {
+            let (source, t) = pending.remove(&id).ok_or("Read a trial balance first")?;
+            let old = load(c, id)?;
+            // A ledger that is still there keeps its row, and so its confirmed head, unless its balance changed side.
+            let mut free: Vec<Option<&model::LedgerRow>> = old.ledgers.iter().map(Some).collect();
+            let (mut kept, mut added) = (0, 0);
+            for (pos, r) in t.rows.iter().enumerate() {
+                let same = free.iter_mut().find(|l| l.is_some_and(|l| l.name == r.name && l.group == r.group)).and_then(Option::take);
+                match same {
+                    Some(l) => {
+                        let new = agents::Item { cy: r.cy, py: r.py, ..l.item() };
+                        let turned = new.debit() != l.item().debit();
+                        c.execute("UPDATE ledgers SET pos=?2,cy=?3,py=?4,file_code=?5 WHERE id=?1", params![l.id, pos as i64, r.cy, r.py, r.code]).map_err(dberr)?;
+                        if turned {
+                            c.execute("UPDATE ledgers SET code=NULL,category=NULL,flow=NULL,by_whom=NULL,at=NULL WHERE id=?1", [l.id]).map_err(dberr)?;
+                            c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{}", l.id)]).map_err(dberr)?;
+                        } else {
+                            kept += usize::from(l.code.is_some());
+                        }
+                    }
+                    None => {
+                        added += 1;
+                        c.execute(
+                            "INSERT INTO ledgers(year,pos,name,grp,file_code,cy,py) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+                            params![id, pos as i64, r.name, r.group, r.code, r.cy, r.py],
+                        )
+                        .map_err(dberr)?;
+                    }
+                }
+            }
+            let gone: Vec<i64> = free.into_iter().flatten().map(|l| l.id).collect();
+            for l in &gone {
+                c.execute("DELETE FROM ledgers WHERE id=?1", [l]).map_err(dberr)?;
+                c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{l}")]).map_err(dberr)?;
+            }
+            c.execute(
+                "UPDATE years SET source=?2,tb_notes=?3,tb_problem=NULL WHERE id=?1",
+                params![id, source, json!({"columns": t.columns, "left_out": t.left_out, "notes": t.notes}).to_string()],
+            )
+            .map_err(dberr)?;
+            touch(c, id)?;
+            log("Trial balance accepted", format!("{source}. {} ledgers, {added} new, {} gone, {kept} keep their head", t.rows.len(), gone.len()))?;
+            run_agents(c, u, id)?;
+            Ok(json!({"kept": kept}))
+        }
+        "run" => {
+            run_agents(c, u, id)?;
+            Ok(json!({}))
+        }
+        "confirm_agreed" => {
+            // Held ledgers are left out here whatever the screen asked for.
+            let y = load(c, id)?;
+            let mut n = 0;
+            for l in y.ledgers.iter().filter(|l| l.code.is_none()) {
+                if let Some(code) = l.proposal.as_ref().filter(|p| p.hold.is_none() && p.score >= agents::AGREED).and_then(|p| p.code.as_deref()) {
+                    c.execute("UPDATE ledgers SET code=?2,by_whom=?3,at=?4 WHERE id=?1", params![l.id, code, u.name, now()]).map_err(dberr)?;
+                    n += 1;
+                }
+            }
+            touch(c, id)?;
+            log("Mapping confirmed", format!("{n} ledgers on which the agents agreed"))?;
+            Ok(json!({"confirmed": n}))
+        }
+        "confirm" => {
+            let y = load(c, id)?;
+            let ids: Vec<i64> = serde_json::from_value(b["ids"].clone()).map_err(|_| "Choose a ledger")?;
+            let chosen = if b["code"].is_null() { None } else { Some(code_of(b, "code")?) };
+            if ids.is_empty() {
+                return Err("Choose a ledger".into());
+            }
+            let mut offered = None;
+            for i in &ids {
+                let l = &y.ledgers[ledger(&y, *i)?];
+                let p = l.proposal.as_ref();
+                let code = match &chosen {
+                    Some(c) => c.clone(),
+                    None if ids.len() > 1 && p.is_some_and(|p| p.hold.is_some()) => return Err(format!("\"{}\" is held. Confirm it on its own", l.name)),
+                    None => p.and_then(|p| p.code.clone()).ok_or_else(|| format!("Choose a head for \"{}\"", l.name))?,
+                };
+                c.execute(
+                    "UPDATE ledgers SET code=?2,category=CASE WHEN code=?2 THEN category END,flow=CASE WHEN code=?2 THEN flow END,by_whom=?3,at=?4 WHERE id=?1",
+                    params![l.id, code, u.name, now()],
+                )
+                .map_err(dberr)?;
+                let m = Master::div2().get(&code).map(head).unwrap_or_default();
+                log(
+                    "Mapping confirmed",
+                    format!(
+                        "\"{}\" {} to {m} ({code}){}",
+                        l.name,
+                        signed(l.cy),
+                        if p.and_then(|p| p.code.as_deref()) != Some(&code) { ". Not what the agents proposed" } else { "" }
+                    ),
+                )?;
+                if ids.len() == 1 {
+                    offered = offer_rule(c, l, &code)?;
+                }
+            }
+            touch(c, id)?;
+            Ok(json!({"rule": offered}))
+        }
+        "unconfirm" => {
+            let y = load(c, id)?;
+            let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
+            c.execute("UPDATE ledgers SET code=NULL,category=NULL,flow=NULL,by_whom=NULL,at=NULL WHERE id=?1", [l.id]).map_err(dberr)?;
+            c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{}", l.id)]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Mapping reopened", format!("\"{}\"", l.name))?;
+            Ok(json!({}))
+        }
+        "category" => {
+            let y = load(c, id)?;
+            let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
+            if !l.code.as_deref().and_then(|c| Master::div2().get(c)).is_some_and(|m| m.statement == "PL") {
+                return Err("Only a confirmed income or expense ledger has a category".into());
+            }
+            let cat = b["category"].as_str().and_then(Category::parse).ok_or("Choose a category")?;
+            c.execute("UPDATE ledgers SET category=?2 WHERE id=?1", params![l.id, json!(cat).as_str()]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Ind AS 118 category", format!("\"{}\" to {}", l.name, json!(cat).as_str().unwrap_or("")))?;
+            Ok(json!({}))
+        }
+        "flow" => {
+            let y = load(c, id)?;
+            let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
+            let m = l.code.as_deref().and_then(|c| Master::div2().get(c)).ok_or("Confirm the head of this ledger first")?;
+            let own = cashflow::flow_for(m);
+            if let Some(why) = own.fixed {
+                return Err(format!("This ledger has no class to choose. {why}"));
+            }
+            let line = b["line"].as_str().unwrap_or("");
+            let (key, label) = cashflow::choices(m).into_iter().find(|x| x.0 == line).ok_or("Choose a line of the cash flow")?;
+            // The line its head gives is stored as no choice, so a later change of head is followed.
+            c.execute("UPDATE ledgers SET flow=?2 WHERE id=?1", params![l.id, (key != own.line).then_some(key)]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Cash flow class", format!("\"{}\" to {}: {label}", l.name, cashflow::class(key)))?;
+            Ok(json!({}))
+        }
+        "rule" => {
+            let status = if b["accept"].as_bool().unwrap_or(false) { "accepted" } else { "rejected" };
+            let rid = b["id"].as_i64().unwrap_or(0);
+            let words: String = c.query_row("SELECT words FROM rules WHERE id=?1", [rid], |r| r.get(0)).optional().map_err(dberr)?.ok_or("That rule does not exist")?;
+            c.execute("UPDATE rules SET status=?2,by_whom=?3 WHERE id=?1", params![rid, status, u.name]).map_err(dberr)?;
+            log("Firm rule", format!("\"{words}\" {status}"))?;
+            Ok(json!({}))
+        }
+        "fact" => {
+            let y = load(c, id)?;
+            if !y.mapped() {
+                return Err("Confirm the mapping first".into());
+            }
+            let key = b["key"].as_str().unwrap_or("");
+            let books = y.books();
+            let ask = facts::asks(&books, &build(&books)).into_iter().find(|a| a.key == key).ok_or("That fact is not asked for")?;
+            if b["value"].is_null() {
+                c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, key]).map_err(dberr)?;
+            } else {
+                let v = facts::clean(ask.kind, b["value"].as_str().unwrap_or(""))?;
+                c.execute(
+                    "INSERT INTO facts(year,key,value,by_whom,at) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(year,key) DO UPDATE SET value=?3,by_whom=?4,at=?5",
+                    params![id, key, v, u.name, now()],
+                )
+                .map_err(dberr)?;
+            }
+            touch(c, id)?;
+            log("Fact entered", ask.label)?;
+            Ok(json!({}))
+        }
+        "entry_save" => {
+            let y = load(c, id)?;
+            if !y.mapped() {
+                return Err("Confirm the mapping first".into());
+            }
+            let narration = text(b, "narration", "A narration", 500)?;
+            let mut lines = Vec::new();
+            for l in b["lines"].as_array().into_iter().flatten() {
+                let amount = |k: &str| match &l[k] {
+                    Value::String(s) => parse_amount(s),
+                    Value::Number(n) => n.as_i64().ok_or_else(|| "An amount is not whole paise".to_string()),
+                    _ => Ok(0),
+                };
+                let line = EntryLine { name: text(l, "name", "A ledger name", 200)?, code: code_of(l, "code")?, cy: amount("cy")?, py: amount("py")? };
+                if (line.cy, line.py) != (0, 0) {
+                    lines.push(line);
+                }
+            }
+            if lines.len() < 2 {
+                return Err("An entry needs at least two lines with an amount".into());
+            }
+            for (what, sum) in [("This year", lines.iter().map(|l| l.cy).sum::<i64>()), ("Last year", lines.iter().map(|l| l.py).sum())] {
+                if sum != 0 {
+                    return Err(format!("{what} does not balance. Difference: ₹ {}", show(sum)));
+                }
+            }
+            let no: i64 = c.query_row("SELECT COALESCE(MAX(no),0)+1 FROM entries WHERE year=?1", [id], |r| r.get(0)).map_err(dberr)?;
+            touch(c, id)?;
+            c.execute("INSERT INTO entries(year,no,narration,lines,status,maker) VALUES(?1,?2,?3,?4,'draft',?5)", params![id, no, narration, json!(lines).to_string(), u.name])
+                .map_err(dberr)?;
+            log("Entry drafted", format!("E-{no:02}: {narration}"))?;
+            Ok(json!({"no": no}))
+        }
+        "entry_drop" | "entry_post" | "entry_reject" => {
+            let eid = b["id"].as_i64().unwrap_or(0);
+            let (no, status, maker): (i64, String, String) = c
+                .query_row("SELECT no,status,maker FROM entries WHERE id=?1 AND year=?2", params![eid, id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
+                .optional()
+                .map_err(dberr)?
+                .ok_or("That entry does not exist")?;
+            if status != "draft" {
+                return Err(format!("E-{no:02} is already {status}"));
+            }
+            match action {
+                "entry_drop" => {
+                    c.execute("UPDATE entries SET status='rejected',checker=?2,reason='Withdrawn by the preparer' WHERE id=?1", params![eid, u.name]).map_err(dberr)?;
+                    log("Entry withdrawn", format!("E-{no:02}"))?;
+                }
+                _ if maker == u.name => return Err("The person who made an entry cannot check it".into()),
+                "entry_post" => {
+                    c.execute("UPDATE entries SET status='posted',checker=?2 WHERE id=?1", params![eid, u.name]).map_err(dberr)?;
+                    log("Entry posted", format!("E-{no:02}, made by {maker}"))?;
+                }
+                _ => {
+                    let reason = text(b, "reason", "A reason", 500)?;
+                    c.execute("UPDATE entries SET status='rejected',checker=?2,reason=?3 WHERE id=?1", params![eid, u.name, reason]).map_err(dberr)?;
+                    log("Entry rejected", format!("E-{no:02}: {reason}"))?;
+                }
+            }
+            c.execute("UPDATE years SET changed=?2 WHERE id=?1", params![id, now()]).map_err(dberr)?;
+            Ok(json!({}))
+        }
+        "keep_side" => {
+            let y = load(c, id)?;
+            let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
+            let key = format!("net:{}", l.id);
+            if b["undo"].as_bool().unwrap_or(false) {
+                c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, key]).map_err(dberr)?;
+                log("Wrong side reopened", format!("\"{}\"", l.name))?;
+            } else {
+                if !y.books().wrong_side().iter().any(|w| w.id == l.id) {
+                    return Err("That ledger is not on the wrong side".into());
+                }
+                let reason = text(b, "reason", "A reason", 500)?;
+                c.execute("INSERT OR REPLACE INTO facts(year,key,value,by_whom,at) VALUES(?1,?2,?3,?4,?5)", params![id, key, reason, u.name, now()]).map_err(dberr)?;
+                log("Wrong side kept", format!("\"{}\": {reason}", l.name))?;
+            }
+            touch(c, id)?;
+            Ok(json!({}))
+        }
+        "reclass_add" => {
+            let y = load(c, id)?;
+            if !y.mapped() {
+                return Err("Confirm the mapping first".into());
+            }
+            let pack = build(&y.books());
+            let line = |k: &str| {
+                let v = b[k].as_str().unwrap_or("");
+                pack.cfs
+                    .get(v)
+                    .filter(|l| l.kind == RowKind::Line && l.terms.iter().any(|t| matches!(t, finstruct_engine::Term::Reclass)))
+                    .map(|l| (l.key.clone(), l.label.clone()))
+                    .ok_or_else(|| "Choose both lines of the cash flow".to_string())
+            };
+            let (from, to) = (line("from")?, line("to")?);
+            if from.0 == to.0 {
+                return Err("Choose two different lines".into());
+            }
+            let amount = parse_amount(b["amount"].as_str().unwrap_or(""))?;
+            if amount <= 0 {
+                return Err("Enter an amount above zero".into());
+            }
+            let (what, why) = (text(b, "description", "A description", 200)?, text(b, "reason", "A reason", 500)?);
+            c.execute("INSERT INTO reclass(year,description,from_line,to_line,amount,reason) VALUES(?1,?2,?3,?4,?5,?6)", params![id, what, from.0, to.0, amount, why])
+                .map_err(dberr)?;
+            touch(c, id)?;
+            log("Cash flow moved", format!("₹ {} from {} to {}: {why}", show(amount), from.1, to.1))?;
+            Ok(json!({}))
+        }
+        "reclass_drop" => {
+            c.execute("DELETE FROM reclass WHERE id=?1 AND year=?2", params![b["id"].as_i64().unwrap_or(0), id]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Cash flow move removed", String::new())?;
+            Ok(json!({}))
+        }
+        "submit" => {
+            let y = load(c, id)?;
+            let open: Vec<String> = y.gates(c, cache)?.into_iter().filter(|g| !g.ok).map(|g| g.label).collect();
+            if !open.is_empty() {
+                return Err(format!("Still open: {}", open.join(", ")));
+            }
+            c.execute("UPDATE years SET submitted_by=?2,submitted_at=?3,changed=?3 WHERE id=?1", params![id, u.name, now()]).map_err(dberr)?;
+            log("Sent to the reviewer", String::new())?;
+            Ok(json!({}))
+        }
+        "withdraw" => {
+            touch(c, id)?;
+            log("Taken back from the reviewer", String::new())?;
+            Ok(json!({}))
+        }
+        "return" => {
+            let t = text(b, "comment", "A comment", 2000)?;
+            c.execute("INSERT INTO comments(year,by_whom,at,text) VALUES(?1,?2,?3,?4)", params![id, u.name, now(), t]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Returned to the preparer", t)?;
+            Ok(json!({}))
+        }
+        "lock" => {
+            let y = load(c, id)?;
+            let Some((by, _)) = &y.submitted else { return Err("The preparer has not sent this year for review".into()) };
+            if *by == u.name {
+                return Err("The person who prepared the year cannot sign it".into());
+            }
+            let open: Vec<String> = y.gates(c, cache)?.into_iter().filter(|g| !g.ok).map(|g| g.label).collect();
+            if !open.is_empty() {
+                return Err(format!("Still open: {}", open.join(", ")));
+            }
+            let print = model::fingerprint(&y.books());
+            c.execute("UPDATE years SET locked_by=?2,locked_at=?3,fingerprint=?4,changed=?3 WHERE id=?1", params![id, u.name, now(), print]).map_err(dberr)?;
+            log("Year signed and locked", format!("Fingerprint of the books {}", &print[..16]))?;
+            Ok(json!({}))
+        }
+        "unlock" => {
+            let reason = text(b, "reason", "A reason", 500)?;
+            if c.execute(
+                "UPDATE years SET locked_by=NULL,locked_at=NULL,fingerprint=NULL,submitted_by=NULL,submitted_at=NULL,changed=?2 WHERE id=?1 AND locked_by IS NOT NULL",
+                params![id, now()],
+            )
+            .map_err(dberr)?
+                == 0
+            {
+                return Err("This year is not locked".into());
+            }
+            log("Year unlocked", reason)?;
+            Ok(json!({}))
+        }
+        "zoho_connect" => {
+            let o = out.unwrap_or_default();
+            db::set_setting(c, "zoho_client_id", o["client_id"].as_str().unwrap_or("")).map_err(dberr)?;
+            db::set_setting(c, "zoho_region", o["region"].as_str().unwrap_or("")).map_err(dberr)?;
+            log("Zoho Books connected", "Read-only sign-in stored on this computer".into())?;
+            Ok(json!({}))
+        }
+        "zoho_forget" => {
+            secrets::delete("zoho_client_secret");
+            secrets::delete("zoho_refresh_token");
+            log("Zoho Books disconnected", "The stored sign-in was deleted".into())?;
+            Ok(json!({}))
+        }
+        "zoho_reports" => {
+            let list = out.unwrap_or_default();
+            let mut problems = Vec::new();
+            for r in list.as_array().into_iter().flatten() {
+                let kind = r["kind"].as_str().unwrap_or("");
+                match r["error"].as_str() {
+                    Some(e) => problems.push(json!({"kind": kind, "error": e})),
+                    None => save_report(c, id, kind, "Zoho Books", &r["rows"])?,
+                }
+            }
+            log("Reports read from Zoho Books", format!("{} read, {} refused", list.as_array().map_or(0, Vec::len) - problems.len(), problems.len()))?;
+            Ok(json!({"problems": problems}))
+        }
+        "report_file" => {
+            let kind = b["kind"].as_str().filter(|k| ["bs", "pl", "bs_sch3", "pl_sch3"].contains(k)).ok_or("Choose which report this is")?;
+            let name = text(b, "name", "The file name", 260)?;
+            let rows = report::from_file(&bytes(b)?, &name)?;
+            save_report(c, id, kind, &format!("File: {name}"), &json!(rows))?;
+            log("Report opened to compare", name)?;
+            Ok(json!({}))
+        }
+        "report_drop" => {
+            c.execute("DELETE FROM reports WHERE year=?1 AND kind=?2", params![id, b["kind"].as_str().unwrap_or("")]).map_err(dberr)?;
+            Ok(json!({}))
+        }
+        "tally_companies" | "zoho_orgs" => Ok(out.unwrap_or_default()),
+        _ => Err("There is no such action".into()),
+    }
+}
+
+/// The checked trial balance as it crosses from the connector to the database step.
+#[derive(Deserialize)]
+struct TbIn {
+    rows: Vec<tb::TbRow>,
+    columns: Vec<(String, String)>,
+    left_out: Vec<String>,
+    notes: Vec<String>,
+    has_py: bool,
+}
+impl From<TbIn> for tb::TbFile {
+    fn from(t: TbIn) -> Self {
+        tb::TbFile { rows: t.rows, columns: t.columns, left_out: t.left_out, notes: t.notes, has_py: t.has_py }
+    }
+}
+
+fn save_report(c: &Connection, year: i64, kind: &str, source: &str, rows: &Value) -> Res<()> {
+    c.execute("INSERT OR REPLACE INTO reports(year,kind,source,at,rows) VALUES(?1,?2,?3,?4,?5)", params![year, kind, source, now(), rows.to_string()]).map(|_| ()).map_err(dberr)
+}
+
+fn offer_rule(c: &Connection, l: &model::LedgerRow, code: &str) -> Res<Option<Value>> {
+    let confirmed: Vec<(String, bool, String)> = c
+        .prepare("SELECT name, CASE WHEN cy<>0 THEN cy>0 ELSE py>=0 END, code FROM ledgers WHERE code IS NOT NULL")
+        .and_then(|mut q| q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect())
+        .map_err(dberr)?;
+    let Some(r) = learner::offer(&l.item(), code, l.proposal.as_ref(), &confirmed) else { return Ok(None) };
+    if c.execute("INSERT OR IGNORE INTO rules(words,debit,code,status) VALUES(?1,?2,?3,'offered')", params![r.words, r.debit, r.code]).map_err(dberr)? == 0 {
+        return Ok(None);
+    }
+    Ok(Some(json!({"id": c.last_insert_rowid(), "words": r.words, "debit": r.debit, "code": r.code, "head": Master::div2().get(code).map(head)})))
+}
+
+fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
+    let y = load(c, id)?;
+    if y.ledgers.is_empty() {
+        return Err("Import a trial balance first".into());
+    }
+    let rules = c
+        .prepare("SELECT words,debit,code FROM rules WHERE status='accepted' ORDER BY id")
+        .and_then(|mut q| q.query_map([], |r| Ok(FirmRule { words: r.get(0)?, debit: r.get(1)?, code: r.get(2)? }))?.collect::<Result<_, _>>())
+        .map_err(dberr)?;
+    // Other years and other clients. This year's own confirmations are left out, so the agents are not told the answer.
+    let past = c
+        .prepare("SELECT l.name, CASE WHEN l.cy<>0 THEN l.cy>0 ELSE l.py>=0 END, l.code, y.client=?2 FROM ledgers l JOIN years y ON y.id=l.year WHERE l.code IS NOT NULL AND l.year<>?1 ORDER BY l.id")
+        .and_then(|mut q| q.query_map([id, y.client.id], |r| Ok(Past { name: r.get(0)?, debit: r.get(1)?, code: r.get(2)?, same_client: r.get(3)? }))?.collect::<Result<_, _>>())
+        .map_err(dberr)?;
+    let items: Vec<agents::Item> = y.ledgers.iter().map(|l| l.item()).collect();
+    let run = agents::map_ledgers(&items, &Knowledge { rules, past });
+    for p in &run.proposals {
+        c.execute("UPDATE ledgers SET proposal=?2 WHERE id=?1", params![p.id, json!(p).to_string()]).map_err(dberr)?;
+    }
+    c.execute("INSERT INTO runs(year,at,by_whom,record) VALUES(?1,?2,?3,?4)", params![id, now(), u.name, json!(run.steps).to_string()]).map_err(dberr)?;
+    let held = run.proposals.iter().filter(|p| p.hold.is_some()).count();
+    audit(c, &u.name, Some(id), "Agents ran", &format!("{} ledgers, {held} held for a person", items.len())).map_err(dberr)
+}

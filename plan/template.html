@@ -20,7 +20,7 @@ p{max-width:70ch;margin:12px 0}a{color:var(--acc)}
 .top{background:var(--deep);color:#fff;padding:48px 0 0}
 .top .g{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:44px;align-items:end}
 .top p{color:#e6d9e1}.top img{width:100%;display:block;border-radius:6px 6px 0 0}
-.big{display:flex;gap:16px;align-items:baseline;margin:26px 0 10px}.big b{font:700 64px/1 Ubuntu,Arial;color:#ffb08f}.big span{max-width:22ch}
+.big{display:flex;gap:16px;align-items:baseline;margin:26px 0 10px}.big b{white-space:nowrap;font:700 64px/1 Ubuntu,Arial;color:#ffb08f}.big span{max-width:22ch}
 .bar{height:14px;background:#ffffff2e;display:flex;gap:3px;margin-bottom:40px}.bar i{flex:1;background:#ffffff2e}.bar i.done{background:var(--fill)}.bar i.now{background:#ffb08f}
 nav{background:var(--bg);border-bottom:1px solid var(--line)}nav .scroll{display:flex;gap:26px;padding-block:14px;white-space:nowrap;font-size:15px}nav a{color:var(--ink);text-decoration:none}nav a:hover{color:var(--acc)}
 @media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
@@ -45,25 +45,33 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <body>
 <header class="top"><div class="w g">
 <div><h1>FinStruct in Rust: build plan and tracker</h1>
-<p>The first prototype takes an Ind AS company from trial balance to linked Excel, with the built-in agents and the Ind AS 118 preview. Reports and other entities follow.</p>
+<p>The first prototype works: an Ind AS company goes from trial balance, Tally or Zoho Books to vertical statements and linked Excel, with the built-in agents. Live connector tests are open. Reports and other entities follow.</p>
 <div class="big"><b id="pct"></b><span id="pctl"></span></div><div class="bar" id="bar" aria-hidden="true"></div></div>
-<img id="hero" alt="Profit and loss screen with the current format beside the Ind AS 118 preview">
+<img id="hero" alt="Home dashboard of FinStruct">
 </div></header>
 <nav><div class="w scroll"><a href="#tracker">Tracker</a><a href="#screens">Screens</a><a href="#agents">Agents</a><a href="#design">Architecture</a><a href="#findings">Code review</a><a href="#modules">Modules</a><a href="#indas118">Ind AS 118</a><a href="#checks">Checks and risks</a></div></nav>
 
 <section id="tracker"><div class="w"><h2>Progress by stage</h2><p>A stage closes only when its gate is met. Updated <span id="upd"></span>.</p><div id="stages"></div></div></section>
 
-<section class="s" id="screens"><div class="w"><h2>Screens, simplest first</h2><p>VoucherFlow's look, with FinStruct's own screen codes. Figures are from the synthetic company, Meridian Home Appliances. Select a screen to enlarge it.</p><div id="shots"></div></div></section>
+<section class="s" id="screens"><div class="w"><h2>Screens, simplest first</h2><p>Pictures of the working app, in VoucherFlow's look with FinStruct's own screen codes. Companies and figures are synthetic. Select a screen to enlarge it.</p><div id="shots"></div></div></section>
 
 <section id="agents"><div class="w"><h2>Agents propose, a person decides</h2>
-<p>An orchestrator runs the agents in a fixed order and stops where a person is needed. The same trial balance and rules always give the same run. An outside AI model stays off unless the office switches it on.</p>
-<div class="flow"><div><b>1. Intake</b><span>Reads the file, proves it sums to zero in both years, lists odd balances</span></div><div><b>2. Mapping swarm</b><span>Firm rules, past confirmations, similar names, Schedule III library and Ind AS 118 category, all in parallel</span></div><div><b>3. Evaluator</b><span>Scores the votes and holds back every conflict</span></div><div class="you"><b>4. You</b><span>Confirm each head, answer what was held, settle wrong-side balances</span></div><div><b>5. Disclosure and Verifier</b><span>Ask for missing facts, rebuild the figures a second way, recalculate the workbook</span></div></div>
-<p>The Learner then offers a firm rule when a person chose a different head. The server refuses an agent that tries to confirm a mapping, post an entry, change a figure, answer a fact, sign or lock.</p></div></section>
+<p>One orchestrator runs a fixed team. It is written in Rust inside the app, with no outside framework, because every figure must be repeatable: the same trial balance and rules always give the same run. An outside AI model stays off unless the office switches it on.</p>
+<div class="flow"><div><b>1. Intake and Security</b><span>Prove the balance sums to zero. Hold names that carry formulas, instructions or hidden text</span></div><div><b>2. Swarm, in parallel</b><span>Memory, Knowledge, File reader and Name matcher each vote on every ledger</span></div><div><b>3. Evaluator and Guardrail</b><span>Score the votes and hold every conflict. The guardrail can stop, never approve</span></div><div class="you"><b>4. You</b><span>Confirm heads, answer what was held, settle wrong-side balances</span></div><div><b>5. Disclosure and Verifier</b><span>Ask for missing facts, add the figures a second way, recalculate the Excel file</span></div></div>
+<table class="stack"><thead><tr><th>Agent</th><th>Reads</th><th>May not</th></tr></thead><tbody>
+<tr><td>Guardrail</td><td>Every proposal, wrong-side balances, odd votes</td><td>Approve anything</td></tr>
+<tr><td>Memory</td><td>Rules the firm accepted, heads a person confirmed in past years</td><td>Learn by itself. A person accepts each rule</td></tr>
+<tr><td>Security</td><td>Names and text from files and connectors</td><td>Let text act as an instruction</td></tr>
+<tr><td>Knowledge</td><td>Schedule III library, Tally and Zoho groups, Ind AS 118 categories, cash flow classes</td><td>Go beyond its masters. It asks where a fact decides</td></tr>
+<tr><td>Verifier</td><td>Trial balance, statements and the Excel file</td><td>Correct a figure. It only reports</td></tr>
+</tbody></table>
+<p>The server refuses an agent that tries to confirm a mapping, post an entry, change a figure, answer a fact, sign or lock.</p></div></section>
 
 <section class="s" id="design"><div class="w"><h2>Architecture</h2>
 <table class="stack"><thead><tr><th>Part</th><th>Built with</th><th>Does</th></tr></thead><tbody>
 <tr><td>Engine</td><td>Rust, whole paise</td><td>Statements, cash flow, notes, earnings per share, both profit and loss formats</td></tr>
-<tr><td>Agents</td><td>Rust threads</td><td>Orchestrator, voters, evaluator, disclosure, verifier, learner</td></tr>
+<tr><td>Agents</td><td>Rust threads</td><td>Orchestrator, security, memory, knowledge, evaluator, guardrail, disclosure, verifier, learner</td></tr>
+<tr><td>Connectors</td><td>Tally XML port, Zoho Books sign-in</td><td>Read only. A person accepts what was read. Tally stays on this PC or the office network</td></tr>
 <tr><td>Linked Excel</td><td>rust_xlsxwriter, formualizer</td><td>Writes live formulas, recalculates them and compares each cell with the engine</td></tr>
 <tr><td>Local server</td><td>axum, SQLite</td><td>Two sign-ins, one guard on every write, year lock, tamper-evident audit chain. Listens on this PC only</td></tr>
 <tr><td>Screens</td><td>HTML, CSS, JavaScript</td><td>One file per screen. In the browser first, in a desktop window (Tauri 2) at release</td></tr>
@@ -81,7 +89,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 
 <section class="s" id="modules"><div class="w"><h2>Module inventory</h2>
 <table class="stack"><thead><tr><th>Python module</th><th>Job</th><th>Rust home</th><th>Prototype</th></tr></thead><tbody>
-<tr><td>importer, intake</td><td>Read the trial balance</td><td>engine</td><td>1 (CSV, Excel); Tally XML later</td></tr>
+<tr><td>importer, intake</td><td>Read the trial balance</td><td>engine</td><td>1 (CSV, Excel, Tally, Zoho Books)</td></tr>
 <tr><td>mapping, mapping_engine</td><td>Propose and confirm heads</td><td>agents, app</td><td>1</td></tr>
 <tr><td>statements, eps, adjustments</td><td>Statements, cash flow, entries</td><td>engine</td><td>1</td></tr>
 <tr><td>xl_linked</td><td>Linked workbook</td><td>workbook</td><td>1</td></tr>
@@ -102,8 +110,8 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <p>Source: Companies (Indian Accounting Standards) Second Amendment Rules, 2026, G.S.R. 1068, 16 December 2026. Paragraph-level detail so far comes from secondary articles.</p></div></section>
 
 <section class="s" id="checks"><div class="w"><h2>Checks and risks</h2>
-<div class="two"><div><h3>What proves prototype 1</h3><ul><li>27 published figures of Indian Terrain Fashions, FY 2025-26, for both years where the trial balance can give them</li><li>The answer key of the synthetic company</li><li>Generated random books: the balance sheet balances and the cash flow ties every time</li><li>The workbook recalculated by two separate programs</li><li>Agents scored against the known heads of both companies</li><li>A full walk of the app in a browser, with a screenshot at each stage</li></ul></div>
-<div><h3>Risks</h3><ul><li><b>Word contents list.</b> The Rust Word library shows page 1 for every heading until Word refreshes it. Prove a fix before prototype 2.</li><li><b>Microsoft Excel and Word.</b> Not available where the build runs. Needs one check on a Windows PC.</li><li><b>Ind AS 118 wording.</b> English Gazette text still to be read.</li><li><b>Real client data.</b> Not before encryption is in. Prototype 1 is for synthetic or published data.</li></ul></div></div></div></section>
+<div class="two"><div><h3>What proved prototype 1</h3><ul><li>27 published figures of Indian Terrain Fashions, FY 2025-26, for both years where the trial balance can give them</li><li>The answer key of the synthetic company</li><li>Generated random books: the balance sheet balances and the cash flow ties every time</li><li>The workbook recalculated by two separate programs</li><li>Agents scored against the known heads of both companies</li><li>A full walk of the app in a browser, with a screenshot at each stage</li></ul></div>
+<div><h3>Risks</h3><ul><li><b>Word contents list.</b> The Rust Word library shows page 1 for every heading until Word refreshes it. Prove a fix before prototype 2.</li><li><b>Tally and Zoho Books.</b> Tested against stand-ins only. Zoho publishes no address for its Schedule III reports.</li><li><b>Microsoft Excel and Word.</b> Not available where the build runs. Needs one check on a Windows PC.</li><li><b>Ind AS 118 wording.</b> English Gazette text still to be read.</li><li><b>Real client data.</b> Not before encryption is in. Prototype 1 is for synthetic or published data.</li></ul></div></div></div></section>
 
 <dialog id="dlg"><div><span id="dt"></span><button id="dc">Close</button></div><img id="di" alt=""></dialog>
 <script>
@@ -112,10 +120,10 @@ const P=__PROGRESS__,S=__SCREENS__,$=i=>document.getElementById(i),e=s=>String(s
 const L={done:'Done',now:'Building',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===1).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
 $('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of prototype 1 are done';$('upd').textContent=P.updated;
 $('bar').innerHTML=one.map(s=>`<i class="${s.s}"></i>`).join('');
-$('hero').src=S.find(s=>s.ref==='F2').img;
+$('hero').src=S.find(s=>s.ref==='H1').img;
 $('stages').innerHTML=[1,2,3].map(p=>`<div class="pg">${p<3?'Prototype '+p:'Beta release'}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
-$('shots').innerHTML=[1,2].map(n=>`<div class="pg">${n===1?'First: from trial balance to statements':'Then: entries, notes, agents and review'}</div><div class="shots">${S.filter(s=>s.step===n).map(s=>`<figure style="margin:0"><button data-r="${s.ref}" aria-label="Enlarge ${e(s.title)}"><img loading="lazy" src="${s.img}" alt="${e(s.title)} screen"></button><figcaption class="cap"><b>${s.ref} ${e(s.title)}</b> <span class="tag ${s.built?'done':''}" style="display:inline-block">${s.built?'Built':'Design'}</span><small>${e(s.caption)}</small></figcaption></figure>`).join('')}</div>`).join('');
-$('shots').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const s=S.find(x=>x.ref===b.dataset.r);$('di').src=s.img;$('di').alt=s.title;$('dt').textContent=s.ref+' '+s.title;$('dlg').showModal()});
+$('shots').innerHTML=[1,2].map(n=>`<div class="pg">${n===1?'Trial balance to statements':'Entries, notes, agents and review'}</div><div class="shots">${S.filter(s=>s.step===n).map(s=>`<figure style="margin:0"><button data-r="${s.file}" aria-label="Enlarge ${e(s.title)}"><img loading="lazy" src="${s.img}" alt="${e(s.title)} screen"></button><figcaption class="cap"><b>${s.ref} ${e(s.title)}</b> <span class="tag ${s.built?'done':''}" style="display:inline-block">${s.built?'Built':'Design'}</span><small>${e(s.caption)}</small></figcaption></figure>`).join('')}</div>`).join('');
+$('shots').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const s=S.find(x=>x.file===b.dataset.r);$('di').src=s.img;$('di').alt=s.title;$('dt').textContent=s.ref+' '+s.title;$('dlg').showModal()});
 $('dc').onclick=()=>$('dlg').close();$('di').onclick=()=>$('dlg').close();
 for(const t of document.querySelectorAll('table.stack'))for(const r of t.tBodies[0].rows)[...r.cells].forEach((c,i)=>c.dataset.l=t.rows[0].cells[i].textContent);
 }

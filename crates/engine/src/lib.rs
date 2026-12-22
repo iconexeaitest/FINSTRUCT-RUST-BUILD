@@ -1,0 +1,15 @@
+//! FinStruct calculation engine. Pure functions: no database, no clock, no network.
+pub mod books;
+pub mod cashflow;
+pub mod checks;
+pub mod facts;
+pub mod master;
+pub mod money;
+pub mod statements;
+pub mod tb;
+
+pub use books::{Books, Entry, EntryLine, Ledger, Reclass};
+pub use cashflow::Flow;
+pub use master::{Category, Master};
+pub use money::{Paise, Unit};
+pub use statements::{behind, build, Line, Pack, RowKind, Sheet, Term};

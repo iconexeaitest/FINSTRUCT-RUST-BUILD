@@ -1,0 +1,346 @@
+//! The built-in agents. An agent gets data in and returns a proposal: no database handle, no session, no clock.
+//! The same trial balance, rules and history always give the same run record.
+mod finish;
+mod guardrail;
+pub mod learner;
+mod library;
+pub mod security;
+pub mod words;
+
+pub use finish::finish;
+use finstruct_engine::{Category, Master, Paise};
+use library::{group_vote, library_votes, GroupHint};
+use serde::{Deserialize, Serialize};
+use std::collections::BTreeMap;
+use words::{key, similar, words};
+
+/// At or above this score, with no agent against, a ledger may be confirmed together with others.
+pub const AGREED: u32 = 85;
+
+#[derive(Clone, Debug)]
+pub struct Item {
+    pub id: i64,
+    pub name: String,
+    pub group: Option<String>,
+    pub file_code: Option<String>,
+    pub cy: Paise,
+    pub py: Paise,
+}
+
+impl Item {
+    /// True for a debit balance. A ledger that is nil this year takes last year's side.
+    pub fn debit(&self) -> bool {
+        if self.cy != 0 {
+            self.cy > 0
+        } else {
+            self.py >= 0
+        }
+    }
+    pub fn nil(&self) -> bool {
+        self.cy == 0 && self.py == 0
+    }
+}
+
+/// A rule the firm has accepted: a ledger with all these words, on this side, belongs to this head.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FirmRule {
+    pub words: String,
+    pub debit: bool,
+    pub code: String,
+}
+
+/// A ledger a person confirmed before.
+#[derive(Clone, Debug)]
+pub struct Past {
+    pub name: String,
+    pub debit: bool,
+    pub code: String,
+    pub same_client: bool,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
+pub struct Vote {
+    /// R firm rules, P past confirmations, F code in the file, G group in the books, L Schedule III library, S similar names.
+    pub agent: char,
+    pub code: String,
+    pub score: u32,
+    pub why: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Proposal {
+    pub id: i64,
+    pub code: Option<String>,
+    pub score: u32,
+    pub votes: Vec<Vote>,
+    /// Why a person must look at this ledger on its own.
+    pub hold: Option<String>,
+    /// Something to know that does not stop the ledger.
+    pub note: Option<String>,
+    pub category: Option<Category>,
+    pub category_why: Option<String>,
+    pub category_ask: Option<String>,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Step {
+    pub agent: String,
+    pub job: String,
+    pub result: String,
+    /// done, waiting (for a person) or problem
+    pub state: String,
+}
+
+pub(crate) fn step(agent: &str, job: &str, result: String, state: &str) -> Step {
+    Step { agent: agent.into(), job: job.into(), result, state: state.into() }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Run {
+    pub steps: Vec<Step>,
+    pub proposals: Vec<Proposal>,
+}
+
+#[derive(Default)]
+pub struct Knowledge {
+    pub rules: Vec<FirmRule>,
+    pub past: Vec<Past>,
+}
+
+type Ballot = BTreeMap<i64, Vec<Vote>>;
+
+/// The orchestrator, up to the person gate.
+pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
+    let mut steps = Vec::new();
+    let total: [Paise; 2] = [items.iter().map(|i| i.cy).sum(), items.iter().map(|i| i.py).sum()];
+    let grouped = items.iter().filter(|i| i.group.is_some()).count();
+    steps.push(step(
+        "Intake agent",
+        "Read the trial balance",
+        format!("{} ledgers, {} with a group. {}", items.len(), grouped, if total == [0, 0] { "Both years sum to zero" } else { "Does not sum to zero" }),
+        if total == [0, 0] { "done" } else { "problem" },
+    ));
+    if total != [0, 0] {
+        return Run { steps, proposals: Vec::new() };
+    }
+    let suspect: BTreeMap<i64, String> = items.iter().filter_map(|i| security::unsafe_text(i).map(|w| (i.id, w))).collect();
+    steps.push(step(
+        "Security agent",
+        "Look for formulas, instructions and hidden text in ledger names",
+        if suspect.is_empty() { "Nothing found".into() } else { format!("{} held", suspect.len()) },
+        "done",
+    ));
+    // The swarm: every voter reads the same ledgers at the same time and none sees another's vote.
+    let (rules, past, file, group, library, alike) = std::thread::scope(|s| {
+        let r = s.spawn(|| ballot(items, |i| rule_votes(i, &k.rules)));
+        let p = s.spawn(|| ballot(items, |i| past_votes(i, &k.past)));
+        let f = s.spawn(|| ballot(items, file_votes));
+        let g = s.spawn(|| ballot(items, |i| group_vote(i).and_then(|h| h.vote).into_iter().collect()));
+        let l = s.spawn(|| ballot(items, library_votes));
+        let a = s.spawn(|| ballot(items, |i| similar_votes(i, &k.past)));
+        let get = |h: std::thread::ScopedJoinHandle<'_, Ballot>| h.join().unwrap_or_default();
+        (get(r), get(p), get(f), get(g), get(l), get(a))
+    });
+    for (name, job, b) in [
+        ("Memory agent", "Apply rules the firm accepted", &rules),
+        ("Memory agent", "Recall ledgers a person confirmed before", &past),
+        ("Knowledge agent", "Match names to the Schedule III library", &library),
+        ("Knowledge agent", "Read the ledger's group in Tally or Zoho", &group),
+        ("File reader", "Read Schedule III codes given in the file", &file),
+        ("Name matcher", "Compare names with heads and past ledgers", &alike),
+    ] {
+        steps.push(step(name, job, format!("Voted on {} of {}", b.len(), items.len()), "done"));
+    }
+    let mut proposals: Vec<Proposal> = items
+        .iter()
+        .map(|i| {
+            let votes = [&rules, &past, &file, &group, &library, &alike].iter().filter_map(|b| b.get(&i.id)).flatten().cloned().collect();
+            evaluate(i, votes, group_vote(i))
+        })
+        .collect();
+    for p in &mut proposals {
+        if let Some(why) = suspect.get(&p.id) {
+            (p.hold, p.score) = (Some(why.clone()), p.score.min(60));
+        }
+    }
+    let caught = guardrail::check(items, &mut proposals);
+    let asks = categorise(&mut proposals);
+    let pl = proposals.iter().filter(|p| p.category.is_some()).count();
+    steps.push(step(
+        "Knowledge agent",
+        "Put income and expenses into the new categories",
+        format!("{pl} ledgers placed, {asks} for a person to answer"),
+        if asks > 0 { "waiting" } else { "done" },
+    ));
+    let agreed = proposals.iter().filter(|p| p.hold.is_none() && p.score >= AGREED).count();
+    let held = proposals.iter().filter(|p| p.hold.is_some()).count();
+    steps.push(step("Evaluator", "Compare the votes and hold what does not agree", format!("{agreed} agreed, {} to check, {held} held", proposals.len() - agreed - held), "done"));
+    steps.push(step(
+        "Guardrail agent",
+        "Check every proposal before a person sees it",
+        if caught.is_empty() {
+            format!("{} proposals pass: one per ledger, each a real head with a vote behind it", proposals.len())
+        } else {
+            format!("{} held or removed: {}", caught.len(), caught.iter().take(3).cloned().collect::<Vec<_>>().join("; "))
+        },
+        if caught.is_empty() { "done" } else { "problem" },
+    ));
+    steps.push(step("Person", "Confirm every ledger", "No head is final until a person confirms it".into(), "waiting"));
+    Run { steps, proposals }
+}
+
+fn ballot(items: &[Item], f: impl Fn(&Item) -> Vec<Vote>) -> Ballot {
+    items.iter().map(|i| (i.id, f(i))).filter(|(_, v)| !v.is_empty()).collect()
+}
+
+fn rule_votes(i: &Item, rules: &[FirmRule]) -> Vec<Vote> {
+    let w = words(&i.name);
+    let hits = rules.iter().filter(|r| r.debit == i.debit() && !r.words.is_empty() && r.words.split(' ').all(|x| w.iter().any(|y| y == x)));
+    // The rule with the most words is the most particular one.
+    hits.max_by_key(|r| (r.words.split(' ').count(), std::cmp::Reverse(r.words.clone())))
+        .map(|r| Vote { agent: 'R', code: r.code.clone(), score: 97, why: format!("Firm rule for \"{}\"", r.words) })
+        .into_iter()
+        .collect()
+}
+
+fn past_votes(i: &Item, past: &[Past]) -> Vec<Vote> {
+    let k = key(&i.name);
+    if k.is_empty() {
+        return Vec::new();
+    }
+    let mut hits: BTreeMap<&str, (usize, bool)> = BTreeMap::new();
+    for p in past.iter().filter(|p| p.debit == i.debit() && key(&p.name) == k) {
+        let e = hits.entry(p.code.as_str()).or_default();
+        e.0 += 1;
+        e.1 |= p.same_client;
+    }
+    hits.into_iter()
+        .map(|(code, (n, same))| Vote {
+            agent: 'P',
+            code: code.into(),
+            score: if same { 96 } else { 90 },
+            why: format!("A person confirmed this name {} before{}", if n == 1 { "once".into() } else { format!("{n} times") }, if same { ", for this client" } else { "" }),
+        })
+        .collect()
+}
+
+fn file_votes(i: &Item) -> Vec<Vote> {
+    i.file_code.iter().map(|c| Vote { agent: 'F', code: c.clone(), score: 88, why: "Code given in the file".into() }).collect()
+}
+
+fn similar_votes(i: &Item, past: &[Past]) -> Vec<Vote> {
+    let w = words(&i.name);
+    if w.len() < 2 {
+        return Vec::new();
+    }
+    let master = Master::div2();
+    let mut best: Option<(u32, String, String)> = None;
+    let mut offer = |score: u32, code: &str, name: &str| {
+        if best.as_ref().is_none_or(|b| score > b.0) {
+            best = Some((score, code.into(), name.into()));
+        }
+    };
+    for l in master.lines.iter().filter(|l| l.mappable() && (l.signed || l.is_debit() == i.debit())) {
+        offer(similar(&w, &words(&l.sub_heading)), &l.code, &l.label());
+        offer(similar(&w, &words(&l.label())), &l.code, &l.label());
+    }
+    for p in past.iter().filter(|p| p.debit == i.debit()) {
+        offer(similar(&w, &words(&p.name)), &p.code, &p.name);
+    }
+    let Some((score, code, name)) = best.filter(|b| b.0 >= 65) else { return Vec::new() };
+    // The same words can head a current and a non-current line; a vote for either would be a guess.
+    let twin = master.lines.iter().any(|l| l.code != code && l.mappable() && master.get(&code).is_some_and(|m| m.heading == l.heading && m.sub_heading == l.sub_heading));
+    if twin {
+        return Vec::new();
+    }
+    vec![Vote { agent: 'S', code, score: score * 8 / 10, why: format!("{score}% like \"{name}\"") }]
+}
+
+/// Adds the votes up. Anything short of agreement is held with the reason in words.
+fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposal {
+    votes.sort_by(|a, b| b.score.cmp(&a.score).then(a.code.cmp(&b.code)));
+    let master = Master::div2();
+    let name = |c: &str| {
+        let Some(l) = master.get(c) else { return c.to_string() };
+        match l.current {
+            Some(now) if l.statement == "BS" => format!("{} ({})", l.label(), if now { "current" } else { "non-current" }),
+            _ => l.label(),
+        }
+    };
+    let mut best: BTreeMap<&str, (u32, u32)> = BTreeMap::new();
+    for v in &votes {
+        let e = best.entry(v.code.as_str()).or_default();
+        e.0 = e.0.max(v.score);
+        e.1 += 1;
+    }
+    let mut ranked: Vec<(String, u32)> = best.iter().map(|(c, (s, n))| (c.to_string(), (s + 4 * (n - 1)).min(99))).collect();
+    ranked.sort_by(|a, b| b.1.cmp(&a.1).then(a.0.cmp(&b.0)));
+    let mut p = Proposal {
+        id: i.id,
+        code: None,
+        score: 0,
+        votes: votes.clone(),
+        hold: None,
+        note: group.as_ref().and_then(|g| g.note.clone()),
+        category: None,
+        category_why: None,
+        category_ask: None,
+    };
+    let Some((code, score)) = ranked.first().cloned() else {
+        p.hold = Some("No agent recognised this ledger".into());
+        return p;
+    };
+    let line = master.get(&code);
+    let decided = votes.iter().any(|v| v.agent == 'R' || v.agent == 'P');
+    let rival = ranked.iter().skip(1).find(|r| {
+        // A person's earlier decision outranks a guess from the name, but never another decision.
+        let r_decided = votes.iter().any(|v| v.code == r.0 && matches!(v.agent, 'R' | 'P' | 'F'));
+        if decided {
+            r_decided
+        } else {
+            r_decided || r.1 + 20 >= score
+        }
+    });
+    if let Some(r) = rival {
+        p.hold = Some(format!("Agents do not agree: {} or {}", name(&code), name(&r.0)));
+    } else if let Some(g) = group.as_ref().filter(|g| line.is_some_and(|l| (l.statement == "BS") != (g.statement == "BS"))) {
+        p.hold = Some(format!("The books keep this under \"{}\", but the name points to {}", g.name, name(&code)));
+    } else if line.is_some_and(|l| !l.signed && !i.nil() && l.is_debit() != i.debit()) {
+        p.hold = Some(format!("A {} balance is unusual for {}", if i.debit() { "debit" } else { "credit" }, name(&code)));
+    }
+    p.code = Some(code);
+    p.score = if p.hold.is_some() { score.min(60) } else { score };
+    p
+}
+
+/// Places profit and loss ledgers in an Ind AS 118 category. Returns how many need an answer.
+fn categorise(proposals: &mut [Proposal]) -> usize {
+    let master = Master::div2();
+    let mut asks = 0;
+    for p in proposals {
+        let Some(code) = p.code.as_deref().filter(|c| master.get(c).is_some_and(|l| l.statement == "PL")) else { continue };
+        let rule = master.category(code);
+        asks += usize::from(rule.ask.is_some());
+        (p.category, p.category_why, p.category_ask) = (Some(rule.cat), Some(rule.why), rule.ask);
+    }
+    asks
+}
+
+/// The head a balance usually moves to when it sits on the wrong side of `code`.
+pub fn opposite(code: &str) -> Option<&'static str> {
+    Some(match code {
+        "IA_AS041" | "IA_AS042" | "IA_AS043" | "IA_AS044" | "IA_AS025" => "IA_EL046",
+        "IA_EL037" | "IA_EL038" | "IA_EL023" | "IA_EL024" => "IA_AS059",
+        "IA_AS059" => "IA_EL038",
+        "IA_EL046" => "IA_AS042",
+        "IA_AS046" | "IA_AS047" => "IA_EL032",
+        "IA_EL032" => "IA_AS047",
+        "IA_AS061" => "IA_EL045",
+        "IA_EL045" => "IA_AS061",
+        "IA_AS058" => "IA_EL050",
+        "IA_EL050" => "IA_AS058",
+        "IA_AS030" => "IA_EL029",
+        "IA_EL029" => "IA_AS030",
+        _ => return None,
+    })
+}

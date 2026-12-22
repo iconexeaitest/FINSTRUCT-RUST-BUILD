@@ -1,0 +1,29 @@
+[workspace]
+resolver = "2"
+members = ["crates/engine", "crates/agents", "crates/workbook", "crates/connect", "crates/app"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.90"
+publish = false
+
+[workspace.dependencies]
+finstruct-engine = { path = "crates/engine" }
+finstruct-agents = { path = "crates/agents" }
+finstruct-workbook = { path = "crates/workbook" }
+finstruct-connect = { path = "crates/connect" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+[profile.dev.package."*"]
+opt-level = 2
+
+[profile.release]
+strip = true
+lto = "thin"
+
+[workspace.lints.clippy]
+# Amounts are grouped the Indian way.
+inconsistent_digit_grouping = "allow"
+type_complexity = "allow"

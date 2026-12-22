@@ -1,0 +1,169 @@
+// Walks the whole program in a real browser as two people and takes a picture of each stage.
+//   node tests/e2e/walk.mjs <address> <folder for pictures> [stand-ins]
+// The program must be new (an empty data folder). With "stand-ins", Tally and Zoho Books are read
+// from `cargo run -p finstruct-connect --example standin`.
+import { open, wait } from './chrome.mjs';
+import { mkdirSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+
+const [address, folder, standins] = process.argv.slice(2);
+const out = resolve(folder);
+mkdirSync(join(out, 'files'), { recursive: true });
+const p = await open(address, { downloads: join(out, 'files') });
+const stages = [];
+const { js, click, type, key, until } = p;
+const shot = async (name, text) => { const file = `${String(stages.length + 1).padStart(2, '0')}-${name}.png`; await p.shot(join(out, file)); stages.push({ file, text }); };
+const is = async (code, want, what) => { const got = await js(code); if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };
+const said = text => until(`[...document.querySelectorAll('.toast')].some(t => t.textContent.includes(${JSON.stringify(text)}))`, `message "${text}"`);
+const goTo = async r => { await click(`.rail [data-go=${r}]`); await until(`S.screen==='${r}'`); };
+const tab = t => click('.strip button', t);
+const signIn = async (name, pass) => { await type('[name=p]', name); await type('[name=pp]', pass); await click('.gate-in .btn.pri'); await until('S.state.user'); };
+const signOut = async () => { await click('.top [data-act=who]'); await click('.dlg .btn.pri'); await until("document.querySelector('.gate-in')"); };
+const head = async (ledger, text, name) => {
+  await click('tr[data-row]', undefined); // focus the list
+  await js(`selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes(${JSON.stringify(ledger)})))`);
+  await click('.cmd .btn', 'Choose head');
+  await type('[data-headfind]', text);
+  if (name) await shot(name, 'A person chooses the head for a ledger the agents held.');
+  await click('.heads button');
+  await click('.dlg .btn.pri');
+  await until(`S.y.ledgers.find(l=>l.name===${JSON.stringify(ledger)}).code`);
+  await js("document.querySelector('.scrim')&&shut()");
+};
+const MAKER = ['Asha Rao', 'prepare-2026'], CHECKER = ['Vikram Shah', 'review-2026x'];
+const lakh = v => (v * 100000).toFixed(2);
+
+try {
+  await until("document.querySelector('.gate-in')");
+  for (const [n, v] of [['p', MAKER[0]], ['pp', MAKER[1]], ['r', CHECKER[0]], ['rp', CHECKER[1]]]) await type(`[name=${n}]`, v);
+  await shot('first-run', 'First run. Two people are set up: a preparer and a reviewer.');
+  await click('.btn.pri'); await said('Both people are saved');
+  await type('[name=p]', MAKER[0]); await type('[name=pp]', 'wrong-password'); await click('.btn.pri');
+  await until("!document.querySelector('.gate-in .msg').hidden", 'a wrong password is refused');
+  await signIn(...MAKER);
+
+  // A new client, and a trial balance that does not balance.
+  await click('.btn.pri', 'New client');
+  await type('[name=name]', 'Kaveri Engineering Limited');
+  await type('[name=year_end]', '2026');
+  await shot('client', 'Client master. The entity type and framework decide which statements apply.');
+  await click('.btn.pri', 'Add client'); await until("S.screen==='C2'");
+  const bad = join(out, 'files', 'out-of-balance.csv');
+  writeFileSync(bad, 'Ledger,Debit,Credit,Previous debit,Previous credit\nCash in hand,1000.00,,900.00,\nEquity share capital,,900.00,,900.00\n');
+  await p.file(bad, () => click('.cmd .btn.pri'));
+  await until("document.body.innerText.includes('was not accepted')"); await is('S.y.ledgers.length', 0, 'nothing is imported');
+  await shot('refused', 'A trial balance that is out by ₹ 100 is refused. Nothing is imported.');
+  if (standins) {
+    await click('.cmd .btn', 'From Tally'); await shot('tally', 'Reading straight from Tally.');
+    await click('.dlg .btn.pri'); await until("document.querySelector('.dlg [name=company]')"); await click('.dlg .btn.pri');
+    await until('S.y.pending'); await is('S.y.pending.tb.rows.length', 92, 'ledgers from Tally');
+    await shot('tally-read', 'The trial balance read from Tally, with the group of each ledger, before a person accepts it.');
+    await click('.btn', 'Do not use it');
+    await click('.cmd .btn', 'From Zoho'); await shot('zoho', 'Connecting Zoho Books once, with a read-only sign-in.');
+    for (const [n, v] of [['client_id', '1000.TESTCLIENT'], ['client_secret', 'test-secret'], ['code', '1000.testcode']]) await type(`.dlg [name=${n}]`, v);
+    await click('.dlg .btn.pri'); await until("document.querySelector('.dlg [name=org]')"); await click('.dlg .btn.pri');
+    await until('S.y.pending'); await is('S.y.pending.tb.rows.length', 92, 'ledgers from Zoho Books');
+    await click('.btn.pri', 'Accept'); await until("S.screen==='M1'"); await shot('zoho-mapped', 'The same company read from Zoho Books. The knowledge agent also uses the group in the books.');
+    await goTo('C2'); await tab('Compare');
+    await click('.btn.pri', 'Read from Zoho'); await until("document.querySelector('.dlg [name=org]')"); await click('.dlg .btn.pri');
+    await until('S.y.reports.length===2');
+  }
+  await goTo('H1');
+  await click('.btn.pri', 'New client'); await type('[name=name]', 'Nilgiri Traders LLP'); await type('[name=entity]', 'LLP');
+  await click('.btn.pri', 'Add client'); await said('Client added');
+
+  // The sample company from start to finish.
+  await goTo('H1'); await click('.more summary'); await click('.btn', 'Open the sample'); await until('S.y.pending');
+  await shot('import', 'The sample trial balance, read and proved: both years sum to zero.');
+  await key('Enter', { ctrl: true }); await until("S.screen==='M1'");
+  await wait(3700);
+  await shot('mapping', 'The agents propose a head for each ledger. Three need a person.');
+  await click('.fitnote+.fb'); await shot('mapping-full', 'Full view of the same list, with the votes and scores.'); await key('Escape');
+  await goTo('F1'); await until("document.body.innerText.includes('statements are closed')"); await goTo('M1');
+  await click('.cmd .btn', 'Confirm 88'); await shot('confirm-agreed', 'A person reads the 88 agreed ledgers and confirms them.');
+  await click('.dlg .btn.pri'); await until('S.y.ledgers.filter(l=>l.code).length===88');
+  await head('Kalyani Packaging Co - creditor', 'trade payables: total outstanding dues of micro (current)', 'choose-head');
+  await head('Security deposits received from dealers', 'security deposits received (non-current)');
+  await head('Prepaid expenses', 'prepaid expenses (current)');
+  await js("selectRow(document.querySelector('.work tr[data-row]'))"); await click('.drawer .btn', 'Trade receivables');
+  await until('S.y.pack', 'every ledger is confirmed');
+  await goTo('M2'); await shot('wrong-side', 'A debtor with a credit balance is on the wrong side.');
+  await click('.btn', 'Draft an entry'); await shot('entry', 'The entry is filled in. The preparer checks it and saves a draft.');
+  await click('.dlg .btn.pri'); await said('drafted');
+  await is("api('do/entry_post',{year:S.y.id,id:S.y.entries[0].id}).then(()=>'posted',e=>e.message)", 'Only the reviewer can do this', 'the preparer cannot post');
+
+  await goTo('N1'); await shot('facts', 'Facts that a trial balance cannot give are asked for, never invented.');
+  const facts = {
+    'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
+    'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
+    'note.contingent': 'Nil', 'note.related': 'Loan from Aarav Holdings Pvt Ltd (promoter group): ₹ 300.00 lakh. Previous year: ₹ 300.00 lakh.',
+    'msme.interest': '0', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
+  };
+  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 5, 'cf.finance-costs': 207, 'cf.investing-income': -29, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 27, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200 };
+  for (const [k, v] of Object.entries(last)) facts['py:' + k] = lakh(v);
+  for (const [k, v] of Object.entries(facts)) await type(`[data-key="${k}"] [data-v]`, v);
+  const ageing = i => `[data-key="ageing.receivables"] label:nth-child(${i}) input`;
+  await type(ageing(1), lakh(100)); await click('.btn.pri', 'Save all'); await until('S.y.asks.filter(a=>a.value===null||a.problem).length===1');
+  await until("document.querySelector('[data-key=\"ageing.receivables\"] .msg').innerText", 'an ageing that does not add up is refused');
+  await shot('fact-refused', 'An ageing that does not add up to receivables is refused, with the difference.');
+  const total = await js("S.y.ledgers.filter(l=>['IA_AS042','IA_AS043'].includes(l.code)&&l.cy>0).reduce((a,l)=>a+l.cy,0)/1e7");
+  await type(ageing(1), lakh(total - 150)); await type(ageing(2), lakh(100)); await type(ageing(3), lakh(30)); await type(ageing(4), lakh(20)); await type(ageing(5), '0'); await type(ageing(6), '0');
+  await click('.btn.pri', 'Save all'); await wait(200);
+  await signOut();
+
+  // The reviewer posts, returns, signs.
+  await signIn(...CHECKER); await shot('home-reviewer', 'The home dashboard as the reviewer sees it.');
+  await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
+  await goTo('M2'); await shot('post', 'The reviewer checks the draft entry.');
+  await click('.btn.pri', 'Post'); await click('.dlg .btn.pri'); await said('Entry posted');
+  await goTo('G2'); await until("document.querySelector('.cmd .btn[disabled]')", 'signing waits for the preparer');
+  await signOut(); await signIn(...MAKER);
+  await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
+  await goTo('N1'); const open = await js("S.y.asks.filter(a=>a.value===null||a.problem).map(a=>a.label+': '+(a.problem||'open'))");
+  if (open.length) throw new Error('Facts still open: ' + open.join('; '));
+  await tab('Notes'); await shot('notes', 'Notes, built from the trial balance.');
+  await goTo('F1'); await wait(3700); await shot('balance-sheet', 'Balance sheet in the vertical format, this year beside last year.');
+  await click('.pb2'); await shot('balance-sheet-part', 'One part of the balance sheet in full view, with the ledgers behind each line.'); await key('Escape');
+  await key('Enter', { alt: true }); await until("document.querySelector('.fullv')"); await key('Escape'); await until("!document.querySelector('.fullv')");
+  await tab('Tie-outs'); await shot('tie-outs', 'Every check, worked out again after each change.');
+  await goTo('F2'); await shot('profit-and-loss', 'Profit and loss in the current Schedule III format.');
+  await tab('Category'); await shot('categories', 'Ind AS 118 category of each income and expense ledger. One needs a fact.');
+  await js("document.querySelector('.susp').closest('tr').querySelector('select').dataset.test='1'"); await type('[data-test]', 'operating'); await until("!S.y.ledgers.some(l=>l.category_ask)");
+  await tab('Ind AS 118'); await shot('ind-as-118', 'The Ind AS 118 preview from the same trial balance. It is marked not for issue.');
+  await goTo('F3'); await shot('cash-flow', 'Cash flow statement, indirect method.');
+  await tab('Class by'); await shot('cash-flow-class', 'One class for each ledger: operating, investing or financing. The cash flow follows from it.');
+  const net = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy"), inv = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.b').cy");
+  const item = await js("(l=>[l.id,l.py-l.cy])(S.y.ledgers.find(l=>l.flow.line==='cf.wc.other-assets'&&l.cy!==l.py))");
+  await type(`select[data-arg="${item[0]}"]`, 'cf.inv.deposits'); await said('Class saved');
+  await is("S.y.pack.cfs.lines.find(l=>l.key==='cf.b').cy", inv + item[1], 'the amount moves to investing');
+  await is("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy", net, 'the cash flow still ends at cash');
+  await type(`select[data-arg="${item[0]}"]`, 'cf.wc.other-assets'); await until("!S.y.ledgers.some(l=>l.flow.chosen)");
+  await goTo('F4'); await shot('equity', 'Statement of changes in equity.');
+  await goTo('G1'); await shot('agents', 'The agent run: the orchestrator, the swarm, the guardrail and the gate for a person.');
+  await key('F1'); await shot('shortcuts', 'The keyboard shortcuts.'); await key('Escape');
+  await key('k', { ctrl: true }); await p.send('Input.insertText', { text: 'review' }); await key('Enter'); await until("S.screen==='G2'", 'Ctrl K goes to a screen');
+  await click('.btn', 'Send to the reviewer'); await said('Sent'); await shot('sent', 'All checks pass. The preparer sends the year to the reviewer.');
+  await signOut(); await signIn(...CHECKER);
+  await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
+  await goTo('G2'); await click('.btn', 'Sign and lock'); await click('.dlg .btn.pri'); await said('Signed');
+  await tab('Audit trail'); await until('S.trail'); await wait(200); await shot('audit-trail', 'The audit trail. Each row carries the fingerprint of the row before it.');
+  await tab('Checks'); await shot('locked', 'The year is signed and locked.');
+  await click('.btn', 'Export final'); await wait(1500);
+  if (!readdirSync(join(out, 'files')).some(f => f.endsWith('.xlsx') && statSync(join(out, 'files', f)).size > 20000)) throw new Error('The workbook was not saved');
+  await is("api('do/entry_post',{year:S.y.id,id:1}).then(()=>'done',e=>e.message)", 'This year is locked. The reviewer can unlock it with a reason', 'a locked year refuses changes');
+  await click('.btn', 'Unlock'); await type('.dlg [name=reason]', 'Checking that a year can be opened again'); await click('.dlg .btn.pri'); await said('Unlocked');
+  await goTo('H1'); await signOut(); await signIn(...MAKER); await shot('home', 'The home dashboard: clients by category, and what is waiting for a person.');
+  if (standins) {
+    await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Kaveri')))"); await key('Enter');
+    await goTo('M1'); await js("(async()=>{await act('confirm_agreed');for(const l of S.y.ledgers.filter(l=>!l.code))await act('confirm',{ids:[l.id],code:l.name.startsWith('Kalyani')?'IA_EL037':l.name.startsWith('Security')?'IA_EL025':null})})()");
+    await goTo('C2'); await tab('Compare'); await until("document.querySelector('.legs')||document.body.innerText.includes('Every line agrees')"); await wait(3700); await shot('compare', "Zoho Books' own balance sheet and profit and loss, line by line beside FinStruct.");
+  }
+  await click('[data-theme-btn]'); await goTo('H1'); await shot('dark', 'The same screen in the dark theme.');
+  // The browser logs a refused request itself. Those the walk causes on purpose are expected.
+  const bad2 = p.problems.filter(x => !/status of (400|401|403)/.test(x));
+  if (bad2.length) throw new Error('Browser errors: ' + bad2.join('\n'));
+  writeFileSync(join(out, 'stages.json'), JSON.stringify(stages, null, 1));
+  console.log(`Passed. ${stages.length} pictures in ${out}`);
+} catch (e) {
+  await p.shot(join(out, 'failed.png')); console.error('FAILED after picture', stages.length, '\n' + e.message, p.problems); process.exitCode = 1;
+} finally { await p.close(); }
