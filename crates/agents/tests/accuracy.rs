@@ -53,7 +53,7 @@ fn the_same_input_gives_the_same_record() {
 fn past_confirmations_settle_a_later_year() {
     let (items, codes) = load("meridian.csv");
     let past = items.iter().zip(&codes).map(|(i, c)| Past { name: i.name.clone(), debit: i.debit(), code: c.clone(), same_client: true }).collect();
-    let run = map_ledgers(&items, &Knowledge { rules: vec![], past });
+    let run = map_ledgers(&items, &Knowledge { past, ..Default::default() });
     let (_, held, wrong) = mark(&items, &codes, &run);
     // The one ledger on the wrong side of its head is still held for a person.
     assert_eq!((held, wrong.len()), (1, 0));
@@ -99,5 +99,20 @@ fn every_code_in_the_knowledge_files_is_a_real_head() {
             let code = &part[..part.find('"').unwrap()];
             assert!(m.get(code).is_some_and(|l| l.mappable()), "{file}: {code}");
         }
+    }
+}
+
+/// Found on a published annual report: names like these were agreed on a current or an unsecured head.
+#[test]
+fn a_name_that_states_the_opposite_is_never_agreed() {
+    for (name, code) in [
+        ("Trade receivables, non-current - considered good, secured", "IA_AS074"),
+        ("Trade receivables, non-current - considered good, unsecured", "IA_AS025"),
+        ("Trade receivables - considered good, secured", "IA_AS041"),
+        ("Balances with government authorities - non-current", "IA_AS033"),
+    ] {
+        let item = |id, name: &str, cy| Item { id, name: name.into(), group: None, file_code: None, cy, py: cy };
+        let run = map_ledgers(&[item(1, name, 100), item(2, "x", -100)], &Knowledge::default());
+        assert_eq!(run.proposals[0].code.as_deref(), Some(code), "{name}: {:?} {:?}", run.proposals[0].votes, run.proposals[0].hold);
     }
 }

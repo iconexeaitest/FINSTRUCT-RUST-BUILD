@@ -52,6 +52,7 @@ pub fn line_for(m: &MasterLine) -> Option<(&'static str, &'static str)> {
 
 const PPE: (&str, &str) = ("cf.inv.ppe", "Property, plant, equipment and intangible assets, purchases net of sales");
 const INVESTMENTS: (&str, &str) = ("cf.inv.investments", "Investments, purchases net of sales");
+const ACQUISITIONS: (&str, &str) = ("cf.inv.acquisitions", "Businesses acquired, net of cash that came with them");
 const LOANS: (&str, &str) = ("cf.inv.loans", "Loans given, net of repayments");
 const DEPOSITS: (&str, &str) = ("cf.inv.deposits", "Bank deposits placed, net of maturities");
 const INTEREST: (&str, &str) = ("cf.inv.interest", "Interest and dividends received");
@@ -74,7 +75,8 @@ const OCI_TAX: [&str; 2] = ["IA_OC005", "IA_OC009"];
 /// Operating items that stay in profit and move no other line.
 const IN_PROFIT: &str = "cf.pbt";
 /// Lines that add an item back to profit when its cash is shown under investing or financing.
-const ADD_BACK: [(&str, &str); 2] = [(INTEREST.0, "cf.investing-income"), (FINANCE_COSTS.0, "cf.finance-costs")];
+const ADD_BACK: [(&str, &str); 4] =
+    [(INTEREST.0, "cf.investing-income"), (PPE.0, "cf.investing-income"), (INVESTMENTS.0, "cf.investing-income"), (FINANCE_COSTS.0, "cf.finance-costs")];
 
 /// Where a ledger goes in the cash flow.
 #[derive(Clone, Debug, PartialEq, Serialize)]
@@ -127,7 +129,7 @@ pub fn choices(m: &MasterLine) -> Vec<(&'static str, &'static str)> {
         return vec![];
     }
     if m.statement == "PL" {
-        return vec![(IN_PROFIT, "In operating profit"), INTEREST, FINANCE_COSTS];
+        return vec![(IN_PROFIT, "In operating profit"), INTEREST, PPE, INVESTMENTS, FINANCE_COSTS];
     }
     let mut out: Vec<(&str, &str)> = Vec::new();
     for d in Master::div2().statement("BS").filter_map(line_for).filter(|d| d.0.starts_with("cf.wc.")) {
@@ -187,12 +189,14 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     let codes = |list: &[&str], k: i64| -> Vec<Term> { list.iter().filter(|c| live(c)).map(|c| code(c, k)).collect() };
     let put = |s: &mut Sheet, def: (&str, &str), parts: Vec<Vec<Term>>, total: &mut Vec<Term>| {
         let mut terms: Vec<Term> = parts.into_iter().flatten().chain(chosen.iter().filter(|c| c.0 == def.0).map(|c| c.1.clone())).collect();
-        if terms.is_empty() && !used(def.0) {
+        let idle = terms.is_empty() && !used(def.0);
+        // These two are always there, so that a person can move an amount to them.
+        if idle && ![NON_CASH, ACQUISITIONS.0].contains(&def.0) {
             return;
         }
         terms.push(Term::Reclass);
         s.add(RowKind::Line, def.0, def.1, None, terms);
-        s.lines.last_mut().expect("line").py_fact = true;
+        s.lines.last_mut().expect("line").py_fact = !idle;
         total.push(line(def.0, 1));
     };
 
@@ -236,6 +240,7 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     let mut b = vec![];
     put(&mut s, PPE, vec![moves(PPE.0), codes(&DEPRECIATION, -1), codes(&ASSET_SALES, -1), codes(&["IA_OC003"], -1)], &mut b);
     put(&mut s, INVESTMENTS, vec![moves(INVESTMENTS.0), codes(&INVESTMENT_GAINS, -1), codes(&["IA_OC002", "IA_OC006"], -1)], &mut b);
+    put(&mut s, ACQUISITIONS, vec![], &mut b);
     put(&mut s, LOANS, vec![moves(LOANS.0)], &mut b);
     put(&mut s, DEPOSITS, vec![moves(DEPOSITS.0)], &mut b);
     put(&mut s, INTEREST, vec![codes(&INTEREST_INCOME, -1), moves(INTEREST.0)], &mut b);

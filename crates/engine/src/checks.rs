@@ -1,7 +1,7 @@
 //! Tie-outs. A failed check is shown for review; no statement ever carries a balancing row.
 use crate::books::Books;
 use crate::master::Master;
-use crate::money::{show, Paise};
+use crate::money::{show, Paise, Unit};
 use crate::statements::Pack;
 use serde::Serialize;
 
@@ -42,8 +42,15 @@ pub fn second_calculation(b: &Books) -> [[Paise; 4]; 2] {
 pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     let mut v = Vec::new();
     let years = |cy: Paise, py: Paise| format!("this year {}, last year {}", show(cy), show(py));
-    let tb = [b.ledgers.iter().map(|l| l.cy).sum::<Paise>(), b.ledgers.iter().map(|l| l.py).sum()];
-    v.push(check("tb", "Trial balance", tb == [0, 0], "Sums to zero for both years".into(), format!("Does not sum to zero: {}", years(tb[0], tb[1]))));
+    let tb = b.difference();
+    let within = tb.iter().all(|d| d.abs() <= b.tolerance);
+    v.push(check(
+        "tb",
+        "Trial balance",
+        within,
+        if tb == [0, 0] { "Sums to zero for both years".into() } else { format!("Out by ₹ {}. Accepted within the tolerance of ₹ {}", years(tb[0], tb[1]), show(b.tolerance)) },
+        format!("Does not sum to zero: {}", years(tb[0], tb[1])),
+    ));
     let bad: Vec<_> = b
         .entries
         .iter()
@@ -52,7 +59,17 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
         .collect();
     v.push(check("entries", "Entries", bad.is_empty(), format!("{} posted, each balanced", b.entries.len()), format!("Not balanced: {}", bad.join(", "))));
     let gap = [p.cy("bs.assets") - p.cy("bs.el"), p.py("bs.assets").unwrap_or(0) - p.py("bs.el").unwrap_or(0)];
-    v.push(check("bs", "Balance sheet", gap == [0, 0], format!("Both sides ₹ {}", show(p.cy("bs.assets"))), format!("Sides differ: {}", years(gap[0], gap[1]))));
+    v.push(check(
+        "bs",
+        "Balance sheet",
+        within && gap == tb,
+        if gap == [0, 0] {
+            format!("Both sides ₹ {}", show(p.cy("bs.assets")))
+        } else {
+            format!("The sides differ by what the trial balance is out by: {}", years(gap[0], gap[1]))
+        },
+        format!("Sides differ: {}", years(gap[0], gap[1])),
+    ));
     let same = p.cy("pl.pat") == p.cy("p118.pat") && p.py("pl.pat") == p.py("p118.pat");
     v.push(check(
         "profit",
@@ -71,7 +88,18 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     ));
     let cash = |y: usize| b.by_code().iter().filter(|(c, _)| Master::div2().get(c).is_some_and(|l| l.heading == "Cash and cash equivalents")).map(|(_, v)| v[y]).sum::<Paise>();
     let d = p.cy("cf.close") - cash(0);
-    v.push(check("cash", "Cash flow", d == 0, format!("Ends at ₹ {}, as in the balance sheet", show(cash(0))), format!("Differs from cash and bank by {}", show(d))));
+    let left = if within { tb[1] - tb[0] } else { 0 };
+    v.push(check(
+        "cash",
+        "Cash flow",
+        d == left,
+        if d == 0 {
+            format!("Ends at ₹ {}, as in the balance sheet", show(cash(0)))
+        } else {
+            format!("Differs from cash and bank by ₹ {}, from the difference in the trial balance", show(d))
+        },
+        format!("Differs from cash and bank by {}", show(d)),
+    ));
     if let Some(close) = p.py("cf.close") {
         let d = close - cash(1);
         v.push(check("cash_py", "Last year's cash flow", d == 0, "Ends at last year's cash and bank".into(), format!("Differs from last year's cash and bank by {}", show(d))));
@@ -99,7 +127,11 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
         "Unit of presentation",
         ok,
         format!("{} is allowed for this total income", b.unit.label()),
-        "Schedule III does not allow crore when total income is below ₹100 crore".into(),
+        if b.unit == Unit::Crore {
+            "Schedule III does not allow crore when total income is below ₹100 crore".into()
+        } else {
+            "Schedule III asks for lakh, million or crore when total income is ₹100 crore or more".into()
+        },
     ));
     v
 }

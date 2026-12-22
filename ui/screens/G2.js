@@ -22,7 +22,7 @@ SCREENS.G2 = {
     submit: () => act('submit', {}, 'Sent to the reviewer'),
     withdraw: () => act('withdraw', {}, 'Taken back'),
     back: () => dialog('Return to the preparer', `<div class="form">${field('What needs another look', '<textarea name="comment" maxlength="2000" autofocus></textarea>', true)}</div>`, 'Return', f => act('return', { comment: val(f, 'comment') }, 'Returned')),
-    lock: () => dialog('Sign and lock the year', `<p>You are signing the statements of <b>${esc(S.y.client.name)}</b> for ${fy(S.y.year_end)} as ${esc(S.state.user.name)}. Nothing can be changed after this unless you unlock the year with a reason.</p>`, 'Sign and lock', () => act('lock', {}, 'Signed and locked')),
+    lock: () => dialog('Sign and lock the year', `<p>You are signing the statements of <b>${esc(S.y.client.name)}</b> for ${fy(S.y.year_end)} as ${esc(S.state.user.name)}. Nothing can be changed after this unless you unlock the year with a reason.</p>`, 'Sign and lock', () => act('lock', {}, v => 'Signed and locked' + (v.backup_problem ? '. ' + v.backup_problem : v.backup ? '. A backup was saved' : ''))),
     unlock: () => askReason('Unlock the year', 'The signature is removed and the preparer can change the year again. The reason stays in the audit trail.', 'Unlock', reason => act('unlock', { reason }, 'Unlocked')),
   },
 };

@@ -2,6 +2,7 @@
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
+use crate::settings;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
 use axum::body::Bytes;
@@ -18,8 +19,6 @@ use std::collections::HashMap;
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
-
-const DAY: Duration = Duration::from_secs(12 * 3600);
 
 pub struct App {
     pub db: Mutex<Connection>,
@@ -59,7 +58,7 @@ ui! {
     "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
     "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
-    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript",
+    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
 }
 
@@ -123,10 +122,13 @@ fn cookie(h: &HeaderMap) -> Option<String> {
 fn user(app: &App, h: &HeaderMap) -> Result<User, Fail> {
     let out = || Fail(StatusCode::UNAUTHORIZED, "Sign in first".into());
     let key = cookie(h).ok_or_else(out)?;
+    let idle = Duration::from_secs(60 * settings::get(&app.db.lock().unwrap_or_else(PoisonError::into_inner)).idle);
     let id = {
         let mut s = app.sessions.lock().unwrap_or_else(PoisonError::into_inner);
-        s.retain(|_, v| v.1.elapsed() < DAY);
-        s.get(&key).ok_or_else(out)?.0
+        s.retain(|_, v| v.1.elapsed() < idle);
+        let mine = s.get_mut(&key).ok_or_else(out)?;
+        mine.1 = Instant::now();
+        mine.0
     };
     app.db
         .lock()
@@ -183,6 +185,16 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         out["heads"] = json!(heads());
         out["flow_lines"] = json!({"BS": flow_lines("BS"), "PL": flow_lines("PL")});
         out["audit_ok"] = json!(db::audit_break(&c).map_err(|e| bad(dberr(e)))?.is_none());
+        let office = settings::get(&c);
+        let list = |sql: &str| -> Result<Vec<Vec<String>>, Fail> {
+            c.prepare(sql).and_then(|mut q| { let n = q.column_count(); q.query_map([], |r| (0..n).map(|i| r.get(i)).collect())?.collect() }).map_err(|e| bad(dberr(e)))
+        };
+        out["office"] = json!({
+            "settings": office, "defaults": settings::Settings::default(), "ai_key": crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
+            "data": c.path().unwrap_or(""), "last_backup": db::setting(&c, "last_backup"),
+            "ai_log": list("SELECT at,who,model,sent,result FROM ai_log ORDER BY id DESC LIMIT 50")?,
+            "changes": list("SELECT at,who,action,detail FROM audit WHERE action LIKE 'Settings%' OR action LIKE 'AI key%' ORDER BY id DESC LIMIT 100")?,
+        });
         out["zoho"] = json!({"connected": crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS, "stand_in": std::env::var_os("FINSTRUCT_ZOHO_STANDIN").is_some()});
         Ok(Json(out))
     })
@@ -256,7 +268,11 @@ async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
         getrandom::fill(&mut raw).map_err(|e| bad(e.to_string()))?;
         let key = db::hex(&raw);
         app.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(key.clone(), (id, Instant::now()));
-        audit(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &name, None, "Signed in", "").map_err(|e| bad(dberr(e)))?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        audit(&c, &name, None, "Signed in", "").map_err(|e| bad(dberr(e)))?;
+        if let Err(e) = settings::daily(&c) {
+            audit(&c, "Backup", None, "Daily backup failed", &e).map_err(|e| bad(dberr(e)))?;
+        }
         Ok(([(header::SET_COOKIE, format!("fs={key}; HttpOnly; SameSite=Strict; Path=/"))], Json(json!({}))).into_response())
     })
     .await
@@ -347,13 +363,21 @@ async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body
         let who = user(&app, &h)?;
         let b: Value = serde_json::from_slice(&body).map_err(|_| bad("The request could not be read"))?;
         guard(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &who, &action, &b).map_err(|e| Fail(StatusCode::FORBIDDEN, e))?;
-        let out = outside(&app.db, &action, &b).map_err(bad)?;
+        let out = outside(&app.db, &who, &action, &b).map_err(bad)?;
         let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let tx = c.transaction().map_err(|e| bad(dberr(e)))?;
         // An error drops the transaction, so a change is saved whole or not at all.
-        let r = act(&tx, &who, &action, &b, out, &mut app.pending.lock().unwrap_or_else(PoisonError::into_inner), &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))
-            .map_err(bad)?;
+        let mut r =
+            act(&tx, &who, &action, &b, out, &mut app.pending.lock().unwrap_or_else(PoisonError::into_inner), &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))
+                .map_err(bad)?;
         tx.commit().map_err(|e| bad(dberr(e)))?;
+        if action == "lock" && matches!(settings::get(&c).backup.as_str(), "lock" | "both") {
+            // The year is signed either way; the screen says so if the copy failed.
+            match settings::back_up(&c, "after signing") {
+                Ok(file) => r["backup"] = json!(file),
+                Err(e) => r["backup_problem"] = json!(e),
+            }
+        }
         Ok(Json(r))
     })
     .await

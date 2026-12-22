@@ -99,8 +99,10 @@ pub fn show(value: Paise) -> String {
 #[serde(rename_all = "lowercase")]
 pub enum Unit {
     Rupee,
+    Hundred,
     Thousand,
     Lakh,
+    Million,
     Crore,
 }
 
@@ -108,22 +110,31 @@ impl Unit {
     pub fn rupees(self) -> i64 {
         match self {
             Unit::Rupee => 1,
+            Unit::Hundred => 100,
             Unit::Thousand => 1_000,
             Unit::Lakh => 100_000,
+            Unit::Million => 1_000_000,
             Unit::Crore => 10_000_000,
         }
     }
     pub fn label(self) -> &'static str {
         match self {
             Unit::Rupee => "₹",
+            Unit::Hundred => "₹ hundred",
             Unit::Thousand => "₹ thousand",
             Unit::Lakh => "₹ lakh",
+            Unit::Million => "₹ million",
             Unit::Crore => "₹ crore",
         }
     }
-    /// Schedule III, general instructions: below ₹100 crore of total income, crore may not be used.
+    /// Schedule III, general instructions: crore needs a total income of ₹100 crore. From there on, hundreds and thousands may not be used.
     pub fn allowed(self, total_income: Paise) -> bool {
-        self != Unit::Crore || total_income >= 100 * 10_000_000 * 100
+        let large = total_income >= 100 * 10_000_000 * 100;
+        match self {
+            Unit::Crore => large,
+            Unit::Hundred | Unit::Thousand => !large,
+            _ => true,
+        }
     }
     /// The amount in hundredths of the unit, as printed.
     pub fn hundredths(self, value: Paise) -> i64 {
@@ -173,5 +184,6 @@ mod tests {
     fn crore_needs_a_hundred_crore_of_income() {
         assert!(!Unit::Crore.allowed(60 * 10_000_000 * 100));
         assert!(Unit::Crore.allowed(381 * 10_000_000 * 100));
+        assert!(!Unit::Thousand.allowed(381 * 10_000_000 * 100) && Unit::Thousand.allowed(60 * 10_000_000 * 100));
     }
 }

@@ -1,5 +1,6 @@
 //! One client year, read from the database, and what the screens see of it.
 use crate::db;
+use crate::settings::{self, Settings};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{build, cashflow, checks, facts, money::show, Books, Category, Entry, EntryLine, Ledger, Master, Pack, Paise, Reclass, Unit};
@@ -22,6 +23,8 @@ pub struct Client {
     pub division: String,
     pub lending: bool,
     pub sample: bool,
+    /// The outside AI adviser may be used for this client.
+    pub ai: bool,
     pub changed: String,
     pub category: &'static str,
 }
@@ -46,7 +49,7 @@ pub fn category(entity: &str, division: &str) -> &'static str {
 pub const ENTITIES: [&str; 8] = ["COMPANY", "SECTION8", "LLP", "PARTNERSHIP", "TRUST", "NPO", "AOP_BOI", "PROPRIETORSHIP"];
 
 pub fn clients(c: &Connection) -> Res<Vec<Client>> {
-    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
+    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
     let rows = q.query_map([], |r| {
         let (entity, division): (String, String) = (r.get(3)?, r.get(4)?);
         Ok(Client {
@@ -59,6 +62,7 @@ pub fn clients(c: &Connection) -> Res<Vec<Client>> {
             lending: r.get(5)?,
             sample: r.get(6)?,
             changed: r.get(7)?,
+            ai: r.get(8)?,
         })
     });
     rows.and_then(Iterator::collect).map_err(dberr)
@@ -121,6 +125,8 @@ pub struct Year {
     pub reclass: Vec<ReclassRow>,
     pub facts: BTreeMap<String, String>,
     pub reports: Vec<(String, String, String, Vec<Row>)>,
+    /// The office's settings, or the ones the year was signed with.
+    pub settings: Settings,
 }
 
 pub fn unit_name(u: Unit) -> String {
@@ -150,12 +156,12 @@ pub fn format(b: &Value, year_end: i32) -> Res<&'static str> {
 }
 
 pub fn load(c: &Connection, id: i64) -> Res<Year> {
-    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String, String);
+    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<String>);
     let h: Head = c
         .query_row(
-            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format FROM years WHERE id=?1",
+            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format,kept FROM years WHERE id=?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?)),
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?)),
         )
         .optional()
         .map_err(dberr)?
@@ -208,6 +214,7 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         reclass,
         facts,
         reports,
+        settings: h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c)),
     })
 }
 
@@ -295,6 +302,8 @@ impl Year {
             entries: self.entries.iter().filter(|e| e.status == "posted").map(|e| Entry { no: e.no, narration: e.narration.clone(), lines: e.lines.clone() }).collect(),
             reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
             facts: self.facts.clone(),
+            tolerance: self.settings.tolerance,
+            look: self.settings.look.clone(),
         }
     }
     pub fn drafts(&self) -> usize {
@@ -329,10 +338,10 @@ impl Year {
         if self.drafts() > 0 {
             return s("notes", format!("{} to check", plural(self.drafts(), "entry", "entries")), "reviewer", "M2");
         }
-        let asks = facts::asks(&books, &build(&books));
-        let open = asks.iter().filter(|a| a.value.is_none() || a.problem.is_some()).count();
+        let pack = build(&books);
+        let open = facts::still_open(&facts::asks(&books, &pack), &pack).len();
         if open > 0 {
-            return s("notes", format!("{} to enter", plural(open, "fact", "facts")), "preparer", "N1");
+            return s("notes", format!("{} to complete", plural(open, "fact or note", "facts and notes")), "preparer", "N1");
         }
         s("notes", "Send to the reviewer".into(), "preparer", "G2")
     }
@@ -368,12 +377,12 @@ impl Year {
             add("Balances on the wrong side", side == 0, "None left".into(), format!("{} an entry or a reason", plural(side, "ledger needs", "ledgers need")), "M2");
             add("Draft entries", self.drafts() == 0, "None waiting".into(), format!("{} for the reviewer to post or reject", plural(self.drafts(), "entry", "entries")), "M2");
             let asks = facts::asks(&books, &pack);
-            let open: Vec<&facts::Ask> = asks.iter().filter(|a| a.value.is_none() || a.problem.is_some()).collect();
+            let open = facts::still_open(&asks, &pack);
             add(
                 "Notes and facts",
                 open.is_empty(),
-                format!("All {} answered", asks.len()),
-                open.first().map(|a| format!("{} open. First: {}", open.len(), a.problem.clone().unwrap_or(a.label.clone()))).unwrap_or_default(),
+                format!("All {} answered, and every note is complete", asks.iter().filter(|a| !a.optional).count()),
+                open.first().map(|a| format!("{} open. First: {a}", open.len())).unwrap_or_default(),
                 "N1",
             );
             let x = cache.verified(self.id, &books, &pack);
@@ -429,7 +438,7 @@ impl Year {
         }
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
-            "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
+            "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,

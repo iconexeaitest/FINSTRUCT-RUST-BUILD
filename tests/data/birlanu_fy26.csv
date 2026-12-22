@@ -1,0 +1,203 @@
+Ledger,Code,Closing balance,Previous year
+Freehold land - gross block,IA_AS001,381282000.00,385155000.00
+Leasehold land - gross block,IA_AS001,7543000.00,7543000.00
+Factory and office buildings - gross block,IA_AS002,2774506000.00,2690551000.00
+Railway sidings - gross block,IA_AS065,63000.00,63000.00
+Plant and equipment - gross block,IA_AS003,8647420000.00,8056307000.00
+Furniture and fittings - gross block,IA_AS004,110001000.00,110158000.00
+Office equipment - gross block,IA_AS006,88681000.00,83467000.00
+Vehicles - gross block,IA_AS005,39904000.00,40324000.00
+Accumulated depreciation - leasehold land,IA_AS008,-7543000.00,-7543000.00
+Accumulated depreciation - buildings,IA_AS008,-665701000.00,-586897000.00
+Accumulated depreciation - railway sidings,IA_AS008,-51000.00,-51000.00
+Accumulated depreciation - plant and equipment,IA_AS008,-3775773000.00,-3210616000.00
+Accumulated depreciation - furniture and fittings,IA_AS008,-65792000.00,-59328000.00
+Accumulated depreciation - office equipment,IA_AS008,-67266000.00,-60281000.00
+Accumulated depreciation - vehicles,IA_AS008,-27789000.00,-22652000.00
+Right-of-use assets - gross block,IA_AS009,530302000.00,503075000.00
+Accumulated depreciation - right-of-use assets,IA_AS010,-125888000.00,-78484000.00
+Capital work-in-progress,IA_AS011,381082000.00,547911000.00
+Investment property - gross block,IA_AS012,66736000.00,220489000.00
+Accumulated depreciation - investment property,IA_AS013,-6387000.00,-32391000.00
+Goodwill,IA_AS014,907104000.00,907104000.00
+Computer software - gross block,IA_AS015,178433000.00,142155000.00
+Brand - gross block,IA_AS016,170776000.00,170776000.00
+Non-compete fee - gross block,IA_AS017,45735000.00,45735000.00
+Distribution network - gross block,IA_AS017,95000000.00,95000000.00
+Service concession arrangements - gross block,IA_AS069,85394000.00,199794000.00
+Accumulated amortisation - intangible assets,IA_AS018,-244149000.00,-220384000.00
+Intangible assets under development,IA_AS019,3158000.00,15248000.00
+"Investment in BirlaNu International GmbH, Germany (subsidiary)",IA_AS021,2734624000.00,2734624000.00
+Investment in Clean Coats Private Limited (subsidiary),IA_AS021,1132180000.00,0.00
+Provision for diminution - investment in subsidiary,IA_AS021,-742000000.00,0.00
+"Investment in Supercor Industries Limited, Nigeria (joint venture)",IA_AS021,14260000.00,14260000.00
+Provision for diminution - investment in joint venture,IA_AS021,-14260000.00,-14260000.00
+Investment in Birla Buildings Limited - equity shares at FVOCI,IA_AS022,4257000.00,4089000.00
+"Trade receivables, non-current - secured, considered good",IA_AS074,2330000.00,2030000.00
+"Trade receivables, non-current - unsecured, considered good",IA_AS025,1105000.00,0.00
+"Trade receivables, non-current - credit impaired",IA_AS076,113624000.00,85119000.00
+Provision for impairment - non-current trade receivables,IA_AS077,-113624000.00,-85119000.00
+"Trade receivables - secured, considered good",IA_AS041,154597000.00,165705000.00
+"Trade receivables - unsecured, considered good",IA_AS042,1574155000.00,1603421000.00
+Trade receivables - credit impaired,IA_AS044,129017000.00,86742000.00
+Provision for impairment - trade receivables,IA_AS045,-129017000.00,-86742000.00
+Loan to subsidiary BirlaNu International GmbH - due after one year,IA_AS026,1361917000.00,1519268000.00
+Loan to subsidiary BirlaNu International GmbH - due within one year,IA_AS054,435813000.00,0.00
+Security deposits given,IA_AS028,167678000.00,171721000.00
+Security deposits given - doubtful,IA_AS028,2500000.00,2500000.00
+Bank deposits maturing after twelve months,IA_AS029,27601000.00,26487000.00
+Derivative assets at FVTPL,IA_AS028,0.00,36653000.00
+"Other receivables, non-current - doubtful",IA_AS028,64468000.00,64468000.00
+Provision for doubtful other financial assets,IA_AS028,-66968000.00,-66968000.00
+Interest accrued on security deposits,IA_AS055,7949000.00,7380000.00
+Interest accrued on loan to subsidiary,IA_AS055,54781000.00,46296000.00
+Commission accrued on corporate guarantee,IA_AS056,6876000.00,11273000.00
+Contract assets - unbilled wind power,IA_AS062,1575000.00,1737000.00
+Other receivables,IA_AS056,43524000.00,43524000.00
+Dividend receivable - doubtful,IA_AS056,901000.00,901000.00
+Allowance for doubtful dividend receivable,IA_AS056,-901000.00,-901000.00
+Income tax assets (net) - non-current,IA_AS032,156460000.00,41712000.00
+Capital advances,IA_AS031,153314000.00,38636000.00
+Balances with government authorities - non-current,IA_AS033,71931000.00,114993000.00
+Prepaid expenses - non-current,IA_AS034,3721000.00,5456000.00
+Advances to suppliers and service providers - doubtful,IA_AS059,16062000.00,16062000.00
+Allowance for doubtful advances,IA_AS059,-16062000.00,-16062000.00
+Advances to suppliers and service providers,IA_AS059,533854000.00,531974000.00
+Advances to employees,IA_AS059,14887000.00,16728000.00
+Balances with government authorities,IA_AS061,176422000.00,188696000.00
+Prepaid expenses,IA_AS060,68098000.00,70366000.00
+Non-current assets held for sale,IA_AS063,310752000.00,5599000.00
+Closing stock - raw materials,IA_AS035,1760270000.00,1632928000.00
+Closing stock - raw materials in transit,IA_AS035,70177000.00,239984000.00
+Closing stock - work-in-progress,IA_AS036,21249000.00,39147000.00
+Closing stock - finished goods,IA_AS037,1760925000.00,1984236000.00
+Closing stock - finished goods in transit,IA_AS037,5519000.00,37190000.00
+Closing stock - stock-in-trade,IA_AS038,70921000.00,109326000.00
+Closing stock - stock-in-trade in transit,IA_AS038,10000.00,22313000.00
+Closing stock - stores and spares,IA_AS039,171350000.00,144020000.00
+Closing stock - stores and spares in transit,IA_AS039,773000.00,2870000.00
+Cash on hand,IA_AS046,497000.00,506000.00
+Bank current accounts,IA_AS047,87269000.00,32563000.00
+Unpaid dividend bank accounts,IA_AS051,7367000.00,7668000.00
+Bank deposits maturing within twelve months,IA_AS050,44134000.00,37444000.00
+Equity share capital,IA_EL001,-75409000.00,-75409000.00
+Forfeited shares,IA_EL001,-272000.00,-272000.00
+Securities premium,IA_EL002,-164996000.00,-164996000.00
+General reserve,IA_EL003,-4410000000.00,-4410000000.00
+Capital redemption reserve,IA_EL005,-3500000.00,-3500000.00
+Share options outstanding account,IA_EL007,-67577000.00,-67870000.00
+Retained earnings - opening balance,IA_EL006,-7574706000.00,-7216368000.00
+Final dividend paid on equity shares,IA_EL006,226227000.00,169670000.00
+Equity investments through OCI - opening balance,IA_EL008,-3102000.00,-2488000.00
+"Term loans from banks - secured, due after one year",IA_EL017,-1699010000.00,-879031000.00
+Term loans from banks - current maturities,IA_EL033,-364180000.00,-289192000.00
+Working capital loans from banks - secured,IA_EL032,-991198000.00,-999518000.00
+Working capital loans from banks - unsecured,IA_EL032,-1521404000.00,-2001929000.00
+Buyers' credit from banks - unsecured,IA_EL034,0.00,-97111000.00
+Lease liabilities - due after one year,IA_EL022,-106958000.00,-164782000.00
+Lease liabilities - due within one year,IA_EL036,-60425000.00,-38249000.00
+Trade payables - micro and small enterprises,IA_EL037,-621911000.00,-276551000.00
+Trade payables - others,IA_EL038,-2046860000.00,-2381809000.00
+Derivative liabilities at FVTPL - non-current,IA_EL026,-126187000.00,0.00
+Creditors for capital goods,IA_EL041,-143920000.00,-78180000.00
+Unpaid dividend,IA_EL040,-7367000.00,-7668000.00
+Sundry deposits from dealers and others,IA_EL043,-466392000.00,-462705000.00
+Derivative liabilities at FVTPL,IA_EL044,-39207000.00,-32089000.00
+Contract liability - performance obligation,IA_EL044,-143699000.00,-139907000.00
+Contract liability - advances from customers,IA_EL044,-364211000.00,-203626000.00
+Liabilities on business acquisition,IA_EL044,-79484000.00,-84393000.00
+Discounts and commissions payable,IA_EL044,-251028000.00,-236472000.00
+Provision for gratuity,IA_EL027,-113379000.00,-67600000.00
+Provision for compensated absences - non-current,IA_EL027,-100032000.00,-93946000.00
+Provision for compensated absences - current,IA_EL048,-16029000.00,-14148000.00
+Provision for other long-term employee benefits,IA_EL048,0.00,-4930000.00
+Provision for other employee costs,IA_EL048,0.00,-4997000.00
+Provision for litigations,IA_EL049,-23669000.00,-23673000.00
+Provision - others,IA_EL049,-39000000.00,-39000000.00
+Deferred tax liability (net),IA_EL029,-392812000.00,-377823000.00
+Statutory dues payable,IA_EL045,-166436000.00,-171792000.00
+Advance received for sale of assets held for sale,IA_EL064,-8818000.00,-8700000.00
+Other liabilities,IA_EL064,-131799000.00,-124939000.00
+Income tax liabilities (net),IA_EL050,-30161000.00,-16176000.00
+Sale of finished goods,IA_PL001,-22131074000.00,-21861677000.00
+Sale of traded goods,IA_PL001,-2058920000.00,-1916783000.00
+Service concession income - wind power,IA_PL002,-21847000.00,-15118000.00
+Scrap sales,IA_PL003,-40866000.00,-88550000.00
+Liabilities no longer required written back,IA_PL003,-12565000.00,-13685000.00
+Dividend income - Birla Buildings Limited,IA_PL005,-50000.00,-38000.00
+Dividend income from subsidiary,IA_PL005,-217490000.00,0.00
+Gain on sale of current investments (net),IA_PL049,-1205000.00,-1784000.00
+Interest income on deposits - amortised cost,IA_PL004,-10983000.00,-9975000.00
+Interest income on loan to subsidiary,IA_PL004,-136283000.00,-109340000.00
+Commission income on corporate guarantee,IA_PL009,-18503000.00,-14498000.00
+Interest on income tax refunds,IA_PL009,-10379000.00,-373000.00
+Rent received - investment property,IA_PL009,-52563000.00,-56524000.00
+Rent received - others,IA_PL009,-1039000.00,-972000.00
+"Profit on sale of property, plant and equipment",IA_PL007,-72908000.00,0.00
+Net foreign exchange gain,IA_PL008,-292831000.00,-116445000.00
+Government grant income,IA_PL009,0.00,-2818000.00
+Miscellaneous income,IA_PL009,-23533000.00,-14384000.00
+Subsidy received,IA_PL009,-11405000.00,-18526000.00
+Raw materials consumed - opening stock,IA_PL010,1872912000.00,2101826000.00
+Raw materials consumed - stock acquired in business combination,IA_PL010,0.00,127166000.00
+Purchases of raw materials,IA_PL010,12296110000.00,12865141000.00
+Raw materials consumed - closing stock,IA_PL010,-1830447000.00,-1872912000.00
+Purchases of stock-in-trade,IA_PL011,1988491000.00,1529837000.00
+"Change in inventories, opening - finished goods",IA_PL012,2021426000.00,1789516000.00
+"Change in inventories, opening - stock-in-trade",IA_PL012,131639000.00,41709000.00
+"Change in inventories, opening - work-in-progress",IA_PL012,39147000.00,58649000.00
+"Change in inventories, opening - acquired in business combination",IA_PL012,0.00,126054000.00
+"Change in inventories, opening - trial run production capitalised",IA_PL012,0.00,489000.00
+"Change in inventories, closing - finished goods",IA_PL013,-1766444000.00,-2021426000.00
+"Change in inventories, closing - stock-in-trade",IA_PL013,-70931000.00,-131639000.00
+"Change in inventories, closing - work-in-progress",IA_PL013,-21249000.00,-39147000.00
+"Salaries, wages and bonus",IA_PL014,1998194000.00,2019374000.00
+Contribution to provident and other funds,IA_PL015,92848000.00,95868000.00
+Employee share-based payment expense,IA_PL017,-293000.00,33278000.00
+Gratuity expense,IA_PL016,80716000.00,36771000.00
+Staff welfare expenses,IA_PL018,102651000.00,114113000.00
+Interest on long-term loans,IA_PL019,105925000.00,100422000.00
+Interest on working capital loans,IA_PL019,229157000.00,225996000.00
+Interest on other financial liabilities,IA_PL021,91000.00,3983000.00
+Interest on lease liabilities,IA_PL020,18799000.00,17268000.00
+Interest on income tax,IA_PL055,177000.00,90000.00
+Interest on security deposits and others,IA_PL021,5051000.00,17027000.00
+Other borrowing costs,IA_PL021,1563000.00,3085000.00
+"Depreciation on property, plant and equipment",IA_PL023,733744000.00,700990000.00
+Amortisation of intangible assets,IA_PL026,78714000.00,95729000.00
+Depreciation on investment property,IA_PL025,2707000.00,3037000.00
+Depreciation on right-of-use assets,IA_PL024,60139000.00,52161000.00
+Consumption of stores and spares,IA_PL040,449216000.00,446410000.00
+Power and fuel,IA_PL027,1020903000.00,968192000.00
+Contract wages,IA_PL040,761174000.00,769522000.00
+Repairs - plant and equipment,IA_PL029,90849000.00,100302000.00
+Repairs - buildings,IA_PL029,36884000.00,31522000.00
+Repairs - others,IA_PL029,198817000.00,171213000.00
+Carriage outwards,IA_PL040,2372555000.00,2192166000.00
+Packing expenses,IA_PL040,106134000.00,108706000.00
+Rent - short-term leases,IA_PL028,74077000.00,72838000.00
+Rates and taxes,IA_PL031,73258000.00,69285000.00
+Insurance,IA_PL030,33236000.00,26133000.00
+"Professional, consultancy and legal expenses",IA_PL033,283561000.00,243820000.00
+Payments to the auditor,IA_PL034,15002000.00,17390000.00
+Advertisement and sales promotion,IA_PL040,479615000.00,397975000.00
+Travelling and conveyance,IA_PL032,244800000.00,252824000.00
+Commission on sales,IA_PL040,14969000.00,34261000.00
+Directors' commission,IA_PL040,1575000.00,3222000.00
+Directors' sitting fees,IA_PL040,5800000.00,8450000.00
+Donations,IA_PL040,0.00,40000000.00
+"Loss on sale of property, plant and equipment",IA_PL038,0.00,29433000.00
+"Provision for impairment of receivables, advances and other assets",IA_PL036,70780000.00,32298000.00
+Impairment loss on assets held for sale,IA_PL040,11203000.00,0.00
+Fair value loss on derivatives at FVTPL,IA_PL056,170262000.00,72860000.00
+Corporate social responsibility expenditure,IA_PL035,19915000.00,33188000.00
+Miscellaneous expenses,IA_PL040,187506000.00,198355000.00
+Gain on sale of assets held for sale (exceptional),IA_PL041,-394065000.00,-818941000.00
+Provision for diminution in value of investment in subsidiary (exceptional),IA_PL041,742000000.00,0.00
+Current tax,IA_PL042,113511000.00,214063000.00
+Income tax for earlier years,IA_PL044,-115384000.00,-12860000.00
+Deferred tax charge / (credit),IA_PL043,15928000.00,-91533000.00
+OCI - remeasurement of defined benefit plans,IA_OC001,3901000.00,10608000.00
+OCI - tax on remeasurement of defined benefit plans,IA_OC005,-963000.00,-2675000.00
+OCI - fair value change on equity investments,IA_OC002,-168000.00,-716000.00
+OCI - tax on fair value change of equity investments,IA_OC005,24000.00,102000.00

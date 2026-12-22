@@ -47,7 +47,7 @@ fn random(seed: u64, share: u64) -> Books {
     // And one line on a ledger that is there.
     (lines[0].name, lines[0].code) = (ledgers[0].name.clone(), ledgers[0].code.clone());
     let entries = vec![Entry { no: 1, narration: "random".into(), lines }];
-    Books { company: "R".into(), year_end: 2026, unit: Unit::Rupee, ledgers, entries, reclass: vec![], facts: BTreeMap::new() }
+    Books { company: "R".into(), year_end: 2026, unit: Unit::Rupee, ledgers, entries, reclass: vec![], facts: BTreeMap::new(), tolerance: 0, look: Default::default() }
 }
 
 #[test]
@@ -58,8 +58,20 @@ fn every_check_holds_on_two_thousand_generated_books() {
         for c in checks::run(&b, &p) {
             assert!(c.ok, "seed {seed}: {} {}", c.label, c.result);
         }
+        // A trial balance out by a rupee or two is carried openly: every check knows the exact difference.
+        if seed % 4 == 0 && !b.ledgers.is_empty() {
+            let mut out = b.clone();
+            let at = (seed as usize) % out.ledgers.len();
+            (out.ledgers[at].cy, out.ledgers[at].py, out.tolerance) = (out.ledgers[at].cy + 150, out.ledgers[at].py - 70, 200);
+            let q = build(&out);
+            for c in checks::run(&out, &q) {
+                assert!(c.ok, "seed {seed}, out by 1.50: {} {}", c.label, c.result);
+            }
+            out.tolerance = 0;
+            assert!(checks::run(&out, &q).iter().any(|c| !c.ok));
+        }
         for n in &p.notes {
-            let sum: i64 = n.lines.iter().filter(|l| !l.key.ends_with(".total")).filter_map(|l| l.cy).sum();
+            let sum: i64 = n.lines.iter().filter(|l| l.kind == RowKind::Line).filter_map(|l| l.cy).sum();
             assert_eq!(sum, n.lines.last().unwrap().cy.unwrap(), "seed {seed} {}", n.title);
         }
         // Each Division II heading is the sum of where Ind AS 118 puts it, in both years.
@@ -78,6 +90,16 @@ fn every_check_holds_on_two_thousand_generated_books() {
 
 #[test]
 fn an_empty_year_builds() {
-    let b = Books { company: "E".into(), year_end: 2026, unit: Unit::Rupee, ledgers: vec![], entries: vec![], reclass: vec![], facts: BTreeMap::new() };
+    let b = Books {
+        company: "E".into(),
+        year_end: 2026,
+        unit: Unit::Rupee,
+        ledgers: vec![],
+        entries: vec![],
+        reclass: vec![],
+        facts: BTreeMap::new(),
+        tolerance: 0,
+        look: Default::default(),
+    };
     assert_eq!(build(&b).cy("bs.assets"), 0);
 }

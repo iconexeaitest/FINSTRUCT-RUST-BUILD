@@ -93,21 +93,100 @@ fn figure(year: &Value, sheet: &str, key: &str, column: &str) -> i64 {
 async fn answer(o: &Office, y: i64) {
     for a in o.year(y).await["asks"].as_array().unwrap() {
         let v = match (a["key"].as_str().unwrap(), a["kind"].as_str().unwrap()) {
-            ("ageing.receivables", _) => "11,00,00,000|0|0|0|0|0",
             ("py:soce.IA_EL001.open", _) => "10,00,00,000",
             ("py:soce.IA_EL002.open", _) => "5,00,00,000",
             ("py:soce.IA_EL003.open", _) => "2,00,00,000",
+            ("py:soce.IA_EL006.open", _) => "2,16,00,000",
             (_, "text") => "Nil",
             (_, "count") => "100000",
             _ => "0",
         };
         o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": v})).await.unwrap();
     }
+    // The MSMED Act table is entered whole. The rest do not apply to this invented company.
+    let v = o.year(y).await;
+    for t in v["pack"]["notes"].as_array().unwrap().iter().flat_map(|n| n["tables"].as_array().cloned().unwrap_or_default()) {
+        if t["id"] == "msmed" {
+            let cells: serde_json::Map<String, Value> =
+                t["rows"].as_array().unwrap().iter().flat_map(|r| r["cells"].as_array().unwrap()).filter_map(|c| c["fact"].as_str()).map(|k| (k.into(), json!("0"))).collect();
+            let mut wrong = cells.clone();
+            wrong.insert("t.msmed.late.0".into(), json!("ten"));
+            assert!(o.act(&o.maker, "fact", json!({"year": y, "cells": wrong})).await.is_err(), "one bad cell saves none");
+            o.act(&o.maker, "fact", json!({"year": y, "cells": cells})).await.unwrap();
+        } else if t["needed"] != 0 {
+            o.act(&o.maker, "fact", json!({"year": y, "key": format!("skip:{}", t["id"].as_str().unwrap()), "value": "Invented company"})).await.unwrap();
+        }
+    }
     // Last year's cash flow has to end at last year's cash.
     let v = o.year(y).await;
     let gap = figure(&v, "cfs", "cf.open", "cy") - figure(&v, "cfs", "cf.close", "py");
     let text = format!("{}{}.{:02}", if gap < 0 { "-" } else { "" }, gap.abs() / 100, gap.abs() % 100);
     o.act(&o.maker, "fact", json!({"year": y, "key": "py:cf.wc.payables", "value": text})).await.unwrap();
+}
+
+/// The office's own settings: who may change them, what they allow, and that an outside opinion decides nothing.
+#[tokio::test(flavor = "multi_thread")]
+async fn settings_hold_and_the_ai_adviser_only_suggests() {
+    use std::io::{Read, Write};
+    let o = Office::new("settings").await;
+    let state = || async { o.get("/api/state").await.1 };
+    let mut s = state().await["office"]["settings"].clone();
+    assert_eq!((s["tolerance"].as_i64(), s["ai"]["mode"].as_str()), (Some(300), Some("off")));
+
+    // A model on this computer that answers every question with the same head, and one head that does not exist.
+    let door = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+    let port = door.local_addr().unwrap().port();
+    let heard = std::sync::Arc::new(std::sync::Mutex::new(String::new()));
+    let ear = heard.clone();
+    std::thread::spawn(move || {
+        for mut c in door.incoming().flatten() {
+            let (mut all, mut buf) = (Vec::new(), [0u8; 65536]);
+            loop {
+                let n = c.read(&mut buf).unwrap_or(0);
+                all.extend(&buf[..n]);
+                let t = String::from_utf8_lossy(&all).to_string();
+                let want = t.to_lowercase().split("content-length: ").nth(1).and_then(|x| x.split("\r\n").next().unwrap().parse::<usize>().ok()).unwrap_or(0);
+                if n == 0 || t.split_once("\r\n\r\n").is_some_and(|b| b.1.len() >= want) {
+                    ear.lock().unwrap().push_str(&t);
+                    break;
+                }
+            }
+            let said = json!({"choices": [{"message": {"content": "{\"answers\":[{\"ledger\":1,\"code\":\"IA_EL038\",\"why\":\"A creditor\"},{\"ledger\":2,\"code\":\"NOT_A_HEAD\",\"why\":\"x\"}]}"}}]}).to_string();
+            let _ = write!(c, "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{said}", said.len());
+        }
+    });
+
+    s["tolerance"] = json!(400);
+    assert!(o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap_err().1.contains("₹ 3"));
+    s["tolerance"] = json!(100);
+    s["ai"] = json!({"mode": "local", "provider": "compatible", "model": "small", "address": format!("http://127.0.0.1:{port}/v1"), "per_run": 1, "per_day": 1});
+    o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap();
+    assert_eq!(state().await["office"]["settings"]["tolerance"], 100);
+
+    let y = o.act(&o.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
+    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
+    assert!(o.act(&o.maker, "ai_suggest", json!({"year": y})).await.unwrap_err().1.contains("not turned on for this client"));
+    let c = o.year(y).await["client"].clone();
+    let mut client = c.clone();
+    client["ai"] = json!(true);
+    o.act(&o.maker, "client_save", client).await.unwrap();
+    let before = o.year(y).await["ledgers"].clone();
+    o.act(&o.maker, "ai_suggest", json!({"year": y})).await.unwrap();
+    let after = o.year(y).await["ledgers"].clone();
+    let mut said = 0;
+    for (a, b) in before.as_array().unwrap().iter().zip(after.as_array().unwrap()) {
+        for k in ["code", "status", "head"] {
+            assert_eq!(a[k], b[k], "{}", a["name"]);
+        }
+        for k in ["code", "score", "hold"] {
+            assert_eq!(a["proposal"][k], b["proposal"][k], "{}", a["name"]);
+        }
+        said += b["proposal"]["votes"].as_array().unwrap().iter().filter(|v| v["agent"] == "A").count();
+    }
+    assert_eq!(said, 1, "a head that does not exist is dropped");
+    let name = c["name"].as_str().unwrap().split(' ').next().unwrap().to_lowercase();
+    assert!(heard.lock().unwrap().contains("Ledgers:") && !heard.lock().unwrap().to_lowercase().contains(&name));
+    assert!(o.act(&o.maker, "ai_suggest", json!({"year": y})).await.unwrap_err().1.contains("limit"), "the daily limit holds");
 }
 
 #[tokio::test]
@@ -159,12 +238,12 @@ async fn each_person_does_only_their_part() {
         "reclass_add",
         "submit",
         "rule",
-        "zoho_connect",
+        "ai_suggest",
         "tally_tb",
     ] {
         assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the preparer can do this".into()), "{a}");
     }
-    for a in ["entry_post", "entry_reject", "return", "lock", "unlock"] {
+    for a in ["entry_post", "entry_reject", "return", "lock", "unlock", "settings_save", "ai_key", "ai_key_drop", "ai_test", "backup_now"] {
         assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the reviewer can do this".into()), "{a}");
     }
     // An action that is not listed is refused, whoever asks.

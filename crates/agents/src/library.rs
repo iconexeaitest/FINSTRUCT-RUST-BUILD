@@ -1,8 +1,9 @@
 //! The Schedule III library agent and the books group agent. Their knowledge is in `data/masters/`.
 use crate::words::words;
 use crate::{Item, Vote};
+use finstruct_engine::Master;
 use serde::Deserialize;
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
 
 #[derive(Deserialize)]
@@ -111,4 +112,15 @@ pub fn group_vote(i: &Item) -> Option<GroupHint> {
     let g = name.split('>').find_map(|part| groups.get(&words(part).join(" ")))?;
     let vote = g.code.clone().map(|code| Vote { agent: 'G', code, score: g.score, why: format!("Kept under \"{}\" in the books", g.name) });
     Some(GroupHint { name: name.into(), statement: g.statement.clone(), vote, note: g.note.clone() })
+}
+
+/// Every accounting word the masters use: the heads, the library and the usual groups. No client's text is in it.
+pub fn vocabulary() -> &'static HashSet<String> {
+    static WORDS: OnceLock<HashSet<String>> = OnceLock::new();
+    WORDS.get_or_init(|| {
+        let groups: RawGroups = serde_json::from_str(include_str!("../../../data/masters/GROUPS.json")).expect("GROUPS.json");
+        let heads = Master::div2().lines.iter().flat_map(|l| words(&l.label()));
+        let library = rules().iter().flat_map(|r| &r.any).flat_map(|p| p.words.clone());
+        heads.chain(library).chain(groups.groups.iter().flat_map(|g| words(&g.name))).collect()
+    })
 }

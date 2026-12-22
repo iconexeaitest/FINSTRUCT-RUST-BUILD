@@ -4,12 +4,14 @@ mod finish;
 mod guardrail;
 pub mod learner;
 mod library;
+mod mask;
 pub mod security;
 pub mod words;
 
 pub use finish::finish;
 use finstruct_engine::{Category, Master, Paise};
 use library::{group_vote, library_votes, GroupHint};
+pub use mask::mask;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
 use words::{key, similar, words};
@@ -60,7 +62,8 @@ pub struct Past {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Vote {
-    /// R firm rules, P past confirmations, F code in the file, G group in the books, L Schedule III library, S similar names.
+    /// R firm rules, P past confirmations, F code in the file, G group in the books, L Schedule III library, S similar names,
+    /// A an outside model the office turned on. An A vote is added last and never changes a head, a score or a hold.
     pub agent: char,
     pub code: String,
     pub score: u32,
@@ -103,6 +106,8 @@ pub struct Run {
 
 #[derive(Default)]
 pub struct Knowledge {
+    /// How far the trial balance may be out, by the office's setting.
+    pub tolerance: Paise,
     pub rules: Vec<FirmRule>,
     pub past: Vec<Past>,
 }
@@ -113,14 +118,26 @@ type Ballot = BTreeMap<i64, Vec<Vote>>;
 pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
     let mut steps = Vec::new();
     let total: [Paise; 2] = [items.iter().map(|i| i.cy).sum(), items.iter().map(|i| i.py).sum()];
+    let within = total.iter().all(|d| d.abs() <= k.tolerance);
     let grouped = items.iter().filter(|i| i.group.is_some()).count();
     steps.push(step(
         "Intake agent",
         "Read the trial balance",
-        format!("{} ledgers, {} with a group. {}", items.len(), grouped, if total == [0, 0] { "Both years sum to zero" } else { "Does not sum to zero" }),
-        if total == [0, 0] { "done" } else { "problem" },
+        format!(
+            "{} ledgers, {} with a group. {}",
+            items.len(),
+            grouped,
+            if total == [0, 0] {
+                "Both years sum to zero"
+            } else if within {
+                "Out by a small difference that the office accepts"
+            } else {
+                "Does not sum to zero"
+            }
+        ),
+        if within { "done" } else { "problem" },
     ));
-    if total != [0, 0] {
+    if !within {
         return Run { steps, proposals: Vec::new() };
     }
     let suspect: BTreeMap<i64, String> = items.iter().filter_map(|i| security::unsafe_text(i).map(|w| (i.id, w))).collect();
@@ -286,7 +303,7 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposa
         category_why: None,
         category_ask: None,
     };
-    let Some((code, score)) = ranked.first().cloned() else {
+    let Some((code, mut score)) = ranked.first().cloned() else {
         p.hold = Some("No agent recognised this ledger".into());
         return p;
     };
@@ -308,9 +325,85 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposa
     } else if line.is_some_and(|l| !l.signed && !i.nil() && l.is_debit() != i.debit()) {
         p.hold = Some(format!("A {} balance is unusual for {}", if i.debit() { "debit" } else { "credit" }, name(&code)));
     }
+    let mut code = code;
+    if let Some((right, says)) = p.hold.is_none().then(|| contradicted(&i.name, &code)).flatten().filter(|_| !decided) {
+        p.hold = Some(match right {
+            Some(r) => format!("The name says {says}, so {} is proposed. Agents first voted for {}", name(r), name(&code)),
+            None => format!("The name says {says}, which {} is not", name(&code)),
+        });
+        if let Some(r) = right {
+            p.votes.push(Vote { agent: 'L', code: r.into(), score: 60, why: format!("The name says {says}") });
+            code = r.into();
+        }
+    }
+    // A second head with a vote behind it means the agents did not agree, however far behind it is.
+    // The name matcher only offers what looks alike, so on its own it does not count as another opinion.
+    if !decided && votes.iter().any(|v| v.agent != 'S' && v.code != ranked[0].0) {
+        score = score.min(AGREED - 1);
+    }
     p.code = Some(code);
     p.score = if p.hold.is_some() { score.min(60) } else { score };
     p
+}
+
+/// When a name states non-current, secured or unsecured and the head is the opposite: the head that fits, if there is one.
+fn contradicted(name: &str, code: &str) -> Option<(Option<&'static str>, &'static str)> {
+    let master = Master::div2();
+    let head = master.get(code).filter(|l| l.statement == "BS")?;
+    let text = name.to_lowercase().replace(['-', '_', '\u{2013}', '\u{2014}'], " ");
+    let has = |w: &str| text.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
+    let long = text.contains("non current") || has("noncurrent");
+    let kind = |t: &str| {
+        if t.contains("unsecured") {
+            Some(false)
+        } else if t.contains("secured") {
+            Some(true)
+        } else {
+            None
+        }
+    };
+    let stated = if has("unsecured") {
+        Some(false)
+    } else if has("secured") {
+        Some(true)
+    } else {
+        None
+    };
+    let sub = head.sub_heading.to_lowercase();
+    let term = long && head.current == Some(true);
+    let security = stated.is_some() && kind(&sub).is_some() && kind(&sub) != stated;
+    if !term && !security {
+        return None;
+    }
+    // Headings and sub-headings are compared without the words that tell the two sides apart.
+    let plain = |t: &str| {
+        let t = t.to_lowercase().replace("unsecured", "").replace("secured", "").replace("non-current", "").replace("current", "");
+        t.split('(').next().unwrap_or("").split_whitespace().collect::<Vec<_>>().join(" ")
+    };
+    let current = if long { Some(false) } else { head.current };
+    let right = master
+        .lines
+        .iter()
+        .find(|l| {
+            l.mappable()
+                && l.statement == "BS"
+                && l.current == current
+                && l.is_debit() == head.is_debit()
+                && plain(&l.heading) == plain(&head.heading)
+                && plain(&l.sub_heading) == plain(&head.sub_heading)
+                && kind(&l.sub_heading.to_lowercase()) == if kind(&sub).is_some() { stated.or(kind(&sub)) } else { None }
+        })
+        .map(|l| l.code.as_str());
+    Some((
+        right,
+        if term {
+            "non-current"
+        } else if stated == Some(true) {
+            "secured"
+        } else {
+            "unsecured"
+        },
+    ))
 }
 
 /// Places profit and loss ledgers in an Ind AS 118 category. Returns how many need an answer.

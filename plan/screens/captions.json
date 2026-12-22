@@ -14,10 +14,24 @@
   "step": 1
  },
  {
+  "ref": "C1",
+  "file": "built/C1-format.webp",
+  "title": "Format by financial year",
+  "caption": "From FY 2027-28 an Ind AS company uses Ind AS 118. FY 2026-27 offers both.",
+  "step": 1
+ },
+ {
   "ref": "C2",
   "file": "built/C2-tally.webp",
   "title": "Read from Tally",
   "caption": "The trial balance with the group of each ledger, before a person accepts it.",
+  "step": 1
+ },
+ {
+  "ref": "C2",
+  "file": "built/C2-tolerance.webp",
+  "title": "A small difference accepted",
+  "caption": "Out by ₹ 2, within the office limit. Shown and recorded, never put into a ledger.",
   "step": 1
  },
  {
@@ -56,6 +70,13 @@
   "step": 1
  },
  {
+  "ref": "F2",
+  "file": "built/F2-reconciliation.webp",
+  "title": "Reconciliation of the two formats",
+  "caption": "Each Division II heading, split by where Ind AS 118 puts it, for both years.",
+  "step": 1
+ },
+ {
   "ref": "F3",
   "file": "built/F3-cf.webp",
   "title": "Cash flow statement",
@@ -80,7 +101,35 @@
   "ref": "N1",
   "file": "built/N1-notes.webp",
   "title": "Notes",
-  "caption": "Built from the trial balance.",
+  "caption": "Laid out as listed companies publish them. A green dot is a complete note.",
+  "step": 2
+ },
+ {
+  "ref": "N1",
+  "file": "built/N1-ppe.webp",
+  "title": "Property, plant and equipment",
+  "caption": "Gross amount, depreciation and net amount by class, for both years.",
+  "step": 2
+ },
+ {
+  "ref": "N1",
+  "file": "built/N1-receivables.webp",
+  "title": "Trade receivables",
+  "caption": "Ageing in the Schedule III columns for both years.",
+  "step": 2
+ },
+ {
+  "ref": "N1",
+  "file": "built/N1-payables.webp",
+  "title": "Trade payables",
+  "caption": "Yellow cells are for the client to give.",
+  "step": 2
+ },
+ {
+  "ref": "N1",
+  "file": "built/N1-shares.webp",
+  "title": "Equity share capital",
+  "caption": "Reconciliation of shares, holders above 5% and promoters.",
   "step": 2
  },
  {
@@ -109,6 +158,27 @@
   "file": "built/H1-dark.webp",
   "title": "Dark theme",
   "caption": "The same home screen after dark.",
+  "step": 2
+ },
+ {
+  "ref": "S1",
+  "file": "built/S1-rounding.webp",
+  "title": "Settings",
+  "caption": "Units, decimals and how figures look.",
+  "step": 2
+ },
+ {
+  "ref": "S1",
+  "file": "built/S1-tolerance.webp",
+  "title": "Trial balance limit",
+  "caption": "Nil to ₹ 3. Above it the file is refused.",
+  "step": 2
+ },
+ {
+  "ref": "S1",
+  "file": "built/S1-ai.webp",
+  "title": "AI corner",
+  "caption": "Off until the reviewer turns it on. It only suggests.",
   "step": 2
  }
 ]

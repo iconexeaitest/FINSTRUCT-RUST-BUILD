@@ -1,7 +1,8 @@
 //! Facts a trial balance cannot hold. Each is asked for, never estimated.
 use crate::books::Books;
-use crate::money::{parse_amount, show, Paise};
-use crate::statements::{Pack, RowKind};
+use crate::master::Master;
+use crate::money::parse_amount;
+use crate::statements::{taxed_apart, Pack, RowKind};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -10,8 +11,6 @@ pub enum Kind {
     Amount,
     Count,
     Text,
-    /// Six amounts separated by `|`.
-    Ageing,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -23,13 +22,14 @@ pub struct Ask {
     pub group: &'static str,
     pub value: Option<String>,
     pub problem: Option<String>,
+    /// Asked, but the year can be signed without it.
+    pub optional: bool,
 }
 
-pub const AGEING: [&str; 6] = ["Not due", "Under 6 months", "6 months to 1 year", "1 to 2 years", "2 to 3 years", "Over 3 years"];
-
-fn gross_receivables(b: &Books) -> Paise {
-    let by = b.by_code();
-    ["IA_AS041", "IA_AS042", "IA_AS043", "IA_AS044", "IA_AS057", "IA_AS074", "IA_AS025", "IA_AS075", "IA_AS076"].iter().filter_map(|c| by.get(c)).map(|v| v[0]).sum()
+impl Ask {
+    pub fn open(&self) -> bool {
+        !self.optional && (self.value.is_none() || self.problem.is_some())
+    }
 }
 
 /// Turns what a person typed into the stored form, or says what is wrong with it.
@@ -41,13 +41,6 @@ pub fn clean(kind: Kind, text: &str) -> Result<String, String> {
         Kind::Amount if t.is_empty() => Err("Enter an amount. For nil, enter 0".into()),
         Kind::Amount => parse_amount(t).map(|v| v.to_string()),
         Kind::Count => t.replace(',', "").parse::<i64>().ok().filter(|v| *v >= 0).map(|v| v.to_string()).ok_or_else(|| "Enter a whole number".into()),
-        Kind::Ageing => {
-            let parts: Vec<&str> = t.split('|').collect();
-            if parts.len() != AGEING.len() {
-                return Err("Fill all six boxes. For nil, enter 0".into());
-            }
-            Ok(parts.iter().map(|p| parse_amount(p).map(|v| v.to_string())).collect::<Result<Vec<_>, _>>()?.join("|"))
-        }
     }
 }
 
@@ -55,18 +48,11 @@ pub fn clean(kind: Kind, text: &str) -> Result<String, String> {
 pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     let mut out = Vec::new();
     let mut add = |key: &str, label: &str, why: &str, kind: Kind, group: &'static str| {
-        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind, group, value: books.facts.get(key).cloned(), problem: None });
+        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind, group, value: books.facts.get(key).cloned(), problem: None, optional: false });
     };
     add("note.corporate", "Note 1: corporate information", "Schedule III and Ind AS 1 need it in words", Kind::Text, "Notes");
     add("note.policies", "Note 2: material accounting policies", "Ind AS 1 needs it in words", Kind::Text, "Notes");
-    let gross = gross_receivables(books);
-    if gross != 0 {
-        add("ageing.receivables", "Trade receivables ageing, before the allowance", "Schedule III asks for the ageing", Kind::Ageing, "Notes");
-    }
-    let by = books.by_code();
-    if ["IA_EL037", "IA_EL023"].iter().any(|c| by.get(c).is_some_and(|v| v[0] != 0)) {
-        add("msme.interest", "Interest due to micro and small suppliers", "The MSMED Act needs it disclosed, even when nil", Kind::Amount, "Notes");
-    }
+    add("note.shares", "Equity share capital: rights attached to the shares", "From the articles of association", Kind::Text, "Notes");
     add("note.contingent", "Contingent liabilities and commitments", "Not in a trial balance. Say nil if there are none", Kind::Text, "Notes");
     add("note.related", "Related parties and transactions", "Ind AS 24. Not in a trial balance", Kind::Text, "Notes");
     add("eps.shares.cy", "Weighted average equity shares, this year", "Needed for earnings per share", Kind::Count, "Earnings per share");
@@ -78,21 +64,100 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
             if l.kind == RowKind::Group {
                 head = &l.label;
             }
-            if l.py_fact && l.key != "soce.IA_EL006.open" {
+            if l.py_fact {
                 let label = if s.id == "cf" { l.label.clone() } else { format!("{head}: opening balance last year") };
                 add(&format!("py:{}", l.key), &label, "From last year's signed statements", Kind::Amount, group);
             }
         }
     }
-    for a in &mut out {
-        if a.key == "ageing.receivables" {
-            if let Some(v) = &a.value {
-                let total: Paise = v.split('|').filter_map(|p| p.parse::<Paise>().ok()).sum();
-                if total != gross {
-                    a.problem = Some(format!("The ageing adds to {}, but receivables before the allowance are {}", show(total), show(gross)));
-                }
+    let by = books.by_code();
+    let live = |c: &str| by.get(c).is_some_and(|v| *v != [0, 0]);
+    let master = Master::div2();
+    for (_, item, _) in taxed_apart(&live) {
+        for (y, when) in [("cy", "this year"), ("py", "last year")] {
+            let label = format!("Tax on: {}, {when}", master.get(item).map_or(item, |m| &m.sub_heading));
+            add(
+                &format!("ocitax.{item}.{y}"),
+                &label,
+                "One tax ledger covers several items. A charge is positive. The rest stays in retained earnings",
+                Kind::Amount,
+                "Other comprehensive income",
+            );
+        }
+    }
+    let asked: Vec<String> = out.iter().map(|a| a.key.clone()).collect();
+    let mut may = |key: &str, label: &str, why: &str, group: &'static str| {
+        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind: Kind::Amount, group, value: books.facts.get(key).cloned(), problem: None, optional: true });
+    };
+    for (y, when) in [("cy", "this year"), ("py", "last year")] {
+        may(
+            &format!("dividend.{y}"),
+            &format!("Dividends paid, {when}"),
+            "Shown on its own line in the statement of changes in equity. Leave it empty if there was none",
+            "If there were any",
+        );
+    }
+    for key in ["cf.noncash", "cf.inv.acquisitions"] {
+        if let Some(l) = pack.cfs.get(key).filter(|l| !l.py_fact || books.facts.contains_key(&format!("py:{key}"))) {
+            if !asked.contains(&format!("py:{key}")) {
+                may(&format!("py:{key}"), &format!("{}, last year", l.label), "From last year's signed cash flow. Leave it empty if there was none", "If there were any");
             }
         }
     }
     out
+}
+
+/// Everything still to be given: the facts, then the tables of the notes.
+pub fn still_open(asks: &[Ask], pack: &Pack) -> Vec<String> {
+    let facts = asks.iter().filter(|a| a.open()).map(|a| a.problem.clone().unwrap_or_else(|| a.label.clone()));
+    let tables = pack.notes.iter().flat_map(|n| n.tables.iter().map(move |t| (n, t))).filter(|(_, t)| t.open());
+    facts.chain(tables.map(|(n, t)| format!("Note {}, {}{}", n.note.unwrap_or(0), t.title, t.problem.as_ref().map_or(String::new(), |p| format!(": {p}"))))).collect()
+}
+
+/// A fact in a note table: its kind, if the table asks for it. `list.` keys hold rows and `skip:` keys a reason.
+pub fn table_fact(pack: &Pack, key: &str) -> Option<TableFact> {
+    let tables = || pack.notes.iter().flat_map(|n| &n.tables);
+    if let Some(id) = key.strip_prefix("skip:") {
+        return tables().find(|t| t.id == id).map(|_| TableFact::Reason);
+    }
+    if let Some(l) = tables().filter_map(|t| t.list.as_ref()).find(|l| l.key == key) {
+        return Some(TableFact::Rows(l.cols.iter().map(|c| c.1).collect()));
+    }
+    tables().flat_map(|t| t.figures()).find(|f| f.4.is_some_and(|k| k == key)).map(|f| TableFact::Figure { count: f.3 })
+}
+
+pub enum TableFact {
+    Figure { count: bool },
+    Rows(Vec<bool>),
+    Reason,
+}
+
+impl TableFact {
+    pub fn clean(&self, text: &str) -> Result<String, String> {
+        let figure = |count: bool, t: &str| clean(if count { Kind::Count } else { Kind::Amount }, if t.trim().is_empty() { "0" } else { t });
+        match self {
+            TableFact::Reason => clean(Kind::Text, text),
+            // Shares bought back make the number negative.
+            TableFact::Figure { count: true } if text.trim().starts_with(['-', '(']) => {
+                clean(Kind::Count, text.trim().trim_start_matches(['-', '(']).trim_end_matches(')')).map(|v| format!("-{v}"))
+            }
+            TableFact::Figure { count } => clean(if *count { Kind::Count } else { Kind::Amount }, text),
+            TableFact::Rows(cols) => {
+                let mut rows = Vec::new();
+                for l in text.lines().filter(|l| l.split('|').any(|c| !c.trim().is_empty())).take(200) {
+                    let parts: Vec<&str> = l.split('|').collect();
+                    let name = parts[0].trim();
+                    if name.is_empty() || parts.len() != cols.len() + 1 {
+                        return Err("Each row needs a name and its figures".into());
+                    }
+                    let figures = cols.iter().zip(&parts[1..]).map(|(c, t)| figure(*c, t)).collect::<Result<Vec<_>, _>>()?;
+                    rows.push(format!("{}|{}", name.chars().take(200).collect::<String>(), figures.join("|")));
+                }
+                if rows.is_empty() {
+                    return Err("Enter at least one row, or leave the table out with a reason".into());
+                }
+                Ok(rows.join("\n"))
+            }
+        }
+    }
 }

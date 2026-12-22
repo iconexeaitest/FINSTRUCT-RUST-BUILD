@@ -3,12 +3,13 @@
 // The program must be new (an empty data folder). With "stand-ins", Tally and Zoho Books are read
 // from `cargo run -p finstruct-connect --example standin`.
 import { open, wait } from './chrome.mjs';
-import { mkdirSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [address, folder, standins] = process.argv.slice(2);
 const out = resolve(folder);
 mkdirSync(join(out, 'files'), { recursive: true });
+const notes = readFileSync(new URL('./notes.js', import.meta.url), 'utf8').replace(/^\/\/.*$/gm, '').trim();
 const p = await open(address, { downloads: join(out, 'files') });
 const stages = [];
 const { js, click, type, key, until } = p;
@@ -56,6 +57,11 @@ try {
   await p.file(bad, () => click('.cmd .btn.pri'));
   await until("document.body.innerText.includes('was not accepted')"); await is('S.y.ledgers.length', 0, 'nothing is imported');
   await shot('refused', 'A trial balance that is out by ₹ 100 is refused. Nothing is imported.');
+  const near = join(out, 'files', 'out-by-two-rupees.csv');
+  writeFileSync(near, 'Ledger,Debit,Credit,Previous debit,Previous credit\nCash in hand,1002.00,,900.00,\nEquity share capital,,1000.00,,900.00\n');
+  await p.file(near, () => click('.cmd .btn.pri')); await until('S.y.pending');
+  await shot('within-tolerance', 'A difference of ₹ 2 is within the office limit. It is shown and recorded, never hidden.');
+  await click('.btn', 'Do not use it');
   if (standins) {
     await click('.cmd .btn', 'From Tally'); await shot('tally', 'Reading straight from Tally.');
     await click('.dlg .btn.pri'); await until("document.querySelector('.dlg [name=company]')"); await click('.dlg .btn.pri');
@@ -100,31 +106,45 @@ try {
     'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
     'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
     'note.contingent': 'Nil', 'note.related': 'Loan from Aarav Holdings Pvt Ltd (promoter group): ₹ 300.00 lakh. Previous year: ₹ 300.00 lakh.',
-    'msme.interest': '0', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
+    'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
   };
-  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 5, 'cf.finance-costs': 207, 'cf.investing-income': -29, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 27, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200 };
+  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 5, 'cf.finance-costs': 207, 'cf.investing-income': -29, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 27, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
   for (const [k, v] of Object.entries(last)) facts['py:' + k] = lakh(v);
   for (const [k, v] of Object.entries(facts)) await type(`[data-key="${k}"] [data-v]`, v);
-  const ageing = i => `[data-key="ageing.receivables"] label:nth-child(${i}) input`;
-  await type(ageing(1), lakh(100)); await click('.btn.pri', 'Save all'); await until('S.y.asks.filter(a=>a.value===null||a.problem).length===1');
-  await until("document.querySelector('[data-key=\"ageing.receivables\"] .msg').innerText", 'an ageing that does not add up is refused');
-  await shot('fact-refused', 'An ageing that does not add up to receivables is refused, with the difference.');
-  const total = await js("S.y.ledgers.filter(l=>['IA_AS042','IA_AS043'].includes(l.code)&&l.cy>0).reduce((a,l)=>a+l.cy,0)/1e7");
-  await type(ageing(1), lakh(total - 150)); await type(ageing(2), lakh(100)); await type(ageing(3), lakh(30)); await type(ageing(4), lakh(20)); await type(ageing(5), '0'); await type(ageing(6), '0');
-  await click('.btn.pri', 'Save all'); await wait(200);
+  await click('.btn.pri', 'Save all'); await until('!S.y.asks.some(a=>!a.optional&&(a.value===null||a.problem))', 'every fact is entered');
+  // The notes, in the layout that listed companies publish.
+  await tab('Notes'); await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Trade payables')))");
+  await is("document.querySelector('#note .sh span').textContent.includes('Trade payables')", true, 'the note beside the list follows the row');
+  await shot('note-needed', 'Trade payables as listed companies show them. Yellow cells are for the client to give.');
+  await click('#note [data-act=fill]'); await type('.fillt [data-k]', '1000'); await click('.dlg [data-nil]');
+  await shot('note-fill', 'Filling in the ageing. A block copied from Excel can be pasted.'); await click('.dlg .btn.pri'); await said('Saved');
+  await until("document.querySelector('#note .err')", 'an ageing that does not come to the balance is refused');
+  await shot('note-refused', 'An ageing that does not come to payables keeps the note open, with the difference.');
   await signOut();
 
   // The reviewer posts, returns, signs.
   await signIn(...CHECKER); await shot('home-reviewer', 'The home dashboard as the reviewer sees it.');
+  await goTo('S1'); await shot('settings', 'Settings: units, rounding and how figures look. The reviewer changes them.');
+  for (const [t, n, text] of [['Trial balance', 'settings-tolerance', 'How far a trial balance may be out before it is refused: nil to ₹ 3.'], ['AI corner', 'settings-ai', 'The AI corner. Off until the reviewer turns it on, and it only suggests.'], ['Office', 'settings-office', 'Sign-out time, backups and the firm printed under the statements.']]) { await tab(t); await shot(n, text); }
+  await goTo('H1');
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
   await goTo('M2'); await shot('post', 'The reviewer checks the draft entry.');
   await click('.btn.pri', 'Post'); await click('.dlg .btn.pri'); await said('Entry posted');
   await goTo('G2'); await until("document.querySelector('.cmd .btn[disabled]')", 'signing waits for the preparer');
   await signOut(); await signIn(...MAKER);
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
-  await goTo('N1'); const open = await js("S.y.asks.filter(a=>a.value===null||a.problem).map(a=>a.label+': '+(a.problem||'open'))");
+  await goTo('N1');
+  await js(`(async()=>{const all=${notes};const one=Object.entries(all).filter(([k])=>k.startsWith('list.'));const cells=Object.fromEntries(Object.entries(all).filter(([k])=>!k.startsWith('list.')));await act('fact',{cells});for(const [key,value] of one)await act('fact',{key,value})})()`);
+  const open = await js("[...S.y.asks.filter(a=>!a.optional&&(a.value===null||a.problem)).map(a=>a.label+': '+(a.problem||'open')),...S.y.pack.notes.flatMap(n=>(n.tables||[]).filter(tableOpen).map(t=>n.title+', '+t.title+': '+(t.problem||t.needed+' needed')))]");
   if (open.length) throw new Error('Facts still open: ' + open.join('; '));
-  await tab('Notes'); await shot('notes', 'Notes, built from the trial balance.');
+  await tab('Notes');
+  const note = async (t, name, text) => { await js(`selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes(${JSON.stringify(t)})))`); await click('#note .fb'); await shot(name, text); await key('Escape'); };
+  await shot('notes', 'Notes in the layout of published annual reports. A green dot is a complete note.');
+  await note('Property, plant', 'note-ppe', 'Property, plant and equipment: gross amount, depreciation and net amount by class, for both years.');
+  await note('Trade receivables', 'note-receivables', 'Trade receivables with the ageing for both years.');
+  await note('Equity share capital', 'note-shares', 'Share capital: the reconciliation of shares, holders above 5% and promoters.');
+  await note('Borrowings', 'note-borrowings', 'Borrowings as one note with a non-current and a current block.');
+  await note('Tax expense', 'note-tax', 'Tax expense reconciled with profit before tax.');
   await goTo('F1'); await wait(3700); await shot('balance-sheet', 'Balance sheet in the vertical format, this year beside last year.');
   await click('.pb2'); await shot('balance-sheet-part', 'One part of the balance sheet in full view, with the ledgers behind each line.'); await key('Escape');
   await key('Enter', { alt: true }); await until("document.querySelector('.fullv')"); await key('Escape'); await until("!document.querySelector('.fullv')");

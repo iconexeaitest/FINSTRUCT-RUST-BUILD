@@ -17,7 +17,7 @@ fn tally_gives_the_same_trial_balance_as_the_file() {
     let t = Tally::new("127.0.0.1", standin::tally(0)).unwrap();
     let c = t.companies().unwrap();
     assert_eq!((c[0].name.as_str(), c[0].books_from.as_deref()), ("Meridian Home Appliances Limited", Some("2024-04-01")));
-    let got = two_years(t.trial_balance(&c[0].name, 2026).unwrap(), Some(t.trial_balance(&c[0].name, 2025).unwrap()), "Tally").unwrap();
+    let got = two_years(t.trial_balance(&c[0].name, 2026).unwrap(), Some(t.trial_balance(&c[0].name, 2025).unwrap()), "Tally", 0).unwrap();
     same_as_file(&got);
     assert!(got.rows.iter().any(|r| r.group.as_deref() == Some("MSME suppliers > Sundry Creditors > Current Liabilities")));
     assert!(t.trial_balance("Another company", 2026).unwrap_err().contains("Could not find Company"));
@@ -33,7 +33,7 @@ fn zoho_gives_the_same_trial_balance_and_its_own_statements() {
     assert!(zoho::Zoho::sign_in(&b, id, secret, "wrong").is_err());
     let z = zoho::Zoho::sign_in(&b, id, secret, &refresh).unwrap();
     let org = z.organisations().unwrap().remove(0).id;
-    same_as_file(&two_years(z.trial_balance(&org, 2026).unwrap(), Some(z.trial_balance(&org, 2025).unwrap()), "Zoho Books").unwrap());
+    same_as_file(&two_years(z.trial_balance(&org, 2026).unwrap(), Some(z.trial_balance(&org, 2025).unwrap()), "Zoho Books", 0).unwrap());
     let bs = z.statement(&org, "balancesheet", 2026).unwrap();
     assert_eq!(bs[0].amount, bs.iter().find(|r| r.label == "Liabilities & Equities").unwrap().amount);
     assert!(z.statement(&org, "profitandloss", 2026).unwrap().iter().any(|r| r.label == "Net Profit/Loss"));

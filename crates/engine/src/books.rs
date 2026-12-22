@@ -1,6 +1,6 @@
 //! What the statements are built from.
 use crate::master::{Category, Master};
-use crate::money::{Paise, Unit};
+use crate::money::{show, Paise, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
@@ -55,9 +55,57 @@ pub struct Books {
     pub entries: Vec<Entry>,
     pub reclass: Vec<Reclass>,
     pub facts: BTreeMap<String, String>,
+    /// How far the trial balance may be out, in paise, by the office's setting. The difference is shown, never spread.
+    #[serde(default)]
+    pub tolerance: Paise,
+    #[serde(default)]
+    pub look: Look,
+}
+
+/// How figures are printed, and the office that signs. It never changes an amount: those stay in paise.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Look {
+    /// 0, 1 or 2.
+    pub decimals: u8,
+    /// A minus sign in place of brackets.
+    pub minus: bool,
+    /// 0.00 in place of a dash for nil.
+    pub zero: bool,
+    /// Say below each statement that rounded lines may not add up to a rounded total.
+    pub footnote: bool,
+    pub firm: String,
+    pub firm_no: String,
+    pub place: String,
+}
+impl Default for Look {
+    fn default() -> Self {
+        Look { decimals: 2, minus: false, zero: false, footnote: false, firm: String::new(), firm_no: String::new(), place: String::new() }
+    }
 }
 
 impl Books {
+    /// What the trial balance is out by, `[this year, last year]`. Nil unless a tolerance let it in.
+    pub fn difference(&self) -> [Paise; 2] {
+        self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py])
+    }
+    /// What must be said below the statements: an accepted difference, and rounding where the office wants it.
+    pub fn footnotes(&self) -> Vec<String> {
+        let mut out = Vec::new();
+        let d = self.difference();
+        if d != [0, 0] {
+            out.push(format!(
+                "The trial balance is out by ₹ {} this year and ₹ {} last year, within the limit of ₹ {} the office accepts. Assets differ from equity and liabilities by the same amount. No ledger was changed.",
+                show(d[0]),
+                show(d[1]),
+                show(self.tolerance)
+            ));
+        }
+        if self.look.footnote {
+            out.push("Figures are rounded after they are added, so a total may differ from the sum of the lines above it in the last digit.".into());
+        }
+        out
+    }
     /// Balance per code, `[this year, last year]`, ledgers and posted entries together.
     pub fn by_code(&self) -> HashMap<&str, [Paise; 2]> {
         let mut map: HashMap<&str, [Paise; 2]> = HashMap::new();
@@ -68,12 +116,12 @@ impl Books {
         }
         map
     }
-    /// What a ledger and the posted entries on it bring, `[this year, last year]`. Where two ledgers share a
-    /// name and head, the entries go with the first.
     /// Ind AS 118 is the format in force for years beginning on or after 1 April 2027.
     pub fn new_format_applies(&self) -> bool {
         self.year_end >= 2028
     }
+    /// What a ledger and the posted entries on it bring, `[this year, last year]`. Where two ledgers share a
+    /// name and head, the entries go with the first.
     pub fn with_entries(&self, id: i64) -> [Paise; 2] {
         let Some(l) = self.ledgers.iter().find(|l| l.id == id) else { return [0; 2] };
         self.entry_lines(l).fold([l.cy, l.py], |a, (_, x)| [a[0] + x.cy, a[1] + x.py])

@@ -4,15 +4,17 @@ FinStruct turns a trial balance into Schedule III financial statements for an In
 
 ## Rules that decide everything
 
-1. The trial balance is the only source of figures. It must sum to zero in both years. A figure changes only through a mapping, a posted entry or a new trial balance.
+1. The trial balance is the only source of figures. It must sum to zero in both years, or be out by no more than the office's limit (nil to ₹ 3, set on S1). An accepted difference is shown and recorded, never put into a ledger. A figure changes only through a mapping, a posted entry or a new trial balance.
 2. Never invent a fact. A fact that the trial balance cannot hold is asked for, and shown as missing until a person answers.
 3. Agents read and propose. Only a signed-in person confirms a mapping, posts an entry, answers a fact, signs or locks. The server enforces this in `guard` in `crates/app/src/actions.rs`; no screen check replaces it.
 4. The preparer cannot sign and the reviewer cannot edit. A locked year refuses every write.
 5. Money is a whole number of paise (`i64`). No floating point in the engine. Round only when showing.
 6. Receipts and Payments is for non-company entities only. A company gets a cash flow statement as its client master says.
-7. Ind AS 118 pages are marked "Preview, not for issue" until the law check in `docs/IND_AS_118.md` is closed.
+7. The financial year decides the format (`formats` in `crates/app/src/model.rs`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
 8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view.
 9. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
+10. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`). A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
+11. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
 
 ## Where things are
 

@@ -1,5 +1,5 @@
 //! The two answer keys. Amounts in hundredths of a crore, as printed.
-use finstruct_engine::{build, checks, tb, Books, Ledger, Pack, Reclass, Unit};
+use finstruct_engine::{build, checks, facts, tb, Books, Ledger, Pack, Reclass, Unit};
 use std::collections::BTreeMap;
 
 fn books(file: &str, unit: Unit) -> Books {
@@ -7,7 +7,7 @@ fn books(file: &str, unit: Unit) -> Books {
     let t = tb::read(&std::fs::read(path).unwrap(), file).unwrap();
     let ledgers =
         t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
-    Books { company: "Test".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts: BTreeMap::new() }
+    Books { company: "Test".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts: BTreeMap::new(), tolerance: 0, look: Default::default() }
 }
 
 const CRORE: f64 = 1_000_000_000.0;
@@ -67,6 +67,7 @@ fn indian_terrain() -> (Books, Pack) {
         ("soce.IA_EL002.open", 95.92),
         ("soce.IA_EL004.open", 8.01),
         ("soce.IA_EL016.open", 0.0),
+        ("soce.IA_EL006.open", 84.09),
     ] {
         b.facts.insert(format!("py:{key}"), ((crore * CRORE).round() as i64).to_string());
     }
@@ -216,4 +217,93 @@ fn a_ledger_moves_to_the_class_a_person_chose() {
     for code in ["IA_PL023", "IA_PL042", finstruct_engine::Master::div2().lines.iter().find(|m| m.heading == "Cash and cash equivalents").unwrap().code.as_str()] {
         assert!(choices(finstruct_engine::Master::div2().get(code).unwrap()).is_empty(), "{code}");
     }
+}
+
+/// BirlaNu Limited, standalone, FY 2025-26, in lakh: a dividend last year, and one tax ledger pair for two items of
+/// other comprehensive income. The published figures are from its statement of changes in equity and note 21.
+#[test]
+fn birlanu_equity_matches_its_published_statements() {
+    let lakh = |v: f64| (v * 10_000_000.0).round() as i64;
+    let mut b = books("birlanu_fy26.csv", Unit::Lakh);
+    let open = |p: &Pack, c: &str, r: &str, y: usize| p.values[&format!("soce.{c}.{r}")][y];
+    let p = build(&b);
+    assert_eq!(open(&p, "IA_EL006", "open", 1), None, "last year's opening balance is never guessed");
+    let asked: Vec<String> = facts::asks(&b, &p).into_iter().filter(|a| a.open()).map(|a| a.key).collect();
+    for k in ["py:soce.IA_EL006.open", "ocitax.IA_OC002.cy", "ocitax.IA_OC002.py"] {
+        assert!(asked.iter().any(|a| a == k), "{k} is asked for");
+    }
+    for (k, v) in [
+        ("py:soce.IA_EL001.open", 756.81),
+        ("py:soce.IA_EL002.open", 1_649.96),
+        ("py:soce.IA_EL003.open", 44_100.0),
+        ("py:soce.IA_EL005.open", 35.0),
+        ("py:soce.IA_EL006.open", 72_163.68),
+        ("py:soce.IA_EL007.open", 345.92),
+        ("py:soce.IA_EL008.open", 24.88),
+        ("ocitax.IA_OC002.cy", 0.24),
+        ("ocitax.IA_OC002.py", 1.02),
+        ("dividend.cy", 2_262.27),
+        ("dividend.py", 1_696.70),
+    ] {
+        b.facts.insert(k.into(), lakh(v).to_string());
+    }
+    let p = build(&b);
+    for (what, got, want) in [
+        ("Total equity, opening last year", open(&p, "total", "open", 1), 119_076.25),
+        ("Retained earnings, this year", open(&p, "IA_EL006", "close", 0), 72_050.67),
+        ("Retained earnings, last year", open(&p, "IA_EL006", "close", 1), 75_747.06),
+        ("Equity instruments through OCI, this year", open(&p, "IA_EL008", "close", 0), 32.46),
+        ("Equity instruments through OCI, last year", open(&p, "IA_EL008", "close", 1), 31.02),
+        ("Dividend, last year", open(&p, "IA_EL006", "dividend", 1), -1_696.70),
+        ("Other movements in retained earnings, last year", open(&p, "IA_EL006", "other", 1), 0.0),
+        ("Non-current tax assets", p.values[&p.bs.lines.iter().find(|l| l.label.starts_with("Non-current tax assets")).unwrap().key][0], 1_564.60),
+    ] {
+        assert_eq!(got, Some(lakh(want)), "{what}");
+    }
+    for c in checks::run(&b, &p) {
+        assert!(c.ok, "{} {}", c.label, c.result);
+    }
+    // Lines a person may need are offered even when nothing is on them yet.
+    for k in ["cf.noncash", "cf.inv.acquisitions"] {
+        assert!(p.cfs.get(k).is_some(), "{k}");
+    }
+}
+
+/// The notes keep the layout that listed companies publish, and nothing in them is worked backwards.
+#[test]
+fn note_tables_tie_to_the_books_or_say_what_is_missing() {
+    let mut b = books("birlanu_fy26.csv", Unit::Lakh);
+    let find = |p: &Pack, id: &str| p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == id).cloned().unwrap_or_else(|| panic!("{id}"));
+    let p = build(&b);
+    let titles: Vec<&str> = p.notes.iter().map(|n| n.title.as_str()).collect();
+    let mut once = titles.clone();
+    once.sort_unstable();
+    once.dedup();
+    assert_eq!(once.len(), titles.len(), "one note for each heading: {titles:?}");
+    let t = find(&p, "payables0");
+    assert_eq!(t.cols, ["Unbilled", "Not due", "Less than 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years", "Total"]);
+    let t = find(&p, "materials");
+    assert!(t.open() && t.needed == 3, "purchases are asked for, never worked backwards: {}", t.needed);
+    // Every cell of the ageing entered, first wrongly and then so that it ties.
+    let t = find(&p, "receivables0");
+    let cells: Vec<String> = t.figures().filter_map(|f| f.4.cloned()).collect();
+    for k in &cells {
+        b.facts.insert(k.clone(), "0".into());
+    }
+    let t = find(&build(&b), "receivables0");
+    assert!(t.needed == 0 && t.problem.as_ref().is_some_and(|p| p.contains("does not come to the balance")), "{:?}", t.problem);
+    for part in ["good", "risk", "impaired"] {
+        let codes: &[&str] = match part {
+            "good" => &["IA_AS074", "IA_AS025", "IA_AS041", "IA_AS042", "IA_AS057"],
+            "risk" => &["IA_AS075", "IA_AS043"],
+            _ => &["IA_AS076", "IA_AS044"],
+        };
+        let sum: i64 = b.ledgers.iter().filter(|l| codes.contains(&l.code.as_str())).map(|l| l.cy).sum();
+        b.facts.insert(format!("t.receivables0.{part}0.1"), sum.to_string());
+    }
+    let t = find(&build(&b), "receivables0");
+    assert!(!t.open(), "{:?}", t.problem);
+    // A table that does not apply is left out with a reason.
+    b.facts.insert("skip:payables1".into(), "First year of the disclosure".into());
+    assert!(!find(&build(&b), "payables1").open());
 }

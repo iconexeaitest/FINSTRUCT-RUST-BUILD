@@ -9,12 +9,11 @@ fn books(file: &str, unit: Unit, facts: &[(&str, &str)]) -> Books {
     let ledgers =
         t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
     let facts: BTreeMap<String, String> = facts.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
-    Books { company: "Test & Co <Limited>".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts }
+    Books { company: "Test & Co <Limited>".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts, tolerance: 0, look: Default::default() }
 }
 
 fn meridian() -> Books {
-    let mut b =
-        books("meridian.csv", Unit::Lakh, &[("eps.shares.cy", "10000000"), ("eps.shares.py", "10000000"), ("ageing.receivables", "100|0|0|0|0|0"), ("note.contingent", "Nil")]);
+    let mut b = books("meridian.csv", Unit::Lakh, &[("eps.shares.cy", "10000000"), ("eps.shares.py", "10000000"), ("note.contingent", "Nil")]);
     b.ledgers[0].name = "=1+1 Equity".into();
     // A person moved two ledgers to another cash flow class, one of them with an entry on it.
     let debtor = b.ledgers.iter().position(|l| l.code == "IA_AS042").unwrap();
@@ -46,7 +45,18 @@ fn meridian() -> Books {
 
 #[test]
 fn every_statement_cell_equals_the_engine() {
-    for b in [meridian(), books("indian_terrain_fy26.csv", Unit::Crore, &[])] {
+    // One with every cell of every note table entered, so that each formula has a figure to be compared with.
+    let mut full = books(
+        "birlanu_fy26.csv",
+        Unit::Lakh,
+        &[("list.holders", "A Holder|700|600\nB Holder|0|50"), ("list.promoters", "A Promoter|700|600"), ("list.dtl", "Depreciation|900|50|0"), ("dividend.cy", "500")],
+    );
+    for (n, f) in build(&full).notes.iter().flat_map(|n| &n.tables).flat_map(|t| t.figures()).enumerate() {
+        if let Some(k) = f.4 {
+            full.facts.insert(k.clone(), (n as i64 * 137_351 - 90_000).to_string());
+        }
+    }
+    for b in [meridian(), books("indian_terrain_fy26.csv", Unit::Crore, &[]), full] {
         let p = build(&b);
         let x = finstruct_workbook::export(&b, &p, true).unwrap();
         assert!(x.differences.is_empty(), "{:#?}", x.differences);

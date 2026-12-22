@@ -613,6 +613,20 @@
    "origin": "verified-icai"
   },
   {
+   "code": "IA_AS090",
+   "statement": "BS",
+   "side": "ASSETS",
+   "group": "Non-current assets — Financial assets",
+   "heading": "Other financial assets",
+   "sub_heading": "Others (specify nature)",
+   "normal_balance": "DR",
+   "current": false,
+   "note": 14,
+   "cf_class": "OPERATING_WC",
+   "order": 297,
+   "origin": "verified-icai"
+  },
+  {
    "code": "IA_AS029",
    "statement": "BS",
    "side": "ASSETS",
@@ -715,14 +729,14 @@
    "statement": "BS",
    "side": "ASSETS",
    "group": "Non-current assets",
-   "heading": "Other non-current assets",
+   "heading": "Non-current tax assets (net)",
    "sub_heading": "Advance income tax (net of provisions)",
    "normal_balance": "DR",
    "current": false,
    "note": 16,
    "cf_class": "TAX",
-   "order": 320,
-   "origin": "verified-icai"
+   "order": 307,
+   "origin": "ind-as-1-54n"
   },
   {
    "code": "IA_AS033",
@@ -1128,6 +1142,20 @@
    "note": 23,
    "cf_class": "OPERATING_WC",
    "order": 560,
+   "origin": "verified-icai"
+  },
+  {
+   "code": "IA_AS091",
+   "statement": "BS",
+   "side": "ASSETS",
+   "group": "Current assets — Financial assets",
+   "heading": "Other financial assets",
+   "sub_heading": "Others (specify nature)",
+   "normal_balance": "DR",
+   "current": true,
+   "note": 23,
+   "cf_class": "OPERATING_WC",
+   "order": 570,
    "origin": "verified-icai"
   },
   {

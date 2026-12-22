@@ -16,7 +16,7 @@ pub struct Balance {
 }
 
 /// Joins two years into one trial balance. A ledger is matched by name and group, in order where both repeat.
-pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str) -> Result<finstruct_engine::tb::TbFile, Vec<String>> {
+pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str, tolerance: Paise) -> Result<finstruct_engine::tb::TbFile, Vec<String>> {
     use finstruct_engine::tb::{accept, TbFile, TbRow};
     let has_py = last.is_some();
     if let Some(l) = &last {
@@ -50,7 +50,7 @@ pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str) -
     if nil > 0 {
         out.left_out.push(format!("{nil} ledgers with no balance in either year"));
     }
-    accept(out, Vec::new())
+    accept(out, Vec::new(), tolerance)
 }
 
 /// The financial year ending on 31 March of `year`, as (first day, last day).
@@ -66,7 +66,7 @@ mod tests {
     }
     #[test]
     fn years_join_by_ledger() {
-        let t = two_years(vec![b("Cash", 5), b("Capital", -5), b("Old", 0)], Some(vec![b("Capital", -7), b("Loan", 7), b("Old", 0)]), "Tally").unwrap();
+        let t = two_years(vec![b("Cash", 5), b("Capital", -5), b("Old", 0)], Some(vec![b("Capital", -7), b("Loan", 7), b("Old", 0)]), "Tally", 0).unwrap();
         let got: Vec<_> = t.rows.iter().map(|r| (r.name.as_str(), r.cy, r.py)).collect();
         assert_eq!(got, [("Cash", 5, 0), ("Capital", -5, -7), ("Loan", 0, 7)]);
         assert!(t.left_out[0].starts_with("1 ledger"));
@@ -74,7 +74,7 @@ mod tests {
     #[test]
     fn a_source_that_ignores_the_dates_is_refused() {
         let v = || vec![b("Cash", 5), b("Capital", -5)];
-        assert!(two_years(v(), Some(v()), "Tally").unwrap_err()[0].contains("did not follow the dates"));
-        assert!(two_years(vec![b("Cash", 5)], None, "Tally").unwrap_err()[0].contains("sum to zero"));
+        assert!(two_years(v(), Some(v()), "Tally", 0).unwrap_err()[0].contains("did not follow the dates"));
+        assert!(two_years(vec![b("Cash", 5)], None, "Tally", 0).unwrap_err()[0].contains("sum to zero"));
     }
 }

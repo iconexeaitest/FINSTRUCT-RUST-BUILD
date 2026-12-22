@@ -8,12 +8,14 @@ pub type Recalculated = Result<(usize, Vec<String>), String>;
 pub fn finish(books: &Books, pack: &Pack, workbook: &Recalculated) -> Vec<Step> {
     let mut out = Vec::new();
     let asks = facts::asks(books, pack);
-    let open = asks.iter().filter(|a| a.value.is_none()).count();
-    let wrong = asks.iter().filter(|a| a.problem.is_some()).count();
+    let tables: Vec<_> = pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.left_out.is_none()).collect();
+    let needed = asks.iter().filter(|a| !a.optional).count();
+    let open = facts::still_open(&asks, pack).len();
+    let wrong = asks.iter().filter(|a| a.problem.is_some()).count() + tables.iter().filter(|t| t.problem.is_some()).count();
     out.push(step(
         "Disclosure agent",
         "List what a trial balance cannot answer",
-        format!("{} facts needed, {open} still open{}", asks.len(), if wrong > 0 { format!(", {wrong} do not agree with the books") } else { String::new() }),
+        format!("{needed} facts and {} note tables, {open} still open{}", tables.len(), if wrong > 0 { format!(", {wrong} do not agree with the books") } else { String::new() }),
         if open + wrong > 0 { "waiting" } else { "done" },
     ));
     let mut classes = [0usize; 4];

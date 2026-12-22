@@ -132,7 +132,7 @@
     {
      "t": "End to end run with Word report",
      "s": "done",
-     "e": "36 stages, no console error, 22 December 2026"
+     "e": "50 stages, no console error, 22 December 2026"
     }
    ]
   },
@@ -169,8 +169,8 @@
     },
     {
      "t": "Start on a Windows PC",
-     "s": "next",
-     "e": "The build for Windows is written and runs once the code is on GitHub"
+     "s": "now",
+     "e": "GitHub builds the Windows program and starts it once on Windows. A start on your own PC is still to be done"
     }
    ]
   },
@@ -192,23 +192,23 @@
     },
     {
      "t": "Settings: rounding, tolerance for the trial balance, office details",
-     "s": "next",
-     "e": "A difference up to ₹ 3 can be accepted. It is shown and recorded, never put into a ledger"
+     "s": "done",
+     "e": "Reviewer only. A difference up to ₹ 3 can be accepted. It is shown and recorded, never put into a ledger. Backups and sign-out time included"
     },
     {
      "t": "AI corner: provider, model and key",
-     "s": "next",
-     "e": "Off until the office turns it on. Key in Windows Credential Manager, names masked, suggestions only"
+     "s": "done",
+     "e": "Off until the reviewer turns it on, for the office and for each client. Names masked, suggestions only. Tested against a stand-in model; no live AI call has been made"
     },
     {
      "t": "Notes in the layouts of published annual reports",
-     "s": "next",
-     "e": "Taken from annual reports on the NSE website"
+     "s": "done",
+     "e": "Movement of assets, ageing, share capital, MSMED, reserves, materials, inventories, tax. Missing cells are asked for. Every table ties to the books or says the difference. Still to come: employee benefits, leases, fair value and risk, ratios, related parties, segments"
     },
     {
      "t": "Independent check: rebuild a published annual report and compare",
-     "s": "next",
-     "e": "Done by a separate reviewer, not the builder"
+     "s": "now",
+     "e": "First round done on BirlaNu Limited FY 2025-26: totals agreed, 12 findings. The errors are corrected and the published equity now agrees for both years. Second round next"
     }
    ]
   },

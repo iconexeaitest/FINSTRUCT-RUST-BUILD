@@ -1,7 +1,9 @@
 # Setup
 
 ## To use the app
-Start `finstruct.exe` and open http://127.0.0.1:7118. Data stays in the `FinStruct` folder of your user profile; set `FINSTRUCT_DATA` to use another folder. Nothing is sent to the internet unless you connect Zoho Books.
+Start `finstruct.exe` and open http://127.0.0.1:7118. Data stays in the `FinStruct` folder of your user profile; set `FINSTRUCT_DATA` to use another folder. Nothing is sent to the internet unless you connect Zoho Books or turn on cloud AI in Settings.
+
+The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway. Settings (S1) hold the units, rounding, trial balance limit, AI corner, connectors and backups. Backups are copies of the database and are not encrypted.
 
 ## To develop
 1. Install Rust 1.90 or newer from https://rustup.rs. On Windows also install the "Desktop development with C++" build tools, which compile the bundled SQLite.

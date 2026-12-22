@@ -3,7 +3,9 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: true, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']]];
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']]];
+/* Screens that need no client year. */
+const OFFICE = ['H1', 'C1', 'S1'];
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (q, el = document) => el.querySelector(q);
@@ -17,10 +19,10 @@ const side = v => paise(v) + (v < 0 ? ' Cr' : ' Dr');
 /* A statement figure in the unit of presentation, rounded half away from zero as the engine does. */
 const fig = v => {
   if (v === null || v === undefined) return '';
-  const u = S.y.unit_rupees, a = Math.abs(v), h = Math.floor(a / u) + ((a % u) * 2 >= u ? 1 : 0);
-  if (h === 0) return '–';
-  const t = (S.y.unit === 'rupee' ? indian : western)(Math.floor(h / 100)) + '.' + String(h % 100).padStart(2, '0');
-  return v < 0 ? `(${t})` : t;
+  const k = S.y.look, ten = 10 ** k.decimals, u = S.y.unit_rupees * 100 / ten, a = Math.abs(v), h = Math.floor(a / u) + ((a % u) * 2 >= u ? 1 : 0);
+  const t = (S.y.unit === 'million' ? western : indian)(Math.floor(h / ten)) + (k.decimals ? '.' + String(h % ten).padStart(k.decimals, '0') : '');
+  if (h === 0) return k.zero ? t : '–';
+  return v < 0 ? (k.minus ? '-' + t : `(${t})`) : t;
 };
 const fy = e => `FY ${e - 1}-${String(e % 100).padStart(2, '0')}`;
 const dot = c => `<span class="dot ${c}"></span>`;
@@ -157,7 +159,7 @@ function statement(sheets, title, sub, o = {}) {
     }
   }
   return `<div class="grid"><div class="fp sheet" data-full="${esc(title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${esc(sub)}${o.mark ? ` <span class="watermark">${esc(o.mark)}</span>` : S.y.locked ? '' : ' <span class="watermark">DRAFT</span>'}</span></div>
-<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(S.y.unit_label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${o.after || ''}</div></div>`;
+<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(S.y.unit_label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}${o.after || ''}</div></div>`;
 }
 /* Statements open only when every ledger is confirmed. */
 function closed() {
@@ -174,17 +176,17 @@ function rail() {
     if (open) n.M1 = open;
     const m2 = (y.wrong_side?.length || 0) + y.entries.filter(e => e.status === 'draft').length;
     if (m2) n.M2 = m2;
-    const asks = (y.asks || []).filter(a => a.value === null || a.problem).length;
+    const asks = (y.asks || []).filter(a => (a.value === null && !a.optional) || a.problem).length + (y.pack ? y.pack.notes.filter(noteOpen).length : 0);
     if (asks) n.N1 = asks;
   }
   return RAIL.map(([h, list]) => `<h6>${h}</h6>` + list.map(r => {
-    const off = !y && r !== 'H1' && r !== 'C1';
+    const off = !y && !OFFICE.includes(r);
     return `<div class="ri${r === S.screen ? ' on' : ''}" data-go="${r}" tabindex="0" role="button"${off ? ' style="color:var(--ink3)" aria-disabled="true"' : ''}><span class="ref">${r}</span><span>${SCREENS[r].title}</span><span class="n${n[r] ? ' hot' : ''}">${n[r] || ''}</span></div>`;
   }).join('')).join('');
 }
 function signBox() {
   const y = S.y, u = S.state.user;
-  if (!y || S.screen === 'H1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
+  if (!y || S.screen === 'H1' || S.screen === 'S1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
   return `Prepared by <b>${y.submitted ? esc(y.submitted[0]) : 'not sent yet'}</b><br>Signed by <b>${y.locked ? esc(y.locked[0]) + ' · ' + esc(y.locked[1].slice(0, 10)) : 'not yet'}</b>`;
 }
 function foot() {
@@ -203,12 +205,12 @@ function foot() {
 function draw() {
   const root = $('#root'), st = S.state;
   if (!st.user) { signIn(root); return; }
-  if (!S.y && !['H1', 'C1'].includes(S.screen)) S.screen = 'H1';
+  if (!S.y && !OFFICE.includes(S.screen)) S.screen = 'H1';
   const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
   const tabs = v.tabs || [];
   root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span><button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
 <label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><span class="grow"></span>
-<span class="pill"><i class="off"></i>AI · off</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
+<span class="pill"><i${st.office.settings.ai.mode === 'off' ? ' class="off"' : ''}></i>AI · ${{ off: 'off', local: 'local model', cloud: 'cloud, masked' }[st.office.settings.ai.mode]}</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
 <span class="sw">${['slate', 'aubergine', 'orange'].map(a => `<button data-accent="${a}" aria-label="${a} accent" aria-pressed="${document.documentElement.dataset.accent === a}" style="background:${{ slate: '#2F6F8F', aubergine: '#77216F', orange: '#E95420' }[a]}"></button>`).join('')}</span>
 <button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
 <div class="body"><nav class="rail">${rail()}</nav><main class="main"><div class="head"><span class="stamp">${S.screen}</span><div class="title"><h1>${sc.title}</h1><p>${sc.sub}</p></div><div class="sign">${signBox()}</div></div>
@@ -221,7 +223,8 @@ function draw() {
 }
 function go(r) {
   if (!SCREENS[r]) return;
-  if (!S.y && !['H1', 'C1'].includes(r)) return say('Open a client year first');
+  if (!S.y && !OFFICE.includes(r)) return say('Open a client year first');
+  if (r !== 'S1') S.draft = null;
   unfull(); S.screen = r; S.tick.clear(); S.find = ''; $$('.findbar').forEach(x => x.remove());
   history.replaceState(null, '', '#' + r);
   draw();
@@ -321,6 +324,8 @@ function selectRow(r, extend) {
   const v = SCREENS[S.screen].draw();
   const d = $('.drawer'), cmd = $('.cmd');
   if (d && v.side) d.innerHTML = v.side;
+  // The note beside the list follows the row that was chosen.
+  if ($('#note') && v.body) { const t = document.createElement('template'); t.innerHTML = v.body; $('#note').innerHTML = t.content.querySelector('#note').innerHTML; }
   if (cmd) cmd.innerHTML = (v.cmd || '') + (v.side ? `<button class="ghost" data-hide>${S.side ? 'Hide details' : 'Show details'}</button>` : '');
 }
 const run = (name, arg, el) => {

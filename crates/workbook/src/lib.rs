@@ -2,12 +2,12 @@
 //! written once and recalculated, each cell is compared with the engine, and the results are then stored
 //! in a second writing so that viewers that do not calculate still show figures.
 use calamine::{Data, Reader};
-use finstruct_engine::facts::AGEING;
 use finstruct_engine::money::Unit;
+use finstruct_engine::notes::{self, Cell as TableCell, Table};
 use finstruct_engine::statements::{Line, Pack, RowKind, Sheet, Term};
-use finstruct_engine::{cashflow, Books, Master, Paise};
+use finstruct_engine::{cashflow, Books, Look, Master, Paise};
 use rust_xlsxwriter::{Format, FormatAlign, FormatBorder, Formula, Workbook, Worksheet, XlsxError};
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 pub struct Export {
     pub bytes: Vec<u8>,
@@ -62,6 +62,8 @@ pub fn export(books: &Books, pack: &Pack, draft: bool) -> Result<Export, String>
         for (y, cell) in cells.iter().enumerate() {
             let Some(want) = pack.values.get(key).and_then(|v| v[y]) else { continue };
             let got = results.get(&(cell.sheet.to_string(), cell.row, cell.col)).and_then(|t| t.parse::<f64>().ok());
+            // A number of shares has no unit.
+            let per = if first.counts.contains(key) { 1.0 } else { per };
             compared += 1;
             if got.is_none_or(|g| (g * per - want as f64).abs() > 0.5) {
                 differences.push(format!("{} row {}: Excel gives {got:?}, the engine {}", cell.sheet, cell.row + 1, want as f64 / per));
@@ -85,6 +87,33 @@ fn moved_top(pack: &Pack) -> u32 {
     5 + pack.pl118.lines.len() as u32 + 4
 }
 
+/// The tables of a note that a person did not leave out.
+fn shown(n: &Sheet) -> impl Iterator<Item = &Table> {
+    n.tables.iter().filter(|t| t.left_out.is_none())
+}
+
+fn figures(r: &notes::Row) -> impl Iterator<Item = (usize, &Line, bool)> {
+    r.cells.iter().enumerate().filter_map(|(i, c)| match c {
+        TableCell::Figure { line, count, .. } => Some((i, line, *count)),
+        _ => None,
+    })
+}
+
+/// Facts that the changes in equity use and that are not an opening balance: dividends, and tax by item.
+fn more_facts(pack: &Pack) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = Vec::new();
+    for t in pack.soce.lines.iter().flat_map(|l| &l.terms) {
+        let Term::Fact { cy, py, .. } = t else { continue };
+        for (key, year) in [(cy, "this year"), (py, "last year")] {
+            if !out.iter().any(|o| o.0 == *key) {
+                let item = key.split('.').nth(1).and_then(|c| Master::div2().get(c));
+                out.push((key.clone(), item.map_or(format!("Dividends paid, {year}"), |m| format!("Tax on: {}, {year}", m.sub_heading))));
+            }
+        }
+    }
+    out
+}
+
 struct Styles {
     title: Format,
     sub: Format,
@@ -106,6 +135,9 @@ struct Writer<'a> {
     cells: HashMap<String, [Cell; 2]>,
     ledger_row: HashMap<i64, u32>,
     fact_row: HashMap<String, u32>,
+    tables: HashMap<String, u32>,
+    /// Lines that count shares and are not amounts.
+    counts: HashSet<String>,
     st: Styles,
 }
 
@@ -113,15 +145,18 @@ fn base() -> Format {
     Format::new().set_font_name("Arial").set_font_size(12)
 }
 
-/// Brackets for negatives. Excel allows two conditions in a format, so the Indian grouping is picked by sign.
-fn amount(value: Paise, unit: Unit) -> &'static str {
+/// Excel allows two conditions in a format, so the Indian grouping is picked by sign.
+fn amount(value: Paise, unit: Unit, look: &Look) -> String {
     let shown = value / unit.rupees() / 100;
-    if shown.abs() < 100_000 {
-        "#,##0.00;(#,##0.00);\"-\""
+    let z = ["0", "0.0", "0.00"][look.decimals.min(2) as usize];
+    let (open, close) = if look.minus { ("-", "") } else { ("(", ")") };
+    let nil = if look.zero { z } else { "\"-\"" };
+    if shown.abs() < 100_000 || unit == Unit::Million {
+        format!("#,##{z};{open}#,##{z}{close};{nil}")
     } else if value > 0 {
-        "[>=10000000]##\\,##\\,##\\,##0.00;[>=100000]##\\,##\\,##0.00;#,##0.00"
+        format!("[>=10000000]##\\,##\\,##\\,##{z};[>=100000]##\\,##\\,##{z};#,##{z}")
     } else {
-        "[<=-10000000](##\\,##\\,##\\,##0.00);[<=-100000](##\\,##\\,##0.00);#,##0.00"
+        format!("[<=-10000000]{open}##\\,##\\,##\\,##{z}{close};[<=-100000]{open}##\\,##\\,##{z}{close};#,##{z}")
     }
 }
 
@@ -143,7 +178,7 @@ impl<'a> Writer<'a> {
             input: base().set_background_color("FFFAE8"),
             wrap: base().set_text_wrap().set_align(FormatAlign::Top),
         };
-        Writer { books, pack, draft, results, cells: HashMap::new(), ledger_row: HashMap::new(), fact_row: HashMap::new(), st }
+        Writer { books, pack, draft, results, cells: HashMap::new(), ledger_row: HashMap::new(), fact_row: HashMap::new(), tables: HashMap::new(), counts: HashSet::new(), st }
     }
 
     fn year(&self, back: i32) -> i32 {
@@ -175,22 +210,34 @@ impl<'a> Writer<'a> {
     /// Decides where every line sits before anything is written, because lines refer to lines on later sheets.
     fn place(&mut self) {
         let pack = self.pack;
-        let mut put = |sheet: &'static str, lines: &[Line], top: u32| -> u32 {
+        let put = |cells: &mut HashMap<String, [Cell; 2]>, sheet: &'static str, lines: &[Line], top: u32| -> u32 {
             for (i, l) in lines.iter().enumerate() {
                 let row = top + i as u32;
-                self.cells.insert(l.key.clone(), [Cell { sheet, row, col: 2 }, Cell { sheet, row, col: 3 }]);
+                cells.insert(l.key.clone(), [Cell { sheet, row, col: 2 }, Cell { sheet, row, col: 3 }]);
             }
             top + lines.len() as u32
         };
-        put("BS", &pack.bs.lines, 5);
-        let end = put("PL", &pack.pl.lines, 5);
-        put("PL", &pack.oci.lines, end + 2);
-        put("CFS", &pack.cfs.lines, 5);
-        put("PL_118", &pack.pl118.lines, 5);
-        put("PL_118_Reco", &pack.recon.lines, 5);
+        put(&mut self.cells, "BS", &pack.bs.lines, 5);
+        let end = put(&mut self.cells, "PL", &pack.pl.lines, 5);
+        put(&mut self.cells, "PL", &pack.oci.lines, end + 2);
+        put(&mut self.cells, "CFS", &pack.cfs.lines, 5);
+        put(&mut self.cells, "PL_118", &pack.pl118.lines, 5);
+        put(&mut self.cells, "PL_118_Reco", &pack.recon.lines, 5);
         let mut row = NOTES_TOP;
         for n in &pack.notes {
-            row = put("Notes", &n.lines, row + 1) + 1;
+            row = put(&mut self.cells, "Notes", &n.lines, row + 1) + 1;
+            for t in shown(n) {
+                // A title, the column heads, then the rows.
+                self.tables.insert(t.id.clone(), row);
+                for (r, i, line, count) in t.rows.iter().enumerate().flat_map(|(r, x)| figures(x).map(move |(i, l, c)| (r, i, l, c))) {
+                    let cell = Cell { sheet: "Notes", row: row + 2 + r as u32, col: 2 + i as u16 };
+                    self.cells.insert(line.key.clone(), [cell.clone(), cell]);
+                    if count {
+                        self.counts.insert(line.key.clone());
+                    }
+                }
+                row += 3 + t.rows.len() as u32;
+            }
         }
         // Changes in equity is a grid: components across, movements down, one block for each year.
         let mut col = 0;
@@ -199,18 +246,22 @@ impl<'a> Writer<'a> {
                 col += 1;
                 continue;
             }
-            let r = ["open", "profit", "oci", "other", "close"].iter().position(|r| l.key.ends_with(&format!(".{r}"))).expect("equity row") as u32;
-            self.cells.insert(l.key.clone(), [Cell { sheet: "SOCE", row: 6 + r, col }, Cell { sheet: "SOCE", row: 14 + r, col }]);
+            let r = ["open", "profit", "oci", "dividend", "other", "close"].iter().position(|r| l.key.ends_with(&format!(".{r}"))).expect("equity row") as u32;
+            self.cells.insert(l.key.clone(), [Cell { sheet: "SOCE", row: 6 + r, col }, Cell { sheet: "SOCE", row: 15 + r, col }]);
         }
         for (i, l) in self.books.ledgers.iter().enumerate() {
             self.ledger_row.insert(l.id, TB_TOP + i as u32);
         }
         let mut row = 4;
         for s in [&pack.cfs, &pack.soce] {
-            for l in s.lines.iter().filter(|l| l.py_fact && l.key != "soce.IA_EL006.open") {
+            for l in s.lines.iter().filter(|l| l.py_fact) {
                 self.fact_row.insert(format!("py:{}", l.key), row);
                 row += 1;
             }
+        }
+        for (key, _) in more_facts(pack) {
+            self.fact_row.insert(key, row);
+            row += 1;
         }
         for k in ["eps.shares.cy", "eps.shares.py", "eps.dilutive.cy", "eps.dilutive.py"] {
             self.fact_row.insert(k.into(), row);
@@ -232,11 +283,7 @@ impl<'a> Writer<'a> {
     fn line_formula(&self, l: &Line, y: usize, sheet: &str) -> Option<String> {
         self.pack.values.get(&l.key)?[y]?;
         if y == 1 && l.py_fact {
-            return Some(if l.key == "soce.IA_EL006.open" {
-                "=-(SUMIFS(TB_PY,TB_CODE,\"IA_EL006\")+SUMIFS(EN_PY,EN_CODE,\"IA_EL006\"))/Divisor".into()
-            } else {
-                format!("=Facts!$C${}/Divisor", self.fact_row[&format!("py:{}", l.key)] + 1)
-            });
+            return Some(format!("=Facts!$C${}/Divisor", self.fact_row[&format!("py:{}", l.key)] + 1));
         }
         let (mut raw, mut refs) = (String::new(), String::new());
         for t in &l.terms {
@@ -256,9 +303,21 @@ impl<'a> Writer<'a> {
                     }
                 }
                 Term::Line { key, prev, k } => refs += &format!("{}{}", sign(*k), self.cell_ref(key, y + *prev as usize, sheet)),
+                Term::Fact { cy, py, k, .. } => {
+                    let key = if y == 0 { cy } else { py };
+                    // A cell of a note table is typed where it stands. Other facts have a row on the Facts sheet.
+                    raw += &match self.fact_row.get(key) {
+                        Some(r) => format!("{}Facts!$C${}", sign(*k), r + 1),
+                        None => self.typed(&l.key, self.books.amount_fact(key).unwrap_or(0) * k),
+                    };
+                }
+                Term::Fixed { amount } => raw += &self.typed(&l.key, *amount),
                 Term::Reclass if y == 0 => raw += &format!("+SUMIFS(RC_AMOUNT,RC_TO,\"{0}\")-SUMIFS(RC_AMOUNT,RC_FROM,\"{0}\")", l.label),
                 Term::Reclass => {}
             }
+        }
+        if self.counts.contains(&l.key) && !raw.is_empty() {
+            return Some(format!("={}{refs}", raw.strip_prefix('+').unwrap_or(&raw)));
         }
         let trim = |s: &str| s.strip_prefix('+').unwrap_or(s).to_string();
         Some(match (raw.is_empty(), refs.is_empty()) {
@@ -269,8 +328,17 @@ impl<'a> Writer<'a> {
         })
     }
 
+    /// A figure a person entered, in rupees, or a number of shares.
+    fn typed(&self, key: &str, v: i64) -> String {
+        if self.counts.contains(key) {
+            format!("{v:+}")
+        } else {
+            format!("{}{}.{:02}", if v < 0 { "-" } else { "+" }, v.abs() / 100, v.abs() % 100)
+        }
+    }
+
     fn figure(&self, kind: RowKind, value: Paise) -> Format {
-        let f = base().set_num_format(amount(value, self.books.unit)).set_align(FormatAlign::Top);
+        let f = base().set_num_format(amount(value, self.books.unit, &self.books.look)).set_align(FormatAlign::Top);
         match kind {
             RowKind::Subtotal => f.set_bold().set_border_top(FormatBorder::Thin),
             RowKind::Total => f.set_bold().set_border_top(FormatBorder::Thin).set_border_bottom(FormatBorder::Double),
@@ -324,16 +392,30 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    fn sign_block(&self, ws: &mut Worksheet, row: u32) -> Result<(), XlsxError> {
+    /// The notes that belong under a statement, then the space for signatures.
+    fn sign_block(&self, ws: &mut Worksheet, mut row: u32) -> Result<(), XlsxError> {
+        for t in self.books.footnotes() {
+            ws.write_with_format(row, 0, t, &self.st.sub)?;
+            row += 1;
+        }
+        row += u32::from(!self.books.footnotes().is_empty());
+        let look = &self.books.look;
+        let firm = if look.firm.is_empty() { String::new() } else { format!("For {}", look.firm) };
+        let number = format!("Firm registration number: {}", look.firm_no);
+        let place = if look.place.is_empty() { "Place and date:".into() } else { format!("Place: {}   Date:", look.place) };
         for (r, a, b) in [
             (0, "As per our report of even date", "For and on behalf of the Board"),
+            (1, firm.as_str(), ""),
             (3, "Chartered Accountants", "Director"),
-            (4, "Firm registration number:", "DIN:"),
+            (4, number.trim_end(), "DIN:"),
             (6, "Partner, membership number:", "Director"),
-            (7, "Place and date:", "DIN:"),
+            (7, place.as_str(), "DIN:"),
         ] {
-            ws.write_with_format(row + r, 0, a, &self.st.sub)?;
-            ws.write_with_format(row + r, 2, b, &self.st.sub)?;
+            for (col, text) in [(0, a), (2, b)] {
+                if !text.is_empty() {
+                    ws.write_with_format(row + r, col, text, &self.st.sub)?;
+                }
+            }
         }
         Ok(())
     }
@@ -487,7 +569,7 @@ impl<'a> Writer<'a> {
         ws.set_print_fit_to_pages(1, 1);
         ws.set_column_width(0, 46)?;
         let s = &self.pack.soce;
-        for (y, top) in [(0usize, 4u32), (1, 12)] {
+        for (y, top) in [(0usize, 4u32), (1, 13)] {
             ws.write_with_format(top, 0, format!("Year ended 31 March {}", self.year(y as i32)), &self.st.group)?;
             ws.write_with_format(top + 1, 0, "Particulars", &self.st.head)?;
             ws.set_row_height(top + 1, 66)?;
@@ -512,7 +594,7 @@ impl<'a> Writer<'a> {
                 };
             }
         }
-        self.sign_block(&mut ws, 21)?;
+        self.sign_block(&mut ws, 23)?;
         Ok(ws)
     }
 
@@ -521,6 +603,10 @@ impl<'a> Writer<'a> {
         ws.set_name("Notes")?;
         self.header(&mut ws, &format!("Notes to the financial statements for the year ended 31 March {}", self.books.year_end), true)?;
         self.columns(&mut ws, 4, true)?;
+        for c in 4..2 + self.pack.notes.iter().flat_map(shown).map(|t| t.cols.len()).max().unwrap_or(0) as u16 {
+            ws.set_column_width_pixels(c, 130)?;
+        }
+        ws.set_landscape();
         ws.set_repeat_rows(0, 4)?;
         self.fact_note(&mut ws, 5, "note.corporate", "1. Corporate information")?;
         self.fact_note(&mut ws, 8, "note.policies", "2. Material accounting policies")?;
@@ -530,10 +616,12 @@ impl<'a> Writer<'a> {
             ws.write_with_format(row - 1, 0, format!("{}. {}", n.note.unwrap_or(0), n.title), &self.st.group)?;
             self.statement(&mut ws, n)?;
             last = row + n.lines.len() as u32 + 1;
+            for t in shown(n) {
+                last = self.table(&mut ws, t)?;
+            }
         }
         for (key, title) in [
-            ("msme.interest", "Interest due to micro and small suppliers"),
-            ("ageing.receivables", "Trade receivables ageing, before the allowance"),
+            ("note.shares", "Equity share capital: rights attached to the shares"),
             ("note.contingent", "Contingent liabilities and commitments"),
             ("note.related", "Related parties and transactions"),
         ] {
@@ -542,28 +630,65 @@ impl<'a> Writer<'a> {
         Ok(ws)
     }
 
+    /// One table of a note. Yellow cells were typed by a person; the rest are formulas. Returns the row after it.
+    fn table(&self, ws: &mut Worksheet, t: &Table) -> Result<u32, XlsxError> {
+        let top = self.tables[&t.id];
+        ws.write_with_format(top, 0, &t.title, &self.st.bold)?;
+        ws.write_with_format(top + 1, 0, "Particulars", &self.st.head)?;
+        ws.write_with_format(top + 1, 1, "", &self.st.head)?;
+        ws.set_row_height(top + 1, 34)?;
+        for (i, c) in t.cols.iter().enumerate() {
+            ws.write_with_format(top + 1, 2 + i as u16, c, &self.st.head_num)?;
+        }
+        let asked = base().set_italic().set_font_color("A86400").set_align(FormatAlign::Right).set_background_color("FFFAE8");
+        for (r, row) in t.rows.iter().enumerate() {
+            let at = top + 2 + r as u32;
+            ws.write_string_with_format(at, 0, &row.label, if row.kind == RowKind::Line { &self.st.text } else { &self.st.bold })?;
+            for (i, c) in row.cells.iter().enumerate() {
+                let col = 2 + i as u16;
+                match c {
+                    TableCell::Blank => {}
+                    TableCell::Text { text } => {
+                        let of = |y: usize| format!("{}{}/{}", col_name(2 + 2 * y as u16), at + 1, self.cell_ref(&format!("t.shares.close.n{y}"), 0, "Notes"));
+                        let f = if i < 4 { of(i / 2) } else { format!("{}-{}", of(0), of(1)) };
+                        if text == "–" {
+                            ws.write_with_format(at, col, "needed", &base().set_align(FormatAlign::Right))?;
+                        } else {
+                            ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format("0.00%").set_align(FormatAlign::Top))?;
+                        }
+                    }
+                    TableCell::Figure { line, count, fact } => match self.line_formula(line, 0, "Notes") {
+                        Some(f) => {
+                            let v = self.pack.values[&line.key][0].unwrap_or(0);
+                            let mut style = if *count {
+                                self.figure(row.kind, 0).set_num_format(amount(v * 100, Unit::Rupee, &Look { decimals: 0, ..self.books.look.clone() }))
+                            } else {
+                                self.figure(row.kind, v)
+                            };
+                            if fact.is_some() || line.terms.iter().any(|t| matches!(t, Term::Fixed { .. })) {
+                                style = style.set_background_color("FFFAE8");
+                            }
+                            ws.write_formula_with_format(at, col, self.formula(ws, at, col, &f), &style)?;
+                        }
+                        None => {
+                            ws.write_with_format(at, col, "needed", &asked)?;
+                        }
+                    },
+                }
+            }
+        }
+        Ok(top + 3 + t.rows.len() as u32)
+    }
+
     /// A note that a person gave in words or amounts. Returns the row after it.
     fn fact_note(&self, ws: &mut Worksheet, mut last: u32, key: &str, title: &str) -> Result<u32, XlsxError> {
         ws.write_with_format(last, 0, title, &self.st.group)?;
         last += 1;
-        let money = |v: &str| v.parse::<Paise>().unwrap_or(0);
-        let per = (self.books.unit.rupees() * 100) as f64;
-        match (key, self.books.facts.get(key)) {
-            (_, None) => {
+        match self.books.facts.get(key) {
+            None => {
                 ws.write_with_format(last, 0, "Not given", &base().set_italic().set_font_color("A86400"))?;
             }
-            ("msme.interest", Some(v)) => {
-                ws.write_with_format(last, 0, "Principal and interest unpaid at the year end: interest", &self.st.text)?;
-                ws.write_with_format(last, 2, money(v) as f64 / per, &self.figure(RowKind::Line, money(v)))?;
-            }
-            ("ageing.receivables", Some(v)) => {
-                for (label, part) in AGEING.iter().zip(v.split('|')) {
-                    ws.write_with_format(last, 0, *label, &self.st.text)?;
-                    ws.write_with_format(last, 2, money(part) as f64 / per, &self.figure(RowKind::Line, money(part)))?;
-                    last += 1;
-                }
-            }
-            (_, Some(v)) => {
+            Some(v) => {
                 let lines: usize = v.lines().map(|l| l.chars().count() / 95 + 1).sum();
                 ws.merge_range(last, 0, last, 3, v, &self.st.wrap)?;
                 ws.set_row_height(last, (lines as f64 * 16.0).min(400.0))?;
@@ -576,7 +701,7 @@ impl<'a> Writer<'a> {
         let master = Master::div2();
         let b = self.books;
         let num = |v: Paise, input: bool| {
-            let f = base().set_num_format(amount(v, Unit::Rupee));
+            let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
             if input {
                 f.set_background_color("FFFAE8")
             } else {
@@ -721,6 +846,15 @@ impl<'a> Writer<'a> {
                 };
             }
         }
+        for (key, label) in more_facts(self.pack) {
+            let r = self.fact_row[&key];
+            ws.write_with_format(r, 0, "Equity and other comprehensive income", &base())?;
+            ws.write_with_format(r, 1, label, &base())?;
+            match b.amount_fact(&key) {
+                Some(v) => ws.write_with_format(r, 2, v as f64 / 100.0, &num(v, true))?,
+                None => ws.write_blank(r, 2, &self.st.input)?,
+            };
+        }
         for (k, label) in [
             ("eps.shares.cy", "Weighted average equity shares, this year"),
             ("eps.shares.py", "Weighted average equity shares, last year"),
@@ -782,12 +916,19 @@ impl<'a> Writer<'a> {
                 Some(f) => ws.write_formula_with_format(row, 2, self.formula(&ws, row, 2, &format!("=ROUND({f},2)")), &self.figure(RowKind::Line, 0))?,
                 None => ws.write_with_format(row, 2, "not given", &base().set_italic().set_font_color("A86400").set_align(FormatAlign::Right))?,
             };
-            ws.write_formula_with_format(
-                row,
-                3,
-                self.formula(&ws, row, 3, &format!("=IF(AND(B{x}=0,N(C{x})=0),\"OK\",\"CHECK\")")),
-                &base().set_bold().set_align(FormatAlign::Right),
-            )?;
+            // The trial balance, the balance sheet and the cash flow may carry the difference the office accepted.
+            let allowed = match i {
+                0 => self.books.tolerance as f64 / 100.0,
+                2 => self.books.tolerance as f64 / 100.0 / self.books.unit.rupees() as f64,
+                5 => self.books.tolerance as f64 / 50.0 / self.books.unit.rupees() as f64,
+                _ => 0.0,
+            };
+            let result = if allowed > 0.0 {
+                format!("=IF(AND(B{x}=0,N(C{x})=0),\"OK\",IF(AND(ABS(B{x})<={allowed}+0.005,ABS(N(C{x}))<={allowed}+0.005),\"WITHIN TOLERANCE\",\"CHECK\"))")
+            } else {
+                format!("=IF(AND(B{x}=0,N(C{x})=0),\"OK\",\"CHECK\")")
+            };
+            ws.write_formula_with_format(row, 3, self.formula(&ws, row, 3, &result), &base().set_bold().set_align(FormatAlign::Right))?;
         }
         Ok(ws)
     }

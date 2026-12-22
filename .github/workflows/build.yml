@@ -5,13 +5,48 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
-  windows:
+  test:
     runs-on: windows-latest
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
-      - run: cargo test --workspace --release
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: test-${{ hashFiles('Cargo.lock') }}
+      - run: cargo test --workspace
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            target
+          key: build-${{ hashFiles('Cargo.lock') }}
       - run: cargo build --release -p finstruct
+      # Starts the program on Windows and asks for its first page.
+      - shell: pwsh
+        env:
+          FINSTRUCT_NO_BROWSER: "1"
+          FINSTRUCT_DATA: ${{ runner.temp }}\finstruct
+        run: |
+          $p = Start-Process target\release\finstruct.exe -PassThru
+          $ok = $false
+          foreach ($i in 1..20) {
+            Start-Sleep 1
+            try { if ((Invoke-WebRequest http://127.0.0.1:7118/ -UseBasicParsing).Content -match 'FinStruct') { $ok = $true; break } } catch {}
+          }
+          Stop-Process -Id $p.Id
+          if (-not $ok) { throw 'The program did not start' }
       - uses: actions/upload-artifact@v4
         with:
           name: FinStruct-Windows
