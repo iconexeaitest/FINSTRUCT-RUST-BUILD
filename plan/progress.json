@@ -328,6 +328,11 @@
      "t": "Help menu with screenshots of all screens",
      "s": "later",
      "e": "Comes last, once the full build is complete, so that the pictures match the program"
+    },
+    {
+     "t": "Clients by category on Home as a chart",
+     "s": "later",
+     "e": "To be evaluated once the full build is complete: a pie chart or another visual view instead of the table"
     }
    ]
   }
