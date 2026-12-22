@@ -246,9 +246,14 @@
      "e": "Starts after prototype 1. First entries: Schedule III Division II and Ind AS 118"
     },
     {
-     "t": "Add a note to the balance sheet and quote a library entry in it; the reviewer sees the quoted provision",
+     "t": "Quote a library entry in a note, as working paper evidence; the reviewer sees the quoted provision",
      "s": "later",
      "e": "On N1 and G2. The entry and its official link are kept with the signed year"
+    },
+    {
+     "t": "Memory agent remembers the reference and suggests it when a similar disclosure comes up for any client",
+     "s": "later",
+     "e": "Proposed: only the kind of disclosure and the reference are shared between clients, never a name, figure or note text. A person decides each time"
     },
     {
      "t": "Offline language model, optional",
