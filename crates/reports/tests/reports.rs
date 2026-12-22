@@ -365,7 +365,12 @@ fn figures_and_dates_speak_against_an_answer() {
         ("board", "forex_outgo", json!(0), "forex"),
         ("board", "csr_details", json!("The annual report is annexed."), "annexed"),
         ("board", "vigil_mechanism", json!("The policy is on the website."), "web_address"),
-        ("notice", "special_business", json!("Cost auditor\nOrdinary resolution\nRESOLVED THAT the remuneration is ratified."), "pay_unnamed"),
+        (
+            "notice",
+            "special_business",
+            json!("Cost auditor\nOrdinary resolution\nRESOLVED THAT under section 148 of the Companies Act, 2013 the remuneration fixed by the Directors is ratified."),
+            "pay_unnamed",
+        ),
         ("notice", "special_business", json!("Cost auditor\nOrdinary resolution\nRESOLVED THAT the pay of ₹ 1,00,000 is ratified."), "cost_audit"),
     ] {
         let mut x = good.clone();

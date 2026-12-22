@@ -542,7 +542,9 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             );
             add(
                 "pay_unnamed",
-                crate::blocks(&special).iter().any(|b| b.contains("remuneration") && !b.chars().any(|c| c.is_ascii_digit())),
+                crate::blocks(&special).iter().any(|b| {
+                    b.contains("remuneration") && !["₹", "rs.", "rs ", "lakh", "crore", "rupees", "per cent", "%"].iter().any(|w| b.replace("directors ", "").contains(w))
+                }),
                 "An item of special business is about remuneration and gives no amount. Members cannot approve what they are not told (section 102)".into(),
             );
             let (agm, notice) = (day("agm_date"), day("notice_date"));

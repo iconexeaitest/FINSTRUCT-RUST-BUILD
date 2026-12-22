@@ -381,7 +381,7 @@
   {
    "key": "venue_route",
    "kind": "text",
-   "label": "Route to the venue, with a landmark that people know",
+   "label": "Route to the venue, with a landmark that people know. Secretarial Standard 2 asks for a map: put it below these words in the Word file",
    "group": "AGM notice"
   },
   {
@@ -1325,7 +1325,7 @@
    "words_for": [
     "affirmative"
    ],
-   "affirmative": "During the year the Company has provided loans, advances in the nature of loans, stood guarantee or provided security as under:",
+   "affirmative": "The particulars of loans or advances in the nature of loans given, guarantees stood and security provided during the year are as under:",
    "negative": "During the year the Company has not provided any loans or advances in the nature of loans, or stood guarantee, or provided security to any company, firm, limited liability partnership or any other party and accordingly the reporting under clause 3(iii)(a) of the Order is not applicable."
   },
   {

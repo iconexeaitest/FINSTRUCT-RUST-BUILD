@@ -179,14 +179,16 @@ fn papers(f: &Facts, doc: &mut Doc, nth: &str, resolutions: &[(String, &str)]) {
     doc.para(format!("CIN: {}\nName of the company: {company}\nRegistered office: {}", f.text("cin"), f.text("registered_office")));
     who(doc, &["Name of the member(s)", "Registered address", "E-mail Id", "Folio No. / Client Id", "DP Id"]);
     doc.para("I/We, being the member(s) of ____________ shares of the above named company, hereby appoint:");
-    for (i, or) in ["or failing him/her", "or failing him/her", ""].iter().enumerate() {
-        doc.item(format!("{}.", i + 1), format!("Name: {line}\nAddress: {line}\nE-mail Id: {line}\nSignature: {line} {or}").trim_end().to_string(), 0);
-    }
+    let rows = ["Name", "Address", "E-mail Id", "Signature"].iter().map(|r| vec![r.to_string(), String::new(), String::new(), String::new()]).collect();
+    let head = ["", "1.", "2. or failing him/her", "3. or failing him/her"].map(String::from).to_vec();
+    doc.blocks.push(Block::Table { head, rows, widths: vec![2, 3, 3, 3], figures: vec![], bold: vec![] });
     doc.para(format!("as my/our proxy to attend and vote (on a poll) for me/us and on my/our behalf at {meeting}, and at any adjournment thereof, in respect of such resolutions as are indicated below:"));
     let rows = resolutions.iter().enumerate().map(|(i, (t, k))| vec![(i + 1).to_string(), t.clone(), k.to_string()]).collect();
     doc.blocks.push(Block::Table { head: vec!["Resolution No.".into(), "Resolution".into(), "Kind".into()], rows, widths: vec![2, 7, 2], figures: vec![], bold: vec![] });
-    doc.para(format!("Signed this ______ day of ______________ {}", f.g.books.year_end));
-    doc.para(format!("Signature of the member: {line} (affix revenue stamp)\nSignature of the proxy holder(s): {line}"));
+    doc.para(format!(
+        "Signed this ______ day of ______________ {}\nSignature of the member: ____________________ (affix revenue stamp)\nSignature of the proxy holder(s): ____________________",
+        f.g.books.year_end
+    ));
     doc.para("Note: This form of proxy, in order to be effective, should be duly completed and deposited at the registered office of the Company, not less than 48 hours before the commencement of the meeting.");
 
     doc.annexure("Attendance slip");
