@@ -10,6 +10,7 @@
 },
 "rules": {
 "div1": [
+{"code": "CO_EL014", "side": "CR", "any": ["unsecured loan director!", "unsecured loan promoter!", "loan promoter!"], "not": ["interest"]},
 {"code": "CO_EL034", "side": "CR", "any": ["provision for expense!"]},
 {"code": "CO_PL103", "side": "DR", "any": ["opening stock raw material!"]},
 {"code": "CO_PL105", "side": "CR", "any": ["closing stock raw material!"]},

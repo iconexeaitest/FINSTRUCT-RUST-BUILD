@@ -1,7 +1,7 @@
 //! The Schedule III library agent and the books group agent. Their knowledge is in `data/masters/`.
 use crate::words::words;
 use crate::{Item, Vote};
-use finstruct_engine::{Format, Master};
+use finstruct_engine::{master::MasterLine, Format, Master};
 use serde::Deserialize;
 use std::collections::{HashMap, HashSet};
 use std::sync::OnceLock;
@@ -97,7 +97,11 @@ pub fn library_votes(i: &Item, format: Format) -> Vec<Vote> {
         let mut same = Master::of(format).lines.iter().filter(|l| l.mappable() && words(&l.sub_heading) == name);
         if let (Some(l), None) = (same.next(), same.next()) {
             if i.nil() || l.signed || l.is_debit() == i.debit() {
-                return vec![Vote { agent: 'L', code: l.code.clone(), score: 92, why: format!("Same name as \"{}\"", l.sub_heading) }];
+                let vote = |l: &MasterLine, why: String| Vote { agent: 'L', code: l.code.clone(), score: 92, why };
+                let mut votes = vec![vote(l, format!("Same name as \"{}\"", l.sub_heading))];
+                // The name does not say when the amount falls due, so both the long and the short head stand and a person decides.
+                votes.extend(other_term(format, l).map(|o| vote(o, "The name does not say if it falls due within a year".into())));
+                return votes;
             }
         }
     }
@@ -183,4 +187,11 @@ pub fn vocabulary() -> &'static HashSet<String> {
         let library = rules().iter().chain(formats().rules.values().flatten()).flat_map(|r| &r.any).flat_map(|p| p.words.clone());
         heads.chain(library).chain(groups.groups.iter().flat_map(|g| words(&g.name))).collect()
     })
+}
+
+/// The short-term head beside a long-term one, or the other way round, whose name shares the most words.
+fn other_term(format: Format, l: &MasterLine) -> Option<&'static MasterLine> {
+    let other = if let Some(h) = l.heading.strip_prefix("Long-term ") { format!("Short-term {h}") } else { format!("Long-term {}", l.heading.strip_prefix("Short-term ")?) };
+    let name = words(&l.sub_heading);
+    Master::of(format).lines.iter().filter(|o| o.mappable() && o.heading == other).max_by_key(|o| (words(&o.sub_heading).iter().filter(|w| name.contains(w)).count(), std::cmp::Reverse(o.order)))
 }

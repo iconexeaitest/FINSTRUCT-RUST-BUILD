@@ -65,6 +65,7 @@ fn find_columns(row: &[String]) -> Columns {
             "ledger name",
             "account",
             "account name",
+            "accountname",
             "particulars",
             "name",
             "name of ledger",
@@ -73,7 +74,7 @@ fn find_columns(row: &[String]) -> Columns {
             &mut c.name
         } else if any(&["ref code", "refcode", "schedule iii code", "code"]) {
             &mut c.code
-        } else if any(&["group", "parent", "parent group", "primary group", "under", "account type", "ledger group"]) {
+        } else if any(&["group", "parent", "parent group", "primary group", "under", "account type", "accounttype", "ledger group"]) {
             &mut c.group
         } else if any(&["sub type", "subtype", "sub group", "account sub type"]) {
             &mut c.sub_group
