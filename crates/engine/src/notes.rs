@@ -195,14 +195,14 @@ pub(crate) fn balance(codes: &[&str], y: usize, k: i64) -> Vec<Term> {
     codes.iter().map(|c| if y == 0 { code(c, k) } else { code_prev(c, k) }).collect()
 }
 
-const RECEIVABLE_AGES: [&str; 6] = ["Not due", "Less than 6 months", "6 months to 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years"];
-const PAYABLE_AGES: [&str; 6] = ["Unbilled", "Not due", "Less than 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years"];
+pub(crate) const RECEIVABLE_AGES: [&str; 6] = ["Not due", "Less than 6 months", "6 months to 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years"];
+pub(crate) const PAYABLE_AGES: [&str; 6] = ["Unbilled", "Not due", "Less than 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years"];
 const PROJECT_AGES: [&str; 4] = ["Less than 1 year", "1 to 2 years", "2 to 3 years", "More than 3 years"];
 
 /// The tables that belong to each note, by the note's title.
 pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Sheet) -> Vec<Table> {
     let year = [b.year_end, b.year_end - 1];
-    let two = |as_at: bool| -> Vec<String> { year.iter().map(|y| if as_at { format!("As at 31 March {y}") } else { format!("Year ended 31 March {y}") }).collect() };
+    let two = |as_at: bool| if as_at { at_ends(b) } else { for_years(b) };
     let any = |codes: &[&str]| codes.iter().any(|c| live(c));
     let mut out = Vec::new();
     match sheet.title.as_str() {
@@ -250,29 +250,11 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
                 ));
             }
             if any(&small) {
-                let mut m = Make::new(b, "msmed", "Dues to micro and small enterprises, MSMED Act, 2006", two(true));
-                let cells = (0..2).map(|y| m.known("payables", &y.to_string(), balance(&small, y, -1))).collect();
-                m.row(RowKind::Line, "Principal in trade payables", cells);
-                let cells = (0..2).map(|y| m.need("outside", &y.to_string())).collect();
-                m.row(RowKind::Line, "Principal in other liabilities, such as dues for capital goods", cells);
-                let cells = ["0", "1"].map(|y| m.known("principal", y, vec![m.at("payables", y, 1), m.at("outside", y, 1)])).into();
-                m.row(RowKind::Subtotal, "Principal amount remaining unpaid at the year end", cells);
-                for (k, label) in [
-                    ("interest", "Interest due on the above and remaining unpaid"),
-                    ("late", "Principal paid beyond the appointed day during the year"),
-                    ("paid", "Interest paid on such payments, section 16"),
-                    ("delay", "Interest due for delay in payments already made"),
-                    ("accrued", "Interest accrued and remaining unpaid at the year end"),
-                    ("further", "Further interest due in later years until it is paid"),
-                ] {
-                    let cells = (0..2).map(|y| m.need(k, &y.to_string())).collect();
-                    m.row(RowKind::Line, label, cells);
-                }
-                out.push(m.t);
+                out.push(msmed(b, &small));
             }
         }
-        "Equity share capital" => out.extend(shares(b, year)),
-        "Borrowings" => out.push(disclosures::borrowing_terms(b)),
+        "Equity share capital" => out.extend(shares(b, year, "IA_EL001")),
+        "Borrowings" => out.push(disclosures::terms(b, &disclosures::Heads::div2().debt)),
         "Other equity" => {
             let mut m = Make::new(b, "reserves", "Movement in each reserve", two(false));
             for l in soce.lines.iter().filter(|l| !l.key.starts_with("soce.total.") && !l.key.starts_with("soce.IA_EL001.") && !l.key.starts_with("soce.IA_EL052.")) {
@@ -360,21 +342,7 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
                 }
             }
             if live("IA_PL035") {
-                let mut m = Make::new(b, "csr", "Corporate social responsibility, section 135", two(false));
-                for (k, label) in [
-                    ("required", "Amount required to be spent during the year"),
-                    ("spent", "Amount spent during the year"),
-                    ("short", "Shortfall at the end of the year"),
-                    ("before", "Total of previous years' shortfall"),
-                ] {
-                    let cells = (0..2).map(|y| m.need(k, &y.to_string())).collect();
-                    m.row(RowKind::Line, label, cells);
-                    if k == "required" {
-                        let cells = (0..2).map(|y| m.known("charged", &y.to_string(), balance(&["IA_PL035"], y, 1))).collect();
-                        m.row(RowKind::Line, "Amount charged to profit and loss", cells);
-                    }
-                }
-                out.push(m.t);
+                out.push(csr(b, "IA_PL035"));
             }
         }
         "Tax expense" => {
@@ -439,6 +407,55 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
     out
 }
 
+fn at_ends(b: &Books) -> Vec<String> {
+    [b.year_end, b.year_end - 1].map(|y| format!("As at 31 March {y}")).into()
+}
+
+fn for_years(b: &Books) -> Vec<String> {
+    [b.year_end, b.year_end - 1].map(|y| format!("Year ended 31 March {y}")).into()
+}
+
+/// What the MSMED Act, 2006 asks to be shown.
+pub(crate) fn msmed(b: &Books, small: &[&str]) -> Table {
+    let mut m = Make::new(b, "msmed", "Dues to micro and small enterprises, MSMED Act, 2006", at_ends(b));
+    let cells = (0..2).map(|y| m.known("payables", &y.to_string(), balance(small, y, -1))).collect();
+    m.row(RowKind::Line, "Principal in trade payables", cells);
+    let cells = (0..2).map(|y| m.need("outside", &y.to_string())).collect();
+    m.row(RowKind::Line, "Principal in other liabilities, such as dues for capital goods", cells);
+    let cells = ["0", "1"].map(|y| m.known("principal", y, vec![m.at("payables", y, 1), m.at("outside", y, 1)])).into();
+    m.row(RowKind::Subtotal, "Principal amount remaining unpaid at the year end", cells);
+    for (k, label) in [
+        ("interest", "Interest due on the above and remaining unpaid"),
+        ("late", "Principal paid beyond the appointed day during the year"),
+        ("paid", "Interest paid on such payments, section 16"),
+        ("delay", "Interest due for delay in payments already made"),
+        ("accrued", "Interest accrued and remaining unpaid at the year end"),
+        ("further", "Further interest due in later years until it is paid"),
+    ] {
+        let cells = (0..2).map(|y| m.need(k, &y.to_string())).collect();
+        m.row(RowKind::Line, label, cells);
+    }
+    m.t
+}
+
+pub(crate) fn csr(b: &Books, charged: &str) -> Table {
+    let mut m = Make::new(b, "csr", "Corporate social responsibility, section 135", for_years(b));
+    for (k, label) in [
+        ("required", "Amount required to be spent during the year"),
+        ("spent", "Amount spent during the year"),
+        ("short", "Shortfall at the end of the year"),
+        ("before", "Total of previous years' shortfall"),
+    ] {
+        let cells = (0..2).map(|y| m.need(k, &y.to_string())).collect();
+        m.row(RowKind::Line, label, cells);
+        if k == "required" {
+            let cells = (0..2).map(|y| m.known("charged", &y.to_string(), balance(&[charged], y, 1))).collect();
+            m.row(RowKind::Line, "Amount charged to profit and loss", cells);
+        }
+    }
+    m.t
+}
+
 /// Rows that must add up to the total, in every column.
 fn sums_to(m: &mut Make, rows: &[&str], total: &str, cols: usize, says: &str) {
     for c in 0..cols {
@@ -450,8 +467,8 @@ fn sums_to(m: &mut Make, rows: &[&str], total: &str, cols: usize, says: &str) {
 }
 
 /// Asset classes across; gross amount, depreciation and net amount down, for both years.
-fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading: &str, contra: &str, charge: &str) -> Option<Table> {
-    let classes: Vec<&MasterLine> = Master::div2().statement("BS").filter(|m| m.heading == heading && m.code != contra && live(&m.code)).collect();
+pub(crate) fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading: &str, contra: &str, charge: &str) -> Option<Table> {
+    let classes: Vec<&MasterLine> = Master::of(b.format).statement("BS").filter(|m| m.heading == heading && m.code != contra && live(&m.code)).collect();
     if classes.is_empty() {
         return None;
     }
@@ -518,7 +535,7 @@ fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading: &str, con
 }
 
 /// Projects in progress and suspended, by age, for both years.
-fn projects(b: &Books, id: &str, title: &str, c: &str) -> Table {
+pub(crate) fn projects(b: &Books, id: &str, title: &str, c: &str) -> Table {
     let mut cols: Vec<String> = PROJECT_AGES.iter().map(|c| c.to_string()).collect();
     cols.push("Total".into());
     let mut m = Make::new(b, id, title, cols);
@@ -543,7 +560,17 @@ fn projects(b: &Books, id: &str, title: &str, c: &str) -> Table {
 
 /// Undisputed and disputed dues by age, for one year.
 #[allow(clippy::too_many_arguments)]
-fn ageing(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, title: &str, ages: &[&str; 6], y: usize, k: i64, parts: &[(&str, &str, &[&str])], heads: [&str; 2]) -> Table {
+pub(crate) fn ageing(
+    b: &Books,
+    live: &dyn Fn(&str) -> bool,
+    id: &str,
+    title: &str,
+    ages: &[&str; 6],
+    y: usize,
+    k: i64,
+    parts: &[(&str, &str, &[&str])],
+    heads: [&str; 2],
+) -> Table {
     let mut cols: Vec<String> = ages.iter().map(|c| c.to_string()).collect();
     cols.push("Total".into());
     let mut m = Make::new(b, id, title, cols);
@@ -573,7 +600,7 @@ fn ageing(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, title: &str, ages: &
 }
 
 /// Authorised and issued capital, the reconciliation of shares, holders above 5% and promoters.
-fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
+pub(crate) fn shares(b: &Books, year: [i32; 2], capital: &str) -> Vec<Table> {
     let cols: Vec<String> = year.iter().flat_map(|y| [format!("Number, {y}"), format!("Amount, {y}")]).collect();
     let mut m = Make::new(b, "shares", "Authorised and issued capital, and shares outstanding", cols);
     let n = |m: &Make, r: &str, y: usize| Make::count(m.need(r, &format!("n{y}")));
@@ -583,7 +610,14 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
     let opening = (0..2)
         .flat_map(|y| {
             let first = if y == 1 { n(&m, "open", 1) } else { Make::count(m.known("open", "n0", vec![m.at("close", "n1", 1)])) };
-            [first, m.known("open", &format!("a{y}"), vec![if y == 0 { line("soce.IA_EL001.open", 1) } else { line_prev("soce.IA_EL001.open", 1) }])]
+            let amount = match (capital, y) {
+                ("IA_EL001", 0) => m.known("open", "a0", vec![line("soce.IA_EL001.open", 1)]),
+                ("IA_EL001", _) => m.known("open", "a1", vec![line_prev("soce.IA_EL001.open", 1)]),
+                // Without a statement of changes in equity, last year's opening amount is asked for here.
+                (_, 0) => m.known("open", "a0", balance(&[capital], 1, -1)),
+                _ => m.need("open", "a1"),
+            };
+            [first, amount]
         })
         .collect();
     m.row(RowKind::Line, "Outstanding at the beginning of the year", opening);
@@ -593,7 +627,7 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
         .flat_map(|y| {
             [
                 Make::count(m.known("close", &format!("n{y}"), vec![m.at("open", &format!("n{y}"), 1), m.at("issue", &format!("n{y}"), 1)])),
-                m.known("close", &format!("a{y}"), balance(&["IA_EL001"], y, -1)),
+                m.known("close", &format!("a{y}"), balance(&[capital], y, -1)),
             ]
         })
         .collect();

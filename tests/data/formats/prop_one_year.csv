@@ -1,0 +1,14 @@
+AccountCode,AccountName,AccountType,SubType,Debit,Credit,Entity,Notes
+100000,Proprietor Capital,Capital,Owner Funds,0,2500000,XYZ Proprietorship,
+101000,Drawings,Capital,Drawings,300000,0,XYZ Proprietorship,
+200000,Furniture & Fittings,Non-Current Asset,PPE,800000,0,XYZ Proprietorship,
+210000,Trade Receivables,Current Asset,Trade Receivables,650000,0,XYZ Proprietorship,
+211000,Cash in Hand,Current Asset,Cash and Cash Equivalents,150000,0,XYZ Proprietorship,
+212000,Bank Balance,Current Asset,Cash and Cash Equivalents,350000,0,XYZ Proprietorship,
+220000,Trade Payables,Current Liability,Trade Payables,0,400000,XYZ Proprietorship,
+300000,Sales,Income,Revenue,0,4800000,XYZ Proprietorship,
+400000,Purchases,Expense,COGS,2600000,0,XYZ Proprietorship,
+410000,Rent,Expense,Operating,480000,0,XYZ Proprietorship,
+420000,Salaries,Expense,Employee Benefits,720000,0,XYZ Proprietorship,
+430000,Other Expenses,Expense,Operating,300000,0,XYZ Proprietorship,
+320100,Current Year Loss,Equity,Retained Earnings,1350000,0,XYZ Proprietorship,Balancing figure auto-added to make trial balance tally

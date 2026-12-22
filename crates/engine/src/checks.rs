@@ -1,6 +1,6 @@
 //! Tie-outs. A failed check is shown for review; no statement ever carries a balancing row.
 use crate::books::Books;
-use crate::master::Master;
+use crate::master::{Format, Master};
 use crate::money::{show, Paise, Unit};
 use crate::statements::{Pack, RowKind};
 use serde::Serialize;
@@ -19,7 +19,7 @@ fn check(id: &str, label: &str, ok: bool, good: String, bad: String) -> Check {
 
 /// A second calculation that shares nothing with `statements`: balances are added by statement and side only.
 pub fn second_calculation(b: &Books) -> [[Paise; 4]; 2] {
-    let m = Master::div2();
+    let m = Master::of(b.format);
     let mut out = [[0; 4]; 2]; // assets, equity and liabilities, profit, other comprehensive income
     let all = b.ledgers.iter().map(|l| (&l.code, [l.cy, l.py])).chain(b.entries.iter().flat_map(|e| e.lines.iter().map(|l| (&l.code, [l.cy, l.py]))));
     for (code, v) in all {
@@ -87,24 +87,27 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
         },
         format!("Sides differ: {}", years(gap[0], gap[1])),
     ));
-    let same = p.cy("pl.pat") == p.cy("p118.pat") && p.py("pl.pat") == p.py("p118.pat");
-    v.push(check(
-        "profit",
-        "Profit in both formats",
-        same,
-        format!("₹ {} in the current format and in Ind AS 118", show(p.cy("pl.pat"))),
-        format!("{} against {}", show(p.cy("pl.pat")), show(p.cy("p118.pat"))),
-    ));
-    let eq = p.cy("soce.total.close") - p.cy("bs.equity");
-    let down = columns_out(p, 0);
-    v.push(check(
-        "equity",
-        "Changes in equity",
-        eq == 0 && down.is_empty(),
-        format!("Every column adds down, and the total closes at ₹ {}, as in the balance sheet", show(p.cy("bs.equity"))),
-        if eq != 0 { format!("Differs from the balance sheet by {}", show(eq)) } else { format!("Does not add down: {}", down.join(", ")) },
-    ));
-    let cash = |y: usize| b.by_code().iter().filter(|(c, _)| Master::div2().get(c).is_some_and(|l| l.heading == "Cash and cash equivalents")).map(|(_, v)| v[y]).sum::<Paise>();
+    let ind_as = b.format == Format::Div2;
+    if ind_as {
+        let same = p.cy("pl.pat") == p.cy("p118.pat") && p.py("pl.pat") == p.py("p118.pat");
+        v.push(check(
+            "profit",
+            "Profit in both formats",
+            same,
+            format!("₹ {} in the current format and in Ind AS 118", show(p.cy("pl.pat"))),
+            format!("{} against {}", show(p.cy("pl.pat")), show(p.cy("p118.pat"))),
+        ));
+        let eq = p.cy("soce.total.close") - p.cy("bs.equity");
+        let down = columns_out(p, 0);
+        v.push(check(
+            "equity",
+            "Changes in equity",
+            eq == 0 && down.is_empty(),
+            format!("Every column adds down, and the total closes at ₹ {}, as in the balance sheet", show(p.cy("bs.equity"))),
+            if eq != 0 { format!("Differs from the balance sheet by {}", show(eq)) } else { format!("Does not add down: {}", down.join(", ")) },
+        ));
+    }
+    let cash = |y: usize| b.by_code().iter().filter(|(c, _)| Master::of(b.format).get(c).is_some_and(|l| l.is_cash())).map(|(_, v)| v[y]).sum::<Paise>();
     let d = p.cy("cf.close") - cash(0);
     let left = if within { tb[1] - tb[0] } else { 0 };
     v.push(check(
@@ -136,7 +139,7 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     let second = second_calculation(b);
     let mine = |y: usize| {
         let g = |k: &str| if y == 0 { p.cy(k) } else { p.py(k).unwrap_or(0) };
-        [g("bs.assets"), g("bs.el"), g("pl.pat"), g("oci.total")]
+        [g("bs.assets"), g("bs.el"), g(if p.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" }), g("oci.total")]
     };
     let ok = second[0] == mine(0) && second[1] == mine(1);
     v.push(check(
@@ -146,6 +149,9 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
         "The verifier added the trial balance a second way: no difference".into(),
         "The verifier's own totals differ from the statements".into(),
     ));
+    if !b.format.is_company() {
+        return v;
+    }
     let ok = b.unit.allowed(p.cy("pl.income"));
     v.push(check(
         "unit",

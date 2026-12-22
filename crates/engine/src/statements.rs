@@ -3,7 +3,7 @@
 use crate::books::Books;
 use crate::cashflow;
 use crate::disclosures;
-use crate::master::{Category, Master, MasterLine};
+use crate::master::{Category, Format, Master, MasterLine};
 use crate::money::{div_round, Paise};
 use crate::notes::{self, Table};
 use serde::Serialize;
@@ -250,11 +250,14 @@ fn note_title(l: &MasterLine) -> String {
 }
 
 /// Schedule III: an item above 1% of revenue or ₹10,00,000, whichever is higher, is shown by itself.
-fn separate_limit(revenue: Paise) -> Paise {
+pub(crate) fn separate_limit(revenue: Paise) -> Paise {
     (revenue.abs() / 100).max(10_00_000 * 100)
 }
 
 pub fn build(books: &Books) -> Pack {
+    if books.format != Format::Div2 {
+        return crate::plain::build(books);
+    }
     let master = Master::div2();
     let by_code = books.by_code();
     let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]);
@@ -513,6 +516,12 @@ pub fn build(books: &Books) -> Pack {
 
     let mut pack = Pack { bs, pl, oci, soce, cfs, pl118, recon, notes, moved, eps: Eps { basic: [None; 2], diluted: [None; 2] }, values: HashMap::new() };
     evaluate(&mut pack, books, &by_code);
+    pack.eps = eps(books, &pack);
+    pack
+}
+
+/// Earnings per share in paise, once the number of shares is known.
+pub(crate) fn eps(books: &Books, pack: &Pack) -> Eps {
     let shares = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).filter(|v| *v > 0);
     let per = |p: Option<Paise>, s: Option<i64>| Some(div_round(p?, s?));
     let pat = [Some(pack.cy("pl.pat")), pack.py("pl.pat")];
@@ -523,8 +532,7 @@ pub fn build(books: &Books) -> Pack {
         // Ind AS 33: potential shares that would reduce a loss per share are not dilutive.
         Some(if basic[i]? < 0 { basic[i]?.min(d) } else { d })
     };
-    pack.eps = Eps { basic, diluted: [diluted(0, "cy"), diluted(1, "py")] };
-    pack
+    Eps { basic, diluted: [diluted(0, "cy"), diluted(1, "py")] }
 }
 
 fn lower_first(s: &str) -> String {
@@ -533,7 +541,7 @@ fn lower_first(s: &str) -> String {
 }
 
 /// The master writes some headings in title case; statements use sentence case throughout.
-fn sentence(s: &str) -> String {
+pub(crate) fn sentence(s: &str) -> String {
     match s {
         "Property, Plant and Equipment" => "Property, plant and equipment".into(),
         other => other.into(),
@@ -721,7 +729,7 @@ fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap
 }
 
 /// Works out every line for both years. Lines may refer to lines that come later.
-fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>) {
+pub(crate) fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>) {
     let defs: HashMap<String, (Vec<Term>, bool, bool)> = pack
         .sheets()
         .flat_map(|s| s.lines.iter().chain(s.tables.iter().flat_map(|t| t.figures().map(|f| f.2).chain(&t.ties))))

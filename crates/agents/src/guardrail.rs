@@ -5,8 +5,7 @@ use finstruct_engine::Master;
 use std::collections::HashSet;
 
 /// Repairs by holding, and returns what it had to hold.
-pub fn check(items: &[Item], proposals: &mut Vec<Proposal>) -> Vec<String> {
-    let master = Master::div2();
+pub fn check(items: &[Item], proposals: &mut Vec<Proposal>, master: &Master) -> Vec<String> {
     let mut caught = Vec::new();
     let known: HashSet<i64> = items.iter().map(|i| i.id).collect();
     let mut seen = HashSet::new();
@@ -33,7 +32,7 @@ pub fn check(items: &[Item], proposals: &mut Vec<Proposal>) -> Vec<String> {
     }
     for p in proposals.iter_mut() {
         let bad = match p.code.as_deref() {
-            Some(c) if !master.get(c).is_some_and(|l| l.mappable()) => Some("An agent proposed a head that is not in Schedule III"),
+            Some(c) if !master.get(c).is_some_and(|l| l.mappable()) => Some("An agent proposed a head that is not in this format"),
             Some(c) if !p.votes.iter().any(|v| v.code == c) => Some("The head has no vote behind it"),
             None if p.hold.is_none() => Some("No head was proposed"),
             _ => None,
@@ -66,7 +65,7 @@ mod tests {
             p(2, "MADE_UP", vec![vote("MADE_UP")]),
             p(3, "IA_AS046", vec![vote("IA_AS047")]),
         ];
-        assert_eq!(check(&items, &mut v).len(), 5);
+        assert_eq!(check(&items, &mut v, Master::div2()).len(), 5);
         assert_eq!(v.len(), 4);
         assert!(v[0].hold.is_none());
         assert!(v[1..].iter().all(|x| x.hold.is_some() && x.code.is_none()));

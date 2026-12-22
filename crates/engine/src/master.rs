@@ -25,7 +25,7 @@ impl MasterLine {
         match self.statement.as_str() {
             "BS" if self.side.as_deref() == Some("ASSETS") => 1,
             "BS" | "OCI" => -1,
-            _ if self.group == "Income" || self.group.starts_with("Discontinued") => -1,
+            _ if self.group == "Income" || self.group.starts_with("Discontinu") => -1,
             _ => 1,
         }
     }
@@ -34,6 +34,15 @@ impl MasterLine {
     }
     pub fn mappable(&self) -> bool {
         matches!(self.statement.as_str(), "BS" | "PL" | "OCI")
+    }
+    /// What the owners or members have in the entity, as against what it owes to others.
+    pub fn is_fund(&self) -> bool {
+        self.statement == "BS"
+            && self.side.as_deref() != Some("ASSETS")
+            && (self.group == "Equity" || self.group.to_lowercase().contains("fund") || self.group.starts_with("Reserves"))
+    }
+    pub fn is_cash(&self) -> bool {
+        self.statement == "BS" && (self.heading == "Cash and cash equivalents" || self.cf_class == "CASH")
     }
     pub fn needs_nature(&self) -> bool {
         self.sub_heading.contains("specify nature") || self.sub_heading == "Miscellaneous expenses"
@@ -45,6 +54,48 @@ impl MasterLine {
         } else {
             format!("{}: {}", self.heading, self.sub_heading)
         }
+    }
+}
+
+/// The format an entity's statements follow. `Div2` also covers Ind AS 118, which reads the same trial balance.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Format {
+    /// Ind AS companies: Schedule III, Division II.
+    #[default]
+    Div2,
+    /// Companies under Accounting Standards: Schedule III, Division I.
+    Div1,
+    Llp,
+    /// Proprietor.
+    Prop,
+    /// Partnership firm.
+    Part,
+    /// Association of persons, society of flat owners and the like.
+    Aop,
+    /// Trust or other not-for-profit entity.
+    Npo,
+}
+
+impl Format {
+    pub const ALL: [Format; 7] = [Format::Div2, Format::Div1, Format::Llp, Format::Prop, Format::Part, Format::Aop, Format::Npo];
+    pub fn name(self) -> &'static str {
+        match self {
+            Format::Div2 => "Schedule III, Division II",
+            Format::Div1 => "Schedule III, Division I",
+            Format::Llp => "LLP format",
+            Format::Prop => "Non-corporate format, proprietor",
+            Format::Part => "Non-corporate format, partnership firm",
+            Format::Aop => "Non-corporate format, association of persons",
+            Format::Npo => "Not-for-profit format",
+        }
+    }
+    pub fn is_company(self) -> bool {
+        matches!(self, Format::Div1 | Format::Div2)
+    }
+    /// Associations and trusts draw up an income and expenditure account.
+    pub fn is_non_profit(self) -> bool {
+        matches!(self, Format::Aop | Format::Npo)
     }
 }
 
@@ -88,15 +139,40 @@ pub struct Master {
 
 impl Master {
     pub fn div2() -> &'static Master {
-        static MASTER: OnceLock<Master> = OnceLock::new();
-        MASTER.get_or_init(|| {
-            let file: MasterFile = serde_json::from_str(include_str!("../../../data/masters/DIV2.json")).expect("DIV2.json");
-            let cats: CategoryFile = serde_json::from_str(include_str!("../../../data/masters/IND_AS_118.json")).expect("IND_AS_118.json");
-            let mut lines = file.lines;
-            lines.sort_by_key(|l| l.order);
-            let index = lines.iter().enumerate().map(|(i, l)| (l.code.clone(), i)).collect();
-            Master { lines, index, categories: cats.codes }
+        Self::of(Format::Div2)
+    }
+    pub fn of(format: Format) -> &'static Master {
+        static MASTERS: [OnceLock<Master>; 7] = [const { OnceLock::new() }; 7];
+        MASTERS[format as usize].get_or_init(|| {
+            Self::read(match format {
+                Format::Div2 => include_str!("../../../data/masters/DIV2.json"),
+                Format::Div1 => include_str!("../../../data/masters/DIV1.json"),
+                Format::Llp => include_str!("../../../data/masters/LLP.json"),
+                Format::Prop => include_str!("../../../data/masters/PROP.json"),
+                Format::Part => include_str!("../../../data/masters/PART.json"),
+                Format::Aop => include_str!("../../../data/masters/AOP.json"),
+                Format::Npo => include_str!("../../../data/masters/NPO.json"),
+            })
         })
+    }
+    /// The head a code stands for in any format. A code that two formats share has the same class in both.
+    pub fn find(code: &str) -> Option<&'static MasterLine> {
+        Format::ALL.into_iter().find_map(|f| Self::of(f).get(code))
+    }
+    fn read(text: &str) -> Master {
+        let file: MasterFile = serde_json::from_str(text).expect("a master in data/masters");
+        let cats: CategoryFile = serde_json::from_str(include_str!("../../../data/masters/IND_AS_118.json")).expect("IND_AS_118.json");
+        let mut lines = file.lines;
+        for l in lines.iter_mut().filter(|l| l.statement == "IE") {
+            // An income and expenditure account is built like a profit and loss account.
+            l.statement = "PL".into();
+            if l.heading == "Tax expense" {
+                l.group = l.heading.clone();
+            }
+        }
+        lines.sort_by_key(|l| l.order);
+        let index = lines.iter().enumerate().map(|(i, l)| (l.code.clone(), i)).collect();
+        Master { lines, index, categories: cats.codes }
     }
     pub fn get(&self, code: &str) -> Option<&MasterLine> {
         self.index.get(code).map(|i| &self.lines[*i])

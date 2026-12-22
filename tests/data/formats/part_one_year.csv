@@ -1,0 +1,16 @@
+AccountCode,AccountName,AccountType,SubType,Debit,Credit,Entity,Notes
+100000,Partner A Capital,Capital,Partner Funds,0,2000000,PQR Partnership Firm,
+100100,Partner B Capital,Capital,Partner Funds,0,1800000,PQR Partnership Firm,
+101000,Partner A Current Account,Capital,Partner Current,150000,0,PQR Partnership Firm,
+101100,Partner B Current Account,Capital,Partner Current,0,220000,PQR Partnership Firm,
+200000,Office Equipment,Non-Current Asset,PPE,600000,0,PQR Partnership Firm,
+210000,Inventory,Current Asset,Inventories,750000,0,PQR Partnership Firm,
+211000,Trade Receivables,Current Asset,Trade Receivables,900000,0,PQR Partnership Firm,
+212000,Bank Balance,Current Asset,Cash and Cash Equivalents,400000,0,PQR Partnership Firm,
+220000,Trade Payables,Current Liability,Trade Payables,0,550000,PQR Partnership Firm,
+221000,GST Payable,Current Liability,Statutory Dues,0,180000,PQR Partnership Firm,
+300000,Sales,Income,Revenue,0,6200000,PQR Partnership Firm,
+400000,Purchases,Expense,COGS,3500000,0,PQR Partnership Firm,
+410000,Manufacturing Expenses,Expense,Operating,900000,0,PQR Partnership Firm,
+420000,Admin & Selling Expenses,Expense,Operating,820000,0,PQR Partnership Firm,
+320100,Current Year Loss,Equity,Retained Earnings,2930000,0,PQR Partnership Firm,Balancing figure auto-added to make trial balance tally

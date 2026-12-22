@@ -7,7 +7,18 @@ fn books(file: &str, unit: Unit) -> Books {
     let t = tb::read(&std::fs::read(path).unwrap(), file).unwrap();
     let ledgers =
         t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
-    Books { company: "Test".into(), year_end: 2026, unit, ledgers, entries: vec![], reclass: vec![], facts: BTreeMap::new(), tolerance: 0, look: Default::default() }
+    Books {
+        company: "Test".into(),
+        format: Default::default(),
+        year_end: 2026,
+        unit,
+        ledgers,
+        entries: vec![],
+        reclass: vec![],
+        facts: BTreeMap::new(),
+        tolerance: 0,
+        look: Default::default(),
+    }
 }
 
 const CRORE: f64 = 1_000_000_000.0;

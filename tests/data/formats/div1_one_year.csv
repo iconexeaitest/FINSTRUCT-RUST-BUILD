@@ -1,0 +1,65 @@
+AccountCode,AccountName,AccountType,SubType,Debit,Credit,Entity,Notes
+100000,Equity Share Capital,Equity,Share Capital,0,50000000,ABC Manufacturing Pvt Ltd,Paid-up capital
+110000,Securities Premium,Equity,Securities Premium,0,15000000,ABC Manufacturing Pvt Ltd,
+120000,General Reserve,Equity,Reserves and Surplus,0,12000000,ABC Manufacturing Pvt Ltd,
+121000,Retained Earnings (Opening),Equity,Reserves and Surplus,0,8000000,ABC Manufacturing Pvt Ltd,
+130000,Term Loan from Bank,Non-Current Liability,Borrowings,0,30000000,ABC Manufacturing Pvt Ltd,Secured by first charge on plant & machinery
+130100,Deferred Tax Liability (Net),Non-Current Liability,Deferred Tax,0,4000000,ABC Manufacturing Pvt Ltd,Timing differences on depreciation
+130200,Lease Liabilities - Non Current,Non-Current Liability,Lease Liabilities,0,2500000,ABC Manufacturing Pvt Ltd,Ind AS not applicable but synthetic lease-like liability for testing only
+140000,Working Capital Loan - CC,Current Liability,Borrowings,0,22000000,ABC Manufacturing Pvt Ltd,
+141000,Trade Payables - MSME,Current Liability,Trade Payables MSME,0,6000000,ABC Manufacturing Pvt Ltd,Suppliers registered as MSME
+141100,Trade Payables - Others,Current Liability,Trade Payables Others,0,14000000,ABC Manufacturing Pvt Ltd,
+142000,Current Maturity of Long Term Debt,Current Liability,Other Financial Liabilities,0,5000000,ABC Manufacturing Pvt Ltd,
+143000,Statutory Dues Payable - GST,Current Liability,Other Current Liabilities,0,1200000,ABC Manufacturing Pvt Ltd,
+143100,Statutory Dues Payable - TDS,Current Liability,Other Current Liabilities,0,450000,ABC Manufacturing Pvt Ltd,
+144000,Bonus and Leave Encashment Payable,Current Liability,Provisions,0,900000,ABC Manufacturing Pvt Ltd,
+145000,Provision for Income Tax - Current Year,Current Liability,Provisions,0,6500000,ABC Manufacturing Pvt Ltd,
+146000,CSR Payable,Current Liability,Provisions,0,400000,ABC Manufacturing Pvt Ltd,Unspent CSR for current year
+200000,Land,Non-Current Asset,PPE,30000000,0,ABC Manufacturing Pvt Ltd,
+200100,Building,Non-Current Asset,PPE,45000000,0,ABC Manufacturing Pvt Ltd,
+200200,Plant and Machinery,Non-Current Asset,PPE,80000000,0,ABC Manufacturing Pvt Ltd,
+200210,Accumulated Depreciation - Plant and Machinery,Non-Current Asset,Accumulated Depreciation,0,32000000,ABC Manufacturing Pvt Ltd,
+200300,Furniture and Fixtures,Non-Current Asset,PPE,5000000,0,ABC Manufacturing Pvt Ltd,
+200310,Accumulated Depreciation - Furniture,Non-Current Asset,Accumulated Depreciation,0,1500000,ABC Manufacturing Pvt Ltd,
+201000,Capital Work in Progress - Plant,Non-Current Asset,CWIP,6000000,0,ABC Manufacturing Pvt Ltd,Ongoing expansion project
+202000,Intangible Assets - Software,Non-Current Asset,Intangible Assets,2500000,0,ABC Manufacturing Pvt Ltd,
+202010,Accumulated Amortization - Software,Non-Current Asset,Accumulated Amortization,0,800000,ABC Manufacturing Pvt Ltd,
+203000,Investments in Equity Shares (Unquoted),Non-Current Asset,Investments,5000000,0,ABC Manufacturing Pvt Ltd,Subsidiary/associate for disclosure testing
+210000,Inventories - Raw Materials,Current Asset,Inventories,18000000,0,ABC Manufacturing Pvt Ltd,
+210100,Inventories - Work in Progress,Current Asset,Inventories,12000000,0,ABC Manufacturing Pvt Ltd,
+210200,Inventories - Finished Goods,Current Asset,Inventories,14000000,0,ABC Manufacturing Pvt Ltd,
+211000,Trade Receivables - Less than 6 months,Current Asset,Trade Receivables,26000000,0,ABC Manufacturing Pvt Ltd,
+211100,Trade Receivables - More than 6 months,Current Asset,Trade Receivables,6000000,0,ABC Manufacturing Pvt Ltd,For ageing disclosure
+212000,Cash in Hand,Current Asset,Cash and Cash Equivalents,800000,0,ABC Manufacturing Pvt Ltd,
+212100,Balances with Banks - Current Accounts,Current Asset,Cash and Cash Equivalents,5200000,0,ABC Manufacturing Pvt Ltd,
+212200,Balances with Banks - EEFC Account,Current Asset,Cash and Cash Equivalents,1800000,0,ABC Manufacturing Pvt Ltd,For forex disclosure
+213000,Loans and Advances to Employees,Current Asset,Loans and Advances,700000,0,ABC Manufacturing Pvt Ltd,
+214000,Input GST Credit,Current Asset,Other Current Assets,4200000,0,ABC Manufacturing Pvt Ltd,
+300000,Revenue from Operations - Domestic,Income,Revenue from Operations,0,1100000000,ABC Manufacturing Pvt Ltd,Sale of manufactured goods
+300100,Revenue from Operations - Export,Income,Revenue from Operations,0,400000000,ABC Manufacturing Pvt Ltd,
+301000,Other Operating Income,Income,Other Operating Income,0,15000000,ABC Manufacturing Pvt Ltd,"Scrap sale, job work"
+310000,Other Income - Interest on FD,Income,Other Income,0,3000000,ABC Manufacturing Pvt Ltd,
+310100,Other Income - Profit on Sale of Asset,Income,Other Income,0,1200000,ABC Manufacturing Pvt Ltd,Exceptional/non recurring
+400000,Consumption of Raw Materials,Expense,Cost of Materials Consumed,700000000,0,ABC Manufacturing Pvt Ltd,
+400100,Purchase of Traded Goods,Expense,Purchase of Stock-in-trade,60000000,0,ABC Manufacturing Pvt Ltd,
+400200,Power and Fuel,Expense,Manufacturing Expenses,95000000,0,ABC Manufacturing Pvt Ltd,
+400300,Repairs & Maintenance - Plant,Expense,Manufacturing Expenses,15000000,0,ABC Manufacturing Pvt Ltd,
+401000,Changes in Inventory of Finished Goods & WIP,Expense,Changes in Inventories,20000000,0,ABC Manufacturing Pvt Ltd,For Schedule III line item testing
+410000,"Salaries, Wages and Bonus",Expense,Employee Benefits,90000000,0,ABC Manufacturing Pvt Ltd,
+410100,Contribution to PF & ESI,Expense,Employee Benefits,12000000,0,ABC Manufacturing Pvt Ltd,
+410200,Gratuity Expense,Expense,Employee Benefits,6000000,0,ABC Manufacturing Pvt Ltd,
+420000,Interest on Term Loan,Expense,Finance Costs,8500000,0,ABC Manufacturing Pvt Ltd,
+420100,Interest on Working Capital,Expense,Finance Costs,11000000,0,ABC Manufacturing Pvt Ltd,
+420200,Bank Charges and Commission,Expense,Finance Costs,2500000,0,ABC Manufacturing Pvt Ltd,
+430000,"Rent, Rates and Taxes",Expense,Other Expenses,7000000,0,ABC Manufacturing Pvt Ltd,
+430100,Repairs & Maintenance - Buildings,Expense,Other Expenses,3500000,0,ABC Manufacturing Pvt Ltd,
+430200,Insurance,Expense,Other Expenses,2800000,0,ABC Manufacturing Pvt Ltd,
+430300,Travelling and Conveyance,Expense,Other Expenses,4200000,0,ABC Manufacturing Pvt Ltd,
+430400,Repairs & Maintenance - Others,Expense,Other Expenses,2200000,0,ABC Manufacturing Pvt Ltd,
+430500,CSR Expenditure,Expense,CSR,4100000,0,ABC Manufacturing Pvt Ltd,For CSR disclosure testing
+430600,Legal and Professional Charges,Expense,Other Expenses,5200000,0,ABC Manufacturing Pvt Ltd,"Includes audit fees, ICoFR related costs"
+430700,Bad Debts Written Off,Expense,Other Expenses,1800000,0,ABC Manufacturing Pvt Ltd,
+430800,Provision for Doubtful Debts,Expense,Other Expenses,900000,0,ABC Manufacturing Pvt Ltd,
+440000,Depreciation on PPE,Expense,Depreciation and Amortisation,16000000,0,ABC Manufacturing Pvt Ltd,
+440100,Amortization of Intangible Assets,Expense,Depreciation and Amortisation,420000,0,ABC Manufacturing Pvt Ltd,
+320100,Current Year Loss,Equity,Retained Earnings,401130000,0,ABC Manufacturing Pvt Ltd,Balancing figure auto-added to make trial balance tally

@@ -9,8 +9,8 @@ pub mod security;
 pub mod words;
 
 pub use finish::finish;
-use finstruct_engine::{Category, Master, Paise};
-use library::{group_vote, library_votes, GroupHint};
+use finstruct_engine::{Category, Format, Master, Paise};
+use library::{group_vote, library_votes, same_as, stands_for, GroupHint};
 pub use mask::mask;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -106,6 +106,7 @@ pub struct Run {
 
 #[derive(Default)]
 pub struct Knowledge {
+    pub format: Format,
     /// How far the trial balance may be out, by the office's setting.
     pub tolerance: Paise,
     pub rules: Vec<FirmRule>,
@@ -147,14 +148,18 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
         if suspect.is_empty() { "Nothing found".into() } else { format!("{} held", suspect.len()) },
         "done",
     ));
+    // What was learnt under another format names heads that this one does not have.
+    let (format, master) = (k.format, Master::of(k.format));
+    let k_rules: Vec<FirmRule> = k.rules.iter().filter(|r| master.get(&r.code).is_some()).cloned().collect();
+    let k_past: Vec<Past> = k.past.iter().filter(|p| master.get(&p.code).is_some()).cloned().collect();
     // The swarm: every voter reads the same ledgers at the same time and none sees another's vote.
     let (rules, past, file, group, library, alike) = std::thread::scope(|s| {
-        let r = s.spawn(|| ballot(items, |i| rule_votes(i, &k.rules)));
-        let p = s.spawn(|| ballot(items, |i| past_votes(i, &k.past)));
+        let r = s.spawn(|| ballot(items, |i| rule_votes(i, &k_rules)));
+        let p = s.spawn(|| ballot(items, |i| past_votes(i, &k_past)));
         let f = s.spawn(|| ballot(items, file_votes));
-        let g = s.spawn(|| ballot(items, |i| group_vote(i).and_then(|h| h.vote).into_iter().collect()));
-        let l = s.spawn(|| ballot(items, library_votes));
-        let a = s.spawn(|| ballot(items, |i| similar_votes(i, &k.past)));
+        let g = s.spawn(|| ballot(items, |i| group_vote(i, format).and_then(|h| h.vote).into_iter().collect()));
+        let l = s.spawn(|| ballot(items, |i| library_votes(i, format)));
+        let a = s.spawn(|| ballot(items, |i| similar_votes(i, &k_past, master)));
         let get = |h: std::thread::ScopedJoinHandle<'_, Ballot>| h.join().unwrap_or_default();
         (get(r), get(p), get(f), get(g), get(l), get(a))
     });
@@ -172,7 +177,7 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
         .iter()
         .map(|i| {
             let votes = [&rules, &past, &file, &group, &library, &alike].iter().filter_map(|b| b.get(&i.id)).flatten().cloned().collect();
-            evaluate(i, votes, group_vote(i))
+            evaluate(i, votes, group_vote(i, format), master)
         })
         .collect();
     for p in &mut proposals {
@@ -180,15 +185,17 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
             (p.hold, p.score) = (Some(why.clone()), p.score.min(60));
         }
     }
-    let caught = guardrail::check(items, &mut proposals);
-    let asks = categorise(&mut proposals);
+    let caught = guardrail::check(items, &mut proposals, master);
+    let asks = if format == Format::Div2 { categorise(&mut proposals) } else { 0 };
     let pl = proposals.iter().filter(|p| p.category.is_some()).count();
-    steps.push(step(
-        "Knowledge agent",
-        "Put income and expenses into the new categories",
-        format!("{pl} ledgers placed, {asks} for a person to answer"),
-        if asks > 0 { "waiting" } else { "done" },
-    ));
+    if format == Format::Div2 {
+        steps.push(step(
+            "Knowledge agent",
+            "Put income and expenses into the new categories",
+            format!("{pl} ledgers placed, {asks} for a person to answer"),
+            if asks > 0 { "waiting" } else { "done" },
+        ));
+    }
     let agreed = proposals.iter().filter(|p| p.hold.is_none() && p.score >= AGREED).count();
     let held = proposals.iter().filter(|p| p.hold.is_some()).count();
     steps.push(step("Evaluator", "Compare the votes and hold what does not agree", format!("{agreed} agreed, {} to check, {held} held", proposals.len() - agreed - held), "done"));
@@ -245,12 +252,11 @@ fn file_votes(i: &Item) -> Vec<Vote> {
     i.file_code.iter().map(|c| Vote { agent: 'F', code: c.clone(), score: 88, why: "Code given in the file".into() }).collect()
 }
 
-fn similar_votes(i: &Item, past: &[Past]) -> Vec<Vote> {
+fn similar_votes(i: &Item, past: &[Past], master: &Master) -> Vec<Vote> {
     let w = words(&i.name);
     if w.len() < 2 {
         return Vec::new();
     }
-    let master = Master::div2();
     let mut best: Option<(u32, String, String)> = None;
     let mut offer = |score: u32, code: &str, name: &str| {
         if best.as_ref().is_none_or(|b| score > b.0) {
@@ -274,9 +280,8 @@ fn similar_votes(i: &Item, past: &[Past]) -> Vec<Vote> {
 }
 
 /// Adds the votes up. Anything short of agreement is held with the reason in words.
-fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposal {
+fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>, master: &Master) -> Proposal {
     votes.sort_by(|a, b| b.score.cmp(&a.score).then(a.code.cmp(&b.code)));
-    let master = Master::div2();
     let name = |c: &str| {
         let Some(l) = master.get(c) else { return c.to_string() };
         match l.current {
@@ -304,7 +309,7 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposa
         category_ask: None,
     };
     let Some((code, mut score)) = ranked.first().cloned() else {
-        p.hold = Some("No agent recognised this ledger".into());
+        p.hold = Some(balancing(&i.name).unwrap_or("No agent recognised this ledger").into());
         return p;
     };
     let line = master.get(&code);
@@ -325,8 +330,11 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposa
     } else if line.is_some_and(|l| !l.signed && !i.nil() && l.is_debit() != i.debit()) {
         p.hold = Some(format!("A {} balance is unusual for {}", if i.debit() { "debit" } else { "credit" }, name(&code)));
     }
+    if let Some(says) = balancing(&i.name).filter(|_| !decided) {
+        p.hold = Some(says.into());
+    }
     let mut code = code;
-    if let Some((right, says)) = p.hold.is_none().then(|| contradicted(&i.name, &code)).flatten().filter(|_| !decided) {
+    if let Some((right, says)) = p.hold.is_none().then(|| contradicted(&i.name, &code, master)).flatten().filter(|_| !decided) {
         p.hold = Some(match right {
             Some(r) => format!("The name says {says}, so {} is proposed. Agents first voted for {}", name(r), name(&code)),
             None => format!("The name says {says}, which {} is not", name(&code)),
@@ -346,9 +354,23 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>) -> Proposa
     p
 }
 
+/// The year's result is worked out from the income and the expenses. A ledger that carries it as well, or that only
+/// makes the two sides equal, stands for something a person has to find.
+fn balancing(name: &str) -> Option<&'static str> {
+    let w = words(name);
+    let all = |list: &[&str]| list.iter().all(|x| w.iter().any(|y| y == x));
+    let year = ["current", "year"];
+    let hit = all(&["suspense"])
+        || all(&["balancing", "figure"])
+        || all(&["difference", "opening"])
+        || all(&year) && w.len() == 3 && ["loss", "profit", "result", "surplus", "deficit"].iter().any(|r| all(&[r]));
+    hit.then_some(
+        "This looks like the year's result or a balancing figure. The result is worked out from income and expenses, so find what this amount stands for before you place it",
+    )
+}
+
 /// When a name states non-current, secured or unsecured and the head is the opposite: the head that fits, if there is one.
-fn contradicted(name: &str, code: &str) -> Option<(Option<&'static str>, &'static str)> {
-    let master = Master::div2();
+fn contradicted<'a>(name: &str, code: &str, master: &'a Master) -> Option<(Option<&'a str>, &'static str)> {
     let head = master.get(code).filter(|l| l.statement == "BS")?;
     let text = name.to_lowercase().replace(['-', '_', '\u{2013}', '\u{2014}'], " ");
     let has = |w: &str| text.split(|c: char| !c.is_alphanumeric()).any(|x| x == w);
@@ -420,7 +442,14 @@ fn categorise(proposals: &mut [Proposal]) -> usize {
 }
 
 /// The head a balance usually moves to when it sits on the wrong side of `code`.
-pub fn opposite(code: &str) -> Option<&'static str> {
+pub fn opposite(format: Format, code: &str) -> Option<&'static str> {
+    if format == Format::Div2 {
+        return opposite_ind_as(code);
+    }
+    stands_for(format, code).into_iter().find_map(|c| same_as(format, opposite_ind_as(c)?)).and_then(|c| Master::of(format).get(c)).map(|l| l.code.as_str())
+}
+
+fn opposite_ind_as(code: &str) -> Option<&'static str> {
     Some(match code {
         "IA_AS041" | "IA_AS042" | "IA_AS043" | "IA_AS044" | "IA_AS025" => "IA_EL046",
         "IA_EL037" | "IA_EL038" | "IA_EL023" | "IA_EL024" => "IA_AS059",

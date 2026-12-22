@@ -47,7 +47,18 @@ fn random(seed: u64, share: u64) -> Books {
     // And one line on a ledger that is there.
     (lines[0].name, lines[0].code) = (ledgers[0].name.clone(), ledgers[0].code.clone());
     let entries = vec![Entry { no: 1, narration: "random".into(), lines }];
-    Books { company: "R".into(), year_end: 2026, unit: Unit::Rupee, ledgers, entries, reclass: vec![], facts: BTreeMap::new(), tolerance: 0, look: Default::default() }
+    Books {
+        company: "R".into(),
+        format: Default::default(),
+        year_end: 2026,
+        unit: Unit::Rupee,
+        ledgers,
+        entries,
+        reclass: vec![],
+        facts: BTreeMap::new(),
+        tolerance: 0,
+        look: Default::default(),
+    }
 }
 
 #[test]
@@ -92,6 +103,7 @@ fn every_check_holds_on_two_thousand_generated_books() {
 fn an_empty_year_builds() {
     let b = Books {
         company: "E".into(),
+        format: Default::default(),
         year_end: 2026,
         unit: Unit::Rupee,
         ledgers: vec![],

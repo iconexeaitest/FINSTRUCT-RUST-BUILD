@@ -40,6 +40,8 @@ struct Columns {
     py_debit: Option<usize>,
     py_credit: Option<usize>,
     group: Option<usize>,
+    /// A finer group beside the account type.
+    sub_group: Option<usize>,
 }
 
 fn norm(s: &str) -> String {
@@ -56,12 +58,25 @@ fn find_columns(row: &[String]) -> Columns {
         let any = |list: &[&str]| list.contains(&n.as_str());
         // "Previous debit", "Credit last year" and the like: the same words with last year's in front or behind.
         let last = ["previous year", "last year", "prior year", "prev year", "previous", "prior", "py"].iter().find_map(|w| n.strip_prefix(w).or(n.strip_suffix(w))).map(str::trim);
-        let slot = if any(&["name as per books", "ledger", "ledger name", "account", "account name", "particulars", "name", "name of ledger", "name of the ledger"]) {
+        let slot = if any(&[
+            "name as per books",
+            "name as per books tb",
+            "ledger",
+            "ledger name",
+            "account",
+            "account name",
+            "particulars",
+            "name",
+            "name of ledger",
+            "name of the ledger",
+        ]) {
             &mut c.name
         } else if any(&["ref code", "refcode", "schedule iii code", "code"]) {
             &mut c.code
         } else if any(&["group", "parent", "parent group", "primary group", "under", "account type", "ledger group"]) {
             &mut c.group
+        } else if any(&["sub type", "subtype", "sub group", "account sub type"]) {
+            &mut c.sub_group
         } else if any(&["prev year figure", "previous year", "prev year", "last year", "py", "previous year figure", "closing py", "final closing py", "prior year"]) {
             &mut c.py
         } else if last.is_some_and(|l| DEBIT.contains(&l)) {
@@ -194,7 +209,9 @@ pub fn read_within(bytes: &[u8], file_name: &str, tolerance: Paise) -> Result<Tb
             continue;
         }
         let code = Some(cell(cols.code).to_string()).filter(|c| !c.is_empty());
-        let group = Some(cell(cols.group).to_string()).filter(|c| !c.is_empty());
+        // The nearest group first, as a sub-group comes from Tally.
+        let group = [cols.sub_group, cols.group].iter().map(|c| cell(*c)).filter(|c| !c.is_empty()).collect::<Vec<_>>().join(" > ");
+        let group = Some(group).filter(|c| !c.is_empty());
         out.rows.push(TbRow { name, cy, py, code, group });
     }
     accept(out, errors, tolerance)
@@ -205,11 +222,10 @@ pub fn accept(mut out: TbFile, mut errors: Vec<String>, tolerance: Paise) -> Res
     if out.rows.is_empty() && errors.is_empty() {
         errors.push("The file has no ledgers".into());
     }
-    let known = crate::master::Master::div2();
     for r in &out.rows {
         if let Some(c) = &r.code {
-            if !known.get(c).is_some_and(|l| l.mappable()) {
-                errors.push(format!("\"{}\": code {c} is not a Schedule III Division II line", r.name));
+            if !crate::master::Master::find(c).is_some_and(|l| l.mappable()) {
+                errors.push(format!("\"{}\": code {c} is not a line of any format", r.name));
             }
         }
     }

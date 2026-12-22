@@ -3,7 +3,7 @@
 //! movement in cash. A person may put a ledger in another class; the amount then leaves one line and enters another,
 //! so the total still holds. `tests/random_books.rs` proves both.
 use crate::books::{Books, Ledger};
-use crate::master::{Master, MasterLine};
+use crate::master::{Format, Master, MasterLine};
 use crate::statements::{code, code_prev, line, line_prev, RowKind, Sheet, Term};
 use serde::Serialize;
 
@@ -11,6 +11,9 @@ pub const NON_CASH: &str = "cf.noncash";
 
 /// The cash flow line a balance sheet code moves. `None` for cash itself and for reserves, which share one line.
 pub fn line_for(m: &MasterLine) -> Option<(&'static str, &'static str)> {
+    if !m.code.starts_with("IA_") {
+        return plain_line(m);
+    }
     let h = m.heading.as_str();
     let assets = m.side.as_deref() == Some("ASSETS");
     Some(match m.code.as_str() {
@@ -48,6 +51,115 @@ pub fn line_for(m: &MasterLine) -> Option<(&'static str, &'static str)> {
         _ if !assets => ("cf.wc.other-liabilities", "Increase / (decrease) in other liabilities"),
         _ => PPE,
     })
+}
+
+const RECEIVABLES: (&str, &str) = ("cf.wc.receivables", "(Increase) / decrease in trade receivables");
+const INVENTORIES: (&str, &str) = ("cf.wc.inventories", "(Increase) / decrease in inventories");
+const OTHER_ASSETS: (&str, &str) = ("cf.wc.other-assets", "(Increase) / decrease in loans, advances and other assets");
+const PAYABLES: (&str, &str) = ("cf.wc.payables", "Increase / (decrease) in trade payables");
+const PROVISIONS: (&str, &str) = ("cf.wc.provisions", "Increase / (decrease) in provisions");
+const OTHER_LIABILITIES: (&str, &str) = ("cf.wc.other-liabilities", "Increase / (decrease) in other liabilities");
+const PLAIN_WORKING: [(&str, &str); 6] = [RECEIVABLES, INVENTORIES, OTHER_ASSETS, PAYABLES, PROVISIONS, OTHER_LIABILITIES];
+const FUNDS: (&str, &str) = ("cf.fin.funds", "Capital and funds introduced, net of drawings and amounts used");
+const GRANTS: (&str, &str) = ("cf.fin.grants", "Capital grants received, net of amounts taken to income");
+
+/// The same for the formats outside Ind AS, whose masters say what class each head is.
+fn plain_line(m: &MasterLine) -> Option<(&'static str, &'static str)> {
+    let (h, s) = (m.heading.to_lowercase(), m.sub_heading.to_lowercase());
+    let company = m.code.starts_with("CO_");
+    if m.is_cash() {
+        return None;
+    }
+    if m.cf_class == "TAX" {
+        return Some(TAX);
+    }
+    if s == "profit and loss transfer account" {
+        return Some(if company { DIVIDENDS } else { FUNDS });
+    }
+    let line = if m.side.as_deref() == Some("ASSETS") {
+        match m.cf_class.as_str() {
+            "OPERATING_NONCASH" if s.contains("depreciation") || s.contains("amortisation") => PPE,
+            "OPERATING_NONCASH" if s.contains("diminution") => INVESTMENTS,
+            // Every allowance goes with receivables, where the charge for it is set off.
+            "OPERATING_NONCASH" => RECEIVABLES,
+            "INVESTING" if s.starts_with("interest accrued") => INTEREST,
+            "INVESTING" if s == "capital advances" => PPE,
+            "INVESTING" if h.contains("investments") => INVESTMENTS,
+            "INVESTING" if h.contains("bank balances") || s.starts_with("bank deposits") => DEPOSITS,
+            "INVESTING" if h.contains("loans and advances") => LOANS,
+            "INVESTING" => PPE,
+            _ if h == "inventories" => INVENTORIES,
+            _ if h.contains("receivables") || h == "debtors" || s.contains("trade receivables") => RECEIVABLES,
+            _ => OTHER_ASSETS,
+        }
+    } else {
+        match m.cf_class.as_str() {
+            _ if m.is_fund() && !company => FUNDS,
+            "FINANCING" if m.is_fund() || s.contains("application money") => EQUITY,
+            _ if m.is_fund() || s.contains("dividend") => DIVIDENDS,
+            "FINANCING" if h == "capital grants" => GRANTS,
+            "FINANCING" if s.starts_with("interest accrued") => FINANCE_COSTS,
+            "FINANCING" if s.contains("finance lease") => LEASES,
+            "FINANCING" if h == "short-term borrowings" && !s.contains("long-term") => SHORT_TERM,
+            "FINANCING" => LONG_TERM,
+            _ if h.contains("provisions") => PROVISIONS,
+            _ if h == "trade payables" || s == "sundry creditors" || s.contains("trade payables") => PAYABLES,
+            _ => OTHER_LIABILITIES,
+        }
+    };
+    Some(line)
+}
+
+/// How an income or an expense enters the cash flow.
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Role {
+    Profit,
+    Depreciation,
+    CreditLoss,
+    Unwinding,
+    ShareBased,
+    Finance,
+    Interest,
+    InvestmentGain,
+    AssetSale,
+    Tax,
+    Discontinued,
+    /// A share of profit already carried to the partners' accounts.
+    Appropriation,
+}
+
+fn role(m: &MasterLine) -> Role {
+    let c = m.code.as_str();
+    if c.starts_with("IA_") {
+        return match c {
+            "IA_PL036" => Role::CreditLoss,
+            "IA_PL022" => Role::Unwinding,
+            "IA_PL017" => Role::ShareBased,
+            "IA_PL045" | "IA_PL046" => Role::Discontinued,
+            _ if DEPRECIATION.contains(&c) => Role::Depreciation,
+            _ if TAX_EXPENSE.contains(&c) => Role::Tax,
+            _ if ASSET_SALES.contains(&c) => Role::AssetSale,
+            _ if INVESTMENT_GAINS.contains(&c) => Role::InvestmentGain,
+            _ if FINANCE.contains(&c) => Role::Finance,
+            _ if INTEREST_INCOME.contains(&c) => Role::Interest,
+            _ => Role::Profit,
+        };
+    }
+    let s = m.sub_heading.to_lowercase();
+    match m.cf_class.as_str() {
+        _ if m.group.starts_with("Discontinu") => Role::Discontinued,
+        _ if m.group.starts_with("Appropriation") => Role::Appropriation,
+        "TAX" => Role::Tax,
+        "OPERATING_NONCASH" if s.contains("doubtful") => Role::CreditLoss,
+        "OPERATING_NONCASH" if s.contains("diminution") => Role::InvestmentGain,
+        "OPERATING_NONCASH" if s.contains("stock option") => Role::ShareBased,
+        "OPERATING_NONCASH" => Role::Depreciation,
+        "FINANCING" => Role::Finance,
+        "INVESTING" if s.starts_with("interest") || s.starts_with("dividend") => Role::Interest,
+        "INVESTING" if s.contains("sale of property") => Role::AssetSale,
+        "INVESTING" => Role::InvestmentGain,
+        _ => Role::Profit,
+    }
 }
 
 const PPE: (&str, &str) = ("cf.inv.ppe", "Property, plant, equipment and intangible assets, purchases net of sales");
@@ -98,26 +210,29 @@ pub fn class(line: &str) -> &'static str {
 
 /// The class that follows from the head.
 pub fn flow_for(m: &MasterLine) -> Flow {
-    let c = m.code.as_str();
     let at = |line: &str, fixed| Flow { line: line.into(), class: class(line), fixed };
     let non_cash = |line: &str, fixed| Flow { line: line.into(), class: "non_cash", fixed: Some(fixed) };
     match m.statement.as_str() {
         "BS" => match line_for(m) {
             None => Flow { line: "cf.close".into(), class: "cash", fixed: Some("This is the cash that the statement explains") },
             Some(DIVIDENDS) if m.heading == "Other equity" => at(DIVIDENDS.0, Some("Follows the statement of changes in equity")),
+            Some(l) if m.is_fund() && [DIVIDENDS, FUNDS].contains(&l) => at(l.0, Some("Follows the owners' funds in the balance sheet")),
             Some((line, _)) => at(line, None),
         },
-        "PL" if DEPRECIATION.contains(&c) => non_cash("cf.depreciation", "Moves no cash. It is added back and set against the asset"),
-        "PL" if c == "IA_PL036" => non_cash("cf.credit-loss", "Moves no cash. It is added back and set against receivables"),
-        "PL" if c == "IA_PL022" => non_cash("cf.unwinding", "Moves no cash. It is added back and set against provisions"),
-        "PL" if c == "IA_PL017" => non_cash("cf.share-based", "Moves no cash. It is added back and set against reserves"),
-        "PL" if TAX_EXPENSE.contains(&c) => at(TAX.0, Some("Income tax is shown on its own line")),
-        "PL" if ASSET_SALES.contains(&c) => at(PPE.0, Some("Goes with the money received for the asset")),
-        "PL" if INVESTMENT_GAINS.contains(&c) => at(INVESTMENTS.0, Some("Goes with the money received for the investment")),
-        "PL" if FINANCE.contains(&c) => at(FINANCE_COSTS.0, None),
-        "PL" if INTEREST_INCOME.contains(&c) => at(INTEREST.0, None),
-        "PL" if ["IA_PL045", "IA_PL046"].contains(&c) => at("cf.discontinued", Some("Discontinued operations are shown apart")),
-        "PL" => at(IN_PROFIT, None),
+        "PL" => match role(m) {
+            Role::Depreciation => non_cash("cf.depreciation", "Moves no cash. It is added back and set against the asset"),
+            Role::CreditLoss => non_cash("cf.credit-loss", "Moves no cash. It is added back and set against receivables"),
+            Role::Unwinding => non_cash("cf.unwinding", "Moves no cash. It is added back and set against provisions"),
+            Role::ShareBased => non_cash("cf.share-based", "Moves no cash. It is added back and set against reserves"),
+            Role::Appropriation => non_cash(FUNDS.0, "Moves no cash. It carries the profit to the partners' accounts"),
+            Role::Tax => at(TAX.0, Some("Income tax is shown on its own line")),
+            Role::AssetSale => at(PPE.0, Some("Goes with the money received for the asset")),
+            Role::InvestmentGain => at(INVESTMENTS.0, Some("Goes with the money received for the investment")),
+            Role::Finance => at(FINANCE_COSTS.0, None),
+            Role::Interest => at(INTEREST.0, None),
+            Role::Discontinued => at("cf.discontinued", Some("Discontinued operations are shown apart")),
+            Role::Profit => at(IN_PROFIT, None),
+        },
         _ => non_cash("cf.oci", "Moves no cash. It is set against the balance it changed"),
     }
 }
@@ -131,6 +246,11 @@ pub fn choices(m: &MasterLine) -> Vec<(&'static str, &'static str)> {
     if m.statement == "PL" {
         return vec![(IN_PROFIT, "In operating profit"), INTEREST, PPE, INVESTMENTS, FINANCE_COSTS];
     }
+    if !m.code.starts_with("IA_") {
+        let mut out = PLAIN_WORKING.to_vec();
+        out.extend([TAX, PPE, INVESTMENTS, LOANS, DEPOSITS, INTEREST, EQUITY, LONG_TERM, SHORT_TERM, LEASES, FINANCE_COSTS]);
+        return out;
+    }
     let mut out: Vec<(&str, &str)> = Vec::new();
     for d in Master::div2().statement("BS").filter_map(line_for).filter(|d| d.0.starts_with("cf.wc.")) {
         if !out.contains(&d) {
@@ -143,7 +263,7 @@ pub fn choices(m: &MasterLine) -> Vec<(&'static str, &'static str)> {
 
 /// Where this ledger goes: the person's choice, or what follows from its head.
 pub fn flow_of(l: &Ledger) -> Option<Flow> {
-    let m = Master::div2().get(&l.code)?;
+    let m = Master::find(&l.code)?;
     let own = flow_for(m);
     Some(match &l.flow {
         Some(f) if choices(m).iter().any(|c| c.0 == f) => Flow { line: f.clone(), class: class(f), fixed: None },
@@ -155,7 +275,7 @@ pub fn flow_of(l: &Ledger) -> Option<Flow> {
 fn chosen(books: &Books) -> Vec<(String, Term)> {
     let mut out = Vec::new();
     for l in books.ledgers.iter().filter(|l| l.flow.is_some()) {
-        let (Some(m), Some(to)) = (Master::div2().get(&l.code), flow_of(l)) else { continue };
+        let (Some(m), Some(to)) = (Master::find(&l.code), flow_of(l)) else { continue };
         let from = flow_for(m);
         if from.line == to.line {
             continue;
@@ -173,8 +293,10 @@ fn chosen(books: &Books) -> Vec<(String, Term)> {
 }
 
 pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
-    let master = Master::div2();
-    let mut s = Sheet::new("cf", "Statement of Cash Flows");
+    let master = Master::of(books.format);
+    let ind_as = books.format == Format::Div2;
+    let company = books.format.is_company();
+    let mut s = Sheet::new("cf", if ind_as { "Statement of Cash Flows" } else { "Cash Flow Statement" });
     let chosen = chosen(books);
     let used = |key: &str| books.reclass.iter().any(|r| r.to_line == key || r.from_line == key) || books.facts.contains_key(&format!("py:{key}"));
     // Movement in balance sheet codes on a line: last year less this year, on debit-positive balances.
@@ -187,6 +309,7 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
             .collect()
     };
     let codes = |list: &[&str], k: i64| -> Vec<Term> { list.iter().filter(|c| live(c)).map(|c| code(c, k)).collect() };
+    let role_codes = |list: &[Role], k: i64| -> Vec<Term> { master.statement("PL").filter(|m| live(&m.code) && list.contains(&role(m))).map(|m| code(&m.code, k)).collect() };
     let put = |s: &mut Sheet, def: (&str, &str), parts: Vec<Vec<Term>>, total: &mut Vec<Term>| {
         let mut terms: Vec<Term> = parts.into_iter().flatten().chain(chosen.iter().filter(|c| c.0 == def.0).map(|c| c.1.clone())).collect();
         let idle = terms.is_empty() && !used(def.0);
@@ -201,49 +324,64 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     };
 
     s.head(RowKind::Group, "A. Cash flows from operating activities");
-    s.add(RowKind::Line, "cf.pbt", "Profit / (loss) before tax", None, vec![line("pl.pbt", 1)]);
+    // Without tax or discontinued operations the profit and loss account has one result only.
+    let taxed = crate::plain::has_tax(books.format) || !role_codes(&[Role::Discontinued], 1).is_empty();
+    let word = if books.format.is_non_profit() { "Surplus / (deficit)" } else { "Profit / (loss)" };
+    let (from, label) = if taxed { ("pl.pbt", format!("{word} before tax")) } else { ("pl.pat", format!("{word} for the year")) };
+    s.add(RowKind::Line, "cf.pbt", &label, None, vec![line(from, 1)]);
     let mut op = vec![line("cf.pbt", 1)];
-    put(&mut s, ("cf.discontinued", "Profit / (loss) from discontinued operations"), vec![codes(&["IA_PL045", "IA_PL046"], -1)], &mut op);
-    put(&mut s, ("cf.depreciation", "Depreciation and amortisation"), vec![codes(&DEPRECIATION, 1)], &mut op);
-    put(&mut s, ("cf.credit-loss", "Allowance for expected credit loss"), vec![codes(&["IA_PL036"], 1)], &mut op);
-    put(&mut s, ("cf.share-based", "Share-based payment expense"), vec![codes(&["IA_PL017"], 1)], &mut op);
-    put(&mut s, ("cf.unwinding", "Unwinding of discount on provisions"), vec![codes(&["IA_PL022"], 1)], &mut op);
-    put(&mut s, ("cf.finance-costs", "Finance costs"), vec![codes(&FINANCE, 1)], &mut op);
-    let income: Vec<&str> = [&INTEREST_INCOME[..], &INVESTMENT_GAINS, &ASSET_SALES].concat();
-    put(&mut s, ("cf.investing-income", "Interest, dividends and gains shown under investing"), vec![codes(&income, 1)], &mut op);
+    put(&mut s, ("cf.discontinued", "Profit / (loss) from discontinued operations"), vec![role_codes(&[Role::Discontinued], -1)], &mut op);
+    put(&mut s, ("cf.depreciation", "Depreciation and amortisation"), vec![role_codes(&[Role::Depreciation], 1)], &mut op);
+    put(&mut s, ("cf.credit-loss", if ind_as { "Allowance for expected credit loss" } else { "Provision for doubtful debts" }), vec![role_codes(&[Role::CreditLoss], 1)], &mut op);
+    put(&mut s, ("cf.share-based", "Share-based payment expense"), vec![role_codes(&[Role::ShareBased], 1)], &mut op);
+    put(&mut s, ("cf.unwinding", "Unwinding of discount on provisions"), vec![role_codes(&[Role::Unwinding], 1)], &mut op);
+    put(&mut s, ("cf.finance-costs", "Finance costs"), vec![role_codes(&[Role::Finance], 1)], &mut op);
+    put(
+        &mut s,
+        ("cf.investing-income", "Interest, dividends and gains shown under investing"),
+        vec![role_codes(&[Role::Interest, Role::InvestmentGain, Role::AssetSale], 1)],
+        &mut op,
+    );
     let remeasured: Vec<&str> = master.statement("OCI").filter(|m| !["TAX", "INVESTING"].contains(&m.cf_class.as_str()) && m.code != "IA_OC003").map(|m| m.code.as_str()).collect();
     put(&mut s, ("cf.oci", "Remeasurements in other comprehensive income"), vec![codes(&remeasured, -1)], &mut op);
     put(&mut s, (NON_CASH, "Other non-cash items"), vec![], &mut op);
-    s.add(RowKind::Subtotal, "cf.before-wc", "Operating profit before working capital changes", None, op);
+    s.add(
+        RowKind::Subtotal,
+        "cf.before-wc",
+        if books.format.is_non_profit() { "Operating surplus before working capital changes" } else { "Operating profit before working capital changes" },
+        None,
+        op,
+    );
     let mut wc = vec![line("cf.before-wc", 1)];
     let mut done: Vec<&str> = Vec::new();
-    for m in master.statement("BS") {
-        let Some(def) = line_for(m).filter(|d| d.0.starts_with("cf.wc.")) else { continue };
+    // Outside Ind AS a person may also choose a line that no head of the format leads to.
+    let working = master.statement("BS").filter_map(line_for).chain(PLAIN_WORKING.into_iter().filter(|_| !ind_as));
+    for def in working.filter(|d| d.0.starts_with("cf.wc.")) {
         if done.contains(&def.0) {
             continue;
         }
         done.push(def.0);
         // The allowance and the unwinding are already added back above.
         let non_cash = match def.0 {
-            "cf.wc.receivables" => codes(&["IA_PL036"], -1),
-            "cf.wc.provisions" => codes(&["IA_PL022"], -1),
+            "cf.wc.receivables" => role_codes(&[Role::CreditLoss], -1),
+            "cf.wc.provisions" => role_codes(&[Role::Unwinding], -1),
             _ => vec![],
         };
         put(&mut s, def, vec![moves(def.0), non_cash], &mut wc);
     }
     s.add(RowKind::Subtotal, "cf.generated", "Cash generated from operations", None, wc);
     let mut a = vec![line("cf.generated", 1)];
-    put(&mut s, TAX, vec![codes(&TAX_EXPENSE, -1), codes(&OCI_TAX, -1), moves(TAX.0)], &mut a);
+    put(&mut s, TAX, vec![role_codes(&[Role::Tax], -1), codes(&OCI_TAX, -1), moves(TAX.0)], &mut a);
     s.add(RowKind::Subtotal, "cf.a", "Net cash from / (used in) operating activities", None, a);
 
     s.head(RowKind::Group, "B. Cash flows from investing activities");
     let mut b = vec![];
-    put(&mut s, PPE, vec![moves(PPE.0), codes(&DEPRECIATION, -1), codes(&ASSET_SALES, -1), codes(&["IA_OC003"], -1)], &mut b);
-    put(&mut s, INVESTMENTS, vec![moves(INVESTMENTS.0), codes(&INVESTMENT_GAINS, -1), codes(&["IA_OC002", "IA_OC006"], -1)], &mut b);
+    put(&mut s, PPE, vec![moves(PPE.0), role_codes(&[Role::Depreciation], -1), role_codes(&[Role::AssetSale], -1), codes(&["IA_OC003"], -1)], &mut b);
+    put(&mut s, INVESTMENTS, vec![moves(INVESTMENTS.0), role_codes(&[Role::InvestmentGain], -1), codes(&["IA_OC002", "IA_OC006"], -1)], &mut b);
     put(&mut s, ACQUISITIONS, vec![], &mut b);
     put(&mut s, LOANS, vec![moves(LOANS.0)], &mut b);
     put(&mut s, DEPOSITS, vec![moves(DEPOSITS.0)], &mut b);
-    put(&mut s, INTEREST, vec![codes(&INTEREST_INCOME, -1), moves(INTEREST.0)], &mut b);
+    put(&mut s, INTEREST, vec![role_codes(&[Role::Interest], -1), moves(INTEREST.0)], &mut b);
     s.add(RowKind::Subtotal, "cf.b", "Net cash from / (used in) investing activities", None, b);
 
     s.head(RowKind::Group, "C. Cash flows from financing activities");
@@ -252,19 +390,29 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     put(&mut s, LONG_TERM, vec![moves(LONG_TERM.0)], &mut c);
     put(&mut s, SHORT_TERM, vec![moves(SHORT_TERM.0)], &mut c);
     put(&mut s, LEASES, vec![moves(LEASES.0)], &mut c);
-    put(&mut s, FINANCE_COSTS, vec![codes(&FINANCE, -1), moves(FINANCE_COSTS.0)], &mut c);
+    put(&mut s, FINANCE_COSTS, vec![role_codes(&[Role::Finance], -1), moves(FINANCE_COSTS.0)], &mut c);
     // Reserves: this year's trial balance carries opening balances, so anything beyond last year's
     // closing (opening, profit and other comprehensive income) was a payment or a transfer.
     let mut reserves = moves(DIVIDENDS.0);
     for m in master.statement("BS").filter(|m| m.heading == "Other equity" && line_for(m) == Some(DIVIDENDS) && live(&m.code)) {
         reserves.extend([code(&m.code, -1), code_prev(&m.code, 1)]);
     }
-    reserves.extend([line_prev("pl.pat", -1), line_prev("oci.total", -1)]);
-    reserves.extend(codes(&["IA_PL017"], -1));
-    put(&mut s, DIVIDENDS, vec![reserves], &mut c);
+    reserves.push(line_prev("pl.pat", -1));
+    if ind_as {
+        reserves.push(line_prev("oci.total", -1));
+    }
+    reserves.extend(role_codes(&[Role::ShareBased], -1));
+    if company {
+        put(&mut s, DIVIDENDS, vec![reserves], &mut c);
+    } else {
+        // The year's result reaches the funds in the balance sheet, less any share already carried to the partners.
+        let funds = vec![moves(FUNDS.0), vec![line_prev(crate::plain::carried(books.format, live), -1)], role_codes(&[Role::Appropriation], -1)];
+        put(&mut s, FUNDS, funds, &mut c);
+        put(&mut s, GRANTS, vec![moves(GRANTS.0)], &mut c);
+    }
     s.add(RowKind::Subtotal, "cf.c", "Net cash from / (used in) financing activities", None, c);
 
-    let cash: Vec<&MasterLine> = master.statement("BS").filter(|m| m.heading == "Cash and cash equivalents").collect();
+    let cash: Vec<&MasterLine> = master.statement("BS").filter(|m| m.is_cash()).collect();
     s.add(RowKind::Subtotal, "cf.net", "Net increase / (decrease) in cash and cash equivalents", None, vec![line("cf.a", 1), line("cf.b", 1), line("cf.c", 1)]);
     s.add(RowKind::Line, "cf.open", "Cash and cash equivalents at the beginning of the year", None, cash.iter().filter(|m| live(&m.code)).map(|m| code_prev(&m.code, 1)).collect());
     s.lines.last_mut().expect("line").py_fact = true;

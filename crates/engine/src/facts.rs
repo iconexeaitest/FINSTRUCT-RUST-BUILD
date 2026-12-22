@@ -1,7 +1,7 @@
 //! Facts a trial balance cannot hold. Each is asked for, never estimated.
 use crate::books::Books;
 use crate::disclosures;
-use crate::master::Master;
+use crate::master::{Format, Master};
 use crate::money::{parse_amount, show, Paise};
 use crate::notes::{Cell, Col};
 use crate::statements::{taxed_apart, Line, Pack, RowKind, Term};
@@ -56,7 +56,7 @@ fn from_last_column(books: &Books, l: &Line) -> Option<Paise> {
     let mut sum = None;
     for t in l.terms.iter().filter(|t| **t != Term::Reclass) {
         let v = match t {
-            Term::Code { code, prev: false, k } if code.starts_with("IA_PL") || code.starts_with("IA_OC") => k * by.get(code.as_str()).map_or(0, |v| v[1]),
+            Term::Code { code, prev: false, k } if Master::find(code).is_some_and(|m| m.statement != "BS") => k * by.get(code.as_str()).map_or(0, |v| v[1]),
             Term::Item { id, prev: false, k } => k * books.with_entries(*id)[1],
             _ => return None,
         };
@@ -71,13 +71,35 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     let mut add = |key: &str, label: &str, why: &str, kind: Kind, group: &'static str| {
         out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind, group, value: books.facts.get(key).cloned(), problem: None, optional: false, differs: false });
     };
-    add("note.corporate", "Note 1: corporate information", "Schedule III and Ind AS 1 need it in words", Kind::Text, "Notes");
-    add("note.policies", "Note 2: material accounting policies", "Ind AS 1 needs it in words", Kind::Text, "Notes");
-    add("note.shares", "Equity share capital: rights attached to the shares", "From the articles of association", Kind::Text, "Notes");
+    let ind_as = books.format == Format::Div2;
+    let company = books.format.is_company();
+    let standard = if ind_as { "Ind AS 1 needs it in words" } else { "AS 1 needs it in words" };
+    if books.no_last_year() {
+        add(
+            "py.none",
+            "Why there are no figures for last year",
+            "The trial balance has none. Import one that has them, or say, for example, that this is the first year",
+            Kind::Text,
+            "Last year",
+        );
+    }
+    add(
+        "note.corporate",
+        if company { "Note 1: corporate information" } else { "Note 1: about the entity" },
+        if ind_as { "Schedule III and Ind AS 1 need it in words" } else { "What it does, where, and under which law it is set up" },
+        Kind::Text,
+        "Notes",
+    );
+    add("note.policies", if ind_as { "Note 2: material accounting policies" } else { "Note 2: significant accounting policies" }, standard, Kind::Text, "Notes");
+    if company {
+        add("note.shares", "Equity share capital: rights attached to the shares", "From the articles of association", Kind::Text, "Notes");
+    }
     add("note.contingent", "Contingent liabilities and commitments", "Not in a trial balance. Say nil if there are none", Kind::Text, "Notes");
-    add("eps.shares.cy", "Weighted average equity shares, this year", "Needed for earnings per share", Kind::Count, "Earnings per share");
-    add("eps.shares.py", "Weighted average equity shares, last year", "Needed for earnings per share", Kind::Count, "Earnings per share");
-    for s in [&pack.cfs, &pack.soce] {
+    if company {
+        add("eps.shares.cy", "Weighted average equity shares, this year", "Needed for earnings per share", Kind::Count, "Earnings per share");
+        add("eps.shares.py", "Weighted average equity shares, last year", "Needed for earnings per share", Kind::Count, "Earnings per share");
+    }
+    for s in [&pack.cfs, &pack.soce].into_iter().filter(|s| s.id != "cf" || books.cash_flow_left_out().is_none()) {
         let group = if s.id == "cf" { "Last year's cash flow" } else { "Last year's opening equity" };
         let mut head = "";
         for l in &s.lines {
@@ -124,7 +146,7 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
             differs: false,
         });
     };
-    for (y, when) in [("cy", "this year"), ("py", "last year")] {
+    for (y, when) in [("cy", "this year"), ("py", "last year")].into_iter().filter(|_| ind_as) {
         may(
             &format!("dividend.{y}"),
             &format!("Dividends paid, {when}"),
@@ -132,7 +154,7 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
             "If there were any",
         );
     }
-    for key in ["cf.noncash", "cf.inv.acquisitions"] {
+    for key in ["cf.noncash", "cf.inv.acquisitions"].into_iter().filter(|_| books.cash_flow_left_out().is_none()) {
         if let Some(l) = pack.cfs.get(key).filter(|l| !l.py_fact || books.facts.contains_key(&format!("py:{key}"))) {
             if !asked.contains(&format!("py:{key}")) {
                 may(&format!("py:{key}"), &format!("{}, last year", l.label), "From last year's signed cash flow. Leave it empty if there was none", "If there were any");

@@ -2,7 +2,7 @@
 //! related parties and ratios. The books give what they can, a person gives the rest, and ties say what does not agree.
 //! A table never refers to a cell of another table, because a person may leave either of them out.
 use crate::books::Books;
-use crate::master::Master;
+use crate::master::{Format, Master};
 use crate::notes::{balance, calc, entered, figure, list_words, Cell, Col, How, List, Make, Table};
 use crate::statements::{line, line_prev, RowKind, Sheet, Term};
 use RowKind::{Line as Plain, Subtotal, Total};
@@ -20,6 +20,136 @@ fn heads(headings: &[&str], current: Option<bool>) -> Vec<&'static str> {
 
 fn costs(heading: &str) -> Vec<&'static str> {
     Master::div2().statement("PL").filter(|m| m.heading == heading).map(|m| m.code.as_str()).collect()
+}
+
+/// The heads that ratios and loan terms are worked out from, by format.
+pub(crate) struct Heads {
+    current_assets: Vec<&'static str>,
+    current_liabilities: Vec<&'static str>,
+    pub(crate) debt: Vec<&'static str>,
+    /// Borrowings and leases to be paid within the year.
+    short: Vec<&'static str>,
+    stock: Vec<&'static str>,
+    buyers: Vec<&'static str>,
+    sellers: Vec<&'static str>,
+    invested: Vec<&'static str>,
+    sales: Vec<&'static str>,
+    finance: Vec<&'static str>,
+    wear: Vec<&'static str>,
+    sold: Vec<&'static str>,
+    exceptional: Vec<&'static str>,
+    soft: Vec<&'static str>,
+    deferred: Vec<&'static str>,
+    /// A statement of changes in equity gives the opening equity; otherwise it is last year's closing.
+    changes: bool,
+}
+
+impl Heads {
+    pub(crate) fn div2() -> Heads {
+        let side = |side: &str| -> Vec<&'static str> {
+            Master::div2().statement("BS").filter(|m| m.current == Some(true) && m.side.as_deref() == Some(side)).map(|m| m.code.as_str()).collect()
+        };
+        Heads {
+            current_assets: side("ASSETS"),
+            current_liabilities: side("EQUITY_LIAB"),
+            debt: heads(&["Borrowings"], None),
+            short: heads(&["Borrowings", "Lease liabilities"], Some(true)),
+            stock: heads(&["Inventories"], None),
+            buyers: heads(&["Trade receivables"], None).into_iter().filter(|c| !["IA_AS077", "IA_AS045"].contains(c)).collect(),
+            sellers: heads(&["Trade payables"], None),
+            invested: [heads(&["Investments"], None), vec!["IA_AS029", "IA_AS048", "IA_AS050"]].concat(),
+            sales: costs("Revenue from operations"),
+            finance: costs("Finance costs"),
+            wear: costs("Depreciation and amortisation expense"),
+            sold: vec!["IA_PL007", "IA_PL038"],
+            exceptional: vec!["IA_PL041"],
+            soft: heads(&["Other intangible assets", "Intangible assets under development"], None),
+            deferred: vec!["IA_EL029"],
+            changes: true,
+        }
+    }
+    pub(crate) fn div1() -> Heads {
+        let m = Master::of(Format::Div1);
+        let pick = |want: &dyn Fn(&crate::master::MasterLine) -> bool| -> Vec<&'static str> { m.lines.iter().filter(|l| want(l)).map(|l| l.code.as_str()).collect() };
+        let headed = |h: &'static [&'static str]| pick(&|l| h.contains(&l.heading.as_str()));
+        Heads {
+            current_assets: pick(&|l| l.group == "Current assets"),
+            current_liabilities: pick(&|l| l.group == "Current liabilities"),
+            debt: Self::plain_debt(Format::Div1),
+            short: [headed(&["Short-term borrowings"]), vec!["CO_EL109"]].concat(),
+            stock: headed(&["Inventories"]),
+            buyers: pick(&|l| l.statement == "BS" && l.cf_class == "OPERATING_WC" && (l.heading == "Trade receivables" || l.sub_heading.contains("trade receivables"))),
+            sellers: [headed(&["Trade payables"]), vec!["CO_EL107"]].concat(),
+            invested: [headed(&["Non-current investments", "Current investments"]), vec!["CO_AS106", "CO_AS037", "CO_AS108", "CO_AS109"]].concat(),
+            sales: headed(&["Revenue from operations"]),
+            finance: headed(&["Finance costs"]),
+            wear: headed(&["Depreciation and amortisation expense"]),
+            sold: vec!["CO_PL007", "CO_PL052"],
+            exceptional: headed(&["Exceptional items", "Extraordinary items"]),
+            soft: headed(&["Intangible assets", "Intangible assets under development"]),
+            deferred: headed(&["Deferred tax liabilities (net)"]),
+            changes: false,
+        }
+    }
+    pub(crate) fn plain_debt(format: Format) -> Vec<&'static str> {
+        Master::of(format).statement("BS").filter(|m| ["Long-term borrowings", "Short-term borrowings"].contains(&m.heading.as_str())).map(|m| m.code.as_str()).collect()
+    }
+}
+
+/// Each partner's account through the year. The closing balances must come to the balance sheet.
+pub(crate) fn partners(b: &Books, notes: &[String]) -> Table {
+    let cols = ["Opening", "Introduced", "Remuneration", "Interest", "Share of profit", "Withdrawn"];
+    let mut all: Vec<String> = cols.map(String::from).into();
+    all.push("Closing".into());
+    let mut m = Make::new(b, "partners", &format!("Capital and current accounts of each partner, year ended 31 March {}", b.year_end), all);
+    let key = "list.partners".to_string();
+    let rows = b.facts.get(&key).map(|t| crate::notes::list_rows(t)).unwrap_or_default();
+    for (r, (name, v)) in rows.iter().enumerate() {
+        let r = r.to_string();
+        let mut cells: Vec<Cell> = (0..6).map(|c| m.known(&r, &c.to_string(), vec![Term::Fixed { amount: v.get(c).copied().unwrap_or(0) }])).collect();
+        cells.push(m.known(&r, "6", (0..6).map(|c| m.at(&r, &c.to_string(), if c == 5 { -1 } else { 1 })).collect()));
+        m.row(Plain, name, cells);
+    }
+    if !rows.is_empty() {
+        let sum = |m: &Make, c: usize| (0..rows.len()).map(|r| m.at(&r.to_string(), &c.to_string(), 1)).collect::<Vec<_>>();
+        let cells = (0..7).map(|c| m.known("total", &c.to_string(), sum(&m, c))).collect();
+        m.row(Total, "Total", cells);
+        let mut t = vec![m.at("total", "6", 1)];
+        t.extend(notes.iter().map(|n| line(n, -1)));
+        m.tie("The closing balances do not come to the partners' accounts in the balance sheet", t);
+    }
+    m.t.list = Some(List { key, cols: cols.map(|c| (c.to_string(), Col::Amount)).into() });
+    m.t
+}
+
+/// Receipts and payments from the cash book. The trial balance gives only the cash at both ends, so every other row is
+/// entered, and the account must close at the cash and bank in the balance sheet.
+pub(crate) fn receipts(b: &Books) -> Table {
+    let master = Master::of(b.format);
+    let cash: Vec<&str> = master.lines.iter().filter(|m| m.is_cash()).map(|m| m.code.as_str()).collect();
+    let cols = [b.year_end, b.year_end - 1].map(|y| format!("Year ended 31 March {y}")).to_vec();
+    let mut m = Make::new(b, "receipts", "Receipts and payments, from the cash book", cols);
+    let mut parts: Vec<(&str, i64)> = Vec::new();
+    let mut group = "";
+    for l in master.statement("RP") {
+        if l.group != group {
+            group = &l.group;
+            m.head(group);
+        }
+        if l.cf_class == "CASH" && l.group == "Receipts" {
+            let cells = vec![m.known(&l.code, "0", balance(&cash, 1, 1)), m.may(&l.code, "1")];
+            m.row(Plain, &l.sub_heading, cells);
+            parts.push((&l.code, 1));
+        } else if l.cf_class == "CASH" {
+            m.books(Subtotal, &l.code, &l.sub_heading, &cash, 1);
+            parts.push((&l.code, -1));
+        } else {
+            m.maybe(&l.code, &l.sub_heading);
+            parts.push((&l.code, if l.group == "Receipts" { 1 } else { -1 }));
+        }
+    }
+    m.agree(&parts, "Opening cash and bank, with receipts less payments, does not come to the closing cash and bank");
+    m.t
 }
 
 /// Rows with one column for each year.
@@ -81,14 +211,13 @@ fn list(b: &Books, m: &mut Make, text: &[usize]) -> usize {
 }
 
 /// The terms of each loan, with the amounts tied to the balance sheet.
-pub(crate) fn borrowing_terms(b: &Books) -> Table {
+pub(crate) fn terms(b: &Books, debt: &[&str]) -> Table {
     let mut cols: Vec<String> = ["Nature", "Interest rate", "Repayment", "Security"].map(String::from).into();
     cols.extend([b.year_end, b.year_end - 1].map(|y| format!("31 March {y}")));
     let mut m = Make::new(b, "terms", "Terms of each loan, by lender", cols);
     let n = list(b, &mut m, &[0, 1, 2, 3]);
-    let debt = heads(&["Borrowings"], None);
     let mut cells = vec![Cell::Blank; 4];
-    cells.extend((0..2).map(|y| m.known("total", YEARS[y], balance(&debt, y, -1))));
+    cells.extend((0..2).map(|y| m.known("total", YEARS[y], balance(debt, y, -1))));
     m.row(Total, "Total borrowings", cells);
     if n > 0 {
         for y in YEARS {
@@ -159,6 +288,33 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sh
         let lines: [(&str, &[&str], i64); 3] = [("Borrowings", &borrowings, -1), ("Lease liabilities", &leases, -1), ("Less: cash and cash equivalents", &cash, -1)];
         put("Financial risk and capital management", &lines, Some("Net debt"), risk(b, live, &debts, flow(), at_end()));
     }
+    put(
+        "Related party disclosures",
+        &[
+            ("Investments in subsidiaries, associates and joint ventures", &["IA_AS021"], 1),
+            ("Loans to related parties", &["IA_AS026", "IA_AS054"], 1),
+            ("Advances to related parties", &["IA_AS082", "IA_AS088"], 1),
+            ("Loans from related parties", &["IA_EL020", "IA_EL035"], -1),
+        ],
+        None,
+        parties(b),
+    );
+    let h = Heads::div2();
+    put("Ratios", &[("Current assets", &h.current_assets, 1), ("Less: current liabilities", &h.current_liabilities, 1)], Some("Working capital"), vec![ratios(b, live, &h)]);
+    let own = custom(b);
+    if !own.is_empty() {
+        put("Other disclosures", &[], None, own);
+    }
+    out
+}
+
+fn years(b: &Books, what: &str) -> Vec<String> {
+    [b.year_end, b.year_end - 1].map(|y| format!("{what} 31 March {y}")).to_vec()
+}
+
+/// Names, dealings and balances of related parties, all entered.
+pub(crate) fn parties(b: &Books) -> Vec<Table> {
+    let (flow, at_end) = (|| years(b, "Year ended"), || years(b, "As at"));
     let mut tables = Vec::new();
     for (id, title, cols) in [
         ("parties", "Names and relationship", vec!["Relationship".to_string()]),
@@ -169,34 +325,20 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sh
         list(b, &mut m, &[0]);
         tables.push(m.t);
     }
-    put(
-        "Related party disclosures",
-        &[
-            ("Investments in subsidiaries, associates and joint ventures", &["IA_AS021"], 1),
-            ("Loans to related parties", &["IA_AS026", "IA_AS054"], 1),
-            ("Advances to related parties", &["IA_AS082", "IA_AS088"], 1),
-            ("Loans from related parties", &["IA_EL020", "IA_EL035"], -1),
-        ],
-        None,
-        tables,
-    );
-    let side = |side: &str| -> Vec<&'static str> {
-        Master::div2().statement("BS").filter(|m| m.current == Some(true) && m.side.as_deref() == Some(side)).map(|m| m.code.as_str()).collect()
-    };
-    let (assets, debts) = (side("ASSETS"), side("EQUITY_LIAB"));
-    put("Ratios", &[("Current assets", &assets, 1), ("Less: current liabilities", &debts, 1)], Some("Working capital"), vec![ratios(b, live, ends, &assets, &debts)]);
-    let own: Vec<Table> = (1..=CUSTOM)
+    tables
+}
+
+/// Tables the entity adds itself.
+pub(crate) fn custom(b: &Books) -> Vec<Table> {
+    let flow = || years(b, "Year ended");
+    (1..=CUSTOM)
         .filter_map(|i| Some((i, b.facts.get(&format!("custom.{i}"))?)))
         .map(|(i, name)| {
             let mut m = Make::new(b, &format!("custom{i}"), name, [flow(), vec!["Remarks".to_string()]].concat());
             list(b, &mut m, &[2]);
             m.t
         })
-        .collect();
-    if !own.is_empty() {
-        put("Other disclosures", &[], None, own);
-    }
-    out
+        .collect()
 }
 
 fn leases(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
@@ -410,16 +552,13 @@ fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<Strin
 }
 
 /// The ratios that Schedule III lists, then the amounts they are worked out from. A change of more than a quarter needs a reason.
-fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, ends: [i32; 2], ca: &[&str], cl: &[&str]) -> Table {
+pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table {
+    let ends = [b.year_end, b.year_end - 1];
     let any = |c: &[&str]| c.iter().any(|c| live(c));
     let cols = ["Numerator".to_string(), "Denominator".into(), format!("31 March {}", ends[0]), format!("31 March {}", ends[1]), "Change".into(), "Reason".into()].to_vec();
     let mut m = Make::new(b, "ratios", "Ratios, Schedule III", cols);
-    let debt = heads(&["Borrowings"], None);
-    let stock = heads(&["Inventories"], None);
-    let buyers: Vec<&str> = heads(&["Trade receivables"], None).into_iter().filter(|c| !["IA_AS077", "IA_AS045"].contains(c)).collect();
-    let sellers = heads(&["Trade payables"], None);
-    let invested: Vec<&str> = [heads(&["Investments"], None), vec!["IA_AS029", "IA_AS048", "IA_AS050"]].concat();
-    let (owes, stocks, sells, buys, invests) = (any(&debt), any(&stock), any(&buyers), any(&sellers), any(&invested));
+    let Heads { debt, stock, buyers, sellers, invested, finance, wear, .. } = h;
+    let (owes, stocks, sells, buys, invests) = (any(debt), any(stock), any(buyers), any(sellers), any(invested));
     let list: [(&str, &str, &str, &str, &str, bool, bool); 11] = [
         ("Current ratio, times", "Current assets", "Current liabilities", "ca", "cl", false, true),
         ("Debt-equity ratio, times", "Total borrowings", "Total equity", "debt", "equity", false, owes),
@@ -469,28 +608,31 @@ fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, ends: [i32; 2], ca: &[&str], c
     let parts = |row: &str, p: &[(&str, i64)]| -> [Cell; 2] { YEARS.map(|y| figure(&k(row, y), p.iter().map(|(r, s)| line(k(r, y), *s)).collect())) };
     let ask = |row: &str, y: &str| entered(&k(row, y));
     let mean = |row: &str, close: &str, open: &str| YEARS.map(|y| figure(&k(row, y), vec![Term::Mean { a: k(close, y), b: k(open, y), k: 1 }]));
-    let finance = costs("Finance costs");
-    let wear = costs("Depreciation and amortisation expense");
-    put("Current assets", of("ca", ca, 1));
-    put("Current liabilities", of("cl", cl, -1));
+    put("Current assets", of("ca", &h.current_assets, 1));
+    put("Current liabilities", of("cl", &h.current_liabilities, -1));
     put("Current assets less current liabilities", parts("working", &[("ca", 1), ("cl", -1)]));
     put("Total equity", from("equity", vec![line("bs.equity", 1)], vec![line_prev("bs.equity", 1)]));
-    put("Total equity, opening", from("equity-open", vec![line("soce.total.open", 1)], vec![line_prev("soce.total.open", 1)]));
+    let opening = if h.changes {
+        from("equity-open", vec![line("soce.total.open", 1)], vec![line_prev("soce.total.open", 1)])
+    } else {
+        [figure(&k("equity-open", "0"), vec![line_prev("bs.equity", 1)]), ask("equity-open", "1")]
+    };
+    put("Total equity, opening", opening);
     put("Average equity", mean("equity-mean", "equity", "equity-open"));
-    put("Total borrowings", of("debt", &debt, -1));
-    put("Revenue from operations", of("sales", &costs("Revenue from operations"), -1));
-    let exceptional = |y: usize| balance(&["IA_PL041"], y, 1);
+    put("Total borrowings", of("debt", debt, -1));
+    put("Revenue from operations", of("sales", &h.sales, -1));
+    let exceptional = |y: usize| balance(&h.exceptional, y, 1);
     put("Profit after tax before exceptional items", from("result", [vec![line("pl.pat", 1)], exceptional(0)].concat(), [vec![line_prev("pl.pat", 1)], exceptional(1)].concat()));
-    put("Finance costs, with interest on leases", of("finance", &finance, 1));
+    put("Finance costs, with interest on leases", of("finance", finance, 1));
     if owes {
-        put("Depreciation and amortisation", of("wear", &wear, 1));
-        put("Loss / (gain) on sale of property, plant and equipment", of("sold", &["IA_PL007", "IA_PL038"], 1));
+        put("Depreciation and amortisation", of("wear", wear, 1));
+        put("Loss / (gain) on sale of property, plant and equipment", of("sold", &h.sold, 1));
         put("Earnings available for debt service", parts("earned", &[("result", 1), ("finance", 1), ("wear", 1), ("sold", 1)]));
-        put("Current borrowings and current lease liabilities", of("short", &heads(&["Borrowings", "Lease liabilities"], Some(true)), -1));
+        put("Current borrowings and current lease liabilities", of("short", &h.short, -1));
         put("Debt service", parts("service", &[("finance", 1), ("short", 1)]));
     }
     for (on, row, label, codes, sign) in
-        [(stocks, "stock", "Inventories", &stock, 1), (sells, "buyers", "Trade receivables before the allowance", &buyers, 1), (buys, "sellers", "Trade payables", &sellers, -1)]
+        [(stocks, "stock", "Inventories", stock, 1), (sells, "buyers", "Trade receivables before the allowance", buyers, 1), (buys, "sellers", "Trade payables", sellers, -1)]
     {
         if on {
             let (open, avg) = (format!("{row}-open"), format!("{row}-mean"));
@@ -502,11 +644,10 @@ fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, ends: [i32; 2], ca: &[&str], c
     if buys {
         put("Purchases of materials, goods and stores", [ask("bought", "0"), ask("bought", "1")]);
     }
-    let ebit = |y: usize| [vec![if y == 0 { line("pl.pbt", 1) } else { line_prev("pl.pbt", 1) }], exceptional(y), balance(&finance, y, 1)].concat();
+    let ebit = |y: usize| [vec![if y == 0 { line("pl.pbt", 1) } else { line_prev("pl.pbt", 1) }], exceptional(y), balance(finance, y, 1)].concat();
     put("Profit before finance costs, tax and exceptional items", from("ebit", ebit(0), ebit(1)));
-    let soft = heads(&["Other intangible assets", "Intangible assets under development"], None);
-    put("Other intangible assets, with those under development", of("soft", &soft, 1));
-    put("Deferred tax liabilities", of("deferred", &["IA_EL029"], -1));
+    put("Other intangible assets, with those under development", of("soft", &h.soft, 1));
+    put("Deferred tax liabilities", of("deferred", &h.deferred, -1));
     put("Capital employed", parts("employed", &[("equity", 1), ("soft", -1), ("debt", 1), ("deferred", 1)]));
     if invests {
         put("Income from investments and deposits", [ask("gains", "0"), ask("gains", "1")]);

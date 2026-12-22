@@ -1,5 +1,5 @@
 //! What the statements are built from.
-use crate::master::{Category, Master};
+use crate::master::{Category, Format, Master};
 use crate::money::{show, Paise, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
@@ -48,6 +48,8 @@ pub struct Reclass {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Books {
     pub company: String,
+    #[serde(default)]
+    pub format: Format,
     /// Calendar year in which the financial year ends, on 31 March.
     pub year_end: i32,
     pub unit: Unit,
@@ -116,9 +118,9 @@ impl Books {
         }
         map
     }
-    /// Ind AS 118 is the format in force for years beginning on or after 1 April 2027.
+    /// Ind AS 118 is the format in force for years beginning on or after 1 April 2027. Only Ind AS companies follow it.
     pub fn new_format_applies(&self) -> bool {
-        self.year_end >= 2028
+        self.format == Format::Div2 && self.year_end >= 2028
     }
     /// What a ledger and the posted entries on it bring, `[this year, last year]`. Where two ledgers share a
     /// name and head, the entries go with the first.
@@ -131,13 +133,21 @@ impl Books {
         let first = self.ledgers.iter().find(|x| x.name == l.name && x.code == l.code).is_some_and(|x| x.id == l.id);
         self.entries.iter().flat_map(|e| &e.lines).enumerate().filter(move |(_, x)| first && x.name == l.name && x.code == l.code)
     }
+    /// The trial balance gives nothing for last year. A person has to say why, because nil is not assumed.
+    pub fn no_last_year(&self) -> bool {
+        self.ledgers.iter().all(|l| l.py == 0) && self.ledgers.iter().any(|l| l.cy != 0)
+    }
+    /// AS 3 leaves out small entities. A person says so, with the reason; an Ind AS company always has a cash flow.
+    pub fn cash_flow_left_out(&self) -> Option<&str> {
+        self.facts.get("cf.omit").filter(|_| self.format != Format::Div2).map(String::as_str)
+    }
     /// An amount a person entered as a fact, in paise.
     pub fn amount_fact(&self, key: &str) -> Option<Paise> {
         self.facts.get(key)?.parse().ok()
     }
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared.
     pub fn wrong_side(&self) -> Vec<&Ledger> {
-        let master = Master::div2();
+        let master = Master::of(self.format);
         self.ledgers
             .iter()
             .filter(|l| {

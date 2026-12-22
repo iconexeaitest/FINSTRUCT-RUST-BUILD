@@ -7,12 +7,13 @@ pub mod facts;
 pub mod master;
 pub mod money;
 pub mod notes;
+mod plain;
 pub mod statements;
 pub mod tb;
 
 pub use books::{Books, Entry, EntryLine, Ledger, Look, Reclass};
 pub use cashflow::Flow;
-pub use master::{Category, Master};
+pub use master::{Category, Format, Master};
 pub use money::{Paise, Unit};
 pub use notes::Table;
 pub use statements::{behind, build, Line, Pack, RowKind, Sheet, Term};

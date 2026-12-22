@@ -11,7 +11,7 @@ pub fn offer(item: &Item, chosen: &str, proposal: Option<&Proposal>, confirmed: 
         return None;
     }
     // A balance on the wrong side of its head is an exception. The firm must not learn it.
-    if Master::div2().get(chosen).is_none_or(|m| !m.signed && m.is_debit() != item.debit()) {
+    if Master::find(chosen).is_none_or(|m| !m.signed && m.is_debit() != item.debit()) {
         return None;
     }
     let w = key(&item.name);
