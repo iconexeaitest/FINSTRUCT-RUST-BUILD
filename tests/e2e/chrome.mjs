@@ -10,10 +10,11 @@ export async function open(url, { width = 1440, height = 900, port = 9333, downl
   if (own) port = own;
   const dir = mkdtempSync(join(tmpdir(), 'fs-chrome-'));
   const chrome = !own && spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--no-first-run', '--no-proxy-server', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
-  let list;
-  for (let i = 0; i < 200 && !list; i++) { await wait(300); list = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).catch(() => null); }
-  if (!list) throw new Error(`Nothing answers on port ${port}`);
-  const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl);
+  // The port answers a moment before the page is there.
+  let page;
+  for (let i = 0; i < 200 && !page; i++) { await wait(300); page = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).then(l => l.find(t => t.type === 'page')).catch(() => null); }
+  if (!page) throw new Error(`No page answers on port ${port}`);
+  const ws = new WebSocket(page.webSocketDebuggerUrl);
   await new Promise(r => { ws.onopen = r; });
   let id = 0, chooser = null;
   const waiting = new Map(), problems = [];

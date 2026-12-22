@@ -43,8 +43,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # The same source gives the same program: a change of a test or of the guide builds nothing again.
+      - uses: actions/cache/restore@v4
+        id: made
+        with:
+          path: made
+          key: made-${{ hashFiles('crates/**', 'ui/**', 'data/**', 'Cargo.toml', 'Cargo.lock') }}
       - uses: actions/cache/restore@v4
         id: kept
+        if: steps.made.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.cargo/registry
@@ -53,17 +60,23 @@ jobs:
           restore-keys: build-
       # The program for users, then the same program with a door for the test below.
       - shell: pwsh
+        if: steps.made.outputs.cache-hit != 'true'
         run: |
           cargo build --release -p finstruct-desktop
           if ($LASTEXITCODE) { exit 1 }
-          New-Item -ItemType Directory package | Out-Null
-          Copy-Item target\release\FinStruct.exe "$env:RUNNER_TEMP\FinStruct.exe"
+          New-Item -ItemType Directory made | Out-Null
+          Copy-Item target\release\FinStruct.exe made\FinStruct.exe
           cargo build --release -p finstruct-desktop --features driven
           if ($LASTEXITCODE) { exit 1 }
-          Copy-Item target\release\FinStruct.exe "$env:RUNNER_TEMP\driven.exe"
+          Copy-Item target\release\FinStruct.exe made\driven.exe
+      - uses: actions/cache/save@v4
+        if: steps.made.outputs.cache-hit != 'true'
+        with:
+          path: made
+          key: ${{ steps.made.outputs.cache-primary-key }}
       # Kept after a failure too, so the next build does not start again from nothing.
       - uses: actions/cache/save@v4
-        if: always()
+        if: always() && steps.made.outputs.cache-hit != 'true'
         with:
           path: |
             ~/.cargo/registry
@@ -76,6 +89,8 @@ jobs:
           ATTACH: "9222"
           DATA_TO: ${{ runner.temp }}\chosen folder
         run: |
+          Copy-Item made\*.exe $env:RUNNER_TEMP
+          New-Item -ItemType Directory package | Out-Null
           $p = Start-Process "$env:RUNNER_TEMP\driven.exe" -PassThru
           node tests/e2e/formats.mjs window "$env:RUNNER_TEMP\pictures"
           $failed = $LASTEXITCODE
