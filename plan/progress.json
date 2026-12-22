@@ -291,15 +291,18 @@
    "steps": [
     {
      "t": "Opinion triggers, confirmed by a person",
-     "s": "later"
+     "s": "done",
+     "e": "The reviewer confirms. A changed figure asks for the opinion again"
     },
     {
      "t": "Auditor's report with CARO, Board's report, AGM notice",
-     "s": "later"
+     "s": "done",
+     "e": "Word files for every type of client. Which reports apply agrees with the Python app on 400 random clients"
     },
     {
      "t": "Note numbers in reports taken from the same statements",
-     "s": "later"
+     "s": "done",
+     "e": "Answers that do not fit the figures must be corrected or explained before signing"
     }
    ]
   },

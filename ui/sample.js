@@ -101,3 +101,44 @@ function sampleRecords() {
   }
   return out;
 }
+/* Invented answers behind the reports of the sample company. */
+function sampleAnswers(questions) {
+  const y = S.y.year_end, day = (m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const yes = ['is_public', 'directors_not_disqualified', 'independent_directors_declaration', 'secretarial_standards', 'maternity_benefit', 'evoting_offered', 'csr_applicable'];
+  const amounts = { paid_up_capital: '10,00,00,000', reserves_surplus: '20,00,00,000', turnover_prev_year: '55,45,00,000', turnover_latest_audited: '55,45,00,000', total_revenue: '60,34,00,000', max_borrowings_bank_fi: '20,00,00,000', max_borrowings_any: '20,00,00,000', csr_obligation: '10,00,000', csr_spent: '10,00,000', partners_contribution: '50,00,000' };
+  const dates = { board_approval_date: day(5, 16), report_date: day(5, 16), board_report_date: day(8, 1), notice_date: day(8, 1), agm_date: day(9, 9), previous_agm_date: `${y - 1}-09-12`, evoting_from: day(9, 5), evoting_to: day(9, 8), cutoff_date: day(9, 2), book_closure_from: day(9, 3), book_closure_to: day(9, 9), formation_date: `${y - 1}-04-01` };
+  const counts = { board_meetings: '4', agm_number: '17' };
+  const choices = { pending_litigation: 'none', dividend: 'none', audit_trail: 'operated', iepf_delay: 'none_due', agm_mode: 'physical', our_role: 'audit', caro_xii: 'not_applicable', caro_xxi: 'not_applicable' };
+  const words = {
+    key_audit_matters: 'None', board_place: 'Chennai', place: 'Chennai', firm_name: 'Sample & Associates', firm_frn: '000000S', partner_name: 'A. Partner', membership_no: '000000', udin: '00000000SAMPLE0000', cin: 'U00000TN2009PLC000000',
+    registered_office: '1 Sample Street, Chennai 600001', agm_time: '11:00 a.m.', agm_venue: 'the registered office, 1 Sample Street, Chennai 600001', annual_return_url: 'www.sample.example/annual-return',
+    state_of_affairs: 'The Company makes and sells home appliances. Sales grew in the year and the Board expects steady demand in the next one.', frauds_reported: 'The auditors reported no fraud under section 143(12) of the Act.',
+    dividend_recommended: 'The Board does not recommend a dividend for the year, to keep funds for the new plant.', transfer_to_reserves: 'No amount is proposed to be carried to the general reserve.',
+    material_changes: 'There were no material changes or commitments between the end of the year and the date of this report that affect the financial position.', director_changes: 'No director was appointed or resigned during the year.',
+    significant_orders: 'No regulator, court or tribunal passed an order that affects the going concern status or the future operations of the Company.', auditor_remarks_reply: 'The remarks of the auditors explain themselves and need no further comment.',
+    related_party_aoc2: 'All contracts with related parties were at arm\'s length and in the ordinary course of business. No particulars are needed in Form AOC-2.',
+    ordinary_business_extra: 'To appoint a director in place of Mr. B. Sample, who retires by rotation and offers himself for re-appointment',
+    special_business: 'Remuneration of the cost auditor\nOrdinary resolution\nRESOLVED THAT under section 148 of the Companies Act, 2013 the remuneration of the cost auditor for the next year, as approved by the Board, is ratified.',
+    explanatory_statement: 'The Board appointed the cost auditor and fixed the remuneration. The members have to ratify it. No director or key managerial person is concerned or interested in this resolution.',
+    chairman_name: 'C. Sample', chairman_designation: 'Chairperson', chairman_din: '00000000', share_capital_note: 'There was no change in the share capital during the year.', loans_guarantees_186: 'The loans and investments are within the limits of section 186 and are given in the notes to the financial statements.',
+    subsidiaries_jv: 'The Company has no subsidiary, joint venture or associate company.', energy_conservation: 'Efficient motors were fitted on two lines. No other capital investment was made on energy conservation.', technology_absorption: 'No technology was imported in the last three years.',
+    risk_management: 'The Board reviews the main business risks twice a year. No risk is seen that threatens the existence of the Company.', csr_details: 'The committee has three members. The policy is on the website and the annual report on the activities is annexed.', kmp_details: 'There was no change in the key managerial personnel.',
+    board_meeting_dates: `16 May ${y - 1}, 9 August ${y - 1}, 8 November ${y - 1} and 7 February ${y}`, board_evaluation: 'The Board evaluated itself, its committees and each director through a questionnaire.', remuneration_policy: 'The policy sets the criteria for appointment and pay. It is on the website.',
+    statutory_auditor_appointment: 'Sample & Associates hold office for a term of five years.', internal_auditor: 'I. Sample & Co are the internal auditors.', cost_records: 'The Company maintains the cost records prescribed under section 148(1).', ifc_board_statement: 'The internal financial controls with reference to the financial statements are adequate and operated effectively.',
+    audit_committee: 'The committee has three members, of whom two are independent. The Board accepted all its advice.', vigil_mechanism: 'Employees can report concerns to the chairperson of the audit committee.', notice_signatory: 'D. Sample', notice_signatory_designation: 'Company Secretary', notice_signatory_membership: 'A00000',
+    evoting_start_time: '9:00 a.m.', evoting_agency: 'the e-voting agency', evsn: '000000', scrutinizer: 'E. Sample, Practising Company Secretary', company_email: 'investors@sample.example', company_website: 'www.sample.example',
+  };
+  const out = {};
+  for (const q of questions) {
+    if (q.kind === 'yes') out[q.key] = yes.includes(q.key) ? 'yes' : 'no';
+    else if (q.kind === 'amount') out[q.key] = amounts[q.key] || '0';
+    else if (q.kind === 'count') out[q.key] = counts[q.key];
+    else if (q.kind === 'date') { if (dates[q.key]) out[q.key] = dates[q.key]; }
+    else if (q.kind === 'text') { if (words[q.key]) out[q.key] = words[q.key]; }
+    else {
+      const c = choices[q.key] || q.choices.map(x => x[0]).find(k => !q.words_for.includes(k));
+      out[q.key] = q.kind === 'status' ? { status: c, words: '' } : c;
+    }
+  }
+  return out;
+}

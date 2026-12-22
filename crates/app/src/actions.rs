@@ -2,7 +2,7 @@
 use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
-use crate::{ai, secrets};
+use crate::{ai, reports, secrets};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{report, tally::Tally, two_years, zoho};
 use finstruct_engine::{
@@ -51,7 +51,9 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw"
         | "ai_suggest" => (Preparer, true),
         "entry_post" | "entry_reject" | "return" | "lock" => (Reviewer, true),
-        "unlock" => (Reviewer, false),
+        "unlock" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
+        // They change no figure, so they stay open after the year is locked.
+        "answers" | "conflict_why" | "own_words" => (Preparer, false),
         _ => return None,
     })
 }
@@ -846,9 +848,11 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             {
                 return Err("This year is not locked".into());
             }
-            log("Year unlocked", reason)?;
+            let reports = reports::withdraw(c, id)?;
+            log("Year unlocked", if reports > 0 { format!("{reason}. {reports} signed reports are drafts again") } else { reason })?;
             Ok(json!({}))
         }
+        "answers" | "conflict_why" | "own_words" | "opinion" | "report_sign" | "report_unsign" => reports::act(c, u, year.ok_or("Open a client year first")?, action, b),
         "zoho_connect" => {
             let o = out.unwrap_or_default();
             db::set_setting(c, "zoho_client_id", o["client_id"].as_str().unwrap_or("")).map_err(dberr)?;

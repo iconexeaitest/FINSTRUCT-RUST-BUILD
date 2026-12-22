@@ -3,9 +3,10 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']], ['Testing', ['T1']]];
-/* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it. */
-const screens = () => RAIL.flatMap(r => r[1]).filter(r => r !== 'F4' || !S.y || S.y.kind === 'div2');
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Reports', ['R1', 'R2', 'R3', 'R4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']], ['Testing', ['T1']]];
+/* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it.
+   Only a company has a Board's report and an annual general meeting. */
+const screens = () => RAIL.flatMap(r => r[1]).filter(r => !S.y || (r === 'F4' ? S.y.kind === 'div2' : !['R3', 'R4'].includes(r) || isCompany()));
 /* Screens that need no client year. */
 const OFFICE = ['H1', 'C1', 'S1', 'T1'];
 

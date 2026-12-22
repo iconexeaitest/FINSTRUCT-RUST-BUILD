@@ -24,6 +24,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 |---|---|
 | `crates/engine` | Pure calculation: money, trial balance reading, statements, cash flow, notes, checks. No database, no network |
 | `crates/agents` | Orchestrator, mapping swarm, guardrail, memory, knowledge, security, evaluator, disclosure, verifier, learner. Depends on the engine only |
+| `crates/reports` | Auditor's report with CARO and controls annexures, Board's report, AGM notice: which apply, opinion signs, checks against the figures, Word files. No database |
 | `crates/connect` | TallyPrime and Zoho Books, read only. Stand-in servers for tests |
 | `crates/workbook` | Linked Excel writer and its recalculation check |
 | `crates/app` | Routes, database, sign-in, guard, audit chain, data folder. Builds `finstruct`, the development server |
@@ -44,15 +45,16 @@ cargo fmt --all
 cargo run -p finstruct-connect --example standin    # Tally on 9000, Zoho Books on 9100
 node tests/e2e/walk.mjs http://127.0.0.1:7118/ output_run_<date>/screens   # empty data folder
 node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format outside Ind AS, four widths
-python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats>
+node tests/e2e/reports.mjs http://127.0.0.1:7118/ <pictures>   # the three reports, to signed Word files
+python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats> <pictures of reports>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
 ## Scope now: prototype 2
 
-In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice, reference library with citations beside notes, open points on F3 and F4. Help menu and the chart of clients by category come last, after the full build.
+In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes, open points on F3 and F4. Help menu and the chart of clients by category come last, after the full build.
 
-A report takes every figure and note number from the locked or current statements. A person confirms each opinion trigger; nothing is assumed when a question is unanswered.
+A report takes every figure and note number from the statements. An unanswered question decides nothing and is marked in the draft. The program only points to signs for a modified opinion; the reviewer confirms the opinion, and it holds only for the figures it was given on. A report is signed only on a locked year, with no open answer and no unexplained difference. Unlocking takes the signatures back. Questions, wording and limits are in `data/masters/REPORTS.json`, in our own words, each with its source.
 
 ## Working here
 

@@ -3,6 +3,7 @@ use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::place;
+use crate::reports;
 use crate::settings;
 use crate::trial;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
@@ -79,6 +80,7 @@ ui! {
     "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
     "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
+    "screens/R1.js" => "text/javascript", "screens/R2.js" => "text/javascript",
     "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "sample.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
 }
@@ -97,6 +99,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/year/{id}", get(year))
         .route("/api/audit/{id}", get(trail))
         .route("/api/export/{id}", get(export))
+        .route("/api/reports/{id}", get(reports_of))
+        .route("/api/word/{id}/{kind}", get(word))
         .route("/api/run/{id}", get(run_record))
         .route("/api/template", get(template))
         .route("/api/trial", get(trial_file))
@@ -388,6 +392,26 @@ async fn export(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Resp
         audit(&c, &who.name, Some(id), "Excel exported", if y.locked.is_some() { "Final" } else { "Draft" }).map_err(|e| bad(dberr(e)))?;
         let name = format!("{} FY {}-{:02}{}.xlsx", y.client.name, y.year_end - 1, y.year_end % 100, if y.locked.is_some() { "" } else { " DRAFT" });
         Ok(download("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &name, x.bytes))
+    })
+    .await
+}
+
+async fn reports_of(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        reports::view(&c, id).map(Json).map_err(bad)
+    })
+    .await
+}
+
+async fn word(State(app): S, h: HeaderMap, Path((id, kind)): Path<(i64, String)>) -> Result<Response, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let (name, signed, bytes) = reports::word(&c, id, &kind).map_err(bad)?;
+        audit(&c, &who.name, Some(id), "Word file exported", &format!("{name}{}", if signed { ", signed" } else { "" })).map_err(|e| bad(dberr(e)))?;
+        Ok(download("application/vnd.openxmlformats-officedocument.wordprocessingml.document", &name, bytes))
     })
     .await
 }

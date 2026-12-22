@@ -4,6 +4,7 @@ pub mod ai;
 pub mod db;
 pub mod model;
 pub mod place;
+pub mod reports;
 pub mod secrets;
 pub mod settings;
 pub mod trial;

@@ -1,8 +1,9 @@
-"""Makes the user guide from data/trial.json and the pictures of the two screen walks.
+"""Makes the user guide from data/trial.json and the pictures of the three screen walks.
 
     SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
     SCALE=2 DATA_TO=<folder> node tests/e2e/formats.mjs <address> <pictures 2>      (on a new, empty data folder)
-    python3 docs/guide/build_guide.py <pictures> <pictures 2>
+    SCALE=2 node tests/e2e/reports.mjs <address> <pictures 3>                      (on a new, empty data folder)
+    python3 docs/guide/build_guide.py <pictures> <pictures 2> <pictures 3>
 """
 import glob
 import io
@@ -135,7 +136,7 @@ field(foot, "PAGE")
 doc.core_properties.title, doc.core_properties.author = "FinStruct prototype 2: user guide and test checklist", "FinStruct"
 
 para("FinStruct prototype 2: user guide and test checklist", "Title")
-para("FinStruct turns a trial balance into financial statements. Prototype 2 prepares them for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
+para("FinStruct turns a trial balance into financial statements, and prepares the auditor's report, the Board's report and the AGM notice. Prototype 2 does this for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
 
 heading("1. Install, first start and sign-in", 1)
 para("**There is no preset username or password.** You create both sign-ins on the first screen.", keep=True)
@@ -150,11 +151,11 @@ picture("first-start")
 
 heading("2. Who does what, and where", 1)
 table([["Person", "Can do", "Cannot do"],
-       ["Preparer", "Add clients, import the trial balance, confirm heads, draft entries, enter facts and notes, send for review", "Post entries, sign, lock, change settings"],
-       ["Reviewer", "Post or reject entries, return the year, sign and lock, unlock with a reason, change settings", "Change the figures or the mapping"]], [2.8, 8.2, 6])
+       ["Preparer", "Add clients, import the trial balance, confirm heads, draft entries, enter facts and notes, answer the report questions, send for review", "Post entries, sign, lock, change settings"],
+       ["Reviewer", "Post or reject entries, confirm the opinion, return the year, sign and lock, sign the reports, unlock with a reason, change settings", "Change the figures or the mapping"]], [2.8, 8.2, 6])
 table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for a person"], ["C1 Client master", "Enter the client, the year and the format"], ["C2 Trial balance import", "Read a file, TallyPrime or Zoho Books"],
        ["M1 Mapping", "Give each ledger its Schedule III head"], ["M2 Adjustments", "Correct wrong-side balances and pass entries"], ["N1 Notes", "Enter facts and fill the note tables"],
-       ["F1 to F4", "Read the balance sheet, profit and loss and cash flow, and for Ind AS companies the changes in equity"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
+       ["F1 to F4", "Read the balance sheet, profit and loss and cash flow, and for Ind AS companies the changes in equity"], ["R1 to R4", "Answer the questions, confirm the opinion and sign the auditor's report, the Board's report and the AGM notice"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
        ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
 para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back and **F1** lists the rest.")
 
@@ -185,7 +186,8 @@ for s in ["Compare every total with the signed statements of that year before yo
           "As the reviewer, open Settings and note the recovery key. Keep it away from this computer.",
           "Leave the AI corner off unless you decide to use it. The built-in agents work without it and send nothing out.",
           "TallyPrime and Zoho Books were tested only against stand-ins, not against a live company. Check the totals after reading.",
-          "Not in this version: the auditor's report, the Board's report and the AGM notice."]:
+          "Read each report in full before it is issued. The wording is our own summary of what the Standards on Auditing and the Companies Act ask for, and the person who signs answers for it.",
+          "The contents list of a Word report has no page numbers."]:
     para(s, "List Bullet")
 
 out = HERE / "FinStruct prototype 2 - User guide.docx"

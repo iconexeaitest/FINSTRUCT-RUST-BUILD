@@ -1,0 +1,408 @@
+//! The reports on invented clients: what applies, what is missing, what the figures speak against, and the Word file.
+use finstruct_engine::{build as pack_of, tb, Books, Format, Ledger, Pack, Unit};
+use finstruct_reports::{build, clean, decide, docx, opinion, opinion::Decision, question, wording, Given, Kind, Report, KINDS};
+use serde_json::{json, Value};
+use std::collections::{BTreeMap, BTreeSet};
+
+type Answers = BTreeMap<String, Value>;
+
+const ENTITIES: [(&str, Format, &str); 9] = [
+    ("COMPANY", Format::Div2, "meridian.csv"),
+    ("COMPANY", Format::Div1, "formats/div1_two_years.csv"),
+    ("SECTION8", Format::Div1, "formats/div1_two_years.csv"),
+    ("LLP", Format::Llp, "formats/llp_two_years.csv"),
+    // Without last year's figures.
+    ("LLP", Format::Llp, "formats/llp_two_years.csv#first"),
+    ("PROPRIETORSHIP", Format::Prop, "formats/prop_two_years.csv"),
+    ("PARTNERSHIP", Format::Part, "formats/part_two_years.csv"),
+    ("AOP_BOI", Format::Aop, "formats/aop_two_years.csv"),
+    ("TRUST", Format::Npo, "formats/npo_two_years.csv"),
+];
+
+fn books(format: Format, file: &str) -> Books {
+    let (file, last) = file.split_once('#').map_or((file, true), |f| (f.0, false));
+    let t = tb::read(&std::fs::read(format!("{}/../../tests/data/{file}", env!("CARGO_MANIFEST_DIR"))).unwrap(), file).unwrap();
+    let ledgers = t
+        .rows
+        .into_iter()
+        .enumerate()
+        .map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: if last { r.py } else { 0 } })
+        .collect();
+    Books {
+        company: "Test & Co <Limited>".into(),
+        format,
+        year_end: 2026,
+        unit: Unit::Lakh,
+        ledgers,
+        entries: vec![],
+        reclass: vec![],
+        facts: BTreeMap::new(),
+        tolerance: 0,
+        look: Default::default(),
+    }
+}
+
+/// An answer to every question, as a person would type it.
+fn full(day: &dyn Fn(&str) -> &'static str) -> Answers {
+    let mut a = Answers::new();
+    for q in &wording().questions {
+        let v = match q.kind {
+            Kind::Yes => json!(false),
+            Kind::Amount => json!("1000000"),
+            Kind::Count => json!("4"),
+            Kind::Date => json!(day(&q.key)),
+            // Some answers end with a full stop, and the sentence around them has its own.
+            Kind::Text => json!(format!("Words of {}{}", q.key, if ["board_meeting_dates", "annual_return_url", "evsn"].contains(&q.key.as_str()) { "." } else { "" })),
+            Kind::Choice => json!(q.choices[0].0),
+            Kind::Status => json!({"status": q.choices[0].0, "words": "A remark."}),
+        };
+        a.insert(q.key.clone(), clean(q, &v).unwrap_or_else(|e| panic!("{}: {e}", q.key)));
+    }
+    a
+}
+
+fn day(key: &str) -> &'static str {
+    match key {
+        "report_date" | "board_approval_date" => "16-05-2026",
+        "board_report_date" | "notice_date" => "2026-08-01",
+        "agm_date" => "09-09-2026",
+        "previous_agm_date" => "29-09-2025",
+        "book_closure_from" => "03-09-2026",
+        "book_closure_to" => "09-09-2026",
+        "evoting_from" => "04-09-2026",
+        "evoting_to" => "08-09-2026",
+        "cutoff_date" => "02-09-2026",
+        _ => "16-05-2020",
+    }
+}
+
+fn listed() -> Answers {
+    let mut a = full(&day);
+    for k in [
+        "is_public",
+        "is_listed",
+        "directors_not_disqualified",
+        "independent_directors_declaration",
+        "evoting_offered",
+        "report_on_standalone",
+        "maternity_benefit",
+        "audit_elected",
+    ] {
+        a.insert(k.into(), json!(true));
+    }
+    for (k, v) in [
+        ("agm_mode", json!("vc_oavm")),
+        ("agm_number", json!(17)),
+        ("firm_name", json!("ABC & Co, Chartered Accountants")),
+        ("key_audit_matters", json!("Revenue recognition\nTiming of revenue at the year end.\n||\nWe tested the cut-off on a sample.")),
+        ("ordinary_business_extra", json!("To re-appoint Mr. A as a director retiring by rotation\n---\nTo appoint the statutory auditors")),
+        (
+            "special_business",
+            json!(
+                "Related party transaction\nSpecial resolution\nRESOLVED THAT approval is given.\n---\nBorrowing powers\nOrdinary resolution\nRESOLVED THAT the Board may borrow."
+            ),
+        ),
+        ("explanatory_statement", json!("Facts about the transaction.\n---\nFacts about the borrowing.")),
+        ("caro_vii_b", json!({"status": "affirmative", "words": "Statute | Nature of dues | Forum | Period | Amount\nIncome-tax Act | Tax | CIT(A) | AY 2022-23 | 12.40"})),
+    ] {
+        a.insert(k.into(), v);
+    }
+    a
+}
+
+fn decision(kind: &str) -> Decision {
+    let basis = if kind == "unmodified" { "" } else { "Inventories are carried at cost although their market value is lower." };
+    Decision { opinion: kind.into(), basis: basis.into(), by: "R".into(), ..Default::default() }
+}
+
+fn given<'a>(books: &'a Books, pack: &'a Pack, entity: &'a str, answers: &'a Answers, opinion: Option<&'a Decision>) -> Given<'a> {
+    Given { books, pack, entity, answers, opinion }
+}
+
+fn text(r: &Report) -> String {
+    r.doc.text()
+}
+
+#[test]
+fn what_applies_agrees_with_the_python_program() {
+    let cases: Vec<Value> = serde_json::from_str(include_str!("../../../tests/data/reports/applicability.json")).unwrap();
+    assert_eq!(cases.len(), 400);
+    let made: Vec<(Books, Pack)> =
+        [(Format::Div1, "formats/div1_two_years.csv"), (Format::Llp, "formats/llp_two_years.csv")].map(|(f, n)| books(f, n)).map(|b| (b.clone(), pack_of(&b))).into();
+    let mut compared = 0;
+    for c in &cases {
+        let entity = c["entity"].as_str().unwrap();
+        let (mut b, p) = made[!matches!(entity, "COMPANY" | "SECTION8") as usize].clone();
+        b.year_end = c["year_end"].as_i64().unwrap() as i32;
+        let answers: Answers = c["facts"].as_object().unwrap().iter().map(|(k, v)| (k.clone(), v.as_i64().map_or(v.clone(), |n| json!(n * 100)))).collect();
+        let mine = decide::decide(&given(&b, &p, entity, &answers, None));
+        for (name, want) in c["expect"].as_object().unwrap() {
+            if name == "size" {
+                let got = mine.iter().find(|d| d.name == "large").unwrap();
+                let got = if got.result == "Micro, small or medium" { "MSME" } else { &got.result };
+                match want.as_str() {
+                    Some(w) => assert_eq!(got, w, "{c}"),
+                    // Listing alone settles it, whatever else is missing.
+                    None => assert!(["Open", "Large", "Level I"].contains(&got), "{c}"),
+                }
+            } else {
+                let got = mine.iter().find(|d| d.name == name).unwrap_or_else(|| panic!("{name} {c}"));
+                match (want.as_bool(), got.yes) {
+                    (w, g) if w == g => {}
+                    // The Python program settles CARO for a public company before it knows whether the Order leaves it out.
+                    (Some(true), None) if name == "caro" => {}
+                    // Before the present limits it leaves every company open. What cannot be small is settled here.
+                    (None, Some(_)) if b.year_end < 2026 => {}
+                    (None, Some(true)) if name == "cash_flow" && !matches!(entity, "COMPANY" | "SECTION8") => {}
+                    other => panic!("{name}: {other:?} {c}"),
+                }
+                assert_eq!(got.yes.is_none(), got.result == "Open");
+                assert!(got.yes.is_some() || !got.missing.is_empty() || (name != "agm" && b.year_end < 2026), "{name} is open and names nothing: {c}");
+            }
+            compared += 1;
+        }
+    }
+    assert!(compared > 1500);
+}
+
+#[test]
+fn every_report_for_every_client_can_be_written() {
+    let mut read = BTreeSet::new();
+    for (entity, format, file) in ENTITIES {
+        let b = books(format, file);
+        let p = pack_of(&b);
+        let all = listed();
+        // Nothing answered, everything answered, and each choice of each question once.
+        let mut first = all.clone();
+        first.insert("first_year".into(), json!(true));
+        let mut sets = vec![Answers::new(), all.clone(), full(&day), first];
+        assert!(decide::profile(entity).iter().all(|k| question(k).is_some()));
+        for q in &wording().questions {
+            for (choice, _) in &q.choices {
+                let mut a = all.clone();
+                a.insert(q.key.clone(), if q.kind == Kind::Status { json!({"status": choice, "words": "Our own words."}) } else { json!(choice) });
+                sets.push(a);
+            }
+            if q.kind == Kind::Yes {
+                sets.push(all.iter().map(|(k, v)| (k.clone(), if *k == q.key { json!(v != &json!(true)) } else { v.clone() })).collect());
+            }
+            let mut without = all.clone();
+            without.remove(&q.key);
+            sets.push(without);
+        }
+        for a in &sets {
+            for (kind, _) in KINDS {
+                for o in [None, Some(decision("unmodified"))] {
+                    let r = build(&given(&b, &p, entity, a, o.as_ref()), kind).unwrap();
+                    read.extend(r.asked.iter().map(|x| x.0.clone()));
+                    let t = text(&r);
+                    // A gap shows in the text, except where it decides whether the report is written.
+                    let open: BTreeSet<String> = decide::decide(&given(&b, &p, entity, a, None)).into_iter().flat_map(|d| d.missing).collect();
+                    let shown = r.gaps.iter().any(|g| {
+                        g.key.as_ref().is_none_or(|k| !["our_role", "board_approval_date", "first_year"].contains(&k.as_str()) && !k.starts_with("is_") && !open.contains(k))
+                    });
+                    assert!(
+                        t.contains("[Not yet answered: ") == shown || (r.not_needed.is_some() && t.is_empty()) || (!shown && !r.gaps.is_empty()),
+                        "{entity} {kind} {:?}",
+                        r.gaps
+                    );
+                    assert!(
+                        !t.contains("  ") && !t.contains(" ,") && !t.contains(".."),
+                        "{entity} {kind}: {}",
+                        t.lines().find(|l| l.contains("  ") || l.contains(" ,") || l.contains("..")).unwrap_or("")
+                    );
+                    if r.not_needed.is_some() {
+                        assert!(r.doc.blocks.is_empty());
+                    }
+                }
+            }
+        }
+        for kind in opinion::OPINIONS {
+            let o = decision(kind);
+            o.check().unwrap();
+            let r = build(&given(&b, &p, entity, &all, Some(&o)), "auditor").unwrap();
+            let t = text(&r);
+            assert_eq!(t.contains("Inventories are carried at cost"), kind != "unmodified");
+            assert_eq!(t.contains("We do not express an opinion on the accompanying"), kind == "disclaimer");
+            assert_eq!(t.contains("except for the effects of"), kind == "qualified");
+            assert_eq!(t.contains("do not give a true and fair view"), kind == "adverse", "{entity} {kind}");
+        }
+    }
+    // A question that no report reads would be asked for nothing. These are read by the decisions and the checks.
+    let by_decisions = ["is_dormant", "is_startup", "special_act", "holding_or_subsidiary", "holding_or_subsidiary_of_public", "holding_or_subsidiary_of_larger", "total_revenue"];
+    let unread: Vec<&str> = wording().questions.iter().map(|q| q.key.as_str()).filter(|k| !read.contains(*k) && !by_decisions.contains(k)).collect();
+    assert!(unread.is_empty(), "{unread:?}");
+}
+
+#[test]
+fn a_listed_company_with_every_answer_has_no_gap() {
+    let b = books(Format::Div2, "meridian.csv");
+    let p = pack_of(&b);
+    let (a, o) = (listed(), decision("unmodified"));
+    let of = |k| build(&given(&b, &p, "COMPANY", &a, Some(&o)), k).unwrap();
+    let (auditor, board, notice) = (of("auditor"), of("board"), of("notice"));
+    for r in [&auditor, &board, &notice] {
+        assert_eq!(r.gaps, vec![], "{}", r.title);
+    }
+    let t = text(&auditor);
+    assert!(t.contains("To the Members of Test & Co <Limited>") && t.contains("16 May 2026"));
+    assert!(t.contains("Annexure A") && t.contains("Annexure B") && t.contains("AY 2022-23"));
+    assert_eq!(t.matches("Chartered Accountants\n").count(), 3, "once for each signature");
+    // 16 May 2026 and 9 September 2026 are a Saturday and a Wednesday.
+    let t = text(&notice);
+    assert!(t.contains("Wednesday, 9 September 2026") && t.contains("Item No. 4: Related party") && t.contains("Item No. 5: Borrowing powers"), "{t}");
+    assert!(t.contains("as a **Special Resolution**") && t.contains("as an **Ordinary Resolution**") && t.contains("under Item Nos. 4 and 5"));
+    let t = text(&board);
+    assert!(t.contains("17th Annual Report") && t.contains("four (4) meetings") && t.contains("does not contain any qualification"));
+    // The figures come from the statements.
+    let row = |k: &str| finstruct_engine::money::show(b.unit.hundredths(p.cy(k)));
+    for k in ["pl.income", "pl.pbt", "pl.pat", "oci.tci"] {
+        assert!(t.contains(&row(k)), "{k} {}", row(k));
+    }
+}
+
+#[test]
+fn the_board_answers_what_the_auditors_said() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let mut a = listed();
+    a.remove("auditor_remarks_reply");
+    let mut o = decision("qualified");
+    let r = build(&given(&b, &p, "COMPANY", &a, Some(&o)), "board").unwrap();
+    assert!(text(&r).contains("a qualified opinion") && text(&r).contains("Inventories are carried at cost"));
+    assert!(r.gaps.iter().any(|g| g.key.as_deref() == Some("auditor_remarks_reply")));
+    o.board = "The Board will write the inventories down in the next year.".into();
+    let r = build(&given(&b, &p, "COMPANY", &a, Some(&o)), "board").unwrap();
+    assert!(r.gaps.is_empty() && text(&r).contains("The Board will write the inventories down"), "{:?}", r.gaps);
+    // A remark under CARO also needs the Board's explanation, even with a clean opinion.
+    a.insert("caro_vii_a".into(), json!({"status": "qualified", "words": "Dues were paid late."}));
+    let r = build(&given(&b, &p, "COMPANY", &a, Some(&decision("unmodified"))), "board").unwrap();
+    assert!(!text(&r).contains("does not contain any qualification") && !r.gaps.is_empty());
+}
+
+#[test]
+fn a_small_company_gets_the_short_form_and_no_annexures() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let (a, o) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&o));
+    let t = text(&build(&g, "auditor").unwrap());
+    assert!(!t.contains("Annexure A") && !t.contains("Annexure B"));
+    let r = build(&g, "board").unwrap();
+    assert!(r.gaps.is_empty(), "{:?}", r.gaps);
+    let t = text(&r);
+    assert!(t.contains("Directors' responsibility statement") && !t.contains("Risk management") && !t.contains("Conservation of energy"));
+}
+
+#[test]
+fn figures_and_dates_speak_against_an_answer() {
+    let b = books(Format::Div2, "meridian.csv");
+    let p = pack_of(&b);
+    let mut a = listed();
+    let ids = |a: &Answers, kind: &str| -> Vec<(String, bool)> {
+        build(&given(&b, &p, "COMPANY", a, None), kind).unwrap().conflicts.into_iter().map(|c| (c.id, c.why.is_some())).collect()
+    };
+    assert!(ids(&a, "notice").is_empty(), "{:?}", ids(&a, "notice"));
+    a.insert("caro_ii_a".into(), json!({"status": "negative", "words": ""}));
+    assert!(ids(&a, "auditor").contains(&("caro_ii_a".into(), false)));
+    a.insert("why.caro_ii_a".into(), json!("Spares only"));
+    assert!(ids(&a, "auditor").contains(&("caro_ii_a".into(), true)));
+    a.insert("report_date".into(), json!("2026-05-15"));
+    assert!(ids(&a, "auditor").contains(&("approval".into(), false)));
+    for (key, value, id) in [
+        ("notice_date", "2026-08-19", "notice_days"),
+        ("agm_date", "2026-10-01", "agm_late"),
+        ("previous_agm_date", "2025-06-08", "agm_gap"),
+        ("evoting_to", "2026-09-07", "evoting_end"),
+        ("evoting_from", "2026-09-07", "evoting_days"),
+        ("cutoff_date", "2026-09-01", "cutoff"),
+        ("book_closure_from", "2026-08-01", "closure"),
+    ] {
+        let mut x = a.clone();
+        x.insert(key.into(), json!(value));
+        assert!(ids(&x, "notice").iter().any(|c| c.0 == id), "{id}");
+    }
+    // Exactly 21 clear days and exactly fifteen months are enough.
+    for (key, value) in [("notice_date", "2026-08-18"), ("previous_agm_date", "2025-06-09")] {
+        let mut x = a.clone();
+        x.insert(key.into(), json!(value));
+        assert!(ids(&x, "notice").is_empty(), "{key}");
+    }
+}
+
+#[test]
+fn an_opinion_is_only_proposed() {
+    let none = Answers::new();
+    let b = books(Format::Div2, "meridian.csv");
+    let p = pack_of(&b);
+    assert!(opinion::propose(&given(&b, &p, "COMPANY", &none, None)).going_concern.is_empty());
+    // This invented company has lost more than its capital.
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let bad = opinion::propose(&given(&b, &p, "COMPANY", &none, None));
+    assert!(p.cy("bs.equity") < 0 && bad.going_concern.contains("material uncertainty") && bad.going_concern.contains("[note number]"));
+    // The text cannot be confirmed as it stands: a person fills in the note.
+    let mut d = Decision { going_concern: bad.going_concern, ..decision("unmodified") };
+    assert!(d.check().is_err());
+    d.going_concern = d.going_concern.replace("[note number]", "41");
+    assert!(d.check().is_ok());
+    assert!(Decision { basis: String::new(), ..decision("adverse") }.check().is_err());
+}
+
+#[test]
+fn answers_are_checked_before_they_are_kept() {
+    let is = |k: &str, v: Value| clean(question(k).unwrap(), &v);
+    assert_eq!(is("report_date", json!("29-02-2028")), Ok(json!("2028-02-29")));
+    assert!(is("report_date", json!("29-02-2027")).is_err());
+    assert_eq!(is("paid_up_capital", json!("1,00,000.50")), Ok(json!(10_000_050)));
+    assert!(is("paid_up_capital", json!("-5")).is_err() && is("reserves_surplus", json!("-5")).is_ok());
+    assert!(is("board_meetings", json!("4.5")).is_err() && is("is_public", json!("yes")).is_err());
+    assert!(is("caro_vii_a", json!({"status": "qualified", "words": " "})).is_err());
+    assert!(is("agm_mode", json!("online")).is_err() && is("cin", json!("  ")).is_err());
+}
+
+#[test]
+fn a_person_can_word_a_paragraph_until_its_facts_change() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let (mut a, o) = (listed(), decision("unmodified"));
+    let of = |a: &Answers| build(&given(&b, &p, "COMPANY", a, Some(&o)), "auditor").unwrap();
+    let standard = of(&a)
+        .doc
+        .blocks
+        .iter()
+        .find_map(|x| match x {
+            finstruct_reports::doc::Block::Para { text, .. } if text.starts_with("We have audited") => Some(text.clone()),
+            _ => None,
+        })
+        .unwrap();
+    a.insert(finstruct_reports::doc::own_key("auditor", &standard), json!("Our own opening."));
+    let r = of(&a);
+    assert!(text(&r).contains("Our own opening.") && r.doc.own.len() == 1 && r.doc.own[0].standard == standard);
+    a.insert("report_on_standalone".into(), json!(false));
+    assert!(!text(&of(&a)).contains("Our own opening."));
+}
+
+#[test]
+fn the_word_file_is_whole() {
+    use std::io::Read;
+    let b = books(Format::Div2, "meridian.csv");
+    let p = pack_of(&b);
+    let (a, o) = (listed(), decision("unmodified"));
+    for (kind, title) in KINDS {
+        let r = build(&given(&b, &p, "COMPANY", &a, Some(&o)), kind).unwrap();
+        for draft in [true, false] {
+            let bytes = docx(&r.doc, title, &b.company, draft.then_some("DRAFT, not signed")).unwrap();
+            if let Ok(to) = std::env::var("REPORTS_TO") {
+                std::fs::write(format!("{to}/{kind}{}.docx", if draft { "-draft" } else { "" }), &bytes).unwrap();
+            }
+            let mut z = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+            let mut all = String::new();
+            for i in 0..z.len() {
+                z.by_index(i).unwrap().read_to_string(&mut all).unwrap();
+            }
+            assert!(all.contains("Test &amp; Co &lt;Limited&gt;") && !all.contains("<Limited>"));
+            assert_eq!(all.contains("DRAFT"), draft);
+        }
+    }
+}

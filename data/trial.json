@@ -465,6 +465,101 @@
   ]
  },
  {
+  "id": "L1",
+  "area": "Reports",
+  "title": "See which reports the client needs, and why",
+  "who": "Preparer",
+  "do": [
+   "In the sample company, open Reports (R1), then About the client.",
+   "Answer the questions. Use it takes a figure from the statements. With the sample company, More, then Fill the sample answers fills invented answers for all three reports.",
+   "Open What applies."
+  ],
+  "see": [
+   "Nothing is assumed: until a question is answered, the result says what it waits for.",
+   "Each result (small company, CARO 2020, internal financial controls, short Board's report, AGM) gives its reason. Full view shows the law."
+  ],
+  "pictures": [
+   "client-questions",
+   "applies"
+  ]
+ },
+ {
+  "id": "L2",
+  "area": "Reports",
+  "title": "Prepare the auditor's report",
+  "who": "Preparer",
+  "do": [
+   "Open Auditor's report (R2) and go through its questions, CARO clauses included.",
+   "Open Against the figures.",
+   "Open Report and choose Save a draft Word file."
+  ],
+  "see": [
+   "An answer that does not fit the statements is listed under Against the figures. Correct it, or write why it stands.",
+   "Open answers are marked in yellow in the draft. The file is marked as a draft.",
+   "The preparer sees the signs that may call for a modified opinion, but cannot confirm the opinion."
+  ],
+  "pictures": [
+   "caro",
+   "against",
+   "auditor-draft"
+  ]
+ },
+ {
+  "id": "L3",
+  "area": "Reports",
+  "title": "Confirm the opinion",
+  "who": "Reviewer",
+  "do": [
+   "Open R2, Opinion, choose the opinion and confirm it.",
+   "Try a qualified opinion without its basis."
+  ],
+  "see": [
+   "A modified opinion without its basis is refused.",
+   "If a figure changes later, the opinion is asked for again."
+  ],
+  "pictures": [
+   "opinion"
+  ]
+ },
+ {
+  "id": "L4",
+  "area": "Reports",
+  "title": "Prepare the Board's report and the AGM notice",
+  "who": "Preparer",
+  "do": [
+   "Open Board's report (R3) and AGM notice (R4) and answer their questions.",
+   "In Report, change one paragraph to your own words, then put the standard words back."
+  ],
+  "see": [
+   "Figures and note numbers come from the statements.",
+   "An LLP, a firm, an AOP and a trust have no Board's report and no AGM notice."
+  ],
+  "pictures": [
+   "board",
+   "own-words",
+   "notice"
+  ]
+ },
+ {
+  "id": "L5",
+  "area": "Reports",
+  "title": "Sign the reports",
+  "who": "Reviewer",
+  "do": [
+   "Try to sign a report before the year is locked.",
+   "Lock the year (G2), then sign each report and save its Word file.",
+   "Take one signature back with a reason."
+  ],
+  "see": [
+   "No report can be signed with an open answer, an unexplained difference or an unlocked year.",
+   "The answers behind a signed report cannot change. Unlocking the year takes the signatures back."
+  ],
+  "pictures": [
+   "sign",
+   "signed"
+  ]
+ },
+ {
   "id": "J1",
   "area": "Your own client",
   "title": "Run one Ind AS client and compare it with the signed statements",

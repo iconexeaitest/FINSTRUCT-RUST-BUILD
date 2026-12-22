@@ -1424,6 +1424,7 @@ dependencies = [
  "finstruct-agents",
  "finstruct-connect",
  "finstruct-engine",
+ "finstruct-reports",
  "finstruct-workbook",
  "getrandom 0.3.4",
  "http-body-util",
@@ -1478,6 +1479,16 @@ dependencies = [
  "csv",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "finstruct-reports"
+version = "0.2.0"
+dependencies = [
+ "finstruct-engine",
+ "serde",
+ "serde_json",
+ "zip",
 ]
 
 [[package]]

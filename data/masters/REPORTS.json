@@ -1,0 +1,1642 @@
+{
+ "limits": {
+  "small_company": {
+   "capital": 100000000,
+   "turnover": 1000000000,
+   "from": "2025-12-01",
+   "source": "Section 2(85), Companies Act, 2013; G.S.R. 880(E) dated 1 December 2025"
+  },
+  "caro": {
+   "paid_up_plus_reserves_max": 10000000,
+   "borrowings_max": 10000000,
+   "total_revenue_max": 100000000,
+   "source": "Companies (Auditor's Report) Order, 2020, paragraph 1(2)"
+  },
+  "ifc": {
+   "turnover_max": 500000000,
+   "borrowings_max": 250000000,
+   "source": "G.S.R. 583(E) dated 13 June 2017"
+  },
+  "nce": {
+   "turnover_max": 2500000000,
+   "borrowings_max": 500000000,
+   "source": "ICAI criteria for non-company entities"
+  },
+  "llp": {
+   "l1_turnover_over": 2500000000,
+   "l1_borrowings_over": 500000000,
+   "l2_turnover_over": 500000000,
+   "l2_borrowings_over": 100000000,
+   "l3_turnover_over": 100000000,
+   "l3_borrowings_over": 20000000,
+   "source": "ICAI guidance note for LLPs"
+  },
+  "llp_audit": {
+   "turnover_max": 4000000,
+   "contribution_max": 2500000,
+   "source": "Rule 24, Limited Liability Partnership Rules, 2009"
+  }
+ },
+ "questions": [
+  {
+   "key": "is_public",
+   "kind": "yes",
+   "label": "Public company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "is_listed",
+   "kind": "yes",
+   "label": "Listed company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "is_opc",
+   "kind": "yes",
+   "label": "One Person Company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "is_dormant",
+   "kind": "yes",
+   "label": "Dormant company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "is_startup",
+   "kind": "yes",
+   "label": "Private company that is a start-up",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "is_bank_or_insurance",
+   "kind": "yes",
+   "label": "Banking or insurance company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "special_act",
+   "kind": "yes",
+   "label": "Governed by a special Act",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "holding_or_subsidiary",
+   "kind": "yes",
+   "label": "Holding or subsidiary of any company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "holding_or_subsidiary_of_public",
+   "kind": "yes",
+   "label": "Holding or subsidiary of a public company",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "paid_up_capital",
+   "kind": "amount",
+   "label": "Paid-up share capital at the balance sheet date",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "turnover_prev_year",
+   "kind": "amount",
+   "label": "Turnover of the year before this one",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "total_revenue",
+   "kind": "amount",
+   "label": "Total revenue of the year as in Schedule III",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "reserves_surplus",
+   "kind": "amount",
+   "label": "Reserves and surplus at the balance sheet date",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "max_borrowings_bank_fi",
+   "kind": "amount",
+   "label": "Highest borrowing from banks and financial institutions at any time in the year",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "max_borrowings_any",
+   "kind": "amount",
+   "label": "Highest total borrowing from banks, financial institutions and companies at any time in the year",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "turnover_latest_audited",
+   "kind": "amount",
+   "label": "Turnover in the latest audited statements",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "partners_contribution",
+   "kind": "amount",
+   "label": "Partners' contribution",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "holding_or_subsidiary_of_larger",
+   "kind": "yes",
+   "label": "Holding or subsidiary of a larger entity that must follow all the Accounting Standards",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "key_audit_matters",
+   "kind": "text",
+   "label": "Key audit matters. For each: the matter, a line with ||, then how the audit dealt with it. A line with --- between two matters. None if there are none",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "pending_litigation",
+   "kind": "choice",
+   "label": "Pending litigations, Rule 11(a)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "disclosed",
+     "Impact disclosed in the notes"
+    ],
+    [
+     "not_disclosed",
+     "Impact not disclosed"
+    ]
+   ]
+  },
+  {
+   "key": "foreseeable_losses",
+   "kind": "choice",
+   "label": "Losses on long-term and derivative contracts, Rule 11(b)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "provided",
+     "Provided for"
+    ],
+    [
+     "not_provided",
+     "Not provided for"
+    ]
+   ]
+  },
+  {
+   "key": "iepf_delay",
+   "kind": "choice",
+   "label": "Transfers to the Investor Education and Protection Fund, Rule 11(c)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "none_due",
+     "Nothing was due"
+    ],
+    [
+     "no_delay",
+     "Transferred without delay"
+    ],
+    [
+     "delay",
+     "There was a delay"
+    ]
+   ]
+  },
+  {
+   "key": "funds_representation",
+   "kind": "choice",
+   "label": "Funds lent or received through others, Rule 11(e)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "ok",
+     "Representations received, nothing contrary noticed"
+    ],
+    [
+     "exception",
+     "There is an exception"
+    ]
+   ]
+  },
+  {
+   "key": "dividend",
+   "kind": "choice",
+   "label": "Dividend, Rule 11(f)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "none",
+     "None declared or paid"
+    ],
+    [
+     "compliant",
+     "In line with section 123"
+    ],
+    [
+     "non_compliant",
+     "Not in line with section 123"
+    ]
+   ]
+  },
+  {
+   "key": "audit_trail",
+   "kind": "choice",
+   "label": "Audit trail of the accounting software, Rule 11(g)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "operated",
+     "Operated throughout the year"
+    ],
+    [
+     "not_operated",
+     "Did not operate throughout"
+    ],
+    [
+     "not_applicable",
+     "Not applicable"
+    ]
+   ]
+  },
+  {
+   "key": "directors_not_disqualified",
+   "kind": "yes",
+   "label": "The written representations show no director disqualified under section 164(2)",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "board_place",
+   "kind": "text",
+   "label": "Place of signature of the Board's report and the AGM notice",
+   "group": "Board's report"
+  },
+  {
+   "key": "firm_name",
+   "kind": "text",
+   "label": "Auditor's firm name",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "firm_frn",
+   "kind": "text",
+   "label": "Firm registration number",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "partner_name",
+   "kind": "text",
+   "label": "Signing partner / proprietor",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "membership_no",
+   "kind": "text",
+   "label": "Membership number",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "udin",
+   "kind": "text",
+   "label": "UDIN",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "place",
+   "kind": "text",
+   "label": "Place of signature",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "cin",
+   "kind": "text",
+   "label": "CIN",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "registered_office",
+   "kind": "text",
+   "label": "Registered office",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "board_approval_date",
+   "kind": "date",
+   "label": "Date the Board approved the financial statements",
+   "group": "Board's report"
+  },
+  {
+   "key": "report_date",
+   "kind": "date",
+   "label": "Date of the auditor's report",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "notice_date",
+   "kind": "date",
+   "label": "Date of the AGM notice",
+   "group": "AGM notice"
+  },
+  {
+   "key": "agm_date",
+   "kind": "date",
+   "label": "AGM date",
+   "group": "AGM notice"
+  },
+  {
+   "key": "agm_time",
+   "kind": "text",
+   "label": "AGM time",
+   "group": "AGM notice"
+  },
+  {
+   "key": "agm_venue",
+   "kind": "text",
+   "label": "AGM venue",
+   "group": "AGM notice"
+  },
+  {
+   "key": "previous_agm_date",
+   "kind": "date",
+   "label": "Date of the previous AGM",
+   "group": "AGM notice"
+  },
+  {
+   "key": "short_notice_consent",
+   "kind": "yes",
+   "label": "Consent for a shorter notice was obtained as the Act requires",
+   "group": "AGM notice"
+  },
+  {
+   "key": "board_meetings",
+   "kind": "count",
+   "label": "Number of Board meetings in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "annual_return_url",
+   "kind": "text",
+   "label": "Web address of the annual return",
+   "group": "Board's report"
+  },
+  {
+   "key": "state_of_affairs",
+   "kind": "text",
+   "label": "State of the company's affairs",
+   "group": "Board's report"
+  },
+  {
+   "key": "frauds_reported",
+   "kind": "text",
+   "label": "Frauds reported by the auditors under section 143(12)",
+   "group": "Board's report"
+  },
+  {
+   "key": "dividend_recommended",
+   "kind": "text",
+   "label": "Dividend recommended",
+   "group": "Board's report"
+  },
+  {
+   "key": "transfer_to_reserves",
+   "kind": "text",
+   "label": "Amount proposed to be carried to reserves",
+   "group": "Board's report"
+  },
+  {
+   "key": "material_changes",
+   "kind": "text",
+   "label": "Material changes after year end",
+   "group": "Board's report"
+  },
+  {
+   "key": "director_changes",
+   "kind": "text",
+   "label": "Directors appointed and resigned in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "significant_orders",
+   "kind": "text",
+   "label": "Significant orders of regulators, courts or tribunals",
+   "group": "Board's report"
+  },
+  {
+   "key": "auditor_remarks_reply",
+   "kind": "text",
+   "label": "The Board's reply to the auditors' qualifications and remarks",
+   "group": "Board's report"
+  },
+  {
+   "key": "related_party_aoc2",
+   "kind": "text",
+   "label": "Related party contracts, with the particulars of Form AOC-2",
+   "group": "Board's report"
+  },
+  {
+   "key": "ordinary_business_extra",
+   "kind": "text",
+   "label": "Other ordinary business, one item on each line. To add the text of a resolution, put it under the title and a line with --- between two items",
+   "group": "AGM notice"
+  },
+  {
+   "key": "special_business",
+   "kind": "text",
+   "label": "Special business. For each item: the title, then a line 'Special resolution' or 'Ordinary resolution', then the resolution. Put a line with --- between two items",
+   "group": "AGM notice"
+  },
+  {
+   "key": "report_on_standalone",
+   "kind": "yes",
+   "label": "Call them 'standalone financial statements'",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "other_information",
+   "kind": "status",
+   "label": "Other information with the statements (SA 720)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "nothing_to_report",
+     "Nothing to report"
+    ],
+    [
+     "not_yet_received",
+     "Not yet received"
+    ],
+    [
+     "misstated",
+     "Misstated, described below"
+    ]
+   ],
+   "words_for": [
+    "misstated"
+   ]
+  },
+  {
+   "key": "managerial_remuneration",
+   "kind": "status",
+   "label": "Directors' remuneration, section 197(16)",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "compliant",
+     "Within section 197"
+    ],
+    [
+     "excess",
+     "In excess, described below"
+    ],
+    [
+     "not_applicable",
+     "Not applicable, private company"
+    ]
+   ],
+   "words_for": [
+    "excess"
+   ]
+  },
+  {
+   "key": "directors_disqualified_details",
+   "kind": "text",
+   "label": "Directors disqualified under section 164(2): names and details",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "s143_3_e_observations",
+   "kind": "text",
+   "label": "Observations with an adverse effect on the functioning of the company, section 143(3)(e). Leave it open if there are none",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "s143_3_g_remark",
+   "kind": "text",
+   "label": "Qualification on the maintenance of accounts, section 143(3)(g). Leave it open if there is none",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "pending_litigation_note",
+   "kind": "text",
+   "label": "Number of the note on pending litigations",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "iepf_delay_details",
+   "kind": "text",
+   "label": "Delay in transfers to the Fund: amounts and periods",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "funds_exception_details",
+   "kind": "text",
+   "label": "Rule 11(e): what the auditor found",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "dividend_details",
+   "kind": "text",
+   "label": "Dividend: the words for Rule 11(f)",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "audit_trail_details",
+   "kind": "text",
+   "label": "Audit trail: the words for Rule 11(g)",
+   "group": "Auditor's report"
+  },
+  {
+   "key": "ifc_opinion",
+   "kind": "choice",
+   "label": "Opinion on internal financial controls, Annexure B",
+   "group": "Internal financial controls (Annexure B)",
+   "choices": [
+    [
+     "unmodified",
+     "Unmodified"
+    ],
+    [
+     "qualified",
+     "Qualified"
+    ],
+    [
+     "adverse",
+     "Adverse"
+    ],
+    [
+     "disclaimer",
+     "Disclaimer"
+    ]
+   ]
+  },
+  {
+   "key": "ifc_basis",
+   "kind": "text",
+   "label": "Material weaknesses, or the basis of the modified opinion on internal financial controls",
+   "group": "Internal financial controls (Annexure B)"
+  },
+  {
+   "key": "board_report_date",
+   "kind": "date",
+   "label": "Date of the Board's report",
+   "group": "Board's report"
+  },
+  {
+   "key": "agm_number",
+   "kind": "count",
+   "label": "Number of this annual general meeting, such as 17",
+   "group": "Board's report"
+  },
+  {
+   "key": "chairman_name",
+   "kind": "text",
+   "label": "Name of the director signing the Board's report",
+   "group": "Board's report"
+  },
+  {
+   "key": "chairman_designation",
+   "kind": "text",
+   "label": "Designation of the signing director",
+   "group": "Board's report"
+  },
+  {
+   "key": "chairman_din",
+   "kind": "text",
+   "label": "DIN of the signing director",
+   "group": "Board's report"
+  },
+  {
+   "key": "change_in_nature",
+   "kind": "status",
+   "label": "Change in the nature of business",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "share_capital_note",
+   "kind": "text",
+   "label": "Changes in the share capital in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "deposits_board",
+   "kind": "status",
+   "label": "Deposits under Chapter V",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "loans_guarantees_186",
+   "kind": "text",
+   "label": "Loans, guarantees and investments under section 186",
+   "group": "Board's report"
+  },
+  {
+   "key": "subsidiaries_jv",
+   "kind": "text",
+   "label": "Subsidiaries, joint ventures and associates, or that there are none",
+   "group": "Board's report"
+  },
+  {
+   "key": "energy_conservation",
+   "kind": "text",
+   "label": "Conservation of energy: steps taken, alternate sources, capital investment",
+   "group": "Board's report"
+  },
+  {
+   "key": "technology_absorption",
+   "kind": "text",
+   "label": "Technology absorption, imports and R&D expenditure",
+   "group": "Board's report"
+  },
+  {
+   "key": "forex_earnings",
+   "kind": "amount",
+   "label": "Foreign exchange earned in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "forex_outgo",
+   "kind": "amount",
+   "label": "Foreign exchange spent in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "forex_earnings_py",
+   "kind": "amount",
+   "label": "Foreign exchange earned in the year before",
+   "group": "Board's report"
+  },
+  {
+   "key": "forex_outgo_py",
+   "kind": "amount",
+   "label": "Foreign exchange spent in the year before",
+   "group": "Board's report"
+  },
+  {
+   "key": "risk_management",
+   "kind": "text",
+   "label": "Risk management policy: development and implementation",
+   "group": "Board's report"
+  },
+  {
+   "key": "csr_applicable",
+   "kind": "yes",
+   "label": "Section 135 on corporate social responsibility applies",
+   "group": "Board's report"
+  },
+  {
+   "key": "csr_obligation",
+   "kind": "amount",
+   "label": "Two per cent obligation for the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "csr_spent",
+   "kind": "amount",
+   "label": "Amount spent in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "csr_details",
+   "kind": "text",
+   "label": "Committee, web address of the policy and the annexure",
+   "group": "Board's report"
+  },
+  {
+   "key": "kmp_details",
+   "kind": "text",
+   "label": "Key managerial personnel and changes in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "board_meeting_dates",
+   "kind": "text",
+   "label": "Dates of the Board meetings held in the year",
+   "group": "Board's report"
+  },
+  {
+   "key": "independent_directors_declaration",
+   "kind": "yes",
+   "label": "Every independent director gave a declaration under section 149(7)",
+   "group": "Board's report"
+  },
+  {
+   "key": "board_evaluation",
+   "kind": "text",
+   "label": "Manner of the formal annual evaluation of the Board, committees and directors",
+   "group": "Board's report"
+  },
+  {
+   "key": "remuneration_policy",
+   "kind": "text",
+   "label": "Nomination and remuneration policy under section 178(3): main features and web address",
+   "group": "Board's report"
+  },
+  {
+   "key": "managerial_remuneration_ratio",
+   "kind": "text",
+   "label": "Remuneration particulars under Rule 5(1), or the annexure that has them",
+   "group": "Board's report"
+  },
+  {
+   "key": "statutory_auditor_appointment",
+   "kind": "text",
+   "label": "Statutory auditors: firm, FRN and term of appointment",
+   "group": "Board's report"
+  },
+  {
+   "key": "secretarial_auditor",
+   "kind": "text",
+   "label": "Secretarial auditor and the remarks in the secretarial audit report",
+   "group": "Board's report"
+  },
+  {
+   "key": "internal_auditor",
+   "kind": "text",
+   "label": "Internal auditor",
+   "group": "Board's report"
+  },
+  {
+   "key": "cost_records",
+   "kind": "text",
+   "label": "Cost records and cost audit under section 148",
+   "group": "Board's report"
+  },
+  {
+   "key": "ifc_board_statement",
+   "kind": "text",
+   "label": "What the Board says on the adequacy of internal financial controls, Rule 8(5)(viii)",
+   "group": "Board's report"
+  },
+  {
+   "key": "vigil_mechanism",
+   "kind": "text",
+   "label": "Vigil mechanism and its web address",
+   "group": "Board's report"
+  },
+  {
+   "key": "posh",
+   "kind": "status",
+   "label": "Complaints of sexual harassment at the workplace",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "ibc_proceedings",
+   "kind": "status",
+   "label": "Applications or proceedings under the Insolvency and Bankruptcy Code",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "one_time_settlement",
+   "kind": "status",
+   "label": "One-time settlement with a bank",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "brsr_applicable",
+   "kind": "yes",
+   "label": "The Business Responsibility and Sustainability Report applies",
+   "group": "Board's report"
+  },
+  {
+   "key": "secretarial_standards",
+   "kind": "yes",
+   "label": "Complied with Secretarial Standards SS-1 and SS-2",
+   "group": "Board's report"
+  },
+  {
+   "key": "agm_mode",
+   "kind": "choice",
+   "label": "AGM held",
+   "group": "AGM notice",
+   "choices": [
+    [
+     "physical",
+     "At a venue"
+    ],
+    [
+     "vc_oavm",
+     "By video conference"
+    ]
+   ]
+  },
+  {
+   "key": "vc_circular",
+   "kind": "text",
+   "label": "Circular of the Ministry that permits the meeting, such as General Circular No. 3/2025 dated 22 September 2025",
+   "group": "AGM notice"
+  },
+  {
+   "key": "explanatory_statement",
+   "kind": "text",
+   "label": "Explanatory statement for each item of special business, in the same order, with a line of --- between two items",
+   "group": "AGM notice"
+  },
+  {
+   "key": "notice_signatory",
+   "kind": "text",
+   "label": "Name of the person signing the notice",
+   "group": "AGM notice"
+  },
+  {
+   "key": "notice_signatory_designation",
+   "kind": "text",
+   "label": "Designation of that person, such as Company Secretary",
+   "group": "AGM notice"
+  },
+  {
+   "key": "notice_signatory_membership",
+   "kind": "text",
+   "label": "Membership number or DIN of that person",
+   "group": "AGM notice"
+  },
+  {
+   "key": "book_closure_from",
+   "kind": "date",
+   "label": "Book closure from",
+   "group": "AGM notice"
+  },
+  {
+   "key": "book_closure_to",
+   "kind": "date",
+   "label": "Book closure to",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evoting_offered",
+   "kind": "yes",
+   "label": "Remote e-voting is offered. Rule 20 asks for it from 1,000 members",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evoting_from",
+   "kind": "date",
+   "label": "Remote e-voting opens on",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evoting_to",
+   "kind": "date",
+   "label": "Remote e-voting closes on, the day before the meeting at 5:00 p.m.",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evoting_start_time",
+   "kind": "text",
+   "label": "Remote e-voting opens at, such as 9:00 a.m.",
+   "group": "AGM notice"
+  },
+  {
+   "key": "cutoff_date",
+   "kind": "date",
+   "label": "Cut-off date for e-voting",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evoting_agency",
+   "kind": "text",
+   "label": "E-voting agency, such as CDSL",
+   "group": "AGM notice"
+  },
+  {
+   "key": "evsn",
+   "kind": "text",
+   "label": "E-voting event number",
+   "group": "AGM notice"
+  },
+  {
+   "key": "scrutinizer",
+   "kind": "text",
+   "label": "Scrutinizer of the e-voting",
+   "group": "AGM notice"
+  },
+  {
+   "key": "company_email",
+   "kind": "text",
+   "label": "Company e-mail for members",
+   "group": "AGM notice"
+  },
+  {
+   "key": "company_website",
+   "kind": "text",
+   "label": "Company website",
+   "group": "AGM notice"
+  },
+  {
+   "key": "director_reappointment_details",
+   "kind": "text",
+   "label": "Directors to be appointed again: one 'Particular: detail' on each line",
+   "group": "AGM notice"
+  },
+  {
+   "key": "highlights_py_published",
+   "kind": "text",
+   "label": "Last year's figures as published, one 'caption: amount' on each line in the unit of the report. A line left out keeps the figure of the statements",
+   "group": "Board's report"
+  },
+  {
+   "key": "our_role",
+   "kind": "choice",
+   "label": "What the firm does for this client",
+   "group": "Entity and applicability",
+   "choices": [
+    [
+     "audit",
+     "Audits the statements"
+    ],
+    [
+     "audit_drafting",
+     "Audits and also drafts the statements"
+    ],
+    [
+     "drafting",
+     "Drafts only, another firm audits"
+    ]
+   ]
+  },
+  {
+   "key": "first_year",
+   "kind": "yes",
+   "label": "This is the first financial year of the entity",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "formation_date",
+   "kind": "date",
+   "label": "Date of incorporation or formation",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "audit_elected",
+   "kind": "yes",
+   "label": "The accounts are audited even though no audit is required",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "maternity_benefit",
+   "kind": "yes",
+   "label": "Complied with the Maternity Benefit Act, 1961",
+   "group": "Board's report"
+  },
+  {
+   "key": "highlights_note",
+   "kind": "text",
+   "label": "A note under the financial summary",
+   "group": "Board's report"
+  },
+  {
+   "key": "esop",
+   "kind": "status",
+   "label": "Employee stock options, sweat equity or shares with differential rights",
+   "group": "Board's report",
+   "choices": [
+    [
+     "none",
+     "None"
+    ],
+    [
+     "details",
+     "Yes, described below"
+    ]
+   ],
+   "words_for": [
+    "details"
+   ]
+  },
+  {
+   "key": "audit_committee",
+   "kind": "text",
+   "label": "Audit committee: composition, and any advice the Board did not accept",
+   "group": "Board's report"
+  },
+  {
+   "key": "insider_trading_code",
+   "kind": "text",
+   "label": "Code to prevent insider trading",
+   "group": "Board's report"
+  },
+  {
+   "key": "board_annexures",
+   "kind": "text",
+   "label": "Annexures to the Board's report. The first line is the title. Lines with | between spaces print as a table. A line with --- starts the next annexure",
+   "group": "Board's report"
+  },
+  {
+   "key": "rta_name",
+   "kind": "text",
+   "label": "Registrar and share transfer agent",
+   "group": "AGM notice"
+  },
+  {
+   "key": "additional_notes",
+   "kind": "text",
+   "label": "Further notes to the notice, one on each line",
+   "group": "AGM notice"
+  },
+  {
+   "key": "partner_role",
+   "kind": "choice",
+   "label": "The person signing is",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "Partner",
+     "A partner"
+    ],
+    [
+     "Proprietor",
+     "The proprietor"
+    ]
+   ]
+  }
+ ],
+ "caro_heads": {
+  "i": "In respect of the Company's Property, Plant and Equipment and Intangible Assets:",
+  "ii": "In respect of the Company's inventories and working capital limits:",
+  "iii": "In respect of investments made, guarantees or security provided and loans or advances in the nature of loans granted:",
+  "vii": "In respect of statutory dues:",
+  "ix": "In respect of loans and other borrowings:",
+  "x": "In respect of moneys raised by issue of securities:",
+  "xi": "In respect of fraud and whistle-blower complaints:",
+  "xiv": "In respect of internal audit:",
+  "xvi": "In respect of the Reserve Bank of India Act, 1934:",
+  "xx": "In respect of Corporate Social Responsibility:"
+ },
+ "caro": [
+  {
+   "key": "caro_i_a_ppe",
+   "clause": "i(a)(A)",
+   "label": "Records of property, plant and equipment",
+   "yes": "Proper records kept",
+   "no": "The Company holds none",
+   "words_for": [],
+   "affirmative": "The Company has maintained proper records showing full particulars, including quantitative details and situation of Property, Plant and Equipment.",
+   "negative": "The Company does not hold any Property, Plant and Equipment and accordingly the reporting under clause 3(i)(a)(A) of the Order is not applicable."
+  },
+  {
+   "key": "caro_i_a_intangibles",
+   "clause": "i(a)(B)",
+   "label": "Records of intangible assets",
+   "yes": "Proper records kept",
+   "no": "The Company holds none",
+   "words_for": [],
+   "affirmative": "The Company has maintained proper records showing full particulars of intangible assets.",
+   "negative": "The Company does not have any intangible assets and accordingly the reporting under clause 3(i)(a)(B) of the Order is not applicable."
+  },
+  {
+   "key": "caro_i_b",
+   "clause": "i(b)",
+   "label": "Physical verification of property, plant and equipment",
+   "yes": "Verified under a programme, no material discrepancies",
+   "no": "Discrepancies found, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company has a regular programme of physical verification of its Property, Plant and Equipment under which the assets are verified in a phased manner, which, in our opinion, is reasonable having regard to the size of the Company and the nature of its assets. In accordance with this programme, certain Property, Plant and Equipment were verified during the year and no material discrepancies were noticed on such verification.",
+   "negative": "The Property, Plant and Equipment were physically verified by the management during the year and the following material discrepancies were noticed:"
+  },
+  {
+   "key": "caro_i_c",
+   "clause": "i(c)",
+   "label": "Title deeds of immovable property",
+   "yes": "Held in the Company's name",
+   "no": "No immovable property other than leased",
+   "words_for": [],
+   "affirmative": "The title deeds of all the immovable properties (other than properties where the Company is the lessee and the lease agreements are duly executed in favour of the lessee) disclosed in the financial statements are held in the name of the Company.",
+   "negative": "The Company does not own any immovable property (other than properties where the Company is the lessee and the lease agreements are duly executed in favour of the lessee) and accordingly the reporting under clause 3(i)(c) of the Order is not applicable."
+  },
+  {
+   "key": "caro_i_d",
+   "clause": "i(d)",
+   "label": "Revaluation of property, plant and equipment / intangibles",
+   "yes": "None revalued",
+   "no": "Revalued, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company has not revalued its Property, Plant and Equipment (including Right-of-Use assets) or intangible assets or both during the year.",
+   "negative": "The Company has revalued its Property, Plant and Equipment / intangible assets during the year as under:"
+  },
+  {
+   "key": "caro_i_e",
+   "clause": "i(e)",
+   "label": "Benami property proceedings",
+   "yes": "None initiated or pending",
+   "no": "Pending, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "No proceedings have been initiated or are pending against the Company for holding any benami property under the Prohibition of Benami Property Transactions Act, 1988 (45 of 1988) and the rules made thereunder.",
+   "negative": "The following proceedings have been initiated or are pending against the Company for holding benami property under the Prohibition of Benami Property Transactions Act, 1988 (45 of 1988) and the rules made thereunder:"
+  },
+  {
+   "key": "caro_ii_a",
+   "clause": "ii(a)",
+   "label": "Physical verification of inventory",
+   "yes": "Done, no 10% discrepancy",
+   "no": "The Company holds no inventory",
+   "words_for": [],
+   "affirmative": "The inventory has been physically verified by the management at reasonable intervals during the year. In our opinion, the coverage and the procedure of such verification by the management is appropriate and no discrepancies of 10% or more in the aggregate for each class of inventory were noticed.",
+   "negative": "The Company does not hold any inventory and accordingly the reporting under clause 3(ii)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ii_b",
+   "clause": "ii(b)",
+   "label": "Working capital limits above ₹ 5 crore on current assets",
+   "yes": "Sanctioned, returns agree with the books",
+   "no": "No such limits",
+   "words_for": [],
+   "affirmative": "The Company has been sanctioned working capital limits in excess of five crore rupees, in aggregate, from banks or financial institutions on the basis of security of current assets during the year. The quarterly returns or statements filed by the Company with such banks or financial institutions are in agreement with the books of account of the Company.",
+   "negative": "The Company has not been sanctioned working capital limits in excess of five crore rupees, in aggregate, from banks or financial institutions on the basis of security of current assets at any point of time during the year and accordingly the reporting under clause 3(ii)(b) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_a",
+   "clause": "iii(a)",
+   "label": "Loans, advances, guarantees or security provided in the year",
+   "yes": "Provided, listed below",
+   "no": "None",
+   "words_for": [
+    "affirmative"
+   ],
+   "affirmative": "During the year the Company has provided loans, advances in the nature of loans, stood guarantee or provided security as under:",
+   "negative": "During the year the Company has not provided any loans or advances in the nature of loans, or stood guarantee, or provided security to any company, firm, limited liability partnership or any other party and accordingly the reporting under clause 3(iii)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_b",
+   "clause": "iii(b)",
+   "label": "Investments, guarantees, security and loan terms not prejudicial",
+   "yes": "Not prejudicial",
+   "no": "None made",
+   "words_for": [],
+   "affirmative": "The terms and conditions of the grant of all loans and advances in the nature of loans are not prejudicial to the Company's interest.",
+   "negative": "The Company has not made any investments, provided guarantees or security, or granted loans or advances in the nature of loans during the year and accordingly the reporting under clause 3(iii)(b) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_c",
+   "clause": "iii(c)",
+   "label": "Repayment schedule of loans",
+   "yes": "Stipulated and regular",
+   "no": "No loans",
+   "words_for": [],
+   "affirmative": "In respect of loans and advances in the nature of loans, the schedule of repayment of principal and payment of interest has been stipulated and the repayments or receipts are regular.",
+   "negative": "The Company has not granted any loans or advances in the nature of loans and accordingly the reporting under clause 3(iii)(c) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_d",
+   "clause": "iii(d)",
+   "label": "Loans overdue over 90 days",
+   "yes": "None overdue",
+   "no": "No loans",
+   "words_for": [],
+   "affirmative": "There is no amount overdue for more than ninety days in respect of loans and advances in the nature of loans granted by the Company.",
+   "negative": "The Company has not granted any loans or advances in the nature of loans and accordingly the reporting under clause 3(iii)(d) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_e",
+   "clause": "iii(e)",
+   "label": "Loans renewed, extended or refinanced to settle overdues",
+   "yes": "None",
+   "no": "No loans",
+   "words_for": [],
+   "affirmative": "No loan or advance in the nature of loan granted which has fallen due during the year has been renewed or extended, and no fresh loans have been granted to settle the overdues of existing loans given to the same parties.",
+   "negative": "The Company has not granted any loans or advances in the nature of loans and accordingly the reporting under clause 3(iii)(e) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iii_f",
+   "clause": "iii(f)",
+   "label": "Loans repayable on demand or without terms",
+   "yes": "None",
+   "no": "No loans",
+   "words_for": [],
+   "affirmative": "The Company has not granted any loans or advances in the nature of loans either repayable on demand or without specifying any terms or period of repayment.",
+   "negative": "The Company has not granted any loans or advances in the nature of loans and accordingly the reporting under clause 3(iii)(f) of the Order is not applicable."
+  },
+  {
+   "key": "caro_iv",
+   "clause": "iv",
+   "label": "Sections 185 and 186",
+   "yes": "Complied with",
+   "no": "No transactions covered by those sections",
+   "words_for": [],
+   "affirmative": "In respect of loans, investments, guarantees and security, the Company has complied with the provisions of sections 185 and 186 of the Act, as applicable.",
+   "negative": "The Company has not granted any loans, made investments or provided guarantees or security covered by sections 185 and 186 of the Act and accordingly the reporting under clause 3(iv) of the Order is not applicable."
+  },
+  {
+   "key": "caro_v",
+   "clause": "v",
+   "label": "Deposits",
+   "yes": "None accepted",
+   "no": "Accepted, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company has not accepted any deposits or amounts which are deemed to be deposits within the meaning of sections 73 to 76 or any other relevant provisions of the Act and the rules made thereunder, and accordingly the reporting under clause 3(v) of the Order is not applicable.",
+   "negative": "In respect of deposits accepted, or amounts deemed to be deposits, we report as under:"
+  },
+  {
+   "key": "caro_vi",
+   "clause": "vi",
+   "label": "Cost records under section 148(1)",
+   "yes": "Prescribed and maintained",
+   "no": "Not prescribed",
+   "words_for": [],
+   "affirmative": "We have broadly reviewed the cost records maintained by the Company pursuant to the rules made by the Central Government for the maintenance of cost records under section 148(1) of the Act and are of the opinion that, prima facie, the prescribed accounts and records have been made and maintained. We have not, however, made a detailed examination of the cost records with a view to determining whether they are accurate or complete.",
+   "negative": "The Central Government has not specified the maintenance of cost records under section 148(1) of the Act for any of the products or services of the Company and accordingly the reporting under clause 3(vi) of the Order is not applicable."
+  },
+  {
+   "key": "caro_vii_a",
+   "clause": "vii(a)",
+   "label": "Undisputed statutory dues",
+   "yes": "Regular, no arrears over six months",
+   "no": "Arrears, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company is regular in depositing undisputed statutory dues, including Goods and Services Tax, provident fund, employees' state insurance, income-tax, duty of customs, cess and other statutory dues applicable to it with the appropriate authorities. There were no undisputed amounts payable in respect of such statutory dues in arrears as at the end of the year for a period of more than six months from the date they became payable.",
+   "negative": "The following undisputed statutory dues were in arrears as at the end of the year for a period of more than six months from the date they became payable:"
+  },
+  {
+   "key": "caro_vii_b",
+   "clause": "vii(b)",
+   "label": "Disputed statutory dues",
+   "yes": "Disputed dues, listed below",
+   "no": "None",
+   "words_for": [
+    "affirmative"
+   ],
+   "affirmative": "The particulars of statutory dues referred to in sub-clause (a) which have not been deposited on account of any dispute are as under:",
+   "negative": "There are no statutory dues referred to in sub-clause (a) which have not been deposited on account of any dispute."
+  },
+  {
+   "key": "caro_viii",
+   "clause": "viii",
+   "label": "Unrecorded income surrendered in tax assessments",
+   "yes": "None",
+   "no": "Surrendered, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "There were no transactions relating to previously unrecorded income that have been surrendered or disclosed as income during the year in the tax assessments under the Income Tax Act, 1961 and accordingly the reporting under clause 3(viii) of the Order is not applicable.",
+   "negative": "The following transactions not recorded in the books of account have been surrendered or disclosed as income during the year in the tax assessments under the Income Tax Act, 1961:"
+  },
+  {
+   "key": "caro_ix_a",
+   "clause": "ix(a)",
+   "label": "Default in repayment of borrowings",
+   "yes": "No default",
+   "no": "No borrowings",
+   "words_for": [],
+   "affirmative": "The Company has not defaulted in the repayment of loans or other borrowings or in the payment of interest thereon to any lender during the year.",
+   "negative": "The Company has not taken any loans or other borrowings from any lender and accordingly the reporting under clause 3(ix)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ix_b",
+   "clause": "ix(b)",
+   "label": "Wilful defaulter",
+   "yes": "Not declared",
+   "no": "No borrowings",
+   "words_for": [],
+   "affirmative": "The Company has not been declared a wilful defaulter by any bank or financial institution or government or government authority.",
+   "negative": "The Company has not taken any loans or other borrowings and accordingly the reporting under clause 3(ix)(b) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ix_c",
+   "clause": "ix(c)",
+   "label": "Term loans applied for their purpose",
+   "yes": "Applied for the purpose",
+   "no": "No term loans in the year",
+   "words_for": [],
+   "affirmative": "The term loans were applied for the purposes for which the loans were obtained.",
+   "negative": "The Company has not obtained any term loans during the year and accordingly the reporting under clause 3(ix)(c) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ix_d",
+   "clause": "ix(d)",
+   "label": "Short-term funds used for long-term purposes",
+   "yes": "None",
+   "no": "No borrowings",
+   "words_for": [],
+   "affirmative": "On an overall examination of the financial statements of the Company, no funds raised on a short-term basis have been used for long-term purposes by the Company.",
+   "negative": "The Company has not raised any funds on a short-term basis and accordingly the reporting under clause 3(ix)(d) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ix_e",
+   "clause": "ix(e)",
+   "label": "Funds taken for obligations of subsidiaries, associates or joint ventures",
+   "yes": "None taken",
+   "no": "No such entities",
+   "words_for": [],
+   "affirmative": "On an overall examination of the financial statements of the Company, the Company has not taken any funds from any entity or person on account of or to meet the obligations of its subsidiaries, associates or joint ventures.",
+   "negative": "The Company does not have any subsidiary, associate or joint venture and accordingly the reporting under clause 3(ix)(e) of the Order is not applicable."
+  },
+  {
+   "key": "caro_ix_f",
+   "clause": "ix(f)",
+   "label": "Loans on pledge of securities in subsidiaries, associates or joint ventures",
+   "yes": "None raised",
+   "no": "No such entities",
+   "words_for": [],
+   "affirmative": "The Company has not raised loans during the year on the pledge of securities held in its subsidiaries, joint ventures or associate companies.",
+   "negative": "The Company does not have any subsidiary, associate or joint venture and accordingly the reporting under clause 3(ix)(f) of the Order is not applicable."
+  },
+  {
+   "key": "caro_x_a",
+   "clause": "x(a)",
+   "label": "Money raised by public offer including debt instruments",
+   "yes": "Raised and applied for the purpose",
+   "no": "None raised",
+   "words_for": [],
+   "affirmative": "The moneys raised by way of initial public offer or further public offer (including debt instruments) during the year were applied for the purposes for which they were raised.",
+   "negative": "The Company has not raised any moneys by way of initial public offer or further public offer (including debt instruments) during the year and accordingly the reporting under clause 3(x)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_x_b",
+   "clause": "x(b)",
+   "label": "Preferential allotment / private placement",
+   "yes": "Made, sections 42 and 62 complied with, described below",
+   "no": "None",
+   "words_for": [
+    "affirmative"
+   ],
+   "affirmative": "During the year the Company has made a preferential allotment or private placement of shares or convertible debentures (fully, partially or optionally convertible). The requirements of sections 42 and 62 of the Act, as applicable, have been complied with and the funds raised have been used for the purposes for which they were raised, as detailed below:",
+   "negative": "During the year the Company has not made any preferential allotment or private placement of shares or convertible debentures (fully, partially or optionally convertible) and accordingly the reporting under clause 3(x)(b) of the Order is not applicable."
+  },
+  {
+   "key": "caro_xi_a",
+   "clause": "xi(a)",
+   "label": "Fraud by or on the Company",
+   "yes": "None noticed or reported",
+   "no": "Noticed, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "No fraud by the Company and no material fraud on the Company has been noticed or reported during the year.",
+   "negative": "The following fraud by the Company / material fraud on the Company has been noticed or reported during the year:"
+  },
+  {
+   "key": "caro_xi_b",
+   "clause": "xi(b)",
+   "label": "Report under section 143(12) in ADT-4",
+   "yes": "None filed",
+   "no": "Filed, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "A report under sub-section (12) of section 143 of the Act in Form ADT-4, as prescribed under rule 13 of the Companies (Audit and Auditors) Rules, 2014, was not required to be filed with the Central Government. Accordingly, the reporting under clause 3(xi)(b) of the Order is not applicable.",
+   "negative": "A report under sub-section (12) of section 143 of the Act has been filed in Form ADT-4 with the Central Government as under:"
+  },
+  {
+   "key": "caro_xi_c",
+   "clause": "xi(c)",
+   "label": "Whistle-blower complaints",
+   "yes": "None received",
+   "no": "Received and considered, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "As represented to us by the management, no whistle-blower complaints have been received by the Company during the year.",
+   "negative": "We have taken into consideration the whistle-blower complaints received by the Company during the year while determining the nature, timing and extent of our audit procedures:"
+  },
+  {
+   "key": "caro_xii",
+   "clause": "xii",
+   "label": "Nidhi company",
+   "yes": "A Nidhi, and the conditions are met",
+   "no": "A Nidhi, reported below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company is a Nidhi Company and has complied with the Net Owned Funds to Deposits ratio, maintains ten per cent unencumbered term deposits, and has not defaulted in payment of interest on deposits or repayment thereof.",
+   "negative": "The Company is a Nidhi Company; our report on clauses 3(xii)(a) to (c) of the Order is as under:",
+   "reason": "the Company is not a Nidhi Company"
+  },
+  {
+   "key": "caro_xiii",
+   "clause": "xiii",
+   "label": "Related party transactions",
+   "yes": "Comply with sections 177 and 188 and disclosed",
+   "no": "No such transactions",
+   "words_for": [],
+   "affirmative": "The Company is in compliance with sections 177 and 188 of the Act, where applicable, for all transactions with the related parties and the details of related party transactions have been disclosed in the financial statements as required by the applicable accounting standards.",
+   "negative": "The Company has not entered into any transactions with related parties covered by sections 177 and 188 of the Act and accordingly the reporting under clause 3(xiii) of the Order is not applicable."
+  },
+  {
+   "key": "caro_xiv_a",
+   "clause": "xiv(a)",
+   "label": "Internal audit system",
+   "yes": "Commensurate with size and nature",
+   "no": "Section 138 does not require one",
+   "words_for": [],
+   "affirmative": "The Company has an internal audit system commensurate with the size and nature of its business.",
+   "negative": "The Company is not required to have an internal audit system under section 138 of the Act and accordingly the reporting under clause 3(xiv)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_xiv_b",
+   "clause": "xiv(b)",
+   "label": "Internal auditors' reports",
+   "yes": "Considered",
+   "no": "No internal audit",
+   "words_for": [],
+   "affirmative": "We have considered the reports of the internal auditors for the period under audit issued to the Company till the date of our report.",
+   "negative": "The Company did not have an internal audit for the year and accordingly the reporting under clause 3(xiv)(b) of the Order is not applicable."
+  },
+  {
+   "key": "caro_xv",
+   "clause": "xv",
+   "label": "Non-cash transactions with directors",
+   "yes": "None",
+   "no": "Entered, section 192 complied, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company has not entered into any non-cash transactions with its directors or persons connected with its directors and accordingly the provisions of section 192 of the Act are not applicable to the Company.",
+   "negative": "The Company has entered into the following non-cash transactions with directors or persons connected with them, and the provisions of section 192 of the Act have been complied with:"
+  },
+  {
+   "key": "caro_xvi_a",
+   "clause": "xvi(a)",
+   "label": "Registration under section 45-IA RBI Act",
+   "yes": "Registered",
+   "no": "Not required",
+   "words_for": [],
+   "affirmative": "The Company is required to be registered under section 45-IA of the Reserve Bank of India Act, 1934 and the registration has been obtained.",
+   "negative": "The Company is not required to be registered under section 45-IA of the Reserve Bank of India Act, 1934 and accordingly the reporting under clause 3(xvi)(a) of the Order is not applicable."
+  },
+  {
+   "key": "caro_xvi_b",
+   "clause": "xvi(b)",
+   "label": "NBFC / housing finance activities",
+   "yes": "None conducted",
+   "no": "Conducted with a valid registration",
+   "words_for": [],
+   "affirmative": "The Company has not conducted any Non-Banking Financial or Housing Finance activities during the year and accordingly the reporting under clause 3(xvi)(b) of the Order is not applicable.",
+   "negative": "The Company has conducted Non-Banking Financial or Housing Finance activities during the year with a valid Certificate of Registration from the Reserve Bank of India as per the Reserve Bank of India Act, 1934."
+  },
+  {
+   "key": "caro_xvi_c",
+   "clause": "xvi(c)",
+   "label": "Core Investment Company",
+   "yes": "Not a CIC",
+   "no": "CIC, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company is not a Core Investment Company (CIC) as defined in the regulations made by the Reserve Bank of India and accordingly the reporting under clause 3(xvi)(c) of the Order is not applicable.",
+   "negative": "The Company is a Core Investment Company (CIC) as defined in the regulations made by the Reserve Bank of India, and we report as under:"
+  },
+  {
+   "key": "caro_xvi_d",
+   "clause": "xvi(d)",
+   "label": "CICs in the group",
+   "yes": "None",
+   "no": "There are, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "According to the information and explanations provided by the management, the Group does not have any CIC as part of the Group. We have not, however, separately evaluated whether the information provided by the management is accurate and complete. Accordingly, the reporting under clause 3(xvi)(d) of the Order is not applicable.",
+   "negative": "The Group has the following Core Investment Companies as part of the Group:"
+  },
+  {
+   "key": "caro_xvii",
+   "clause": "xvii",
+   "label": "Cash losses",
+   "yes": "None in the year or the preceding year",
+   "no": "There were, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "The Company has not incurred cash losses in the current financial year or in the immediately preceding financial year.",
+   "negative": "In respect of cash losses we report as under:"
+  },
+  {
+   "key": "caro_xviii",
+   "clause": "xviii",
+   "label": "Resignation of the statutory auditors",
+   "yes": "None",
+   "no": "Resigned, issues considered, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "There has been no resignation of the statutory auditors during the year and accordingly the reporting under clause 3(xviii) of the Order is not applicable.",
+   "negative": "There has been a resignation of the statutory auditors during the year and we have taken into consideration the issues, objections or concerns raised by the outgoing auditors:"
+  },
+  {
+   "key": "caro_xix",
+   "clause": "xix",
+   "label": "Material uncertainty on meeting liabilities within a year",
+   "yes": "None",
+   "no": "There is one, described below",
+   "words_for": [
+    "negative"
+   ],
+   "affirmative": "On the basis of the financial ratios, ageing and expected dates of realisation of financial assets and payment of financial liabilities, other information accompanying the financial statements, our knowledge of the Board of Directors and management plans and based on our examination of the evidence supporting the assumptions, nothing has come to our attention which causes us to believe that any material uncertainty exists as on the date of the audit report that the Company is not capable of meeting its liabilities existing at the date of the Balance Sheet as and when they fall due within a period of one year from the Balance Sheet date. We, however, state that this is not an assurance as to the future viability of the Company. We further state that our reporting is based on the facts up to the date of the audit report and we neither give any guarantee nor any assurance that all liabilities falling due within a period of one year from the Balance Sheet date will get discharged by the Company as and when they fall due.",
+   "negative": "In respect of the Company's capability of meeting its liabilities within one year of the Balance Sheet date we report as under:"
+  },
+  {
+   "key": "caro_xx_a",
+   "clause": "xx(a)",
+   "label": "Unspent CSR other than ongoing projects",
+   "yes": "Transferred to a Schedule VII fund in time",
+   "no": "Nothing unspent",
+   "words_for": [],
+   "affirmative": "In respect of other than ongoing projects, the Company has transferred the unspent amount to a Fund specified in Schedule VII to the Act within a period of six months of the expiry of the financial year in compliance with the second proviso to sub-section (5) of section 135 of the Act.",
+   "negative": "There is no unspent amount under sub-section (5) of section 135 of the Act in respect of other than ongoing projects and accordingly the reporting under clause 3(xx)(a) of the Order is not applicable.",
+   "reason": "the provisions of section 135 of the Act are not applicable to the Company"
+  },
+  {
+   "key": "caro_xx_b",
+   "clause": "xx(b)",
+   "label": "Unspent CSR on ongoing projects",
+   "yes": "Transferred to the special account",
+   "no": "Nothing unspent",
+   "words_for": [],
+   "affirmative": "The amount remaining unspent under sub-section (5) of section 135 of the Act pursuant to ongoing projects has been transferred to a special account in compliance with the provisions of sub-section (6) of section 135 of the Act.",
+   "negative": "There is no unspent amount under sub-section (5) of section 135 of the Act pursuant to ongoing projects and accordingly the reporting under clause 3(xx)(b) of the Order is not applicable.",
+   "reason": "the provisions of section 135 of the Act are not applicable to the Company"
+  },
+  {
+   "key": "caro_xxi",
+   "clause": "xxi",
+   "label": "CARO remarks in group companies",
+   "yes": "No remarks in the group",
+   "no": "Remarks, listed below",
+   "words_for": [],
+   "affirmative": "There have been no qualifications or adverse remarks by the respective auditors in the Companies (Auditor's Report) Order reports of the companies included in the consolidated financial statements.",
+   "negative": "The qualifications or adverse remarks by the respective auditors in the CARO reports of the companies included in the consolidated financial statements are as under:",
+   "reason": "the reporting under clause 3(xxi) of the Order is applicable only to consolidated financial statements"
+  }
+ ]
+}

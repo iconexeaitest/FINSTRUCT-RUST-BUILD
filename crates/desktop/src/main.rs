@@ -43,7 +43,10 @@ fn start() -> Result<(), String> {
             let downloads = shell.path().download_dir().or_else(|_| shell.path().home_dir())?;
             shell.manage(Arc::new(Door::new(app, downloads)));
             let address = format!("{SCHEME}://localhost/").parse()?;
-            WebviewWindowBuilder::new(shell, "main", WebviewUrl::CustomProtocol(address))
+            let window = WebviewWindowBuilder::new(shell, "main", WebviewUrl::CustomProtocol(address));
+            #[cfg(all(windows, feature = "driven"))]
+            let window = window.additional_browser_args("--disable-features=msSmartScreenProtection --remote-debugging-port=9222");
+            window
                 .title("FinStruct")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)

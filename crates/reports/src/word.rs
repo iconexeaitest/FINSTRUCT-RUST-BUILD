@@ -1,0 +1,259 @@
+//! Writes a report as a Word file. Headings 14 point and text 12 point in Arial, on A4.
+use crate::doc::{Block, Doc, Style};
+use crate::GAP;
+use std::io::{Cursor, Write};
+use zip::write::SimpleFileOptions;
+
+const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+/// The width between the margins, in twentieths of a point.
+const WIDTH: u32 = 9026;
+
+fn esc(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            c if c.is_control() && c != '\n' && c != '\t' => {}
+            c => out.push(c),
+        }
+    }
+    out
+}
+
+fn run(text: &str, bold: bool, italic: bool, marked: bool) -> String {
+    let mut p = String::new();
+    if bold {
+        p.push_str("<w:b/>");
+    }
+    if italic {
+        p.push_str("<w:i/>");
+    }
+    if marked {
+        p.push_str(r#"<w:highlight w:val="yellow"/>"#);
+    }
+    let body: Vec<String> =
+        text.split('\n').map(|l| l.split('\t').map(|t| format!(r#"<w:t xml:space="preserve">{}</w:t>"#, esc(t))).collect::<Vec<_>>().join("<w:tab/>")).collect();
+    format!("<w:r><w:rPr>{p}</w:rPr>{}</w:r>", body.join("<w:br/>"))
+}
+
+/// Text with **bold** parts. What is not yet answered is marked in yellow.
+fn runs(text: &str, bold: bool, italic: bool) -> String {
+    let mut out = String::new();
+    for (i, part) in text.split("**").enumerate() {
+        let strong = bold || i % 2 == 1;
+        let mut rest = part;
+        while let Some(at) = rest.find(GAP) {
+            let end = rest[at..].find(']').map_or(rest.len(), |e| at + e + 1);
+            if at > 0 {
+                out.push_str(&run(&rest[..at], strong, italic, false));
+            }
+            out.push_str(&run(&rest[at..end], strong, italic, true));
+            rest = &rest[end..];
+        }
+        if !rest.is_empty() {
+            out.push_str(&run(rest, strong, italic, false));
+        }
+    }
+    out
+}
+
+fn para(props: &str, inner: &str) -> String {
+    format!("<w:p><w:pPr>{props}</w:pPr>{inner}</w:p>")
+}
+
+fn field(code: &str) -> String {
+    format!(
+        r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#
+    )
+}
+
+fn cell(width: u32, props: &str, inner: &str) -> String {
+    format!(r#"<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{props}</w:tcPr>{inner}</w:tc>"#)
+}
+
+fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize]) -> String {
+    let whole: u32 = widths.iter().sum::<u32>().max(1);
+    let w: Vec<u32> = widths.iter().map(|x| x * WIDTH / whole).collect();
+    let line = r#"w:val="single" w:sz="4" w:space="0" w:color="808080""#;
+    let mut t = String::from(r#"<w:tbl><w:tblPr>"#);
+    t.push_str(&format!(r#"<w:tblW w:w="{}" w:type="dxa"/><w:tblBorders>"#, w.iter().sum::<u32>()));
+    for side in ["top", "left", "bottom", "right", "insideH", "insideV"] {
+        t.push_str(&format!("<w:{side} {line}/>"));
+    }
+    t.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>"#);
+    w.iter().for_each(|x| t.push_str(&format!(r#"<w:gridCol w:w="{x}"/>"#)));
+    t.push_str("</w:tblGrid>");
+    let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
+        let keep = if keep { "<w:keepNext/>" } else { "" };
+        t.push_str(if top { "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
+        for (i, c) in cells.iter().enumerate() {
+            let side = if figures.contains(&i) { "right" } else { "left" };
+            let fill = if top { r#"<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>"# } else { "" };
+            let p = para(&format!(r#"<w:pStyle w:val="Cell"/>{keep}<w:jc w:val="{side}"/>"#), &runs(c, top || strong, false));
+            t.push_str(&cell(w[i], fill, &p));
+        }
+        t.push_str("</w:tr>");
+    };
+    // The heading stays with the first row, and a short table on one page.
+    row(head, true, true, true);
+    for (i, r) in rows.iter().enumerate() {
+        row(r, false, bold.contains(&i), rows.len() <= 6 && i + 1 < rows.len());
+    }
+    t.push_str("</w:tbl>");
+    t + &para(r#"<w:spacing w:after="60"/>"#, "")
+}
+
+fn sign(left: &[String], right: &[String]) -> String {
+    let side = |l: &[String]| -> String {
+        let keep = r#"<w:keepNext/><w:spacing w:after="0"/><w:jc w:val="left"/>"#;
+        l.iter().map(|t| para(keep, &runs(t, false, false))).collect::<String>()
+    };
+    let (l, r) = (4200, WIDTH - 4200);
+    let bottom = r#"<w:vAlign w:val="bottom"/>"#;
+    format!(
+        r#"{}<w:tbl><w:tblPr><w:tblW w:w="{WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="{l}"/><w:gridCol w:w="{r}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>{}{}</w:tr></w:tbl>{}"#,
+        para("<w:keepNext/>", ""),
+        cell(l, bottom, &side(left)),
+        cell(r, "", &side(right)),
+        para("", "")
+    )
+}
+
+fn indent(level: u8, hanging: bool) -> String {
+    let step = 620;
+    let at = step * (level as u32 + hanging as u32);
+    match (at, hanging) {
+        (0, _) => String::new(),
+        (_, true) => format!(r#"<w:tabs><w:tab w:val="left" w:pos="{at}"/></w:tabs><w:ind w:left="{at}" w:hanging="{step}"/>"#),
+        _ => format!(r#"<w:ind w:left="{at}"/>"#),
+    }
+}
+
+/// The contents list names each part and leads to it. It gives no page numbers: only Word knows them, and a wrong one is
+/// worse than none.
+fn contents(doc: &Doc) -> String {
+    let mut out = para(r#"<w:pStyle w:val="Heading1"/><w:jc w:val="center"/>"#, &runs("Contents", true, false));
+    for (i, b) in doc.blocks.iter().enumerate() {
+        if let Block::Heading { level: 1, text } | Block::Title { text, listed: true } = b {
+            out.push_str(&para(
+                r#"<w:spacing w:after="0" w:line="252" w:lineRule="auto"/><w:jc w:val="left"/>"#,
+                &format!(r#"<w:hyperlink w:anchor="part{i}" w:history="1">{}</w:hyperlink>"#, runs(text, false, false)),
+            ));
+        }
+    }
+    out + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#)
+}
+
+fn body(doc: &Doc) -> String {
+    let mut out = String::new();
+    for (i, b) in doc.blocks.iter().enumerate() {
+        let mark = |inner: String| format!(r#"<w:bookmarkStart w:id="{i}" w:name="part{i}"/>{inner}<w:bookmarkEnd w:id="{i}"/>"#);
+        // A signature never stands on a page of its own.
+        let keep = if matches!(doc.blocks.get(i + 1), Some(Block::Sign { .. })) { "<w:keepNext/>" } else { "" };
+        out.push_str(&match b {
+            Block::Title { text, listed } => {
+                let style = if *listed { r#"<w:pStyle w:val="Heading1"/><w:jc w:val="center"/>"# } else { r#"<w:pStyle w:val="Title"/>"# };
+                para(style, &mark(runs(text, true, false)))
+            }
+            Block::Heading { level, text } => para(&format!(r#"<w:pStyle w:val="Heading{level}"/>"#), &mark(runs(text, true, false))),
+            Block::Para { text, level, style } => {
+                let side = match style {
+                    Style::Centre | Style::Under => r#"<w:jc w:val="center"/>"#,
+                    // A line that ends early must not be spread over the width.
+                    _ if text.contains('\n') => r#"<w:jc w:val="left"/>"#,
+                    _ => "",
+                };
+                para(&format!("{keep}{}{side}", indent(*level, false)), &runs(text, matches!(style, Style::Bold | Style::Centre), matches!(style, Style::Italic | Style::Under)))
+            }
+            Block::Item { mark, text, level, style } => {
+                let strong = *style == Style::Bold;
+                para(
+                    &format!("{}{}", if strong { "<w:keepNext/>" } else { keep }, indent(*level, true)),
+                    &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
+                )
+            }
+            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold),
+            Block::Sign { left, right } => sign(left, right),
+            Block::Contents => contents(doc),
+            Block::Break => para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
+        });
+    }
+    out
+}
+
+fn styles() -> String {
+    let font = r#"<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/>"#;
+    let head = |id: &str, name: &str, size: u32, level: Option<u32>, more: &str| {
+        let outline = level.map(|l| format!(r#"<w:outlineLvl w:val="{l}"/>"#)).unwrap_or_default();
+        format!(
+            r#"<w:style w:type="paragraph" w:styleId="{id}"><w:name w:val="{name}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="80"/>{more}{outline}</w:pPr><w:rPr><w:b/><w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr></w:style>"#
+        )
+    };
+    let left = r#"<w:jc w:val="left"/>"#;
+    format!(
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr>{font}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:style>{}{}{}<w:style w:type="paragraph" w:styleId="Cell"><w:name w:val="Table text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style></w:styles>"#,
+        head("Title", "Title", 28, None, r#"<w:jc w:val="center"/>"#),
+        head("Heading1", "heading 1", 28, Some(0), left),
+        head("Heading2", "heading 2", 24, Some(1), left),
+    )
+}
+
+/// The Word file. `draft` is printed at the top of every page until the report is signed.
+pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result<Vec<u8>, String> {
+    let small = |t: &str, colour: &str| format!(r#"<w:r><w:rPr><w:b/><w:color w:val="{colour}"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, esc(t));
+    let centre = r#"<w:jc w:val="center"/>"#;
+    let mut top = para(centre, &small(company, "404040"));
+    if let Some(d) = draft {
+        top.push_str(&para(centre, &small(d, "C00000")));
+    }
+    let foot = para(centre, &format!("{}{}{}{}", run("Page ", false, false, false), field("PAGE"), run(" of ", false, false, false), field("NUMPAGES")));
+    let xml = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"#;
+    let rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    let kind = "application/vnd.openxmlformats-officedocument.wordprocessingml";
+    let files: [(&str, String); 8] = [
+        (
+            "[Content_Types].xml",
+            format!(
+                r#"{xml}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="{kind}.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="{kind}.styles+xml"/><Override PartName="/word/header1.xml" ContentType="{kind}.header+xml"/><Override PartName="/word/footer1.xml" ContentType="{kind}.footer+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/></Types>"#
+            ),
+        ),
+        (
+            "_rels/.rels",
+            format!(
+                r#"{xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{rel}/officeDocument" Target="word/document.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>"#
+            ),
+        ),
+        (
+            "docProps/core.xml",
+            format!(
+                r#"{xml}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>{}</dc:title></cp:coreProperties>"#,
+                esc(&format!("{title}, {company}"))
+            ),
+        ),
+        (
+            "word/_rels/document.xml.rels",
+            format!(
+                r#"{xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{rel}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="{rel}/header" Target="header1.xml"/><Relationship Id="rId3" Type="{rel}/footer" Target="footer1.xml"/></Relationships>"#
+            ),
+        ),
+        ("word/styles.xml", styles()),
+        ("word/header1.xml", format!(r#"{xml}<w:hdr xmlns:w="{W}">{top}</w:hdr>"#)),
+        ("word/footer1.xml", format!(r#"{xml}<w:ftr xmlns:w="{W}">{foot}</w:ftr>"#)),
+        (
+            "word/document.xml",
+            format!(
+                r#"{xml}<w:document xmlns:w="{W}" xmlns:r="{rel}"><w:body>{}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"#,
+                body(doc)
+            ),
+        ),
+    ];
+    let mut z = zip::ZipWriter::new(Cursor::new(Vec::new()));
+    for (name, text) in files {
+        z.start_file(name, SimpleFileOptions::default()).map_err(|e| e.to_string())?;
+        z.write_all(text.as_bytes()).map_err(|e| e.to_string())?;
+    }
+    z.finish().map(Cursor::into_inner).map_err(|e| e.to_string())
+}

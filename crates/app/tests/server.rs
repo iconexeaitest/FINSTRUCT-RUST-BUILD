@@ -656,3 +656,53 @@ async fn a_file_that_does_not_tally_is_never_approved_or_locked() {
         assert!(v["ledgers"].as_array().unwrap().is_empty() && v["locked"].is_null() && v["stage"]["next"] == "Trial balance is out of balance");
     }
 }
+
+/// The sample company, signed by the reviewer, for what comes after the lock.
+#[tokio::test]
+async fn reports_need_answers_an_opinion_and_two_people() {
+    let o = Office::new("reports").await;
+    let y = o.mapped().await;
+    let view = || async { o.get(&format!("/api/reports/{y}")).await.1 };
+    let v = view().await;
+    assert_eq!(v["reports"].as_array().unwrap().len(), 3);
+    assert!(v["reports"][0]["gaps"].as_array().unwrap().len() > 10 && v["decisions"].as_array().unwrap().iter().any(|d| d["yes"].is_null()));
+    // Figures are offered from the statements. None is taken by itself.
+    let capital = |v: &Value| v["questions"].as_array().unwrap().iter().find(|q| q["key"] == "paid_up_capital").unwrap()["answer"].clone();
+    assert!(capital(&v).is_null(), "nothing is taken by itself");
+    assert!(v["offers"].as_array().unwrap().iter().any(|x| x["key"] == "paid_up_capital" && x["value"] == 10_000_000_000_i64));
+
+    // Who may do what.
+    let one = json!({"year": y, "answers": {"paid_up_capital": "10,00,00,000"}, "source": "Register"});
+    assert_eq!(o.act(&o.checker, "answers", one.clone()).await.unwrap_err().0, 403);
+    o.act(&o.maker, "answers", one).await.unwrap();
+    assert_eq!(capital(&view().await)["value"], 10_000_000_000_i64);
+    let clean = json!({"opinion": "unmodified"});
+    assert_eq!(o.act(&o.maker, "opinion", json!({"year": y, "decision": clean})).await.unwrap_err().0, 403);
+    assert!(o.act(&o.checker, "opinion", json!({"year": y, "decision": {"opinion": "qualified"}})).await.is_err(), "a modified opinion without its basis");
+    // One wrong answer keeps all of them out.
+    assert!(o.act(&o.maker, "answers", json!({"year": y, "answers": {"is_opc": false, "report_date": "31-02-2026"}})).await.is_err());
+    assert!(!view().await["questions"].as_array().unwrap().iter().any(|q| q["key"] == "is_opc" && !q["answer"].is_null()));
+    assert!(o.act(&o.maker, "answers", json!({"year": y, "answers": {"opinion": {"opinion": "unmodified"}}})).await.is_err(), "the opinion is not an answer");
+
+    // The opinion holds only for the figures it was given on.
+    o.act(&o.checker, "opinion", json!({"year": y, "decision": clean})).await.unwrap();
+    assert_eq!(view().await["stale"], false);
+    let l = o.year(y).await["ledgers"][0]["id"].clone();
+    let code = o.year(y).await["ledgers"][0]["code"].clone();
+    o.act(&o.maker, "unconfirm", json!({"year": y, "id": l})).await.unwrap();
+    o.act(&o.maker, "confirm", json!({"year": y, "ids": [l], "code": code})).await.unwrap();
+    assert_eq!(view().await["stale"], false, "the same books again");
+    o.act(&o.maker, "unit", json!({"year": y, "unit": "crore"})).await.unwrap();
+    let v = view().await;
+    assert!(v["stale"] == true && v["reports"][0]["gaps"].as_array().unwrap().iter().any(|g| g["label"].as_str().unwrap().contains("opinion")));
+
+    // No signature before the year is locked, and a draft says that it is one.
+    let e = o.act(&o.checker, "report_sign", json!({"year": y, "kind": "notice"})).await.unwrap_err();
+    assert!(e.1.contains("not answered") && e.1.contains("locked first"), "{}", e.1);
+    assert_eq!(o.act(&o.maker, "report_sign", json!({"year": y, "kind": "notice"})).await.unwrap_err().0, 403);
+    assert_eq!(o.get(&format!("/api/word/{y}/board")).await.0, 200);
+    assert_eq!(o.get(&format!("/api/word/{y}/other")).await.0, 400);
+    assert_eq!(call(&o.app, "GET", &format!("/api/reports/{y}"), "", None, &[]).await.0, 401);
+    let trail = o.get(&format!("/api/audit/{y}")).await.1;
+    assert!(trail.as_array().unwrap().iter().any(|r| r["action"] == "Report answers" && r["detail"].as_str().unwrap().contains("From: Register")));
+}

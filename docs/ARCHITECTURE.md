@@ -7,6 +7,7 @@ window (crates/desktop)
                      | audit chain, SQLite           |
                      +-> agents (crates/agents) -----+
                      +-> linked Excel (crates/workbook)
+                     +-> reports in Word (crates/reports)
                      +-> Tally, Zoho Books (crates/connect)
 ```
 
@@ -18,6 +19,8 @@ window (crates/desktop)
 - **Cash flow.** Each ledger has one class and line, from its head (`cashflow::flow_for`) or from a person (`Ledger::flow`). A changed class takes the amount out of one line and puts it in another, so the total cannot move. Non-cash items, tax and reserves have no class to choose. Part of an amount moves through a reclassification.
 - **Connectors.** Tally is read over its XML port, on this computer or the office network only. Zoho Books is read with a read-only sign-in kept in Windows Credential Manager. Both give the same preview as a file, and a person accepts it. Zoho's own balance sheet and profit and loss are read for comparison only.
 - **Workbook.** Written twice: once to be recalculated, then again with the results stored, so that a viewer that does not calculate still shows figures.
+
+- **Reports.** `crates/reports` takes the books, the statements and the answers, and returns the questions, which reports apply, signs for a modified opinion, differences from the figures and the document. The same document is shown on screen and written to Word. The server code keeps the answers with their person, time and source (`answers`), offers figures and earlier answers without taking them, and keeps each signed document as it was signed (`signed`). The opinion carries the fingerprint of the books, so a changed figure asks for it again. Which reports apply is compared with the Python app on 400 random clients.
 
 ## Decisions
 | Decision | Reason |
