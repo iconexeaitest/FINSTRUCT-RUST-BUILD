@@ -2,6 +2,7 @@
 //! A cell is built from the trial balance where it can be. A cell the trial balance cannot fill is asked for and
 //! stays marked as needed. Where the parts must add up to a balance, a tie says so; nothing is worked backwards.
 use crate::books::Books;
+use crate::disclosures;
 use crate::master::{Master, MasterLine};
 use crate::money::Paise;
 use crate::statements::{code, code_prev, line, line_prev, Line, RowKind, Sheet, Term};
@@ -119,64 +120,76 @@ pub fn list_words(text: &str) -> Vec<(String, Vec<String>)> {
         .collect()
 }
 
-struct Make {
-    t: Table,
+pub(crate) struct Make {
+    pub(crate) t: Table,
 }
 
 impl Make {
-    fn new(books: &Books, id: &str, title: &str, cols: Vec<String>) -> Self {
+    pub(crate) fn new(books: &Books, id: &str, title: &str, cols: Vec<String>) -> Self {
         let left_out = books.facts.get(&format!("skip:{id}")).cloned();
         Make { t: Table { id: id.into(), title: title.into(), cols, rows: vec![], ties: vec![], list: None, left_out, problem: None, needed: 0 } }
     }
-    fn key(&self, row: &str, col: &str) -> String {
+    pub(crate) fn key(&self, row: &str, col: &str) -> String {
         format!("t.{}.{row}.{col}", self.t.id)
     }
-    fn line(&self, row: &str, col: &str, terms: Vec<Term>) -> Line {
-        Line { key: self.key(row, col), label: String::new(), kind: RowKind::Line, note: None, terms, py_fact: false, cy: None, py: None }
+    pub(crate) fn line(&self, row: &str, col: &str, terms: Vec<Term>) -> Line {
+        cell_line(self.key(row, col), terms)
     }
-    fn known(&self, row: &str, col: &str, terms: Vec<Term>) -> Cell {
-        Cell::Figure { line: self.line(row, col, terms), count: false, fact: None }
+    pub(crate) fn known(&self, row: &str, col: &str, terms: Vec<Term>) -> Cell {
+        figure(&self.key(row, col), terms)
     }
-    fn need(&self, row: &str, col: &str) -> Cell {
-        let key = self.key(row, col);
-        Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: true }]), count: false, fact: Some(key) }
+    pub(crate) fn need(&self, row: &str, col: &str) -> Cell {
+        entered(&self.key(row, col))
     }
     /// Nil until a person enters it. Only for a row most companies do not have, in a table that a tie covers.
-    fn may(&self, row: &str, col: &str) -> Cell {
+    pub(crate) fn may(&self, row: &str, col: &str) -> Cell {
         let key = self.key(row, col);
         Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: false }]), count: false, fact: Some(key) }
     }
     /// Words a person enters.
-    #[allow(dead_code)] // for the notes still to be built
-    fn words(&self, b: &Books, row: &str, col: &str, need: bool) -> Cell {
+    pub(crate) fn words(&self, b: &Books, row: &str, col: &str, need: bool) -> Cell {
         let fact = self.key(row, col);
         Cell::Words { text: b.facts.get(&fact).cloned(), fact, need }
     }
-    fn count(c: Cell) -> Cell {
+    pub(crate) fn count(c: Cell) -> Cell {
         match c {
             Cell::Figure { line, fact, .. } => Cell::Figure { line, count: true, fact },
             c => c,
         }
     }
-    fn head(&mut self, label: &str) {
+    pub(crate) fn head(&mut self, label: &str) {
         self.t.rows.push(Row { label: label.into(), kind: RowKind::Group, cells: vec![] });
     }
-    fn row(&mut self, kind: RowKind, label: &str, cells: Vec<Cell>) {
+    pub(crate) fn row(&mut self, kind: RowKind, label: &str, cells: Vec<Cell>) {
         self.t.rows.push(Row { label: label.into(), kind, cells });
     }
-    fn tie(&mut self, label: &str, terms: Vec<Term>) {
+    pub(crate) fn tie(&mut self, label: &str, terms: Vec<Term>) {
         let mut l = self.line("tie", &self.t.ties.len().to_string(), terms);
         l.label = label.into();
         self.t.ties.push(l);
     }
     /// Refers to a cell of this table.
-    fn at(&self, row: &str, col: &str, k: i64) -> Term {
+    pub(crate) fn at(&self, row: &str, col: &str, k: i64) -> Term {
         line(self.key(row, col), k)
     }
 }
 
+fn cell_line(key: String, terms: Vec<Term>) -> Line {
+    Line { key, label: String::new(), kind: RowKind::Line, note: None, terms, py_fact: false, cy: None, py: None }
+}
+
+/// A cell worked out from the books or from other cells.
+pub(crate) fn figure(key: &str, terms: Vec<Term>) -> Cell {
+    Cell::Figure { line: cell_line(key.into(), terms), count: false, fact: None }
+}
+
+/// A cell a person has to enter.
+pub(crate) fn entered(key: &str) -> Cell {
+    Cell::Figure { line: cell_line(key.into(), vec![Term::Fact { cy: key.into(), py: key.into(), k: 1, need: true }]), count: false, fact: Some(key.into()) }
+}
+
 /// The balance of these codes, this year or last, with the side a statement shows.
-fn balance(codes: &[&str], y: usize, k: i64) -> Vec<Term> {
+pub(crate) fn balance(codes: &[&str], y: usize, k: i64) -> Vec<Term> {
     codes.iter().map(|c| if y == 0 { code(c, k) } else { code_prev(c, k) }).collect()
 }
 
@@ -257,6 +270,7 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             }
         }
         "Equity share capital" => out.extend(shares(b, year)),
+        "Borrowings" => out.push(disclosures::borrowing_terms(b)),
         "Other equity" => {
             let mut m = Make::new(b, "reserves", "Movement in each reserve", two(false));
             for l in soce.lines.iter().filter(|l| !l.key.starts_with("soce.total.") && !l.key.starts_with("soce.IA_EL001.") && !l.key.starts_with("soce.IA_EL052.")) {
@@ -613,7 +627,7 @@ fn shares(b: &Books, year: [i32; 2]) -> Vec<Table> {
     vec![m.t, held("holders", "Shareholders holding more than 5%", false), held("promoters", "Shares held by promoters", true)]
 }
 
-fn calc(how: How) -> Cell {
+pub(crate) fn calc(how: How) -> Cell {
     Cell::Calc { how, text: "–".into() }
 }
 
@@ -644,7 +658,7 @@ pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Pais
                             How::Change { now, was } => (over(now, was).map(|v| v.map(|v| v - 1.0)), true),
                             How::Drift => {
                                 let v = seen.first().copied().flatten().zip(seen.get(1).copied().flatten());
-                                let v = v.map(|(a, b)| a.zip(b).filter(|(_, b)| *b != 0.0).map(|(a, b)| (a - b) / b.abs()));
+                                let v = v.map(|(a, b)| a.zip(b).filter(|(_, b)| *b != 0.0).map(|(a, b)| (a - b) / b));
                                 large = v.flatten().is_some_and(|v| v.abs() > 0.25);
                                 (v, true)
                             }

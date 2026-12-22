@@ -53,5 +53,39 @@
     const [now, was] = [total(codes, 0, k), total(codes, 1, k)], oci = 100000;
     out['list.' + id] = `Property, plant and equipment|${rupees(was + 2000000)}|${rupees(now - was - oci)}|0\nEmployee benefits|${rupees(-2000000)}|0|${rupees(oci)}`;
   }
+  const words = (k, v) => { if (asked(k)) out[k] = v; }, both = (id, row, v) => [0, 1].forEach(n => put(`t.${id}.${row}.${n}`, v(n)));
+  if (tables.leasemove) {
+    const m = (r, n) => cy(`t.leasemove.${r}.${n}`), open = m('close', 1) - m('interest', 1), move = m('close', 1) + m('interest', 0) - m('close', 0);
+    put('t.leasemove.open.1', open); put('t.leasemove.paid.0', Math.max(move, 0)); put('t.leasemove.new.0', Math.max(-move, 0)); nilRest('leasemove');
+    const due = n => m('close', n); both('leasedue', 'one', n => Math.round(due(n) * 0.3)); both('leasedue', 'five', n => Math.round(due(n) * 0.9)); nilRest('leasedue');
+  }
+  if (tables.gratuity) {
+    const g = (r, n) => cy(`t.gratuity.${r}.${n}`), owed = 60000000;
+    both('gratuity', 'interest', n => Math.round(g('booked', n) * 0.3)); both('gratuity', 'service', n => g('booked', n) - Math.round(g('booked', n) * 0.3));
+    both('gratuity', 'events', n => g('oci-booked', n)); put('t.gratuity.open.1', owed); nilRest('gratuity');
+    for (const [k, v] of [['discount', '7.1%'], ['growth', '6%'], ['leave', '5% to 10%'], ['mortality', 'IALM 2012-14']]) for (const n of [0, 1]) words(`t.assumptions.${k}.${n}`, v);
+    for (const [k, v] of [['discount-up', 0.93], ['discount-down', 1.08], ['growth-up', 1.08], ['growth-down', 0.93]]) both('sensitivity', k, () => Math.round(owed * v));
+    for (const [k, v] of [['one', 0.1], ['five', 0.5], ['ten', 0.6], ['later', 0.8]]) both('payouts', k, () => Math.round(owed * v));
+  }
+  for (const n of [0, 1]) {
+    for (const r of ['fvtpl:l1', 'fvoci:l3']) { const [from, to] = r.split(':'); put(`t.fair${n}.a0.${to}`, cy(`t.fair${n}.a0.${from}`) || 0); }
+    if (tables['fair' + n]) nilRest('fair' + n);
+    if (tables['liquidity' + n]) { for (const r of ['0', '1', '2', '3']) { const v = cy(`t.liquidity${n}.${r}.carried`) || 0; put(`t.liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`t.liquidity${n}.${r}.five`, Math.round(v * 0.5)); } nilRest('liquidity' + n); }
+  }
+  if (tables.losses) { const l = n => cy(`t.losses.close.${n}`); put('t.losses.open.1', l(1)); put('t.losses.charge.0', l(0) - l(1)); nilRest('losses'); }
+  if (tables.rates) both('rates', 'floating', n => cy(`t.rates.all.${n}`));
+  const debt = y.ledgers.filter(l => tables.terms && /^IA_EL0(17|18|19|20|21|32|33|34|35|55|56|57|58|59|60)$/.test(l.code));
+  if (tables.terms) out['list.terms'] = debt.map(l => `${l.name}|Loan|9.10% a year|As agreed with the lender|Stock and receivables|${rupees(-l.cy)}|${rupees(-l.py)}`).join('\n');
+  if (tables.currency) out['list.currency'] = 'US dollar, payables|USD|1500000|900000';
+  if (tables.parties) {
+    out['list.parties'] = 'Aarav Holdings Private Limited|Promoter group\nManaging director|Key manager';
+    out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nManaging director|Remuneration|4800000|4500000';
+    out['list.owed'] = 'Aarav Holdings Private Limited|Loan taken|30000000|30000000';
+  }
+  if (tables.ratios) {
+    for (const r of ['stock', 'buyers', 'sellers']) put(`t.ratios.${r}-open.1`, cy(`t.ratios.${r}.1`));
+    both('ratios', 'bought', n => cy(`t.ratios.sales.${n}`) / 2); both('ratios', 'gains', () => 1000000); both('ratios', 'invested', () => 15000000);
+    for (let i = 0; i < 11; i++) words(`t.ratios.why${i}.0`, 'Higher sales and a lower loan balance');
+  }
   return out;
 })()

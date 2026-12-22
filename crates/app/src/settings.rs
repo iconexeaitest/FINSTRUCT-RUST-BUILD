@@ -14,6 +14,8 @@ pub struct Settings {
     pub look: Look,
     /// How far a trial balance may be out, in paise.
     pub tolerance: Paise,
+    /// What a blank placeholder in the notes does to signing: stop or warn. A client can have its own choice.
+    pub blanks: String,
     /// Minutes without use before a person is signed out.
     pub idle: u64,
     /// off, lock, daily or both
@@ -44,6 +46,7 @@ impl Default for Settings {
             unit: "lakh".into(),
             look: Look::default(),
             tolerance: MAX_TOLERANCE,
+            blanks: "stop".into(),
             idle: 30,
             backup: "both".into(),
             backup_folder: String::new(),
@@ -74,6 +77,7 @@ pub fn clean(mut s: Settings) -> Res<Settings> {
     }
     let one_of = |v: &str, list: &[&str], what: &str| if list.contains(&v) { Ok(()) } else { Err(format!("Choose {what}")) };
     one_of(&s.backup, &["off", "lock", "daily", "both"], "when to back up")?;
+    one_of(&s.blanks, &["stop", "warn"], "what a blank placeholder does")?;
     one_of(&s.ai.mode, &["off", "local", "cloud"], "how AI is used")?;
     one_of(&s.ai.provider, &["anthropic", "compatible"], "the AI provider")?;
     if s.look.decimals > 2 {

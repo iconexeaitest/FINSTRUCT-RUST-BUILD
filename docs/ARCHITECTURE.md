@@ -23,3 +23,7 @@ screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
 | Prototype 1 opens in the browser | The window (Tauri 2) wraps the same server later without a change to the screens |
 | One database encrypted with SQLCipher (AES-256), key in Windows Credential Manager | The way VoucherFlow does it. The reviewer keeps a recovery key. Exported Excel files are not encrypted |
 | Masters and rules are data files | A change in the law is a data change with a date and a source |
+
+## Placeholders
+
+A table that waits for client records (ageing, loan terms, leases, gratuity, risk, related parties) is a placeholder on N1. A person fills it, marks it not applicable with a reason, or adds one of their own (`custom.1` to `custom.20`). Blank ones stop signing by default. The office (S1, Checks) or the client (C1) can choose Warn only: the reviewer then gives a reason and the count goes into the audit trail. A table that does not agree with the books always stops signing.

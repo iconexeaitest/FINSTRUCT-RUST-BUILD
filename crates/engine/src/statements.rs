@@ -2,6 +2,7 @@
 //! workbook turns the same terms into formulas, so a figure and its formula cannot drift apart.
 use crate::books::Books;
 use crate::cashflow;
+use crate::disclosures;
 use crate::master::{Category, Master, MasterLine};
 use crate::money::{div_round, Paise};
 use crate::notes::{self, Table};
@@ -50,6 +51,12 @@ pub enum Term {
         b: String,
         k: i64,
     },
+    /// One part in `by` of another line, such as one percent.
+    Part {
+        of: String,
+        by: i64,
+        k: i64,
+    },
     /// Cash flow reclassifications into and out of this line. This year only.
     Reclass,
 }
@@ -65,6 +72,7 @@ impl Term {
             Term::Fact { cy, py, k, need } => Term::Fact { cy, py, k: -k, need },
             Term::Fixed { amount } => Term::Fixed { amount: -amount },
             Term::Mean { a, b, k } => Term::Mean { a, b, k: -k },
+            Term::Part { of, by, k } => Term::Part { of, by, k: -k },
             Term::Reclass => Term::Reclass,
         }
     }
@@ -499,6 +507,7 @@ pub fn build(books: &Books) -> Pack {
     for n in &mut notes {
         n.tables = notes::tables(books, &live, n, &soce);
     }
+    notes.extend(disclosures::notes(books, &live, note_no));
     let cfs = cashflow::build(books, &live);
     let (pl118, recon, moved) = ind_as_118(books, master, &pl_heads, &head_note);
 
@@ -765,6 +774,7 @@ fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>)
                     Term::Fact { cy, py, k, need } => c.books.amount_fact(if year == 0 { cy } else { py }).map(|v| k * v).or(if *need { None } else { Some(0) }),
                     Term::Fixed { amount } => Some(*amount),
                     Term::Mean { a, b, k } => value(c, a, year).zip(value(c, b, year)).map(|(a, b)| k * div_round(a + b, 2)),
+                    Term::Part { of, by, k } => value(c, of, year).map(|v| k * div_round(v, *by)),
                     Term::Reclass if year == 0 => Some(
                         c.books
                             .reclass

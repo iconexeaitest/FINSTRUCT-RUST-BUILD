@@ -1,30 +1,29 @@
 'use strict';
 SCREENS.N1 = {
-  title: 'Notes', sub: 'Laid out as listed companies publish them, with figures from the trial balance. What it cannot say is asked for',
+  title: 'Notes', sub: 'Laid out as listed companies publish them. The trial balance fills the notes; client records fill the placeholders',
   draw() {
     const y = S.y, c = closed();
     if (c) return { body: c };
     const need = y.asks.filter(a => (a.value === null && !a.optional) || a.problem), off = noEdit();
-    const tabs = [{ id: 'facts', t: 'Facts to enter', n: need.length, hot: true }, { id: 'done', t: 'Facts entered', n: y.asks.filter(a => a.value !== null && !a.problem).length }, { id: 'notes', t: 'Notes', n: y.pack.notes.length + 2 }];
+    const tabs = [{ id: 'facts', t: 'Facts to enter', n: need.length, hot: true }, { id: 'done', t: 'Facts entered', n: y.asks.filter(a => a.value !== null && !a.problem).length }, { id: 'notes', t: 'Notes', n: y.pack.notes.length + 3 }, { id: 'place', t: 'Placeholders', n: y.pack.notes.flatMap(n => n.tables || []).filter(tableOpen).length, hot: true }];
     const bare = y.asks.filter(a => a.optional && a.value === null);
     if (!S.tab.N1 && !need.length) S.tab.N1 = 'notes';
     const waits = y.pack.notes.filter(noteOpen);
     const tab = tabOf(tabs);
+    if (tab === 'place') return placeholders(y, tabs, off);
     if (tab !== 'notes') {
       const list = tab === 'facts' ? [...need, ...bare] : y.asks.filter(a => !need.includes(a) && !bare.includes(a)), groups = [...new Set(list.map(a => a.group))];
       return { tabs, tab, cmd: btn('Save all on this page', 'save', { main: true, off: off || (list.length ? '' : 'Nothing to save') }) + (off ? '' : why('An empty box is left open. For nil, enter 0 or write Nil')), body: `<form class="pagebody" id="facts">${groups.map(g => `<h3 class="eh">${g}</h3>${list.filter(a => a.group === g).map(a => factBox(a, off)).join('')}`).join('') || '<div class="empty"><h3>Nothing left to enter</h3><p>Every fact that the statements need has an answer.</p></div>'}</form>` };
     }
     const word = (note, title, key) => ({ note, title, key, lines: [] });
-    const notes = [word(1, 'Corporate information', 'note.corporate'), word(2, 'Material accounting policies', 'note.policies'), ...y.pack.notes, ...[['Contingent liabilities and commitments', 'note.contingent'], ['Related parties and transactions', 'note.related']].map(([t, k]) => word('', t, k))];
+    const notes = [word(1, 'Corporate information', 'note.corporate'), word(2, 'Material accounting policies', 'note.policies'), ...y.pack.notes, word('', 'Contingent liabilities and commitments', 'note.contingent')];
     const id = n => n.key || String(n.note);
     if (!notes.some(n => id(n) === S.sel.N1)) S.sel.N1 = '3';
     const cur = notes.find(n => id(n) === S.sel.N1) || notes[0];
-    const total = n => n.lines.filter(l => l.kind === 'total').pop() || n.lines.filter(l => l.cy !== null).pop();
-    const ready = n => n.key ? !y.asks.some(a => a.key === n.key && a.value === null) : !noteOpen(n);
-    const rows = notes.map(n => `<tr data-row="${id(n)}" class="${n === cur ? 'sel' : ''}"><td class="mono">${n.note}</td><td title="${esc(n.title)}">${esc(n.title)}</td><td class="num">${n.key ? '' : fig(total(n)?.cy)}</td><td title="${ready(n) ? 'Complete' : 'Facts to come'}">${dot(ready(n) ? 'g' : 'r')}</td></tr>`);
-    const extra = n => (n.tables || []).map(t => noteTable(t, off)).join('') + (n.title === 'Equity share capital' ? `<h3 class="eh">Rights attached to the shares</h3><p style="white-space:pre-wrap">${esc(y.asks.find(a => a.key === 'note.shares')?.value ?? 'Not given yet. Enter it under Facts to enter.')}</p>` : '');
+    const rows = notes.map(n => `<tr data-row="${id(n)}" class="${n === cur ? 'sel' : ''}"><td class="mono">${n.note}</td><td title="${esc(n.title)}">${esc(n.title)}</td></tr>`);
+    const extra = n => (n.tables || []).map(t => tableOpen(t) ? placeLine(t) : t.left_out && t.list && !t.rows.length ? '' : noteTable(t, true)).join('') + (n.title === 'Equity share capital' ? `<h3 class="eh">Rights attached to the shares</h3><p style="white-space:pre-wrap">${esc(y.asks.find(a => a.key === 'note.shares')?.value ?? 'Not given yet. Enter it under Facts to enter.')}</p>` : '');
     const words = n => `<div class="grid"><div class="fp sheet" data-full="${esc(n.title)}">${fullBtn}<div class="sh"><b>${n.note ? n.note + '. ' : ''}${esc(n.title)}</b></div><p style="white-space:pre-wrap;line-height:1.6">${esc(y.asks.find(a => a.key === n.key)?.value ?? 'Not given yet. Enter it under Facts to enter.')}</p></div></div>`;
-    return { tabs, tab, cmd: btn('Next note with facts to come', 'next', { main: true, off: waits.length ? '' : 'Every note is complete' }) + btn('Export linked Excel', 'excel') + (waits.length ? why(`Yellow cells are for the client to give. ${waits.length} notes have some`) : ''), body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['No.', 44], ['Note'], [y.unit_label, 104, 'num'], ['', 26]], rows)}</div><div id="note" style="min-height:0;display:grid">${cur.key ? words(cur) : statement([cur], cur.title, `Note ${cur.note}: ${cur.title}`, { after: extra(cur) })}</div></div>` };
+    return { tabs, tab, cmd: btn('Next note with a blank placeholder', 'next', { main: true, off: waits.length ? '' : 'Every note is complete' }) + btn('Export linked Excel', 'excel') + (waits.length ? why(`${waits.length} notes wait for client records`) : ''), body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['No.', 44], ['Note']], rows)}</div><div id="note" style="min-height:0;display:grid">${cur.key ? words(cur) : statement([cur], cur.title, `Note ${cur.note}: ${cur.title}`, { after: extra(cur) })}</div></div>` };
   },
   edit(id) { S.tab.N1 = 'done'; draw(); },
   on: {
@@ -34,6 +33,22 @@ SCREENS.N1 = {
       draw();
       $('#note .grid')?.scrollTo(0, 0);
     },
+    open(id) { S.tab.N1 = 'place'; S.sel.N1 = String(S.y.pack.notes.find(n => (n.tables || []).some(t => t.id === id)).note); draw(); $(`#place [data-t="${id}"]`)?.scrollIntoView({ block: 'start' }); },
+    blank() {
+      const list = S.y.pack.notes, open = list.filter(noteOpen), at = list.findIndex(n => String(n.note) === S.sel.N1);
+      S.sel.N1 = String((open.find(n => list.indexOf(n) > at) || open[0]).note);
+      draw();
+      $('#place')?.scrollTo(0, 0);
+    },
+    custom() {
+      const used = new Set(S.y.pack.notes.flatMap(n => n.tables || []).map(t => t.id)), free = [...Array(20).keys()].map(i => i + 1).find(i => !used.has('custom' + i));
+      if (!free) return say('Twenty is the most one year can have', true);
+      dialog('Add a placeholder', '<p>For a disclosure that has no place yet. Give it a name, then fill in particulars, both years and remarks.</p><input data-name maxlength="120" aria-label="Name" autofocus>', 'Add', async f => {
+        await act('fact', { key: 'custom.' + free, value: $('[data-name]', f).value }, 'Added');
+        SCREENS.N1.on.open('custom' + free);
+      });
+    },
+    async drop(id) { await act('fact', { key: 'list.' + id, value: null }); await act('fact', { key: 'custom.' + id.slice(6), value: null }, 'Removed'); },
     fill: id => fillTable(S.y.pack.notes.flatMap(n => n.tables || []).find(t => t.id === id)),
     skip: id => askReason('Leave this table out', 'The reason is kept in the audit trail and shown to the reviewer.', 'Leave it out', r => act('fact', { key: 'skip:' + id, value: r }, 'Left out')),
     unskip: id => act('fact', { key: 'skip:' + id, value: null }, 'Put back'),
@@ -62,18 +77,30 @@ function factBox(a, off) {
   const box = a.kind === 'text' ? `<textarea data-v ${ro} maxlength="4000">${esc(shown)}</textarea>` : `<input data-v inputmode="decimal" value="${esc(shown)}" ${ro} style="max-width:260px" aria-label="${esc(a.label)}">${a.kind === 'amount' ? ' <span class="nay">₹, in full</span>' : ''}`;
   return `<div class="factbox" data-key="${esc(a.key)}" data-was="${esc(shown)}"><div><h4>${esc(a.label)}</h4><p>${esc(a.why)}</p></div><div>${box}<div class="msg err"${a.problem ? '' : ' hidden'}>${esc(a.problem || '')}</div></div></div>`;
 }
+/* What client records fill, kept apart from what the trial balance fills. */
+const fillable = t => !!t.list || !!t.left_out || t.rows.some(r => r.cells.some(c => c.fact));
+const placeLine = t => `<div class="phl"><span>${esc(t.title)}</span><span class="chip">${t.problem ? 'Does not agree' : 'To fill'}</span><button class="btn" data-act="open" data-arg="${t.id}">Open placeholder</button></div>`;
+function placeholders(y, tabs, off) {
+  const list = y.pack.notes.filter(n => (n.tables || []).some(fillable)), blank = list.filter(noteOpen);
+  const cur = list.find(n => String(n.note) === S.sel.N1) || blank[0] || list[0];
+  const state = n => { const t = n.tables.filter(fillable), left = t.filter(tableOpen).length; return left ? (left === t.length ? 'Blank' : `${left} of ${t.length} blank`) : t.every(x => x.left_out) ? 'Not applicable' : 'Filled'; };
+  const short = t => t.replace(/ of (\d+) blank/, '/$1').replace('Not applicable', 'N/A');
+  const rows = list.map(n => `<tr data-row="${n.note}" class="${n === cur ? 'sel' : ''}"><td class="mono">${n.note}</td><td title="${esc(n.title)}">${esc(n.title)}</td><td class="num" title="${state(n)}"><span class="st">${short(state(n))}</span> ${dot(noteOpen(n) ? 'r' : 'g')}</td></tr>`);
+  const tables = cur ? cur.tables.filter(fillable).map(t => `<div data-t="${t.id}">${noteTable(t, off)}</div>`).join('') : '';
+  return { tabs, tab: 'place', cmd: btn('Next blank placeholder', 'blank', { main: true, off: blank.length ? '' : 'None is blank' }) + btn('Add your own', 'custom', { off }) + why(blank.length ? y.blanks_allowed ? 'The settings allow signing with a blank one. It is printed as To be filled' : 'The year cannot be signed while one is blank' : 'Filled tables are printed under their notes'), body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['No.', 40], ['Note'], ['', 84, 'num st']], rows)}</div><div class="grid" id="place"><div class="fp sheet" data-full="${esc(cur?.title || '')}">${fullBtn}<div class="sh"><b>${esc(cur?.title || '')}</b><span>${cur ? `Note ${cur.note} · ${esc(y.unit_label)}` : ''}</span></div>${tables}</div></div></div>` };
+}
 const tableOpen = t => !t.left_out && (t.needed > 0 || !!t.problem);
 const noteOpen = n => (n.tables || []).some(tableOpen);
 const shares = v => v === null ? '' : v === 0 ? '–' : v < 0 ? `(${indian(-v)})` : indian(v);
 /* One table of a note, in the layout listed companies publish. Yellow cells are entered by a person. */
 function noteTable(t, off) {
   if (t.left_out) return `<h3 class="eh">${esc(t.title)}</h3><p class="nt">Left out: ${esc(t.left_out)} ${off ? '' : `<button class="tb" data-act="unskip" data-arg="${t.id}">Put it back</button>`}</p>`;
-  const cell = c => c.is === 'blank' ? '<td></td>' : c.is === 'text' ? `<td>${esc(c.text)}</td>` : c.is === 'calc' ? `<td class="num">${esc(c.text)}</td>` : c.is === 'words' ? (c.text ? `<td class="given">${esc(c.text)}</td>` : c.need ? '<td class="ask">Needed</td>' : '<td></td>') : c.line.cy === null ? `<td class="ask">${c.fact ? 'Needed' : ''}</td>` : `<td class="num${c.fact ? ' given' : ''}">${c.count ? shares(c.line.cy) : fig(c.line.cy)}</td>`;
+  const cell = c => c.is === 'blank' ? '<td></td>' : c.is === 'text' ? `<td>${esc(c.text)}</td>` : c.is === 'calc' ? `<td class="num">${esc(c.text)}</td>` : c.is === 'words' ? (c.text ? `<td class="given">${esc(c.text)}</td>` : c.need ? '<td class="ask">To fill</td>' : '<td></td>') : c.line.cy === null ? `<td class="ask">${c.fact ? 'To fill' : ''}</td>` : `<td class="num${c.fact ? ' given' : ''}">${c.count ? shares(c.line.cy) : fig(c.line.cy)}</td>`;
   const n = t.cols.length;
   const rows = t.rows.map(r => r.kind === 'group' ? `<tr class="gh"><td colspan="${n + 1}">${esc(r.label)}</td></tr>` : `<tr class="${r.kind === 'total' ? 't gt' : r.kind === 'subtotal' ? 't' : ''}"><td>${esc(r.label)}</td>${r.cells.map(cell).join('')}</tr>`).join('');
   const state = t.problem ? `<p class="err nt">${esc(t.problem)}</p>` : '';
   const can = t.list || t.rows.some(r => r.cells.some(c => c.fact));
-  return `<div class="nthead"><h3 class="eh">${esc(t.title)}</h3>${off || !can ? '' : `<button class="tb" data-act="fill" data-arg="${t.id}">${t.needed ? 'Fill in' : 'Change'}</button>${t.needed ? `<button class="tb" data-act="skip" data-arg="${t.id}">Does not apply</button>` : ''}`}</div>${state}<div class="ntwrap"><table class="legs eg fs nt-t" style="min-width:${220 + n * 96}px"><tr class="hd"><td style="width:${n > 5 ? 190 : 240}px">Particulars</td>${t.cols.map(c => `<td class="num">${esc(c)}</td>`).join('')}</tr>${rows}${t.list && !t.rows.some(r => r.kind === 'line') ? `<tr><td colspan="${n + 1}" class="ask" style="text-align:left">Needed</td></tr>` : ''}</table></div>`;
+  return `<div class="nthead"><h3 class="eh">${esc(t.title)}</h3>${off || !can ? '' : `<button class="tb" data-act="fill" data-arg="${t.id}">${t.needed ? 'Fill in' : 'Change'}</button>${t.needed ? `<button class="tb" data-act="skip" data-arg="${t.id}">Not applicable</button>` : ''}${t.id.startsWith('custom') ? `<button class="tb" data-act="drop" data-arg="${t.id}">Remove</button>` : ''}`}</div>${state}<div class="ntwrap"><table class="legs eg fs nt-t" style="min-width:${t.rows.some(r => r.cells.some(c => c.is === 'text' || c.is === 'words')) ? 180 + n * 90 : 150 + n * 60}px"><tr class="hd"><td style="width:${n > 5 ? 150 : 240}px">Particulars</td>${t.cols.map(c => `<td class="num">${esc(c)}</td>`).join('')}</tr>${rows}${t.list && !t.rows.some(r => r.kind === 'line') ? `<tr><td colspan="${n + 1}" class="ask" style="text-align:left">To fill</td></tr>` : ''}</table></div>`;
 }
 /* Fills a table in rupees. A block copied from Excel can be pasted into the first cell. */
 function fillTable(t) {

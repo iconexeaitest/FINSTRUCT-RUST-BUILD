@@ -25,6 +25,8 @@ pub struct Client {
     pub sample: bool,
     /// The outside AI adviser may be used for this client.
     pub ai: bool,
+    /// What a blank placeholder does to signing for this client: stop, warn, or empty to follow the office.
+    pub blanks: String,
     pub changed: String,
     pub category: &'static str,
 }
@@ -49,7 +51,7 @@ pub fn category(entity: &str, division: &str) -> &'static str {
 pub const ENTITIES: [&str; 8] = ["COMPANY", "SECTION8", "LLP", "PARTNERSHIP", "TRUST", "NPO", "AOP_BOI", "PROPRIETORSHIP"];
 
 pub fn clients(c: &Connection) -> Res<Vec<Client>> {
-    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
+    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai,blanks FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
     let rows = q.query_map([], |r| {
         let (entity, division): (String, String) = (r.get(3)?, r.get(4)?);
         Ok(Client {
@@ -63,6 +65,7 @@ pub fn clients(c: &Connection) -> Res<Vec<Client>> {
             sample: r.get(6)?,
             changed: r.get(7)?,
             ai: r.get(8)?,
+            blanks: r.get(9)?,
         })
     });
     rows.and_then(Iterator::collect).map_err(dberr)
@@ -256,6 +259,8 @@ pub struct Gate {
     pub label: String,
     pub result: String,
     pub ok: bool,
+    /// Allowed by the settings, but the reviewer has to give a reason.
+    pub warn: bool,
     pub screen: &'static str,
 }
 
@@ -339,17 +344,30 @@ impl Year {
             return s("notes", format!("{} to check", plural(self.drafts(), "entry", "entries")), "reviewer", "M2");
         }
         let pack = build(&books);
-        let open = facts::still_open(&facts::asks(&books, &pack), &pack).len();
+        let open = self.unfinished(&facts::asks(&books, &pack), &pack).len();
         if open > 0 {
             return s("notes", format!("{} to complete", plural(open, "fact or note", "facts and notes")), "preparer", "N1");
         }
         s("notes", "Send to the reviewer".into(), "preparer", "G2")
     }
 
+    pub fn blanks_allowed(&self) -> bool {
+        (if self.client.blanks.is_empty() { &self.settings.blanks } else { &self.client.blanks }) == "warn"
+    }
+    /// The facts and notes that stop a signature under the settings of the office and the client.
+    fn unfinished(&self, asks: &[facts::Ask], pack: &Pack) -> Vec<String> {
+        if self.blanks_allowed() {
+            facts::must_close(asks, pack)
+        } else {
+            facts::still_open(asks, pack)
+        }
+    }
+
     /// Everything that must be true before the year can be signed.
     pub fn gates(&self, c: &Connection, cache: &mut Cache) -> Res<Vec<Gate>> {
         let mut v = Vec::new();
-        let mut add = |label: &str, ok: bool, good: String, bad: String, screen| v.push(Gate { label: label.into(), result: if ok { good } else { bad }, ok, screen });
+        let mut warned = false;
+        let mut add = |label: &str, ok: bool, good: String, bad: String, screen| v.push(Gate { label: label.into(), result: if ok { good } else { bad }, ok, warn: false, screen });
         let n = self.ledgers.len();
         add(
             "Mapping",
@@ -377,14 +395,20 @@ impl Year {
             add("Balances on the wrong side", side == 0, "None left".into(), format!("{} an entry or a reason", plural(side, "ledger needs", "ledgers need")), "M2");
             add("Draft entries", self.drafts() == 0, "None waiting".into(), format!("{} for the reviewer to post or reject", plural(self.drafts(), "entry", "entries")), "M2");
             let asks = facts::asks(&books, &pack);
-            let open = facts::still_open(&asks, &pack);
+            let open = self.unfinished(&asks, &pack);
+            let blank = facts::blank_tables(&pack);
             add(
                 "Notes and facts",
                 open.is_empty(),
-                format!("All {} answered, and every note is complete", asks.iter().filter(|a| !a.optional).count()),
+                if blank > 0 {
+                    format!("{} blank. The settings allow signing, and each is printed as To be filled", plural(blank, "placeholder is", "placeholders are"))
+                } else {
+                    format!("All {} answered, and every note is complete", asks.iter().filter(|a| !a.optional).count())
+                },
                 open.first().map(|a| format!("{} open. First: {a}", open.len())).unwrap_or_default(),
                 "N1",
             );
+            warned = blank > 0 && open.is_empty();
             let x = cache.verified(self.id, &books, &pack);
             let (ok, text) = match &x {
                 Ok((n, d)) if d.is_empty() => (true, format!("{n} cells recalculated and compared: no difference")),
@@ -397,6 +421,9 @@ impl Year {
         add("Audit trail", broken.is_none(), "Every row follows from the one before it".into(), format!("Row {} was changed after it was written", broken.unwrap_or(0)), "G2");
         if self.new_format_applies() {
             add("Format", false, String::new(), "Ind AS 118 applies to this year. This version prepares a draft in the new format, so the year cannot be signed yet".into(), "F2");
+        }
+        if let Some(g) = v.iter_mut().find(|g| warned && g.label == "Notes and facts") {
+            g.warn = true;
         }
         Ok(v)
     }
@@ -438,7 +465,7 @@ impl Year {
         }
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
-            "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
+            "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,

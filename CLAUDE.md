@@ -11,7 +11,7 @@ FinStruct turns a trial balance into Schedule III financial statements for an In
 5. Money is a whole number of paise (`i64`). No floating point in the engine. Round only when showing.
 6. Receipts and Payments is for non-company entities only. A company gets a cash flow statement as its client master says.
 7. The financial year decides the format (`formats` in `crates/app/src/model.rs`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
-8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view.
+8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view. One main panel at full width; details slide over it only when opened; a name is never cut; the command bar has the main button, one more, and the rest under More. Check 900, 1,100, 1,280 and 1,440 px.
 9. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
 10. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`). A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
 11. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.

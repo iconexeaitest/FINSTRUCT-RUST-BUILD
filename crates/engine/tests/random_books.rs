@@ -70,7 +70,7 @@ fn every_check_holds_on_two_thousand_generated_books() {
             out.tolerance = 0;
             assert!(checks::run(&out, &q).iter().any(|c| !c.ok));
         }
-        for n in &p.notes {
+        for n in p.notes.iter().filter(|n| n.lines.last().unwrap().kind == RowKind::Total) {
             let sum: i64 = n.lines.iter().filter(|l| l.kind == RowKind::Line).filter_map(|l| l.cy).sum();
             assert_eq!(sum, n.lines.last().unwrap().cy.unwrap(), "seed {seed} {}", n.title);
         }

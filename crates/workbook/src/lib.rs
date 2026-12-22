@@ -334,6 +334,7 @@ impl<'a> Writer<'a> {
                     };
                 }
                 Term::Fixed { amount } => raw += &self.typed(&l.key, *amount),
+                Term::Part { of, by, k } => refs += &format!("{}{}/{by}", sign(*k), self.cell_ref(of, y, sheet)),
                 Term::Mean { a, b, k } => refs += &format!("{}({}+{})/2", sign(*k), self.cell_ref(a, y, sheet), self.cell_ref(b, y, sheet)),
                 Term::Reclass if y == 0 => raw += &format!("+SUMIFS(RC_AMOUNT,RC_TO,\"{0}\")-SUMIFS(RC_AMOUNT,RC_FROM,\"{0}\")", l.label),
                 Term::Reclass => {}
@@ -643,11 +644,7 @@ impl<'a> Writer<'a> {
                 last = self.table(&mut ws, t)?;
             }
         }
-        for (key, title) in [
-            ("note.shares", "Equity share capital: rights attached to the shares"),
-            ("note.contingent", "Contingent liabilities and commitments"),
-            ("note.related", "Related parties and transactions"),
-        ] {
+        for (key, title) in [("note.shares", "Equity share capital: rights attached to the shares"), ("note.contingent", "Contingent liabilities and commitments")] {
             last = self.fact_note(&mut ws, last, key, title)?;
         }
         Ok(ws)
@@ -676,7 +673,7 @@ impl<'a> Writer<'a> {
                     }
                     TableCell::Words { text, need, .. } => {
                         let style = self.st.wrap.clone().set_background_color("FFFAE8");
-                        ws.write_string_with_format(at, col, text.as_deref().unwrap_or(if *need { "needed" } else { "" }), &style)?;
+                        ws.write_string_with_format(at, col, text.as_deref().unwrap_or(if *need { "To be filled" } else { "" }), &style)?;
                     }
                     TableCell::Calc { how, text } if text != "–" => {
                         let of = |k: &str| self.cell_ref(k, 0, "Notes");
@@ -685,12 +682,12 @@ impl<'a> Writer<'a> {
                             How::Share { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00%"),
                             How::Times { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00"),
                             How::Change { now, was } => (format!("IF({1}=0,\"n/a\",({0}-{1})/{1})", of(now), of(was)), "#,##0.00%"),
-                            How::Drift => (format!("IFERROR(({0}-{1})/ABS({1}),\"n/a\")", beside(2), beside(1)), "#,##0.00%"),
+                            How::Drift => (format!("IFERROR(({0}-{1})/{1},\"n/a\")", beside(2), beside(1)), "#,##0.00%"),
                         };
                         ws.write_formula_with_format(at, col, self.formula(ws, at, col, &format!("={f}")), &base().set_num_format(style).set_align(FormatAlign::Right))?;
                     }
                     TableCell::Calc { .. } => {
-                        ws.write_with_format(at, col, "needed", &base().set_align(FormatAlign::Right))?;
+                        ws.write_with_format(at, col, "To be filled", &base().set_align(FormatAlign::Right))?;
                     }
                     TableCell::Figure { line, count, fact } => match self.line_formula(line, 0, "Notes") {
                         Some(f) => {
@@ -706,7 +703,7 @@ impl<'a> Writer<'a> {
                             ws.write_formula_with_format(at, col, self.formula(ws, at, col, &f), &style)?;
                         }
                         None => {
-                            ws.write_with_format(at, col, "needed", &asked)?;
+                            ws.write_with_format(at, col, "To be filled", &asked)?;
                         }
                     },
                 }

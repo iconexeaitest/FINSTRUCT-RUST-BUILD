@@ -4,7 +4,7 @@ use sha2::{Digest, Sha256};
 
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL CHECK(role IN('preparer','reviewer')), secret TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, cin TEXT NOT NULL DEFAULT '', entity TEXT NOT NULL, division TEXT NOT NULL DEFAULT '', lending INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0, ai INTEGER NOT NULL DEFAULT 0, changed TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, cin TEXT NOT NULL DEFAULT '', entity TEXT NOT NULL, division TEXT NOT NULL DEFAULT '', lending INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0, ai INTEGER NOT NULL DEFAULT 0, blanks TEXT NOT NULL DEFAULT '', changed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, format TEXT NOT NULL DEFAULT 'DIV2', kept TEXT, source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
 CREATE TABLE IF NOT EXISTS ledgers(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), pos INTEGER NOT NULL, name TEXT NOT NULL, grp TEXT, file_code TEXT, cy INTEGER NOT NULL, py INTEGER NOT NULL, code TEXT, category TEXT, flow TEXT, by_whom TEXT, at TEXT, proposal TEXT);
 CREATE INDEX IF NOT EXISTS ledgers_year ON ledgers(year);
@@ -123,6 +123,7 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
                 ("years", "format", "ALTER TABLE years ADD COLUMN format TEXT NOT NULL DEFAULT 'DIV2'; UPDATE years SET format='IA118' WHERE year_end>=2028;"),
                 ("years", "kept", "ALTER TABLE years ADD COLUMN kept TEXT;"),
                 ("clients", "ai", "ALTER TABLE clients ADD COLUMN ai INTEGER NOT NULL DEFAULT 0;"),
+                ("clients", "blanks", "ALTER TABLE clients ADD COLUMN blanks TEXT NOT NULL DEFAULT '';"),
             ] {
                 if !c.prepare("SELECT 1 FROM pragma_table_info(?1) WHERE name=?2")?.exists([table, column])? {
                     c.execute_batch(sql)?;

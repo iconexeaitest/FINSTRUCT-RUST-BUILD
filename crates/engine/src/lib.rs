@@ -2,6 +2,7 @@
 pub mod books;
 pub mod cashflow;
 pub mod checks;
+mod disclosures;
 pub mod facts;
 pub mod master;
 pub mod money;

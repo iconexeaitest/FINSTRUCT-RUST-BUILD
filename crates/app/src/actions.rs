@@ -301,6 +301,10 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 return Err("A CIN has 21 characters".into());
             }
             let ai = b["ai"].as_bool().unwrap_or(false);
+            let blanks = b["blanks"].as_str().unwrap_or("");
+            if !["", "stop", "warn"].contains(&blanks) {
+                return Err("Choose what a blank placeholder does".into());
+            }
             let lending = b["lending"].as_bool().unwrap_or(false);
             let twin = |e: rusqlite::Error| if e.to_string().contains("UNIQUE") { "A client with this name is already here".into() } else { dberr(e) };
             let client = match b["id"].as_i64() {
@@ -314,8 +318,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                         return Err("This client has a trial balance under Schedule III Division II. The framework cannot change now".into());
                     }
                     if c.execute(
-                        "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7,ai=?8 WHERE id=?1",
-                        params![cid, name, cin, entity, division, lending, now(), ai],
+                        "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7,ai=?8,blanks=?9 WHERE id=?1",
+                        params![cid, name, cin, entity, division, lending, now(), ai, blanks],
                     )
                     .map_err(twin)?
                         == 0
@@ -327,14 +331,19 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
                 None => {
                     c.execute(
-                        "INSERT INTO clients(name,cin,entity,division,lending,changed,ai) VALUES(?1,?2,?3,?4,?5,?6,?7)",
-                        params![name, cin, entity, division, lending, now(), ai],
+                        "INSERT INTO clients(name,cin,entity,division,lending,changed,ai,blanks) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
+                        params![name, cin, entity, division, lending, now(), ai, blanks],
                     )
                     .map_err(twin)?;
                     c.last_insert_rowid()
                 }
             };
-            log("Client saved", format!("{name}, {entity} {division}{}", if ai { ", AI suggestions on" } else { "" }))?;
+            let own = match blanks {
+                "stop" => ", blank placeholders stop signing",
+                "warn" => ", blank placeholders only warn",
+                _ => "",
+            };
+            log("Client saved", format!("{name}, {entity} {division}{}{own}", if ai { ", AI suggestions on" } else { "" }))?;
             Ok(json!({"client": client}))
         }
         "year_new" => {
@@ -604,6 +613,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 let cell = facts::table_fact(&pack, key);
                 labels.push(match (ask, key.split('.').nth(1).or(key.strip_prefix("skip:"))) {
                     (Some(a), _) => a.label.clone(),
+                    (None, _) if cell.is_some() && key.starts_with("custom.") => format!("A table of its own: {}", value.as_str().unwrap_or("removed").trim()),
                     (None, Some(id)) if cell.is_some() => {
                         let (n, t) = pack.notes.iter().flat_map(|n| n.tables.iter().map(move |t| (n, t))).find(|(_, t)| t.id == id).ok_or("That fact is not asked for")?;
                         format!("Note {}, {}{}", n.title, t.title, if key.starts_with("skip:") { ": left out" } else { "" })
@@ -785,10 +795,17 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             if !open.is_empty() {
                 return Err(format!("Still open: {}", open.join(", ")));
             }
-            let print = model::fingerprint(&y.books());
+            let books = y.books();
+            let print = model::fingerprint(&books);
+            let blank = facts::blank_tables(&build(&books));
+            // Only reached with blanks when the settings allow it. The reviewer says why.
+            let reason = if blank > 0 { text(b, "reason", "A reason for signing with blank placeholders", 500)? } else { String::new() };
             c.execute("UPDATE years SET locked_by=?2,locked_at=?3,fingerprint=?4,kept=?5,changed=?3 WHERE id=?1", params![id, u.name, now(), print, json!(y.settings).to_string()])
                 .map_err(dberr)?;
-            log("Year signed and locked", format!("Fingerprint of the books {}", &print[..16]))?;
+            log(
+                "Year signed and locked",
+                format!("Fingerprint of the books {}{}", &print[..16], if blank > 0 { format!(". Signed with {blank} placeholders blank: {reason}") } else { String::new() }),
+            )?;
             Ok(json!({}))
         }
         "unlock" => {

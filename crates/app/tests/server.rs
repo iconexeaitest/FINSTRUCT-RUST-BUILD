@@ -301,6 +301,31 @@ async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
     answer(&o, y).await;
     let open: Vec<Value> = o.year(y).await["gates"].as_array().unwrap().iter().filter(|g| g["ok"] == false).cloned().collect();
     assert!(open.is_empty(), "{open:?}");
+
+    // One blank placeholder stops the signature, unless the office or the client chose a warning.
+    let gate = || async { o.year(y).await["gates"].as_array().unwrap().iter().find(|g| g["label"] == "Notes and facts").unwrap()["ok"] == true };
+    let own = o.year(y).await["client"].clone();
+    let choose = |blanks: &'static str| json!({"id": own["id"], "name": own["name"], "entity": "COMPANY", "division": "II", "blanks": blanks});
+    o.act(&o.maker, "fact", json!({"year": y, "key": "skip:parties", "value": null})).await.unwrap();
+    assert!(!gate().await);
+    let mut s = o.get("/api/state").await.1["office"]["settings"].clone();
+    s["blanks"] = json!("warn");
+    o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap();
+    assert!(gate().await, "the office allows it");
+    o.act(&o.maker, "client_save", choose("stop")).await.unwrap();
+    assert!(!gate().await, "the client's own choice comes first");
+    // A table that does not agree with the books stops it all the same.
+    o.act(&o.maker, "client_save", choose("warn")).await.unwrap();
+    o.act(&o.maker, "fact", json!({"year": y, "key": "skip:terms", "value": null})).await.unwrap();
+    o.act(&o.maker, "fact", json!({"year": y, "key": "list.terms", "value": "A Bank|Loan|9%|Monthly|Stock|1|1"})).await.unwrap();
+    assert!(!gate().await);
+    o.act(&o.maker, "fact", json!({"year": y, "key": "skip:terms", "value": "Not needed"})).await.unwrap();
+    // A table of the office's own.
+    o.act(&o.maker, "fact", json!({"year": y, "key": "custom.1", "value": "Government grants"})).await.unwrap();
+    o.act(&o.maker, "fact", json!({"year": y, "key": "list.custom1", "value": "Subsidy|500|400|Received in May"})).await.unwrap();
+    let last = o.year(y).await["pack"]["notes"].as_array().unwrap().last().unwrap()["tables"][0].clone();
+    assert_eq!((last["title"].as_str(), last["rows"][0]["cells"][1]["line"]["cy"].as_i64()), (Some("Government grants"), Some(40_000)), "{last}");
+    assert!(o.act(&o.maker, "fact", json!({"year": y, "key": "custom.21", "value": "x"})).await.is_err());
     o.act(&o.maker, "submit", json!({"year": y})).await.unwrap();
 
     // A change after sending takes the year back. The reviewer signs only what they saw.
@@ -312,7 +337,10 @@ async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
     assert!(o.act(&o.checker, "lock", json!({"year": y})).await.is_err());
     assert!(o.act(&o.maker, "flow", json!({"year": y, "id": ledger("cf.close"), "line": "cf.inv.ppe"})).await.unwrap_err().1.contains("no class"));
     o.act(&o.maker, "submit", json!({"year": y})).await.unwrap();
-    o.act(&o.checker, "lock", json!({"year": y})).await.unwrap();
+    // Allowed with blanks, but only with the reviewer's reason.
+    assert!(o.year(y).await["gates"].as_array().unwrap().iter().any(|g| g["warn"] == true));
+    assert!(o.act(&o.checker, "lock", json!({"year": y})).await.unwrap_err().1.contains("reason"));
+    o.act(&o.checker, "lock", json!({"year": y, "reason": "Loan papers are awaited"})).await.unwrap();
 
     let signed = o.year(y).await["pack"].clone();
     for (who, a) in [

@@ -1,5 +1,6 @@
 //! Facts a trial balance cannot hold. Each is asked for, never estimated.
 use crate::books::Books;
+use crate::disclosures;
 use crate::master::Master;
 use crate::money::parse_amount;
 use crate::notes::{Cell, Col};
@@ -55,7 +56,6 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     add("note.policies", "Note 2: material accounting policies", "Ind AS 1 needs it in words", Kind::Text, "Notes");
     add("note.shares", "Equity share capital: rights attached to the shares", "From the articles of association", Kind::Text, "Notes");
     add("note.contingent", "Contingent liabilities and commitments", "Not in a trial balance. Say nil if there are none", Kind::Text, "Notes");
-    add("note.related", "Related parties and transactions", "Ind AS 24. Not in a trial balance", Kind::Text, "Notes");
     add("eps.shares.cy", "Weighted average equity shares, this year", "Needed for earnings per share", Kind::Count, "Earnings per share");
     add("eps.shares.py", "Weighted average equity shares, last year", "Needed for earnings per share", Kind::Count, "Earnings per share");
     for s in [&pack.cfs, &pack.soce] {
@@ -108,6 +108,20 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     out
 }
 
+/// Tables that wait for client records and are otherwise in order. An office may choose to sign with some of these blank.
+pub fn blank_tables(pack: &Pack) -> usize {
+    pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.open() && t.problem.is_none()).count()
+}
+
+/// What stops a signature when blank placeholders are allowed: open facts, and tables that do not agree.
+pub fn must_close(asks: &[Ask], pack: &Pack) -> Vec<String> {
+    let mut rest = pack.clone();
+    for t in rest.notes.iter_mut().flat_map(|n| &mut n.tables).filter(|t| t.problem.is_none()) {
+        t.needed = 0;
+    }
+    still_open(asks, &rest)
+}
+
 /// Everything still to be given: the facts, then the tables of the notes.
 pub fn still_open(asks: &[Ask], pack: &Pack) -> Vec<String> {
     let facts = asks.iter().filter(|a| a.open()).map(|a| a.problem.clone().unwrap_or_else(|| a.label.clone()));
@@ -118,6 +132,10 @@ pub fn still_open(asks: &[Ask], pack: &Pack) -> Vec<String> {
 /// A fact in a note table: its kind, if the table asks for it. `list.` keys hold rows and `skip:` keys a reason. A cell may ask for words.
 pub fn table_fact(pack: &Pack, key: &str) -> Option<TableFact> {
     let tables = || pack.notes.iter().flat_map(|n| &n.tables);
+    // The name of a table that the office adds itself.
+    if key.strip_prefix("custom.").and_then(|n| n.parse().ok()).is_some_and(|n| (1..=disclosures::CUSTOM).contains(&n)) {
+        return Some(TableFact::Reason);
+    }
     if let Some(id) = key.strip_prefix("skip:") {
         return tables().find(|t| t.id == id).map(|_| TableFact::Reason);
     }

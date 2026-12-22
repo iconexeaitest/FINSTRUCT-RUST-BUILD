@@ -203,12 +203,27 @@
     {
      "t": "Notes in the layouts of published annual reports",
      "s": "done",
-     "e": "Movement of assets, ageing, share capital, MSMED, reserves, materials, inventories, tax. Missing cells are asked for. Every table ties to the books or says the difference. Still to come: employee benefits, leases, fair value and risk, ratios, related parties, segments"
+     "e": "Movement of assets, ageing, share capital, MSMED, reserves, materials, inventories, tax, borrowing terms, leases, gratuity, financial instruments, financial risk, related parties and ratios. Ten ratios, the lease movement and gratuity agree with BirlaNu's published figures. Still to come: segments, a credit loss table by age and forward contracts"
     },
     {
      "t": "Independent check: rebuild a published annual report and compare",
      "s": "done",
-     "e": "Two rounds on BirlaNu Limited FY 2025-26. Totals, reserves and 313 note figures agreed. The second round found one wrong total block, one wrong percentage and rows missing in four notes. All are corrected and confirmed: changes in equity equals the report on all 40 lines. Notes stay below 4 of 5 until employee benefits, lease maturity, fair value and risk, ratios, borrowing terms and related parties are built"
+     "e": "Two rounds on BirlaNu Limited FY 2025-26. Totals, reserves and 313 note figures agreed. The second round found one wrong total block, one wrong percentage and rows missing in four notes. All are corrected and confirmed: changes in equity equals the report on all 40 lines. The notes that were missing are now built; the independent check of those notes is still to be done"
+    },
+    {
+     "t": "Placeholders for client records",
+     "s": "done",
+     "e": "A tab in Notes lists every table that waits for client records, such as ageing and loan terms. A person fills it, marks it not applicable or adds one of their own. FinStruct never estimates"
+    },
+    {
+     "t": "Blank placeholders when signing: stop or warn",
+     "s": "done",
+     "e": "Set for the office in Settings, Checks, and for each client. Under Warn only the reviewer gives a reason and the blanks go into the audit trail"
+    },
+    {
+     "t": "Calmer layout on every screen",
+     "s": "done",
+     "e": "Full-width tables, fewer columns, names never cut, details only when opened. Checked at four window widths"
     }
    ]
   },

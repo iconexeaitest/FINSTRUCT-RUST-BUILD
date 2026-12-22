@@ -68,7 +68,7 @@ try {
     await until('S.y.pending'); await is('S.y.pending.tb.rows.length', 92, 'ledgers from Tally');
     await shot('tally-read', 'The trial balance read from Tally, with the group of each ledger, before a person accepts it.');
     await click('.btn', 'Do not use it');
-    await click('.cmd .btn', 'From Zoho'); await shot('zoho', 'Connecting Zoho Books once, with a read-only sign-in.');
+    await click('.cmd .more summary'); await click('.cmd .btn', 'From Zoho'); await shot('zoho', 'Connecting Zoho Books once, with a read-only sign-in.');
     for (const [n, v] of [['client_id', '1000.TESTCLIENT'], ['client_secret', 'test-secret'], ['code', '1000.testcode']]) await type(`.dlg [name=${n}]`, v);
     await click('.dlg .btn.pri'); await until("document.querySelector('.dlg [name=org]')"); await click('.dlg .btn.pri');
     await until('S.y.pending'); await is('S.y.pending.tb.rows.length', 92, 'ledgers from Zoho Books');
@@ -89,12 +89,12 @@ try {
   await shot('mapping', 'The agents propose a head for each ledger. Three need a person.');
   await click('.fitnote+.fb'); await shot('mapping-full', 'Full view of the same list, with the votes and scores.'); await key('Escape');
   await goTo('F1'); await until("document.body.innerText.includes('statements are closed')"); await goTo('M1');
-  await click('.cmd .btn', 'Confirm 88'); await shot('confirm-agreed', 'A person reads the 88 agreed ledgers and confirms them.');
+  await click('.cmd .more summary'); await click('.cmd .btn', 'Confirm 88'); await shot('confirm-agreed', 'A person reads the 88 agreed ledgers and confirms them.');
   await click('.dlg .btn.pri'); await until('S.y.ledgers.filter(l=>l.code).length===88');
   await head('Kalyani Packaging Co - creditor', 'trade payables: total outstanding dues of micro (current)', 'choose-head');
   await head('Security deposits received from dealers', 'security deposits received (non-current)');
   await head('Prepaid expenses', 'prepaid expenses (current)');
-  await js("selectRow(document.querySelector('.work tr[data-row]'))"); await click('.drawer .btn', 'Trade receivables');
+  await js("selectRow(document.querySelector('.work tr[data-row]'))"); await click('.cmd [data-hide]'); await shot('mapping-details', 'The details of a ledger slide over the table. Esc closes them.'); await click('.drawer .btn', 'Trade receivables');
   await until('S.y.pack', 'every ledger is confirmed');
   await goTo('M2'); await shot('wrong-side', 'A debtor with a credit balance is on the wrong side.');
   await click('.btn', 'Draft an entry'); await shot('entry', 'The entry is filled in. The preparer checks it and saves a draft.');
@@ -105,7 +105,7 @@ try {
   const facts = {
     'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
     'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
-    'note.contingent': 'Nil', 'note.related': 'Loan from Aarav Holdings Pvt Ltd (promoter group): ₹ 300.00 lakh. Previous year: ₹ 300.00 lakh.',
+    'note.contingent': 'Nil',
     'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
   };
   const last = { 'cf.depreciation': 253, 'cf.credit-loss': 5, 'cf.finance-costs': 207, 'cf.investing-income': -29, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 27, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
@@ -115,17 +115,18 @@ try {
   // The notes, in the layout that listed companies publish.
   await tab('Notes'); await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Trade payables')))");
   await is("document.querySelector('#note .sh span').textContent.includes('Trade payables')", true, 'the note beside the list follows the row');
-  await shot('note-needed', 'Trade payables as listed companies show them. Yellow cells are for the client to give.');
-  await click('#note [data-act=fill]'); await type('.fillt [data-k]', '1000'); await click('.dlg [data-nil]');
+  await shot('note-needed', 'Trade payables from the trial balance. What needs a client record has a placeholder.');
+  await click('#note [data-act=open]'); await until("document.querySelector('#place [data-act=fill]')"); await shot('placeholders', 'Placeholders: the tables that client records fill, by note.');
+  await click('#place [data-act=fill]'); await type('.fillt [data-k]', '1000'); await click('.dlg [data-nil]');
   await shot('note-fill', 'Filling in the ageing. A block copied from Excel can be pasted.'); await click('.dlg .btn.pri'); await said('Saved');
-  await until("document.querySelector('#note .err')", 'an ageing that does not come to the balance is refused');
+  await until("document.querySelector('#place .err')", 'an ageing that does not come to the balance is refused');
   await shot('note-refused', 'An ageing that does not come to payables keeps the note open, with the difference.');
   await signOut();
 
   // The reviewer posts, returns, signs.
   await signIn(...CHECKER); await shot('home-reviewer', 'The home dashboard as the reviewer sees it.');
   await goTo('S1'); await shot('settings', 'Settings: units, rounding and how figures look. The reviewer changes them.');
-  for (const [t, n, text] of [['Trial balance', 'settings-tolerance', 'How far a trial balance may be out before it is refused: nil to ₹ 3.'], ['AI corner', 'settings-ai', 'The AI corner. Off until the reviewer turns it on, and it only suggests.'], ['Office', 'settings-office', 'Sign-out time, backups and the firm printed under the statements.']]) { await tab(t); await shot(n, text); }
+  for (const [t, n, text] of [['Checks', 'settings-tolerance', 'How far a trial balance may be out before it is refused: nil to ₹ 3. Below it, what a blank placeholder does to signing.'], ['AI corner', 'settings-ai', 'The AI corner. Off until the reviewer turns it on, and it only suggests.'], ['Office', 'settings-office', 'Sign-out time, backups and the firm printed under the statements.']]) { await tab(t); await shot(n, text); }
   await goTo('H1');
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
   await goTo('M2'); await shot('post', 'The reviewer checks the draft entry.');
@@ -144,6 +145,11 @@ try {
   await note('Trade receivables', 'note-receivables', 'Trade receivables with the ageing for both years.');
   await note('Equity share capital', 'note-shares', 'Share capital: the reconciliation of shares, holders above 5% and promoters.');
   await note('Borrowings', 'note-borrowings', 'Borrowings as one note with a non-current and a current block.');
+  await note('Gratuity and other', 'note-employees', 'Employee benefits: the gratuity obligation, its cost and the assumptions.');
+  await note('Financial instruments', 'note-instruments', 'Financial instruments by category and fair value level, for both years.');
+  await note('Financial risk', 'note-risk', 'Liquidity, credit, interest rate and currency risk, and capital management.');
+  await note('Related party', 'note-related', 'Related parties: names, transactions and balances.');
+  await note('Ratios', 'note-ratios', 'The Schedule III ratios, with the amounts behind them and the reason for a large change.');
   await note('Tax expense', 'note-tax', 'Tax expense reconciled with profit before tax.');
   await goTo('F1'); await wait(3700); await shot('balance-sheet', 'Balance sheet in the vertical format, this year beside last year.');
   await click('.pb2'); await shot('balance-sheet-part', 'One part of the balance sheet in full view, with the ledgers behind each line.'); await key('Escape');

@@ -351,3 +351,84 @@ fn note_tables_tie_to_the_books_or_say_what_is_missing() {
     b.facts.insert("skip:payables1".into(), "First year of the disclosure".into());
     assert!(!find(&build(&b), "payables1").open());
 }
+
+/// The ratios, leases and gratuity of a published report (BirlaNu, 2025-26, in lakh), from the books and the facts it prints.
+#[test]
+fn ratios_leases_and_gratuity_agree_with_a_published_report() {
+    use finstruct_engine::notes::Cell;
+    let mut b = books("birlanu_fy26.csv", Unit::Lakh);
+    let mut set = |rows: &[(&str, f64)]| {
+        for (k, v) in rows {
+            b.facts.insert(k.to_string(), ((v * 10_000_000.0).round() as i64).to_string());
+        }
+    };
+    set(&[
+        ("t.ratios.bought.0", 1_47_590.50),
+        ("t.leasemove.open.1", 514.49),
+        ("t.leasemove.acquired.1", 673.66),
+        ("t.leasemove.new.0", 502.30),
+        ("t.leasemove.new.1", 1_467.91),
+        ("t.leasemove.ended.0", 357.76),
+        ("t.leasemove.ended.1", 38.97),
+        ("t.leasemove.paid.0", 689.01),
+        ("t.leasemove.paid.1", 759.46),
+        ("t.gratuity.open.1", 2_683.67),
+        ("t.gratuity.acquired.1", 104.47),
+        ("t.gratuity.acquired.0", 88.24),
+        ("t.gratuity.service.0", 372.46),
+        ("t.gratuity.service.1", 335.08),
+        ("t.gratuity.past.0", 384.16),
+        ("t.gratuity.interest.0", 213.19),
+        ("t.gratuity.interest.1", 194.72),
+        ("t.gratuity.rates.0", -89.91),
+        ("t.gratuity.rates.1", 107.75),
+        ("t.gratuity.events.0", 126.35),
+        ("t.gratuity.events.1", 8.27),
+        ("t.gratuity.paid.0", 479.93),
+        ("t.gratuity.paid.1", 317.05),
+        ("t.gratuity.fund.1", 2_268.53),
+        ("t.gratuity.income.0", 162.65),
+        ("t.gratuity.income.1", 162.08),
+        ("t.gratuity.added.0", 0.34),
+        ("t.gratuity.added.1", 0.37),
+        ("t.gratuity.used.0", 3.65),
+        ("t.gratuity.used.1", 0.01),
+        ("t.gratuity.return.0", -2.57),
+        ("t.gratuity.return.1", 9.94),
+        ("t.rates.floating.0", 45_714.67),
+    ]);
+    let p = build(&b);
+    let find = |id: &str| p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == id).unwrap_or_else(|| panic!("{id}"));
+    let row: Vec<(String, Vec<String>)> = find("ratios")
+        .rows
+        .iter()
+        .map(|r| (r.label.clone(), r.cells.iter().filter_map(|c| if let Cell::Calc { text, .. } = c { Some(text.clone()) } else { None }).collect()))
+        .filter(|r: &(String, Vec<String>)| !r.1.is_empty())
+        .collect();
+    for r in &row {
+        println!("{:<36} {:?}", r.0, r.1);
+    }
+    let now: Vec<&str> = row.iter().map(|r| r.1[0].as_str()).collect();
+    assert_eq!(now, ["0.98", "0.38", "0.42", "1.71%", "6.01", "12.39", "5.54", "-181.82", "0.85%", "3.52%", "–"]);
+    let lakh = |k: &str| p.values[k][0].map(|v| v as f64 / 10_000_000.0);
+    for (k, want) in [
+        ("t.leasemove.close.0", 1_673.83),
+        ("t.gratuity.close.0", 3_731.47),
+        ("t.gratuity.held.0", 2_597.68),
+        ("t.gratuity.net.0", 1_133.79),
+        ("t.gratuity.net.1", 676.00),
+        ("t.gratuity.cost.0", 807.16),
+        ("t.gratuity.oci.0", 39.01),
+        ("t.gratuity.oci.1", 106.08),
+        ("t.rates.up.0", -457.15),
+        // 39,834.25 in the report, which counts contract assets of 15.75 as a financial asset.
+        ("t.fair0.a-total.all", 39_818.50),
+        ("t.fair0.d-total.all", 90_334.41),
+    ] {
+        println!("{k} {:?} {want}", lakh(k));
+        assert!(lakh(k).is_some_and(|v| (v - want).abs() < 0.006), "{k}: {:?} against {want}", lakh(k));
+    }
+    for y in 0..2 {
+        assert_eq!(p.values[&find("leasemove").ties[y].key][0], Some(0), "the lease movement ties, year {y}");
+    }
+}

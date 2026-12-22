@@ -2,7 +2,7 @@
 /* The frame around every screen: data, layout, dialogs, full view and shortcuts.
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
-const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: true, find: '' };
+const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
 const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']]];
 /* Screens that need no client year. */
 const OFFICE = ['H1', 'C1', 'S1'];
@@ -15,7 +15,9 @@ const $$ = (q, el = document) => [...el.querySelectorAll(q)];
 const indian = n => { const s = String(n); return s.length < 4 ? s : s.slice(0, -3).replace(/\B(?=(\d\d)+$)/g, ',') + ',' + s.slice(-3); };
 const western = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 const paise = v => { const a = Math.abs(v); return indian(Math.floor(a / 100)) + '.' + String(a % 100).padStart(2, '0'); };
-const side = v => paise(v) + (v < 0 ? ' Cr' : ' Dr');
+/* For reading: paise only where an amount has them. */
+const rs = v => paise(v).replace(/\.00$/, '');
+const side = v => rs(v) + (v < 0 ? ' Cr' : ' Dr');
 /* A statement figure in the unit of presentation, rounded half away from zero as the engine does. */
 const fig = v => {
   if (v === null || v === undefined) return '';
@@ -202,6 +204,8 @@ function foot() {
   }
   return out.join('') + '<button class="ghost" data-keys>Shortcuts <span class="kbd">F1</span></button>';
 }
+const shutSide = '<button class="dx" data-hide aria-label="Close details">✕</button>';
+const detailsBtn = v => v.side ? `<button class="btn" data-hide aria-pressed="${S.side}">Details</button>` : '';
 function draw() {
   const root = $('#root'), st = S.state;
   if (!st.user) { signIn(root); return; }
@@ -211,12 +215,11 @@ function draw() {
   root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span><button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
 <label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><span class="grow"></span>
 <span class="pill"><i${st.office.settings.ai.mode === 'off' ? ' class="off"' : ''}></i>AI · ${{ off: 'off', local: 'local model', cloud: 'cloud, masked' }[st.office.settings.ai.mode]}</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
-<span class="sw">${['slate', 'aubergine', 'orange'].map(a => `<button data-accent="${a}" aria-label="${a} accent" aria-pressed="${document.documentElement.dataset.accent === a}" style="background:${{ slate: '#2F6F8F', aubergine: '#77216F', orange: '#E95420' }[a]}"></button>`).join('')}</span>
 <button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
 <div class="body"><nav class="rail">${rail()}</nav><main class="main"><div class="head"><span class="stamp">${S.screen}</span><div class="title"><h1>${sc.title}</h1><p>${sc.sub}</p></div><div class="sign">${signBox()}</div></div>
-<div class="cmd">${v.cmd || ''}${v.side ? `<button class="ghost" data-hide>${S.side ? 'Hide details' : 'Show details'}</button>` : ''}</div>
+<div class="cmd">${v.cmd || ''}${detailsBtn(v)}</div>
 <div class="strip"${tabs.length ? '' : ' hidden'}>${tabs.map(t => `<button data-tab="${t.id}" aria-selected="${t.id === v.tab}"${t.hot && t.n ? ' class="flag"' : ''}>${esc(t.t)}${t.n === undefined ? '' : `<b>${t.n}</b>`}</button>`).join('')}</div>
-<div class="work${v.side && S.side ? '' : ' nodrawer'}">${v.body}${v.side ? `<aside class="drawer">${v.side}</aside>` : ''}</div></main></div><footer class="status">${foot()}</footer></div>`;
+<div class="work${v.side && S.side ? '' : ' nodrawer'}">${v.body}${v.side ? `<aside class="drawer" aria-label="Details">${shutSide}${v.side}</aside>` : ''}</div></main></div><footer class="status">${foot()}</footer></div>`;
   $$('.grid,.pagebody,.drawer').forEach((e, i) => { if (S.last === S.screen + v.tab) e.scrollTop = keep[i] || 0; });
   S.last = S.screen + v.tab;
   if (S.find) applyFind();
@@ -225,6 +228,7 @@ function go(r) {
   if (!SCREENS[r]) return;
   if (!S.y && !OFFICE.includes(r)) return say('Open a client year first');
   if (r !== 'S1') S.draft = null;
+  S.side = false;
   unfull(); S.screen = r; S.tick.clear(); S.find = ''; $$('.findbar').forEach(x => x.remove());
   history.replaceState(null, '', '#' + r);
   draw();
@@ -323,10 +327,10 @@ function selectRow(r, extend) {
   r.scrollIntoView({ block: 'nearest' });
   const v = SCREENS[S.screen].draw();
   const d = $('.drawer'), cmd = $('.cmd');
-  if (d && v.side) d.innerHTML = v.side;
+  if (d && v.side) d.innerHTML = shutSide + v.side;
   // The note beside the list follows the row that was chosen.
   if ($('#note') && v.body) { const t = document.createElement('template'); t.innerHTML = v.body; $('#note').innerHTML = t.content.querySelector('#note').innerHTML; }
-  if (cmd) cmd.innerHTML = (v.cmd || '') + (v.side ? `<button class="ghost" data-hide>${S.side ? 'Hide details' : 'Show details'}</button>` : '');
+  if (cmd) cmd.innerHTML = (v.cmd || '') + detailsBtn(v);
 }
 const run = (name, arg, el) => {
   const f = SCREENS[S.screen].on?.[name] || COMMON[name];
@@ -380,7 +384,7 @@ document.addEventListener('drop', ev => { ev.preventDefault(); $('.drop')?.class
 document.addEventListener('keydown', ev => {
   const k = ev.key, c = ev.ctrlKey || ev.metaKey, sc = SCREENS[S.screen];
   if (!S.state?.user) return;
-  if (k === 'Escape') { if ($('.pal,.scrim')) { shut(); if (S.find) { S.find = ''; applyFind(); } } else unfull(); return; }
+  if (k === 'Escape') { if ($('.pal,.scrim')) { shut(); if (S.find) { S.find = ''; applyFind(); } } else if ($('.fullv')) unfull(); else if (S.side) { S.side = false; draw(); } return; }
   if (k === 'F1') { ev.preventDefault(); return keysHelp(); }
   if (c && k.toLowerCase() === 'k') { ev.preventDefault(); return palette(); }
   if ($('.scrim')) return;
@@ -400,6 +404,7 @@ document.addEventListener('keydown', ev => {
   if (ev.target.closest('button,summary,input')) return;
   if (at < 0) return;
   if (k === ' ') { ev.preventDefault(); const r = rows[at].dataset.row; S.tick.has(r) ? S.tick.delete(r) : S.tick.add(r); return selectRow(rows[at]); }
+  if (k === 'Enter' && !sc.open && $('.drawer')) { ev.preventDefault(); S.side = true; return draw(); }
   if (k === 'Enter' && sc.open) { ev.preventDefault(); return guard(async () => sc.open(rows[at].dataset.row)); }
   if (k === 'F2' && sc.edit) { ev.preventDefault(); return guard(async () => sc.edit(rows[at].dataset.row)); }
 });
