@@ -1,0 +1,222 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+IA_AS001,BS,"Property, Plant and Equipment",Land,Non-current assets
+IA_AS002,BS,"Property, Plant and Equipment",Buildings,Non-current assets
+IA_AS003,BS,"Property, Plant and Equipment",Plant and equipment,Non-current assets
+IA_AS004,BS,"Property, Plant and Equipment",Furniture and fixtures,Non-current assets
+IA_AS005,BS,"Property, Plant and Equipment",Vehicles,Non-current assets
+IA_AS006,BS,"Property, Plant and Equipment",Office equipment,Non-current assets
+IA_AS007,BS,"Property, Plant and Equipment",Computers,Non-current assets
+IA_AS064,BS,"Property, Plant and Equipment",Bearer plants,Non-current assets
+IA_AS065,BS,"Property, Plant and Equipment",Others (specify nature),Non-current assets
+IA_AS008,BS,"Property, Plant and Equipment",Less: Accumulated depreciation and impairment,Non-current assets
+IA_AS009,BS,Right-of-use assets,Right-of-use assets,Non-current assets
+IA_AS010,BS,Right-of-use assets,Less: Accumulated depreciation on right-of-use assets,Non-current assets
+IA_AS011,BS,Capital work-in-progress,Capital work-in-progress,Non-current assets
+IA_AS012,BS,Investment property,Investment property,Non-current assets
+IA_AS013,BS,Investment property,Less: Accumulated depreciation on investment property,Non-current assets
+IA_AS014,BS,Goodwill,Goodwill,Non-current assets
+IA_AS066,BS,Goodwill,Less: Accumulated impairment of goodwill,Non-current assets
+IA_AS015,BS,Other intangible assets,Computer software,Non-current assets
+IA_AS016,BS,Other intangible assets,Brands and trademarks,Non-current assets
+IA_AS067,BS,Other intangible assets,Mastheads and publishing titles,Non-current assets
+IA_AS068,BS,Other intangible assets,Mining rights,Non-current assets
+IA_AS069,BS,Other intangible assets,"Copyrights, patents, other intellectual property rights, services and operating rights",Non-current assets
+IA_AS070,BS,Other intangible assets,"Recipes, formulae, models, designs and prototypes",Non-current assets
+IA_AS071,BS,Other intangible assets,Licences and franchises,Non-current assets
+IA_AS017,BS,Other intangible assets,Others (specify nature),Non-current assets
+IA_AS018,BS,Other intangible assets,Less: Accumulated amortisation and impairment,Non-current assets
+IA_AS019,BS,Intangible assets under development,Intangible assets under development,Non-current assets
+IA_AS020,BS,Biological assets other than bearer plants,Biological assets other than bearer plants,Non-current assets
+IA_AS021,BS,Investments,"Investments in subsidiaries, associates and joint ventures (at cost)",Non-current assets — Financial assets
+IA_AS022,BS,Investments,Investments in equity instruments at fair value through other comprehensive income,Non-current assets — Financial assets
+IA_AS023,BS,Investments,Investments at fair value through profit or loss,Non-current assets — Financial assets
+IA_AS024,BS,Investments,Investments at amortised cost (bonds and debentures),Non-current assets — Financial assets
+IA_AS072,BS,Investments,Investments in partnership firms,Non-current assets — Financial assets
+IA_AS074,BS,Trade receivables,Considered good — secured,Non-current assets — Financial assets
+IA_AS025,BS,Trade receivables,Considered good — unsecured,Non-current assets — Financial assets
+IA_AS075,BS,Trade receivables,Which have significant increase in credit risk,Non-current assets — Financial assets
+IA_AS076,BS,Trade receivables,Credit impaired,Non-current assets — Financial assets
+IA_AS077,BS,Trade receivables,Less: Allowance for expected credit loss,Non-current assets — Financial assets
+IA_AS026,BS,Loans,Loans to related parties,Non-current assets — Financial assets
+IA_AS027,BS,Loans,Loans to employees,Non-current assets — Financial assets
+IA_AS078,BS,Loans,Other loans (specify nature),Non-current assets — Financial assets
+IA_AS079,BS,Loans,Less: Allowance for expected credit loss on loans,Non-current assets — Financial assets
+IA_AS028,BS,Other financial assets,Security deposits,Non-current assets — Financial assets
+IA_AS029,BS,Other financial assets,Bank deposits with more than twelve months maturity,Non-current assets — Financial assets
+IA_AS080,BS,Other financial assets,Application money paid towards securities pending allotment,Non-current assets — Financial assets
+IA_AS030,BS,Deferred tax assets (net),Deferred tax assets (net),Non-current assets
+IA_AS081,BS,Deferred tax assets (net),MAT credit entitlement,Non-current assets
+IA_AS031,BS,Other non-current assets,Capital advances,Non-current assets
+IA_AS082,BS,Other non-current assets,Advances to related parties,Non-current assets
+IA_AS083,BS,Other non-current assets,Security deposits (not financial assets),Non-current assets
+IA_AS032,BS,Other non-current assets,Advance income tax (net of provisions),Non-current assets
+IA_AS033,BS,Other non-current assets,Balances with government authorities,Non-current assets
+IA_AS034,BS,Other non-current assets,Prepaid expenses,Non-current assets
+IA_AS035,BS,Inventories,Raw materials,Current assets
+IA_AS036,BS,Inventories,Work-in-progress,Current assets
+IA_AS037,BS,Inventories,Finished goods,Current assets
+IA_AS038,BS,Inventories,Stock-in-trade,Current assets
+IA_AS039,BS,Inventories,Stores and spares,Current assets
+IA_AS084,BS,Inventories,Loose tools,Current assets
+IA_AS040,BS,Investments,Investments in mutual funds at fair value through profit or loss,Current assets — Financial assets
+IA_AS085,BS,Investments,Other current investments (specify nature),Current assets — Financial assets
+IA_AS041,BS,Trade receivables,Considered good — secured,Current assets — Financial assets
+IA_AS042,BS,Trade receivables,Considered good — unsecured,Current assets — Financial assets
+IA_AS043,BS,Trade receivables,Which have significant increase in credit risk,Current assets — Financial assets
+IA_AS044,BS,Trade receivables,Credit impaired,Current assets — Financial assets
+IA_AS057,BS,Trade receivables,Unbilled receivables (unconditional right to consideration),Current assets — Financial assets
+IA_AS045,BS,Trade receivables,Less: Allowance for expected credit loss,Current assets — Financial assets
+IA_AS046,BS,Cash and cash equivalents,Cash on hand,Current assets — Financial assets
+IA_AS047,BS,Cash and cash equivalents,Balances with banks — current accounts,Current assets — Financial assets
+IA_AS048,BS,Cash and cash equivalents,Deposits with original maturity of up to three months,Current assets — Financial assets
+IA_AS049,BS,Cash and cash equivalents,Cheques and drafts on hand,Current assets — Financial assets
+IA_AS050,BS,Bank balances other than cash and cash equivalents,Deposits with original maturity of more than three months and up to twelve months,Current assets — Financial assets
+IA_AS051,BS,Bank balances other than cash and cash equivalents,Earmarked balances — unpaid dividend accounts,Current assets — Financial assets
+IA_AS052,BS,Bank balances other than cash and cash equivalents,Margin money deposits,Current assets — Financial assets
+IA_AS053,BS,Loans,Loans to employees,Current assets — Financial assets
+IA_AS054,BS,Loans,Loans to related parties,Current assets — Financial assets
+IA_AS086,BS,Loans,Other loans (specify nature),Current assets — Financial assets
+IA_AS087,BS,Loans,Less: Allowance for expected credit loss on loans,Current assets — Financial assets
+IA_AS055,BS,Other financial assets,Interest accrued on deposits,Current assets — Financial assets
+IA_AS056,BS,Other financial assets,Security deposits,Current assets — Financial assets
+IA_AS058,BS,Current tax assets (net),Current tax assets (net),Current assets
+IA_AS059,BS,Other current assets,Advances to suppliers,Current assets
+IA_AS088,BS,Other current assets,Advances to related parties,Current assets
+IA_AS089,BS,Other current assets,Security deposits (not financial assets),Current assets
+IA_AS060,BS,Other current assets,Prepaid expenses,Current assets
+IA_AS061,BS,Other current assets,Balances with government authorities (GST input tax credit),Current assets
+IA_AS062,BS,Other current assets,Contract assets,Current assets
+IA_AS063,BS,Assets classified as held for sale,Assets classified as held for sale,Current assets
+IA_EL001,BS,Equity share capital,Equity share capital,Equity
+IA_EL052,BS,Instruments entirely equity in nature,Instruments entirely equity in nature (for example compulsorily convertible preference shares or debentures),Equity
+IA_EL002,BS,Other equity,Securities premium,Equity
+IA_EL003,BS,Other equity,General reserve,Equity
+IA_EL004,BS,Other equity,Capital reserve,Equity
+IA_EL005,BS,Other equity,Capital redemption reserve,Equity
+IA_EL053,BS,Other equity,Debenture redemption reserve,Equity
+IA_EL006,BS,Other equity,Retained earnings,Equity
+IA_EL007,BS,Other equity,Share options outstanding account,Equity
+IA_EL008,BS,Other equity,Equity instruments through other comprehensive income,Equity
+IA_EL009,BS,Other equity,Debt instruments through other comprehensive income,Equity
+IA_EL010,BS,Other equity,Effective portion of cash flow hedges,Equity
+IA_EL011,BS,Other equity,Revaluation surplus,Equity
+IA_EL012,BS,Other equity,Exchange differences on translating the financial statements of a foreign operation,Equity
+IA_EL013,BS,Other equity,Remeasurement of defined benefit plans (separate column under Reserves and Surplus),Equity
+IA_EL054,BS,Other equity,Other items of other comprehensive income (specify nature),Equity
+IA_EL014,BS,Other equity,Equity component of compound financial instruments,Equity
+IA_EL015,BS,Other equity,Share application money pending allotment,Equity
+IA_EL016,BS,Other equity,Money received against share warrants,Equity
+IA_EL017,BS,Borrowings,Term loans — from banks,Non-current liabilities — Financial liabilities
+IA_EL055,BS,Borrowings,Term loans — from other parties,Non-current liabilities — Financial liabilities
+IA_EL018,BS,Borrowings,Debentures and bonds,Non-current liabilities — Financial liabilities
+IA_EL019,BS,Borrowings,Liability component of compound financial instruments,Non-current liabilities — Financial liabilities
+IA_EL056,BS,Borrowings,Deferred payment liabilities,Non-current liabilities — Financial liabilities
+IA_EL057,BS,Borrowings,Deposits,Non-current liabilities — Financial liabilities
+IA_EL058,BS,Borrowings,Redeemable preference shares classified as financial liability,Non-current liabilities — Financial liabilities
+IA_EL020,BS,Borrowings,Loans from related parties,Non-current liabilities — Financial liabilities
+IA_EL021,BS,Borrowings,Other loans (specify nature),Non-current liabilities — Financial liabilities
+IA_EL022,BS,Lease liabilities,Lease liabilities,Non-current liabilities — Financial liabilities
+IA_EL023,BS,Trade payables,Total outstanding dues of micro enterprises and small enterprises,Non-current liabilities — Financial liabilities
+IA_EL024,BS,Trade payables,Total outstanding dues of creditors other than micro enterprises and small enterprises,Non-current liabilities — Financial liabilities
+IA_EL025,BS,Other financial liabilities,Security deposits received,Non-current liabilities — Financial liabilities
+IA_EL026,BS,Other financial liabilities,Others (specify nature),Non-current liabilities — Financial liabilities
+IA_EL027,BS,Provisions,Provision for employee benefits,Non-current liabilities
+IA_EL028,BS,Provisions,Other provisions,Non-current liabilities
+IA_EL029,BS,Deferred tax liabilities (net),Deferred tax liabilities (net),Non-current liabilities
+IA_EL030,BS,Other non-current liabilities,Deferred government grants,Non-current liabilities
+IA_EL031,BS,Other non-current liabilities,Advances (contract liabilities),Non-current liabilities
+IA_EL032,BS,Borrowings,Loans repayable on demand from banks (cash credit / overdraft),Current liabilities — Financial liabilities
+IA_EL059,BS,Borrowings,Loans repayable on demand from other parties,Current liabilities — Financial liabilities
+IA_EL033,BS,Borrowings,Current maturities of long-term borrowings,Current liabilities — Financial liabilities
+IA_EL034,BS,Borrowings,Other loans (specify nature),Current liabilities — Financial liabilities
+IA_EL035,BS,Borrowings,Loans from related parties,Current liabilities — Financial liabilities
+IA_EL060,BS,Borrowings,Deposits,Current liabilities — Financial liabilities
+IA_EL036,BS,Lease liabilities,Lease liabilities,Current liabilities — Financial liabilities
+IA_EL037,BS,Trade payables,Total outstanding dues of micro enterprises and small enterprises,Current liabilities — Financial liabilities
+IA_EL038,BS,Trade payables,Total outstanding dues of creditors other than micro enterprises and small enterprises,Current liabilities — Financial liabilities
+IA_EL039,BS,Other financial liabilities,Interest accrued on borrowings,Current liabilities — Financial liabilities
+IA_EL040,BS,Other financial liabilities,Unpaid dividends,Current liabilities — Financial liabilities
+IA_EL061,BS,Other financial liabilities,"Application money received for allotment of securities, to the extent refundable, and interest accrued thereon",Current liabilities — Financial liabilities
+IA_EL062,BS,Other financial liabilities,Unpaid matured deposits and interest accrued thereon,Current liabilities — Financial liabilities
+IA_EL063,BS,Other financial liabilities,Unpaid matured debentures and interest accrued thereon,Current liabilities — Financial liabilities
+IA_EL041,BS,Other financial liabilities,Payables for capital goods,Current liabilities — Financial liabilities
+IA_EL042,BS,Other financial liabilities,Employee benefits payable,Current liabilities — Financial liabilities
+IA_EL043,BS,Other financial liabilities,Security deposits received,Current liabilities — Financial liabilities
+IA_EL044,BS,Other financial liabilities,Others (specify nature),Current liabilities — Financial liabilities
+IA_EL045,BS,Other current liabilities,Statutory dues payable,Current liabilities
+IA_EL046,BS,Other current liabilities,Revenue received in advance (contract liabilities),Current liabilities
+IA_EL064,BS,Other current liabilities,Other advances (specify nature),Current liabilities
+IA_EL047,BS,Other current liabilities,Deferred government grants,Current liabilities
+IA_EL048,BS,Provisions,Provision for employee benefits,Current liabilities
+IA_EL049,BS,Provisions,Other provisions,Current liabilities
+IA_EL050,BS,Current tax liabilities (net),Current tax liabilities (net),Current liabilities
+IA_EL051,BS,Liabilities directly associated with assets classified as held for sale,Liabilities directly associated with assets classified as held for sale,Current liabilities
+IA_PL001,PL,Revenue from operations,Sale of products,Income
+IA_PL002,PL,Revenue from operations,Sale of services,Income
+IA_PL047,PL,Revenue from operations,Grants or donations received (section 8 companies only),Income
+IA_PL003,PL,Revenue from operations,Other operating revenue,Income
+IA_PL004,PL,Other income,Interest income on financial assets measured at amortised cost,Income
+IA_PL048,PL,Other income,Interest income on financial assets measured at fair value through other comprehensive income,Income
+IA_PL005,PL,Other income,Dividend income,Income
+IA_PL006,PL,Other income,Net gain on financial assets measured at fair value through profit or loss,Income
+IA_PL049,PL,Other income,Net gain on sale of investments,Income
+IA_PL007,PL,Other income,"Profit on sale of property, plant and equipment",Income
+IA_PL050,PL,Other income,Share of profit from investment in partnership firms,Income
+IA_PL008,PL,Other income,Net gain on foreign currency transactions and translation,Income
+IA_PL009,PL,Other income,Other non-operating income (net of directly attributable expenses),Income
+IA_PL051,PL,Net gain on derecognition of financial assets measured at amortised cost,Net gain on derecognition of financial assets measured at amortised cost,Income
+IA_PL010,PL,Cost of materials consumed,Cost of materials consumed,Expenses
+IA_PL052,PL,Excise duty,Excise duty on sale of goods,Expenses
+IA_PL011,PL,Purchases of stock-in-trade,Purchases of stock-in-trade,Expenses
+IA_PL012,PL,"Changes in inventories of finished goods, stock-in-trade and work-in-progress",Inventories at the beginning of the year,Expenses
+IA_PL013,PL,"Changes in inventories of finished goods, stock-in-trade and work-in-progress",Less: Inventories at the end of the year,Expenses
+IA_PL014,PL,Employee benefits expense,"Salaries, wages and bonus",Expenses
+IA_PL015,PL,Employee benefits expense,Contribution to provident and other funds,Expenses
+IA_PL016,PL,Employee benefits expense,Gratuity,Expenses
+IA_PL017,PL,Employee benefits expense,Share-based payment expense,Expenses
+IA_PL018,PL,Employee benefits expense,Staff welfare expenses,Expenses
+IA_PL019,PL,Finance costs,Interest expense on borrowings,Expenses
+IA_PL020,PL,Finance costs,Interest on lease liabilities,Expenses
+IA_PL053,PL,Finance costs,Dividend on redeemable preference shares,Expenses
+IA_PL054,PL,Finance costs,Exchange differences regarded as an adjustment to borrowing costs,Expenses
+IA_PL021,PL,Finance costs,Other borrowing costs,Expenses
+IA_PL055,PL,Finance costs,Interest on income tax (shortfall in advance tax),Expenses
+IA_PL022,PL,Finance costs,Unwinding of discount on provisions,Expenses
+IA_PL023,PL,Depreciation and amortisation expense,"Depreciation on property, plant and equipment",Expenses
+IA_PL024,PL,Depreciation and amortisation expense,Depreciation on right-of-use assets,Expenses
+IA_PL025,PL,Depreciation and amortisation expense,Depreciation on investment property,Expenses
+IA_PL026,PL,Depreciation and amortisation expense,Amortisation of intangible assets,Expenses
+IA_PL036,PL,Impairment losses,Allowance for expected credit loss (Ind AS 109),Expenses
+IA_PL057,PL,Net loss on derecognition of financial assets measured at amortised cost,Net loss on derecognition of financial assets measured at amortised cost,Expenses
+IA_PL027,PL,Other expenses,Power and fuel,Expenses
+IA_PL028,PL,Other expenses,Rent (short-term and low-value leases),Expenses
+IA_PL029,PL,Other expenses,Repairs and maintenance,Expenses
+IA_PL030,PL,Other expenses,Insurance,Expenses
+IA_PL031,PL,Other expenses,Rates and taxes,Expenses
+IA_PL032,PL,Other expenses,Travelling and conveyance,Expenses
+IA_PL033,PL,Other expenses,Legal and professional fees,Expenses
+IA_PL034,PL,Other expenses,Payments to the auditor,Expenses
+IA_PL035,PL,Other expenses,Corporate social responsibility expenditure,Expenses
+IA_PL056,PL,Other expenses,Net loss on financial assets measured at fair value through profit or loss,Expenses
+IA_PL037,PL,Other expenses,Bad debts written off,Expenses
+IA_PL038,PL,Other expenses,"Loss on sale of property, plant and equipment",Expenses
+IA_PL039,PL,Other expenses,Net loss on foreign currency transactions and translation,Expenses
+IA_PL040,PL,Other expenses,Miscellaneous expenses,Expenses
+IA_PL041,PL,Exceptional items,Exceptional items,Exceptional items
+IA_PL042,PL,Tax expense,Current tax,Tax expense
+IA_PL043,PL,Tax expense,Deferred tax,Tax expense
+IA_PL058,PL,Tax expense,Deferred tax — MAT credit entitlement,Tax expense
+IA_PL044,PL,Tax expense,Tax relating to earlier years,Tax expense
+IA_PL045,PL,Discontinued operations,Profit / (loss) from discontinued operations,Discontinued operations
+IA_PL046,PL,Discontinued operations,Tax expense of discontinued operations,Discontinued operations
+IA_OC001,OCI,A (i) Items that will not be reclassified to profit or loss,Remeasurements of the defined benefit plans,Other comprehensive income
+IA_OC002,OCI,A (i) Items that will not be reclassified to profit or loss,Equity instruments through other comprehensive income,Other comprehensive income
+IA_OC003,OCI,A (i) Items that will not be reclassified to profit or loss,Changes in revaluation surplus,Other comprehensive income
+IA_OC004,OCI,A (i) Items that will not be reclassified to profit or loss,Changes in fair value of financial liabilities designated at fair value through profit or loss attributable to own credit risk,Other comprehensive income
+IA_OC010,OCI,A (i) Items that will not be reclassified to profit or loss,Others (specify nature),Other comprehensive income
+IA_OC005,OCI,A (ii) Income tax relating to items that will not be reclassified to profit or loss,Income tax relating to items that will not be reclassified to profit or loss,Other comprehensive income
+IA_OC006,OCI,B (i) Items that will be reclassified to profit or loss,Debt instruments through other comprehensive income,Other comprehensive income
+IA_OC007,OCI,B (i) Items that will be reclassified to profit or loss,Effective portion of gains and losses on hedging instruments in a cash flow hedge,Other comprehensive income
+IA_OC008,OCI,B (i) Items that will be reclassified to profit or loss,Exchange differences in translating the financial statements of a foreign operation,Other comprehensive income
+IA_OC011,OCI,B (i) Items that will be reclassified to profit or loss,Others (specify nature),Other comprehensive income
+IA_OC009,OCI,B (ii) Income tax relating to items that will be reclassified to profit or loss,Income tax relating to items that will be reclassified to profit or loss,Other comprehensive income

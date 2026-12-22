@@ -1,0 +1,212 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+CO_EL001,BS,Share capital,Equity share capital,Shareholders' funds
+CO_EL002,BS,Share capital,Preference share capital,Shareholders' funds
+CO_EL003,BS,Reserves and surplus,Capital reserve,Shareholders' funds
+CO_EL004,BS,Reserves and surplus,Capital redemption reserve,Shareholders' funds
+CO_EL005,BS,Reserves and surplus,Securities premium,Shareholders' funds
+CO_EL006,BS,Reserves and surplus,General reserve,Shareholders' funds
+CO_EL007,BS,Reserves and surplus,Surplus in the Statement of Profit and Loss,Shareholders' funds
+CO_EL008,BS,Reserves and surplus,Other reserves,Shareholders' funds
+CO_EL101,BS,Reserves and surplus,Debenture redemption reserve,Shareholders' funds
+CO_EL102,BS,Reserves and surplus,Revaluation reserve,Shareholders' funds
+CO_EL103,BS,Reserves and surplus,Share options outstanding account,Shareholders' funds
+CO_EL104,BS,Money received against share warrants,Money received against share warrants,Shareholders' funds
+CO_EL009,BS,Share application money pending allotment,Share application money pending allotment,Share application money pending allotment
+CO_EL010,BS,Long-term borrowings,Term loans from banks,Non-current liabilities
+CO_EL011,BS,Long-term borrowings,Term loans from other parties (including financial institutions),Non-current liabilities
+CO_EL012,BS,Long-term borrowings,Bonds and debentures,Non-current liabilities
+CO_EL013,BS,Long-term borrowings,Deposits,Non-current liabilities
+CO_EL014,BS,Long-term borrowings,Loans and advances from related parties,Non-current liabilities
+CO_EL015,BS,Long-term borrowings,Other loans and advances (specify nature),Non-current liabilities
+CO_EL105,BS,Long-term borrowings,Deferred payment liabilities,Non-current liabilities
+CO_EL106,BS,Long-term borrowings,Long-term maturities of finance lease obligations,Non-current liabilities
+CO_EL016,BS,Deferred tax liabilities (net),Deferred tax liabilities (net),Non-current liabilities
+CO_EL017,BS,Other long-term liabilities,Others,Non-current liabilities
+CO_EL107,BS,Other long-term liabilities,Trade payables (long-term),Non-current liabilities
+CO_EL018,BS,Long-term provisions,Provision for employee benefits,Non-current liabilities
+CO_EL019,BS,Long-term provisions,Others,Non-current liabilities
+CO_EL020,BS,Short-term borrowings,Loans repayable on demand from banks (cash credit / overdraft),Current liabilities
+CO_EL117,BS,Short-term borrowings,Loans repayable on demand from other parties,Current liabilities
+CO_EL021,BS,Short-term borrowings,Short-term loans from banks,Current liabilities
+CO_EL022,BS,Short-term borrowings,Current maturities of long-term debt,Current liabilities
+CO_EL023,BS,Short-term borrowings,Loans from directors and related parties,Current liabilities
+CO_EL024,BS,Short-term borrowings,Other short-term borrowings,Current liabilities
+CO_EL108,BS,Short-term borrowings,Deposits,Current liabilities
+CO_EL025,BS,Trade payables,Total outstanding dues of micro enterprises and small enterprises,Current liabilities
+CO_EL026,BS,Trade payables,Total outstanding dues of creditors other than micro enterprises and small enterprises,Current liabilities
+CO_EL027,BS,Other current liabilities,Advances from customers,Current liabilities
+CO_EL028,BS,Other current liabilities,Statutory dues payable,Current liabilities
+CO_EL029,BS,Other current liabilities,Employee benefits payable,Current liabilities
+CO_EL030,BS,Other current liabilities,Interest accrued and due on borrowings,Current liabilities
+CO_EL031,BS,Other current liabilities,Other payables,Current liabilities
+CO_EL109,BS,Other current liabilities,Current maturities of finance lease obligations,Current liabilities
+CO_EL110,BS,Other current liabilities,Interest accrued but not due on borrowings,Current liabilities
+CO_EL111,BS,Other current liabilities,Income received in advance,Current liabilities
+CO_EL112,BS,Other current liabilities,Unpaid dividends,Current liabilities
+CO_EL113,BS,Other current liabilities,"Application money received for allotment of securities and due for refund, and interest accrued thereon",Current liabilities
+CO_EL114,BS,Other current liabilities,Unpaid matured deposits and interest accrued thereon,Current liabilities
+CO_EL115,BS,Other current liabilities,Unpaid matured debentures and interest accrued thereon,Current liabilities
+CO_EL032,BS,Short-term provisions,Provision for income tax,Current liabilities
+CO_EL033,BS,Short-term provisions,Provision for dividend,Current liabilities
+CO_EL034,BS,Short-term provisions,Others,Current liabilities
+CO_EL116,BS,Short-term provisions,Provision for employee benefits,Current liabilities
+CO_AS001,BS,"Property, Plant and Equipment",Land — freehold,Non-current assets
+CO_AS002,BS,"Property, Plant and Equipment",Land — leasehold,Non-current assets
+CO_AS003,BS,"Property, Plant and Equipment",Buildings,Non-current assets
+CO_AS004,BS,"Property, Plant and Equipment",Plant and machinery,Non-current assets
+CO_AS005,BS,"Property, Plant and Equipment",Furniture and fixtures,Non-current assets
+CO_AS006,BS,"Property, Plant and Equipment",Vehicles,Non-current assets
+CO_AS007,BS,"Property, Plant and Equipment",Office equipment,Non-current assets
+CO_AS008,BS,"Property, Plant and Equipment",Computers and IT equipment,Non-current assets
+CO_AS009,BS,"Property, Plant and Equipment",Electrical installations,Non-current assets
+CO_AS010,BS,"Property, Plant and Equipment",Other assets,Non-current assets
+CO_AS046,BS,"Property, Plant and Equipment",Less: Accumulated depreciation,Non-current assets
+CO_AS011,BS,Intangible assets,Goodwill,Non-current assets
+CO_AS012,BS,Intangible assets,Computer software,Non-current assets
+CO_AS013,BS,Intangible assets,Trademarks and patents,Non-current assets
+CO_AS111,BS,Intangible assets,Mastheads and publishing titles,Non-current assets
+CO_AS112,BS,Intangible assets,Mining rights,Non-current assets
+CO_AS113,BS,Intangible assets,"Recipes, formulae, models, designs and prototypes",Non-current assets
+CO_AS114,BS,Intangible assets,Licences and franchises,Non-current assets
+CO_AS014,BS,Intangible assets,Other intangible assets,Non-current assets
+CO_AS047,BS,Intangible assets,Less: Accumulated amortisation,Non-current assets
+CO_AS015,BS,Capital work-in-progress,Capital work-in-progress,Non-current assets
+CO_AS101,BS,Intangible assets under development,Intangible assets under development,Non-current assets
+CO_AS016,BS,Non-current investments,Investment in subsidiaries,Non-current assets
+CO_AS017,BS,Non-current investments,Investment in associates,Non-current assets
+CO_AS018,BS,Non-current investments,Investment in equity instruments,Non-current assets
+CO_AS019,BS,Non-current investments,Investment in mutual funds,Non-current assets
+CO_AS020,BS,Non-current investments,Investment in debentures or bonds,Non-current assets
+CO_AS102,BS,Non-current investments,Investment property,Non-current assets
+CO_AS103,BS,Non-current investments,Investment in preference shares,Non-current assets
+CO_AS104,BS,Non-current investments,Investment in government or trust securities,Non-current assets
+CO_AS105,BS,Non-current investments,Investment in partnership firms,Non-current assets
+CO_AS048,BS,Non-current investments,Other non-current investments,Non-current assets
+CO_AS115,BS,Non-current investments,Less: Provision for diminution in value of investments,Non-current assets
+CO_AS021,BS,Deferred tax assets (net),Deferred tax assets (net),Non-current assets
+CO_AS023,BS,Long-term loans and advances,Capital advances,Non-current assets
+CO_AS024,BS,Long-term loans and advances,MAT credit entitlement,Non-current assets
+CO_AS025,BS,Long-term loans and advances,Other loans and advances,Non-current assets
+CO_AS049,BS,Long-term loans and advances,Loans and advances to related parties,Non-current assets
+CO_AS116,BS,Long-term loans and advances,Less: Allowance for bad and doubtful loans and advances,Non-current assets
+CO_AS050,BS,Other non-current assets,Long-term trade receivables,Non-current assets
+CO_AS117,BS,Other non-current assets,Long-term trade receivables — doubtful,Non-current assets
+CO_AS118,BS,Other non-current assets,Less: Allowance for bad and doubtful debts on long-term trade receivables,Non-current assets
+CO_AS022,BS,Other non-current assets,Security deposits,Non-current assets
+CO_AS106,BS,Other non-current assets,Bank deposits with more than twelve months maturity,Non-current assets
+CO_AS051,BS,Other non-current assets,Other non-current assets,Non-current assets
+CO_AS026,BS,Current investments,Investment in liquid mutual funds,Current assets
+CO_AS027,BS,Current investments,Other current investments,Current assets
+CO_AS028,BS,Inventories,Raw materials,Current assets
+CO_AS029,BS,Inventories,Work-in-progress,Current assets
+CO_AS030,BS,Inventories,Finished goods,Current assets
+CO_AS031,BS,Inventories,Stock-in-trade,Current assets
+CO_AS032,BS,Inventories,"Stores, spares and packing materials",Current assets
+CO_AS119,BS,Inventories,Loose tools,Current assets
+CO_AS033,BS,Trade receivables,Outstanding for a period less than six months from the date they are due for payment,Current assets
+CO_AS034,BS,Trade receivables,Outstanding for a period exceeding six months from the date they are due for payment,Current assets
+CO_AS120,BS,Trade receivables,"Secured, considered good",Current assets
+CO_AS121,BS,Trade receivables,"Unsecured, considered good",Current assets
+CO_AS122,BS,Trade receivables,Doubtful,Current assets
+CO_AS052,BS,Trade receivables,Less: Allowance for bad and doubtful debts,Current assets
+CO_AS035,BS,Cash and bank balances,Cash on hand,Current assets
+CO_AS036,BS,Cash and bank balances,Balances with banks — current accounts,Current assets
+CO_AS053,BS,Cash and bank balances,Balances with banks — savings accounts,Current assets
+CO_AS054,BS,Cash and bank balances,Deposits with original maturity of up to three months,Current assets
+CO_AS107,BS,Cash and bank balances,Cheques and drafts on hand,Current assets
+CO_AS037,BS,Cash and bank balances,Deposits with original maturity of more than three months (other bank balances),Current assets
+CO_AS108,BS,Cash and bank balances,"Earmarked balances with banks, for example unpaid dividend accounts (other bank balances)",Current assets
+CO_AS109,BS,Cash and bank balances,"Balances held as margin money or security against borrowings, guarantees or other commitments (other bank balances)",Current assets
+CO_AS038,BS,Short-term loans and advances,Advances to suppliers,Current assets
+CO_AS039,BS,Short-term loans and advances,Prepaid expenses,Current assets
+CO_AS040,BS,Short-term loans and advances,Advance tax and tax deducted at source,Current assets
+CO_AS041,BS,Short-term loans and advances,Other short-term loans and advances,Current assets
+CO_AS110,BS,Short-term loans and advances,Loans and advances to related parties,Current assets
+CO_AS123,BS,Short-term loans and advances,Less: Allowance for bad and doubtful loans and advances,Current assets
+CO_AS042,BS,Other current assets,GST input tax credit,Current assets
+CO_AS043,BS,Other current assets,Interest accrued on deposits,Current assets
+CO_AS124,BS,Other current assets,Unbilled revenue,Current assets
+CO_AS044,BS,Other current assets,Other receivables,Current assets
+CO_AS045,BS,Other current assets,Profit and loss transfer account,Current assets
+CO_PL001,PL,Revenue from operations,Sale of products,Income
+CO_PL002,PL,Revenue from operations,Sale of services,Income
+CO_PL003,PL,Revenue from operations,Contract revenue,Income
+CO_PL004,PL,Revenue from operations,Other operating revenues,Income
+CO_PL101,PL,Revenue from operations,Grants or donations received (section 8 companies),Income
+CO_PL062,PL,Revenue from operations,Less: Excise duty,Income
+CO_PL005,PL,Other income,Interest income,Income
+CO_PL006,PL,Other income,Dividend income,Income
+CO_PL007,PL,Other income,"Profit on sale of property, plant and equipment",Income
+CO_PL008,PL,Other income,Net gain on sale of investments,Income
+CO_PL009,PL,Other income,Rental income,Income
+CO_PL010,PL,Other income,Miscellaneous income,Income
+CO_PL011,PL,Other income,Sundry balances written back,Income
+CO_PL102,PL,Other income,Net gain on foreign currency transactions and translation,Income
+CO_PL012,PL,Cost of materials consumed,Raw materials consumed,Expenses
+CO_PL013,PL,Cost of materials consumed,Packing materials consumed,Expenses
+CO_PL103,PL,Cost of materials consumed,Opening stock — raw materials,Expenses
+CO_PL104,PL,Cost of materials consumed,Purchases of raw materials,Expenses
+CO_PL105,PL,Cost of materials consumed,Less: Closing stock — raw materials,Expenses
+CO_PL014,PL,Purchases of stock-in-trade,Purchases of stock-in-trade,Expenses
+CO_PL015,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Opening stock — finished goods,Expenses
+CO_PL016,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Opening stock — work-in-progress,Expenses
+CO_PL017,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Opening stock — stock-in-trade,Expenses
+CO_PL018,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Less: Closing stock — finished goods,Expenses
+CO_PL019,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Less: Closing stock — work-in-progress,Expenses
+CO_PL020,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Less: Closing stock — stock-in-trade,Expenses
+CO_PL021,PL,Employee benefits expense,Salaries and wages,Expenses
+CO_PL022,PL,Employee benefits expense,Bonus and incentives,Expenses
+CO_PL023,PL,Employee benefits expense,Contribution to provident and other funds,Expenses
+CO_PL024,PL,Employee benefits expense,Gratuity,Expenses
+CO_PL025,PL,Employee benefits expense,Leave encashment,Expenses
+CO_PL026,PL,Employee benefits expense,Staff welfare expenses,Expenses
+CO_PL027,PL,Employee benefits expense,Directors' remuneration,Expenses
+CO_PL106,PL,Employee benefits expense,Expense on employee stock option and stock purchase plans,Expenses
+CO_PL028,PL,Finance costs,Interest on term loans,Expenses
+CO_PL029,PL,Finance costs,Interest on working capital loans,Expenses
+CO_PL030,PL,Finance costs,Interest on debentures,Expenses
+CO_PL031,PL,Finance costs,Bank charges and guarantee commission,Expenses
+CO_PL032,PL,Finance costs,Other borrowing costs,Expenses
+CO_PL117,PL,Finance costs,Applicable net loss on foreign currency transactions and translation,Expenses
+CO_PL033,PL,Depreciation and amortisation expense,"Depreciation on property, plant and equipment",Expenses
+CO_PL034,PL,Depreciation and amortisation expense,Amortisation of intangible assets,Expenses
+CO_PL118,PL,Other expenses,Consumption of stores and spare parts,Expenses
+CO_PL035,PL,Other expenses,Power and fuel,Expenses
+CO_PL036,PL,Other expenses,Repairs and maintenance — plant and machinery,Expenses
+CO_PL037,PL,Other expenses,Repairs and maintenance — buildings,Expenses
+CO_PL038,PL,Other expenses,Repairs and maintenance — others,Expenses
+CO_PL039,PL,Other expenses,Rent,Expenses
+CO_PL040,PL,Other expenses,Rates and taxes (excluding taxes on income),Expenses
+CO_PL041,PL,Other expenses,Insurance,Expenses
+CO_PL042,PL,Other expenses,Printing and stationery,Expenses
+CO_PL043,PL,Other expenses,Communication expenses,Expenses
+CO_PL044,PL,Other expenses,Travelling and conveyance,Expenses
+CO_PL045,PL,Other expenses,Legal and professional fees,Expenses
+CO_PL046,PL,Other expenses,Payments to the auditor — as auditor,Expenses
+CO_PL047,PL,Other expenses,Advertisement and sales promotion,Expenses
+CO_PL048,PL,Other expenses,Commission and brokerage,Expenses
+CO_PL049,PL,Other expenses,Freight and forwarding,Expenses
+CO_PL050,PL,Other expenses,Bad debts written off,Expenses
+CO_PL051,PL,Other expenses,Provision for doubtful debts,Expenses
+CO_PL052,PL,Other expenses,"Loss on sale of property, plant and equipment",Expenses
+CO_PL053,PL,Other expenses,Loss on sale of investments,Expenses
+CO_PL116,PL,Other expenses,Provision for diminution in value of investments,Expenses
+CO_PL054,PL,Other expenses,Donations,Expenses
+CO_PL055,PL,Other expenses,Corporate social responsibility expenditure,Expenses
+CO_PL056,PL,Other expenses,Miscellaneous expenses written off,Expenses
+CO_PL057,PL,Other expenses,Miscellaneous expenses,Expenses
+CO_PL107,PL,Other expenses,Payments to the auditor — for taxation matters,Expenses
+CO_PL108,PL,Other expenses,Payments to the auditor — for company law matters,Expenses
+CO_PL119,PL,Other expenses,Payments to the auditor — for management services,Expenses
+CO_PL109,PL,Other expenses,Payments to the auditor — for other services,Expenses
+CO_PL110,PL,Other expenses,Payments to the auditor — reimbursement of expenses,Expenses
+CO_PL111,PL,Other expenses,Net loss on foreign currency transactions and translation,Expenses
+CO_PL120,PL,Other expenses,Prior period items (net),Expenses
+CO_PL112,PL,Exceptional items,Exceptional items,Exceptional and extraordinary items
+CO_PL113,PL,Extraordinary items,Extraordinary items,Exceptional and extraordinary items
+CO_PL058,PL,Tax expense,Current tax,Tax expense
+CO_PL059,PL,Tax expense,Deferred tax,Tax expense
+CO_PL060,PL,Tax expense,Tax adjustments relating to earlier years,Tax expense
+CO_PL061,PL,Tax expense,MAT credit entitlement,Tax expense
+CO_PL114,PL,Discontinuing operations,Profit / (loss) from discontinuing operations,Discontinuing operations
+CO_PL115,PL,Discontinuing operations,Tax expense of discontinuing operations,Discontinuing operations

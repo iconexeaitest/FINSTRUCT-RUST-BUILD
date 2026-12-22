@@ -1,0 +1,138 @@
+FinStruct S0 (Foundation) - full pytest run
+Command: .venv\Scripts\python.exe -m pytest -v tests
+Run from: D:\Claude projects\projects\finance\FinStruct (FS Builder)\app
+Date: 2026-11-12 (re-run after the client/engagement scope fix - S0-defects.md item 4; suite is now 98 tests,
+up from 35: S1 masters tests share this folder, plus the new tests/test_client_scope.py and
+tests/test_host_origin_guard.py added for this fix)
+
+============================= test session starts =============================
+platform win32 -- Python 3.11.3, pytest-9.1.1, pluggy-1.7.0 -- D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\.venv\Scripts\python.exe
+cachedir: .pytest_cache
+rootdir: D:\Claude projects\projects\finance\FinStruct (FS Builder)\app
+plugins: anyio-4.16.0
+collecting ... collected 98 items
+
+tests/test_audit_chain.py::test_verify_chain_ok_after_several_tool_calls PASSED [  1%]
+tests/test_audit_chain.py::test_verify_chain_detects_tampering PASSED    [  2%]
+tests/test_audit_chain.py::test_read_tools_leave_no_audit_trail PASSED   [  3%]
+tests/test_auth.py::test_first_run_setup_and_login PASSED                [  4%]
+tests/test_auth.py::test_password_policy_rejects_weak_passwords PASSED   [  5%]
+tests/test_auth.py::test_wrong_password_locks_after_max_fails_then_unlocks_on_timeout PASSED [  6%]
+tests/test_auth.py::test_logout_and_session_idle_expiry PASSED           [  7%]
+tests/test_auth.py::test_disabled_user_cannot_sign_in PASSED             [  8%]
+tests/test_bridge.py::test_bridge_call_reaches_status_endpoint PASSED    [  9%]
+tests/test_bridge.py::test_bridge_call_posts_json_and_requires_a_token PASSED [ 10%]
+tests/test_bridge.py::test_bridge_class_prefs_round_trip PASSED          [ 11%]
+tests/test_client_engagement.py::test_create_client_and_engagement_then_list PASSED [ 12%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[LLP] PASSED [ 13%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[PARTNERSHIP] PASSED [ 14%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[PROPRIETORSHIP] PASSED [ 15%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[AOP_BOI] PASSED [ 16%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[TRUST] PASSED [ 17%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[NPO] PASSED [ 18%]
+tests/test_client_engagement.py::test_non_company_entity_types_reject_a_division[SECTION8] PASSED [ 19%]
+tests/test_client_engagement.py::test_company_requires_a_valid_division PASSED [ 20%]
+tests/test_client_engagement.py::test_unknown_entity_type_and_role_rejected PASSED [ 21%]
+tests/test_client_engagement.py::test_duplicate_fy_for_same_client_rejected PASSED [ 22%]
+tests/test_client_engagement.py::test_switch_between_engagements_via_api_end_to_end PASSED [ 23%]
+tests/test_client_scope.py::test_restricted_user_sees_only_assigned_client_and_its_engagements PASSED [ 24%]
+tests/test_client_scope.py::test_unrestricted_non_admin_and_admin_see_every_client PASSED [ 25%]
+tests/test_client_scope.py::test_restricted_user_gets_403_for_an_unassigned_client PASSED [ 26%]
+tests/test_client_scope.py::test_restricted_user_via_http_api_cannot_list_or_fetch_unassigned_client PASSED [ 27%]
+tests/test_harness.py::test_agent_role_refused_on_write_and_approve_tools PASSED [ 28%]
+tests/test_harness.py::test_agent_role_allowed_on_read_tools PASSED      [ 29%]
+tests/test_harness.py::test_maker_refused_admin_tools_checker_allowed_approve_class PASSED [ 30%]
+tests/test_harness.py::test_unknown_tool_raises_keyerror PASSED          [ 31%]
+tests/test_harness.py::test_tool_listing_shapes_and_classes PASSED       [ 32%]
+tests/test_harness.py::test_read_tool_calls_are_not_audited_but_write_calls_are PASSED [ 33%]
+tests/test_host_origin_guard.py::test_host_guard_blocks_unrecognized_host PASSED [ 34%]
+tests/test_host_origin_guard.py::test_origin_guard_blocks_cross_site_post PASSED [ 35%]
+tests/test_masters.py::test_all_seven_files_present PASSED               [ 36%]
+tests/test_masters.py::test_valid_json_and_header[DIV1] PASSED           [ 37%]
+tests/test_masters.py::test_valid_json_and_header[DIV2] PASSED           [ 38%]
+tests/test_masters.py::test_valid_json_and_header[LLP] PASSED            [ 39%]
+tests/test_masters.py::test_valid_json_and_header[PROP] PASSED           [ 40%]
+tests/test_masters.py::test_valid_json_and_header[PART] PASSED           [ 41%]
+tests/test_masters.py::test_valid_json_and_header[AOP] PASSED            [ 42%]
+tests/test_masters.py::test_valid_json_and_header[NPO] PASSED            [ 43%]
+tests/test_masters.py::test_codes_unique[DIV1] PASSED                    [ 44%]
+tests/test_masters.py::test_codes_unique[DIV2] PASSED                    [ 45%]
+tests/test_masters.py::test_codes_unique[LLP] PASSED                     [ 46%]
+tests/test_masters.py::test_codes_unique[PROP] PASSED                    [ 47%]
+tests/test_masters.py::test_codes_unique[PART] PASSED                    [ 48%]
+tests/test_masters.py::test_codes_unique[AOP] PASSED                     [ 50%]
+tests/test_masters.py::test_codes_unique[NPO] PASSED                     [ 51%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[DIV1] PASSED [ 52%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[DIV2] PASSED [ 53%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[LLP] PASSED [ 54%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[PROP] PASSED [ 55%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[PART] PASSED [ 56%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[AOP] PASSED [ 57%]
+tests/test_masters.py::test_every_field_present_with_allowed_value[NPO] PASSED [ 58%]
+tests/test_masters.py::test_order_unique_within_statement[DIV1] PASSED   [ 59%]
+tests/test_masters.py::test_order_unique_within_statement[DIV2] PASSED   [ 60%]
+tests/test_masters.py::test_order_unique_within_statement[LLP] PASSED    [ 61%]
+tests/test_masters.py::test_order_unique_within_statement[PROP] PASSED   [ 62%]
+tests/test_masters.py::test_order_unique_within_statement[PART] PASSED   [ 63%]
+tests/test_masters.py::test_order_unique_within_statement[AOP] PASSED    [ 64%]
+tests/test_masters.py::test_order_unique_within_statement[NPO] PASSED    [ 65%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[DIV1] PASSED [ 66%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[DIV2] PASSED [ 67%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[LLP] PASSED [ 68%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[PROP] PASSED [ 69%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[PART] PASSED [ 70%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[AOP] PASSED [ 71%]
+tests/test_masters.py::test_each_listed_statement_has_a_line[NPO] PASSED [ 72%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[DIV1] PASSED    [ 73%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[DIV2] PASSED    [ 74%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[LLP] PASSED     [ 75%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[PROP] PASSED    [ 76%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[PART] PASSED    [ 77%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[AOP] PASSED     [ 78%]
+tests/test_masters.py::test_balance_sheet_has_both_sides[NPO] PASSED     [ 79%]
+tests/test_masters.py::test_at_least_one_cash_line[DIV1] PASSED          [ 80%]
+tests/test_masters.py::test_at_least_one_cash_line[DIV2] PASSED          [ 81%]
+tests/test_masters.py::test_at_least_one_cash_line[LLP] PASSED           [ 82%]
+tests/test_masters.py::test_at_least_one_cash_line[PROP] PASSED          [ 83%]
+tests/test_masters.py::test_at_least_one_cash_line[PART] PASSED          [ 84%]
+tests/test_masters.py::test_at_least_one_cash_line[AOP] PASSED           [ 85%]
+tests/test_masters.py::test_at_least_one_cash_line[NPO] PASSED           [ 86%]
+tests/test_masters.py::test_origin_rules[DIV1] PASSED                    [ 87%]
+tests/test_masters.py::test_origin_rules[DIV2] PASSED                    [ 88%]
+tests/test_masters.py::test_origin_rules[LLP] PASSED                     [ 89%]
+tests/test_masters.py::test_origin_rules[PROP] PASSED                    [ 90%]
+tests/test_masters.py::test_origin_rules[PART] PASSED                    [ 91%]
+tests/test_masters.py::test_origin_rules[AOP] PASSED                     [ 92%]
+tests/test_masters.py::test_origin_rules[NPO] PASSED                     [ 93%]
+tests/test_schema_migration.py::test_fresh_empty_database_creates_every_required_table PASSED [ 94%]
+tests/test_schema_migration.py::test_schema_script_is_idempotent PASSED  [ 95%]
+tests/test_schema_migration.py::test_engagement_unique_client_fy_constraint PASSED [ 96%]
+tests/test_schema_migration.py::test_connect_uses_wal_and_foreign_keys PASSED [ 97%]
+tests/test_vault.py::test_vault_roundtrip_and_ciphertext_does_not_leak_plaintext PASSED [ 98%]
+tests/test_vault.py::test_vault_keys_are_per_client PASSED               [100%]
+
+============================== warnings summary ===============================
+backend\main.py:82
+  D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\backend\main.py:82: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4723
+  D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\.venv\Lib\site-packages\fastapi\applications.py:4723: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+tests/test_auth.py::test_first_run_setup_and_login
+  D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\.venv\Lib\site-packages\fastapi\testclient.py:1: StarletteDeprecationWarning: Using `httpx` with `starlette.testclient` is deprecated; install `httpx2` instead.
+    from starlette.testclient import TestClient as TestClient  # noqa
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+======================= 98 passed, 3 warnings in 13.73s =======================

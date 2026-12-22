@@ -1,0 +1,52 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+AO_EL001,BS,Capital / members' fund,Balance at the beginning of the year,Members' funds
+AO_EL016,BS,Capital / members' fund,Add: Excess of income over expenditure for the year,Members' funds
+AO_EL002,BS,Earmarked funds,Sinking fund,Members' funds
+AO_EL017,BS,Earmarked funds,Repairs and maintenance fund,Members' funds
+AO_EL003,BS,Earmarked funds,Development fund,Members' funds
+AO_EL004,BS,Reserves and surplus,General reserve,Members' funds
+AO_EL005,BS,Long-term borrowings,Secured loans,Non-current liabilities
+AO_EL018,BS,Long-term borrowings,Unsecured loans,Non-current liabilities
+AO_EL102,BS,Short-term borrowings,Short-term borrowings,Current liabilities
+AO_EL006,BS,Member deposits,Security deposits from members (refundable),Current liabilities
+AO_EL008,BS,Member deposits,Advances from members,Current liabilities
+AO_EL007,BS,Other current liabilities,Outstanding expenses,Current liabilities
+AO_EL019,BS,Other current liabilities,Statutory dues payable,Current liabilities
+AO_EL020,BS,Trade payables,Sundry creditors,Current liabilities
+AO_EL101,BS,Short-term provisions,Provision for income tax,Current liabilities
+AO_AS009,BS,"Property, Plant and Equipment",Fixed assets — at cost,Non-current assets
+AO_AS016,BS,"Property, Plant and Equipment",Less: Accumulated depreciation,Non-current assets
+AO_AS010,BS,Non-current investments,Investments against earmarked funds (fixed deposits / bonds),Non-current assets
+AO_AS104,BS,Other non-current assets,Bank deposits with more than twelve months maturity,Non-current assets
+AO_AS105,BS,Other non-current assets,Security deposits,Non-current assets
+AO_AS011,BS,Cash and bank balances,Cash on hand,Current assets
+AO_AS012,BS,Cash and bank balances,Balances with banks,Current assets
+AO_AS102,BS,Cash and bank balances,Deposits with original maturity of up to three months,Current assets
+AO_AS103,BS,Cash and bank balances,"Bank deposits with original maturity of more than three months but less than twelve months, including earmarked deposits (other bank balances)",Current assets
+AO_AS013,BS,Trade receivables,Maintenance dues receivable,Current assets
+AO_AS014,BS,Short-term loans and advances,Loans and advances,Current assets
+AO_AS101,BS,Short-term loans and advances,Advance tax and tax deducted at source,Current assets
+AO_AS015,BS,Other current assets,Other current assets (including prepaid expenses),Current assets
+AO_IN001,PL,Revenue from operations,Maintenance charges collected,Income
+AO_IN012,PL,Revenue from operations,Sinking fund contribution,Income
+AO_IN013,PL,Revenue from operations,Water charges recovered,Income
+AO_IN011,PL,Revenue from operations,Sub-letting / hall rental income,Income
+AO_IN010,PL,Other income,Car parking and other charges,Income
+AO_IN002,PL,Other income,Interest on fixed deposits,Income
+AO_IN014,PL,Other income,Penalty / late payment charges,Income
+AO_IN003,PL,Other income,Other receipts,Income
+AO_EX001,PL,Employee benefits expense,Salaries and staff expenses,Expenditure
+AO_EX010,PL,Other expenses,Security and housekeeping,Expenditure
+AO_EX002,PL,Other expenses,Common area maintenance,Expenditure
+AO_EX011,PL,Other expenses,Electricity — common areas,Expenditure
+AO_EX016,PL,Other expenses,Water charges,Expenditure
+AO_EX012,PL,Other expenses,Lift and pump maintenance,Expenditure
+AO_EX013,PL,Other expenses,Civil repairs and upkeep,Expenditure
+AO_EX017,PL,Other expenses,Garden maintenance,Expenditure
+AO_EX003,PL,Other expenses,Administrative and other expenses,Expenditure
+AO_EX014,PL,Other expenses,"Printing, postage and stationery",Expenditure
+AO_EX015,PL,Other expenses,Audit fees,Expenditure
+AO_EX018,PL,Other expenses,Bank charges,Expenditure
+AO_EX101,PL,Finance costs,Interest on loans,Expenditure
+AO_EX004,PL,Depreciation and amortisation expense,Depreciation,Expenditure
+AO_EX102,PL,Tax expense,Current tax,Tax expense

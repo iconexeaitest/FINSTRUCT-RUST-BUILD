@@ -1,0 +1,1940 @@
+{
+ "purpose": "FinStruct 1.0 core/master_db.py code -> FinStruct 2 master code, per format, so a continuing client's confirmed ledger mappings carry into the new year.",
+ "entry_schema": {
+  "old_heading": "heading in FinStruct 1.0 core/master_db.py",
+  "old_sub_heading": "sub_heading in FinStruct 1.0 core/master_db.py",
+  "action": "map = carry the mapping to target; manual_review = target is null, the app must ask the user and show reason",
+  "target": "code in app/backend/masters/<format>.json, or null when action is manual_review",
+  "reason": "one line; required for manual_review"
+ },
+ "revised": "2026-11-12, after S1-review.md findings 1-4 (net, aggregate and bucket mismatches moved to manual_review)",
+ "formats": {
+  "DIV1": {
+   "CO_EL001": {
+    "old_heading": "Share Capital",
+    "old_sub_heading": "Equity Share Capital",
+    "action": "map",
+    "target": "CO_EL001"
+   },
+   "CO_EL002": {
+    "old_heading": "Share Capital",
+    "old_sub_heading": "Preference Share Capital",
+    "action": "map",
+    "target": "CO_EL002"
+   },
+   "CO_EL003": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "Capital Reserve",
+    "action": "map",
+    "target": "CO_EL003"
+   },
+   "CO_EL004": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "Capital Redemption Reserve",
+    "action": "map",
+    "target": "CO_EL004"
+   },
+   "CO_EL005": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "Securities Premium Reserve",
+    "action": "map",
+    "target": "CO_EL005"
+   },
+   "CO_EL006": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "CO_EL006"
+   },
+   "CO_EL007": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "Retained Earnings / Surplus in P&L",
+    "action": "map",
+    "target": "CO_EL007"
+   },
+   "CO_EL008": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "Other Reserves",
+    "action": "map",
+    "target": "CO_EL008"
+   },
+   "CO_EL009": {
+    "old_heading": "Share App Money Pending Allotment",
+    "old_sub_heading": "Share Application Money",
+    "action": "map",
+    "target": "CO_EL009"
+   },
+   "CO_EL010": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Term Loans from Banks",
+    "action": "map",
+    "target": "CO_EL010"
+   },
+   "CO_EL011": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Term Loans from Financial Institutions",
+    "action": "map",
+    "target": "CO_EL011"
+   },
+   "CO_EL012": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Bonds / Debentures",
+    "action": "map",
+    "target": "CO_EL012"
+   },
+   "CO_EL013": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Deposits",
+    "action": "map",
+    "target": "CO_EL013"
+   },
+   "CO_EL014": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Loans from Related Parties",
+    "action": "map",
+    "target": "CO_EL014"
+   },
+   "CO_EL015": {
+    "old_heading": "Long Term Borrowings",
+    "old_sub_heading": "Other Long Term Borrowings",
+    "action": "map",
+    "target": "CO_EL015"
+   },
+   "CO_EL016": {
+    "old_heading": "Deferred Tax Liability",
+    "old_sub_heading": "Deferred Tax Liability (Net)",
+    "action": "map",
+    "target": "CO_EL016"
+   },
+   "CO_EL017": {
+    "old_heading": "Other Long Term Liabilities",
+    "old_sub_heading": "Other Long Term Liabilities",
+    "action": "map",
+    "target": "CO_EL017"
+   },
+   "CO_EL018": {
+    "old_heading": "Long Term Provisions",
+    "old_sub_heading": "Provision for Employee Benefits",
+    "action": "map",
+    "target": "CO_EL018"
+   },
+   "CO_EL019": {
+    "old_heading": "Long Term Provisions",
+    "old_sub_heading": "Other Long Term Provisions",
+    "action": "map",
+    "target": "CO_EL019"
+   },
+   "CO_EL020": {
+    "old_heading": "Short Term Borrowings",
+    "old_sub_heading": "Cash Credit / OD from Banks",
+    "action": "map",
+    "target": "CO_EL020"
+   },
+   "CO_EL021": {
+    "old_heading": "Short Term Borrowings",
+    "old_sub_heading": "Short Term Loans from Banks",
+    "action": "map",
+    "target": "CO_EL021"
+   },
+   "CO_EL022": {
+    "old_heading": "Short Term Borrowings",
+    "old_sub_heading": "Current Maturities of LT Debt",
+    "action": "map",
+    "target": "CO_EL022"
+   },
+   "CO_EL023": {
+    "old_heading": "Short Term Borrowings",
+    "old_sub_heading": "Loans from Directors / Related Parties",
+    "action": "map",
+    "target": "CO_EL023"
+   },
+   "CO_EL024": {
+    "old_heading": "Short Term Borrowings",
+    "old_sub_heading": "Other Short Term Borrowings",
+    "action": "map",
+    "target": "CO_EL024"
+   },
+   "CO_EL025": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Trade Payables – MSME",
+    "action": "map",
+    "target": "CO_EL025"
+   },
+   "CO_EL026": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Trade Payables – Others",
+    "action": "map",
+    "target": "CO_EL026"
+   },
+   "CO_EL027": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Advance from Customers",
+    "action": "map",
+    "target": "CO_EL027"
+   },
+   "CO_EL028": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Statutory Dues Payable",
+    "action": "map",
+    "target": "CO_EL028"
+   },
+   "CO_EL029": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Employee Related Payables",
+    "action": "map",
+    "target": "CO_EL029"
+   },
+   "CO_EL030": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Interest Accrued & Due",
+    "action": "map",
+    "target": "CO_EL030"
+   },
+   "CO_EL031": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Other Payables",
+    "action": "map",
+    "target": "CO_EL031"
+   },
+   "CO_EL032": {
+    "old_heading": "Short Term Provisions",
+    "old_sub_heading": "Provision for Tax (Current Year)",
+    "action": "map",
+    "target": "CO_EL032"
+   },
+   "CO_EL033": {
+    "old_heading": "Short Term Provisions",
+    "old_sub_heading": "Provision for Dividend",
+    "action": "map",
+    "target": "CO_EL033"
+   },
+   "CO_EL034": {
+    "old_heading": "Short Term Provisions",
+    "old_sub_heading": "Other Short Term Provisions",
+    "action": "map",
+    "target": "CO_EL034"
+   },
+   "CO_AS001": {
+    "old_heading": "Property Plant & Equipment",
+    "old_sub_heading": "Tangible Assets – Gross Block",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line was the gross block of all PPE classes; new master has one line per class (land, buildings, plant etc.), so choose the class for each ledger."
+   },
+   "CO_AS002": {
+    "old_heading": "Property Plant & Equipment",
+    "old_sub_heading": "Less: Accumulated Depreciation",
+    "action": "map",
+    "target": "CO_AS046"
+   },
+   "CO_AS003": {
+    "old_heading": "Property Plant & Equipment",
+    "old_sub_heading": "Capital Work-in-Progress",
+    "action": "map",
+    "target": "CO_AS015"
+   },
+   "CO_AS004": {
+    "old_heading": "Intangible Assets",
+    "old_sub_heading": "Intangible Assets – Gross Block",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line was the gross block of all intangible classes; new master has goodwill, software, trademarks and other intangibles, so choose the class for each ledger."
+   },
+   "CO_AS005": {
+    "old_heading": "Intangible Assets",
+    "old_sub_heading": "Less: Accumulated Amortisation",
+    "action": "map",
+    "target": "CO_AS047"
+   },
+   "CO_AS006": {
+    "old_heading": "Non-Current Investments",
+    "old_sub_heading": "Investment in Subsidiaries",
+    "action": "map",
+    "target": "CO_AS016"
+   },
+   "CO_AS007": {
+    "old_heading": "Non-Current Investments",
+    "old_sub_heading": "Investment in Associates",
+    "action": "map",
+    "target": "CO_AS017"
+   },
+   "CO_AS008": {
+    "old_heading": "Non-Current Investments",
+    "old_sub_heading": "Other Long Term Investments",
+    "action": "map",
+    "target": "CO_AS048"
+   },
+   "CO_AS009": {
+    "old_heading": "Deferred Tax Asset",
+    "old_sub_heading": "Deferred Tax Asset (Net)",
+    "action": "map",
+    "target": "CO_AS021"
+   },
+   "CO_AS010": {
+    "old_heading": "Long Term Loans & Advances",
+    "old_sub_heading": "Security Deposits",
+    "action": "map",
+    "target": "CO_AS022"
+   },
+   "CO_AS011": {
+    "old_heading": "Long Term Loans & Advances",
+    "old_sub_heading": "Loans to Subsidiaries/Related Parties",
+    "action": "map",
+    "target": "CO_AS049"
+   },
+   "CO_AS012": {
+    "old_heading": "Long Term Loans & Advances",
+    "old_sub_heading": "Other Long Term Loans & Advances",
+    "action": "map",
+    "target": "CO_AS025"
+   },
+   "CO_AS013": {
+    "old_heading": "Other Non-Current Assets",
+    "old_sub_heading": "Long Term Trade Receivables",
+    "action": "map",
+    "target": "CO_AS050"
+   },
+   "CO_AS014": {
+    "old_heading": "Other Non-Current Assets",
+    "old_sub_heading": "Other Non-Current Assets",
+    "action": "map",
+    "target": "CO_AS051"
+   },
+   "CO_AS015": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Raw Materials",
+    "action": "map",
+    "target": "CO_AS028"
+   },
+   "CO_AS016": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Work-in-Progress",
+    "action": "map",
+    "target": "CO_AS029"
+   },
+   "CO_AS017": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Finished Goods",
+    "action": "map",
+    "target": "CO_AS030"
+   },
+   "CO_AS018": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Stock-in-Trade",
+    "action": "map",
+    "target": "CO_AS031"
+   },
+   "CO_AS019": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Stores & Spares",
+    "action": "map",
+    "target": "CO_AS032"
+   },
+   "CO_AS020": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Trade Receivables – Outstanding > 6 months",
+    "action": "map",
+    "target": "CO_AS034"
+   },
+   "CO_AS021": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Trade Receivables – Outstanding ≤ 6 months",
+    "action": "map",
+    "target": "CO_AS033"
+   },
+   "CO_AS022": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Less: Provision for Doubtful Debts",
+    "action": "map",
+    "target": "CO_AS052"
+   },
+   "CO_AS023": {
+    "old_heading": "Cash & Cash Equivalents",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "CO_AS035"
+   },
+   "CO_AS024": {
+    "old_heading": "Cash & Cash Equivalents",
+    "old_sub_heading": "Balances with Banks – Current A/c",
+    "action": "map",
+    "target": "CO_AS036"
+   },
+   "CO_AS025": {
+    "old_heading": "Cash & Cash Equivalents",
+    "old_sub_heading": "Balances with Banks – Savings A/c",
+    "action": "map",
+    "target": "CO_AS053"
+   },
+   "CO_AS026": {
+    "old_heading": "Cash & Cash Equivalents",
+    "old_sub_heading": "Fixed Deposits (< 3 months)",
+    "action": "map",
+    "target": "CO_AS054"
+   },
+   "CO_AS027": {
+    "old_heading": "Short Term Loans & Advances",
+    "old_sub_heading": "Advance to Suppliers",
+    "action": "map",
+    "target": "CO_AS038"
+   },
+   "CO_AS028": {
+    "old_heading": "Short Term Loans & Advances",
+    "old_sub_heading": "Prepaid Expenses",
+    "action": "map",
+    "target": "CO_AS039"
+   },
+   "CO_AS029": {
+    "old_heading": "Short Term Loans & Advances",
+    "old_sub_heading": "Advance Tax / TDS Receivable",
+    "action": "map",
+    "target": "CO_AS040"
+   },
+   "CO_AS030": {
+    "old_heading": "Short Term Loans & Advances",
+    "old_sub_heading": "Other Short Term Loans & Advances",
+    "action": "map",
+    "target": "CO_AS041"
+   },
+   "CO_AS031": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Interest Accrued on FDs",
+    "action": "map",
+    "target": "CO_AS043"
+   },
+   "CO_AS032": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "GST Receivable / Input Tax Credit",
+    "action": "map",
+    "target": "CO_AS042"
+   },
+   "CO_AS033": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "CO_AS044"
+   },
+   "CO_IN001": {
+    "old_heading": "Revenue from Operations",
+    "old_sub_heading": "Sale of Products",
+    "action": "map",
+    "target": "CO_PL001"
+   },
+   "CO_IN002": {
+    "old_heading": "Revenue from Operations",
+    "old_sub_heading": "Sale of Services",
+    "action": "map",
+    "target": "CO_PL002"
+   },
+   "CO_IN003": {
+    "old_heading": "Revenue from Operations",
+    "old_sub_heading": "Other Operating Revenue",
+    "action": "map",
+    "target": "CO_PL004"
+   },
+   "CO_EX004": {
+    "old_heading": "Revenue from Operations",
+    "old_sub_heading": "Less: Excise Duty / GST (if applicable)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line combined excise duty and GST; new line is excise duty only, and GST does not form part of revenue. Confirm per ledger."
+   },
+   "CO_IN005": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Interest Income",
+    "action": "map",
+    "target": "CO_PL005"
+   },
+   "CO_IN006": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Dividend Income",
+    "action": "map",
+    "target": "CO_PL006"
+   },
+   "CO_IN007": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Profit on Sale of Assets",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered profit on sale of any asset; new master separates PPE from investments (net gain on sale of investments, CO_PL008), so choose per ledger."
+   },
+   "CO_IN008": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Rental Income",
+    "action": "map",
+    "target": "CO_PL009"
+   },
+   "CO_IN009": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Miscellaneous Income",
+    "action": "map",
+    "target": "CO_PL010"
+   },
+   "CO_EX010": {
+    "old_heading": "Cost of Materials Consumed",
+    "old_sub_heading": "Raw Material Consumed",
+    "action": "map",
+    "target": "CO_PL012"
+   },
+   "CO_EX011": {
+    "old_heading": "Cost of Materials Consumed",
+    "old_sub_heading": "Packing Material Consumed",
+    "action": "map",
+    "target": "CO_PL013"
+   },
+   "CO_EX012": {
+    "old_heading": "Purchases of Stock-in-Trade",
+    "old_sub_heading": "Purchases – Trading Goods",
+    "action": "map",
+    "target": "CO_PL014"
+   },
+   "CO_EX013": {
+    "old_heading": "Changes in Inventories",
+    "old_sub_heading": "Opening Stock – Finished Goods",
+    "action": "map",
+    "target": "CO_PL015"
+   },
+   "CO_EX014": {
+    "old_heading": "Changes in Inventories",
+    "old_sub_heading": "Opening Stock – WIP",
+    "action": "map",
+    "target": "CO_PL016"
+   },
+   "CO_IN015": {
+    "old_heading": "Changes in Inventories",
+    "old_sub_heading": "Less: Closing Stock – Finished Goods",
+    "action": "map",
+    "target": "CO_PL018"
+   },
+   "CO_IN016": {
+    "old_heading": "Changes in Inventories",
+    "old_sub_heading": "Less: Closing Stock – WIP",
+    "action": "map",
+    "target": "CO_PL019"
+   },
+   "CO_EX017": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Salaries & Wages",
+    "action": "map",
+    "target": "CO_PL021"
+   },
+   "CO_EX018": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Bonus",
+    "action": "map",
+    "target": "CO_PL022"
+   },
+   "CO_EX019": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "PF / ESI Contribution",
+    "action": "map",
+    "target": "CO_PL023"
+   },
+   "CO_EX020": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Gratuity Expense",
+    "action": "map",
+    "target": "CO_PL024"
+   },
+   "CO_EX021": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Staff Welfare",
+    "action": "map",
+    "target": "CO_PL026"
+   },
+   "CO_EX022": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest on Term Loans",
+    "action": "map",
+    "target": "CO_PL028"
+   },
+   "CO_EX023": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest on CC / OD",
+    "action": "map",
+    "target": "CO_PL029"
+   },
+   "CO_EX024": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Bank Charges",
+    "action": "map",
+    "target": "CO_PL031"
+   },
+   "CO_EX025": {
+    "old_heading": "Depreciation & Amortisation",
+    "old_sub_heading": "Depreciation – Tangible Assets",
+    "action": "map",
+    "target": "CO_PL033"
+   },
+   "CO_EX026": {
+    "old_heading": "Depreciation & Amortisation",
+    "old_sub_heading": "Amortisation – Intangible Assets",
+    "action": "map",
+    "target": "CO_PL034"
+   },
+   "CO_EX027": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Power & Fuel",
+    "action": "map",
+    "target": "CO_PL035"
+   },
+   "CO_EX028": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Rent",
+    "action": "map",
+    "target": "CO_PL039"
+   },
+   "CO_EX029": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Repairs & Maintenance",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all repairs; Schedule III needs repairs to buildings and to machinery shown separately, so choose per ledger."
+   },
+   "CO_EX030": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Insurance",
+    "action": "map",
+    "target": "CO_PL041"
+   },
+   "CO_EX031": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Printing & Stationery",
+    "action": "map",
+    "target": "CO_PL042"
+   },
+   "CO_EX032": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Travelling & Conveyance",
+    "action": "map",
+    "target": "CO_PL044"
+   },
+   "CO_EX033": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Communication Expenses",
+    "action": "map",
+    "target": "CO_PL043"
+   },
+   "CO_EX034": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Professional & Legal Fees",
+    "action": "map",
+    "target": "CO_PL045"
+   },
+   "CO_EX035": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Audit Fees",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all audit fees; Schedule III splits payments to the auditor as auditor, for taxation matters, company law matters and other services, so choose per ledger."
+   },
+   "CO_EX036": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Advertisement & Sales Promotion",
+    "action": "map",
+    "target": "CO_PL047"
+   },
+   "CO_EX037": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "GST / Taxes & Duties",
+    "action": "map",
+    "target": "CO_PL040"
+   },
+   "CO_EX038": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Bad Debts Written Off",
+    "action": "map",
+    "target": "CO_PL050"
+   },
+   "CO_EX039": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Miscellaneous Expenses",
+    "action": "map",
+    "target": "CO_PL057"
+   },
+   "CO_EX021A": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Commission to Employees",
+    "action": "manual_review",
+    "target": null,
+    "reason": "No commission-to-employees line in the new master; bonus and incentives is a different item. Likely home is Salaries and wages (CO_PL021); confirm per ledger."
+   },
+   "CO_EX021B": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Leave Encashment Expense",
+    "action": "map",
+    "target": "CO_PL025"
+   },
+   "CO_EX040": {
+    "old_heading": "Current Tax",
+    "old_sub_heading": "Current Income Tax",
+    "action": "map",
+    "target": "CO_PL058"
+   },
+   "CO_EX041": {
+    "old_heading": "Deferred Tax",
+    "old_sub_heading": "Deferred Tax (Charge) / Credit",
+    "action": "map",
+    "target": "CO_PL059"
+   }
+  },
+  "LLP": {
+   "LL_EL001": {
+    "old_heading": "Partners' Capital Account",
+    "old_sub_heading": "Capital Contribution",
+    "action": "map",
+    "target": "LL_EL001"
+   },
+   "LL_EL002": {
+    "old_heading": "Partners' Capital Account",
+    "old_sub_heading": "Accumulated Profit / (Loss)",
+    "action": "map",
+    "target": "LL_EL006"
+   },
+   "LL_EL003": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "LL_EL005"
+   },
+   "LL_EL004": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Loans from Banks (Secured)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "LL_EL005": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Loans from Partners",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "LL_EL006": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Other Unsecured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "LL_EL007": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Creditors for Goods",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no MSME split; choose the MSME or the other-creditors line for each ledger (MSMED Act s.22 disclosure)."
+   },
+   "LL_EL008": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Other Payables",
+    "action": "map",
+    "target": "LL_EL029"
+   },
+   "LL_EL009": {
+    "old_heading": "Provisions",
+    "old_sub_heading": "Provision for Tax",
+    "action": "map",
+    "target": "LL_EL030"
+   },
+   "LL_AS010": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Tangible Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "LL_AS011": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Intangible Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held intangibles net of amortisation; new master has gross-cost lines and a separate accumulated amortisation contra, so map cost and amortisation separately."
+   },
+   "LL_AS012": {
+    "old_heading": "Long-Term Investments",
+    "old_sub_heading": "Investments",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all long-term investments; new master splits by investment class, so choose per ledger."
+   },
+   "LL_AS013": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "LL_AS036"
+   },
+   "LL_AS014": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all bank balances; new master separates current accounts (cash) from fixed / term deposits, so choose per ledger."
+   },
+   "LL_AS015": {
+    "old_heading": "Debtors",
+    "old_sub_heading": "Trade Receivables",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no ageing split; choose the less-than or more-than six months bucket for each ledger."
+   },
+   "LL_AS016": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all loans and advances with no maturity or nature split; choose the long-term or short-term line for each ledger."
+   },
+   "LL_AS017": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "LL_AS046"
+   },
+   "LL_IN018": {
+    "old_heading": "Revenue from Operations",
+    "old_sub_heading": "Sale of Products / Services",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line combined sale of products and services; new master shows them separately, so choose per ledger."
+   },
+   "LL_IN019": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Interest & Other Income",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line combined interest and other income; new master splits interest, dividend, gains and other income, so choose per ledger."
+   },
+   "LL_EX020": {
+    "old_heading": "Cost of Materials / Purchases",
+    "old_sub_heading": "Cost of Goods Sold / Purchases",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all purchases; new master separates raw materials from stock-in-trade, so choose per ledger."
+   },
+   "LL_EX021": {
+    "old_heading": "Changes in Inventories",
+    "old_sub_heading": "Inventory Change (Opening – Closing)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held the net inventory change (opening less closing); new master has separate opening and closing stock lines, split by raw materials and other inventories."
+   },
+   "LL_EX022": {
+    "old_heading": "Employee Benefit Expenses",
+    "old_sub_heading": "Salaries, Wages & Staff Costs",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all staff costs; new master splits salaries, PF contributions, gratuity and staff welfare, so choose per ledger."
+   },
+   "LL_EX023": {
+    "old_heading": "Partners' Remuneration",
+    "old_sub_heading": "Remuneration to Designated Partners",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all partners' remuneration; new master splits salary, commission, bonus and interest on capital, so choose per ledger."
+   },
+   "LL_EX024": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest & Finance Charges",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all finance costs; new master splits interest on loans, CC / OD interest, bank charges and other finance costs, so choose per ledger."
+   },
+   "LL_EX025": {
+    "old_heading": "Depreciation & Amortisation",
+    "old_sub_heading": "Depreciation & Amortisation",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line combined depreciation and amortisation; new master shows them separately, so choose per ledger."
+   },
+   "LL_EX026": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Administrative & Other Expenses",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all other expenses; new master lists rent, repairs, insurance etc. separately, so choose per ledger."
+   },
+   "LL_EX027": {
+    "old_heading": "Provision for Tax",
+    "old_sub_heading": "Income Tax Provision",
+    "action": "map",
+    "target": "LL_PL046"
+   },
+   "NC_EL001": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Capital as at Beginning",
+    "action": "map",
+    "target": "LL_EL001"
+   },
+   "NC_EL002": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Add: Net Profit for the Year",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line was profit credited to the capital account; new target is undistributed surplus retained in reserves. Confirm how the LLP agreement allocates profit."
+   },
+   "NC_AS003": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Less: Drawings",
+    "action": "map",
+    "target": "LL_EL002"
+   },
+   "NC_EL004": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "LL_EL005"
+   },
+   "NC_EL005": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Secured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL006": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Unsecured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL007": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Creditors for Goods & Services",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no MSME split; choose the MSME or the other-creditors line for each ledger (MSMED Act s.22 disclosure)."
+   },
+   "NC_EL008": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Outstanding Expenses",
+    "action": "map",
+    "target": "LL_EL029"
+   },
+   "NC_EL009": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Advance from Customers",
+    "action": "map",
+    "target": "LL_EL105"
+   },
+   "NC_EL010": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Statutory Dues",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all statutory dues; new master shows GST payable and TDS payable separately, so choose per ledger."
+   },
+   "NC_EL011": {
+    "old_heading": "Provisions",
+    "old_sub_heading": "Provision for Tax",
+    "action": "map",
+    "target": "LL_EL030"
+   },
+   "NC_AS012": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Tangible Fixed Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "NC_AS013": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Intangible Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held intangibles net of amortisation; new master has gross-cost lines and a separate accumulated amortisation contra, so map cost and amortisation separately."
+   },
+   "NC_AS014": {
+    "old_heading": "Long-Term Investments",
+    "old_sub_heading": "Long-Term Investments",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all long-term investments; new master splits by investment class, so choose per ledger."
+   },
+   "NC_AS015": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "LL_AS036"
+   },
+   "NC_AS016": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all bank balances; new master separates current accounts (cash) from fixed / term deposits, so choose per ledger."
+   },
+   "NC_AS017": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Stock-in-Trade",
+    "action": "map",
+    "target": "LL_AS032"
+   },
+   "NC_AS018": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Trade Receivables (Debtors)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no ageing split; choose the less-than or more-than six months bucket for each ledger."
+   },
+   "NC_AS019": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all loans and advances with no maturity or nature split; choose the long-term or short-term line for each ledger."
+   },
+   "NC_AS020": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "LL_AS046"
+   },
+   "NC_IN001": {
+    "old_heading": "Gross Revenue",
+    "old_sub_heading": "Sales / Turnover",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line combined sale of products and services; new master shows them separately, so choose per ledger."
+   },
+   "NC_IN002": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Other Income",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all other income; new master shows interest income (investing in cash flow) separately, so choose per ledger."
+   },
+   "NC_EX003": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Opening Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX004": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Purchases",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all purchases; new master separates raw materials from stock-in-trade, so choose per ledger."
+   },
+   "NC_IN005": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Less: Closing Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX006": {
+    "old_heading": "Employee Expenses",
+    "old_sub_heading": "Salaries & Wages",
+    "action": "map",
+    "target": "LL_PL015"
+   },
+   "NC_EX007": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest & Finance Charges",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all finance costs; new master splits interest on loans, CC / OD interest, bank charges and other finance costs, so choose per ledger."
+   },
+   "NC_EX008": {
+    "old_heading": "Depreciation",
+    "old_sub_heading": "Depreciation",
+    "action": "map",
+    "target": "LL_PL023"
+   },
+   "NC_EX009": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Administrative & Other Expenses",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all other expenses; new master lists rent, repairs, insurance etc. separately, so choose per ledger."
+   }
+  },
+  "PROP": {
+   "NC_EL001": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Capital as at Beginning",
+    "action": "map",
+    "target": "NC_EL001"
+   },
+   "NC_EL002": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Add: Net Profit for the Year",
+    "action": "map",
+    "target": "NC_EL002"
+   },
+   "NC_AS003": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Less: Drawings",
+    "action": "map",
+    "target": "NC_AS003"
+   },
+   "NC_EL004": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "NC_EL004"
+   },
+   "NC_EL005": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Secured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL006": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Unsecured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL007": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Creditors for Goods & Services",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no MSME split; choose the MSME or the other-creditors line for each ledger (MSMED Act s.22 disclosure)."
+   },
+   "NC_EL008": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Outstanding Expenses",
+    "action": "map",
+    "target": "NC_EL008"
+   },
+   "NC_EL009": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Advance from Customers",
+    "action": "map",
+    "target": "NC_EL009"
+   },
+   "NC_EL010": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Statutory Dues",
+    "action": "map",
+    "target": "NC_EL010"
+   },
+   "NC_EL011": {
+    "old_heading": "Provisions",
+    "old_sub_heading": "Provision for Tax",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Proprietor is taxed personally, so there is no provision-for-tax line; such a ledger is usually drawings. Confirm per ledger."
+   },
+   "NC_AS012": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Tangible Fixed Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "NC_AS013": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Intangible Assets (Net Block)",
+    "action": "map",
+    "target": "NC_AS013"
+   },
+   "NC_AS014": {
+    "old_heading": "Long-Term Investments",
+    "old_sub_heading": "Long-Term Investments",
+    "action": "map",
+    "target": "NC_AS014"
+   },
+   "NC_AS015": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "NC_AS015"
+   },
+   "NC_AS016": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all bank balances; new master separates current accounts (cash) from fixed / term deposits, so choose per ledger."
+   },
+   "NC_AS017": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Stock-in-Trade",
+    "action": "map",
+    "target": "NC_AS017"
+   },
+   "NC_AS018": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Trade Receivables (Debtors)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no ageing split; choose the less-than or more-than six months bucket for each ledger."
+   },
+   "NC_AS019": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all loans and advances with no maturity or nature split; choose the long-term or short-term line for each ledger."
+   },
+   "NC_AS020": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "NC_AS020"
+   },
+   "NC_IN001": {
+    "old_heading": "Gross Revenue",
+    "old_sub_heading": "Sales / Turnover",
+    "action": "map",
+    "target": "NC_IN001"
+   },
+   "NC_IN002": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Other Income",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all other income; new master shows interest income (investing in cash flow) separately, so choose per ledger."
+   },
+   "NC_EX003": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Opening Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX004": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Purchases",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all purchases; new master separates raw materials from stock-in-trade, so choose per ledger."
+   },
+   "NC_IN005": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Less: Closing Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX006": {
+    "old_heading": "Employee Expenses",
+    "old_sub_heading": "Salaries & Wages",
+    "action": "map",
+    "target": "NC_EX006"
+   },
+   "NC_EX007": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest & Finance Charges",
+    "action": "map",
+    "target": "NC_EX007"
+   },
+   "NC_EX008": {
+    "old_heading": "Depreciation",
+    "old_sub_heading": "Depreciation",
+    "action": "map",
+    "target": "NC_EX008"
+   },
+   "NC_EX009": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Administrative & Other Expenses",
+    "action": "map",
+    "target": "NC_EX009"
+   },
+   "PR_AS001": {
+    "old_heading": "Capital Work-in-Progress",
+    "old_sub_heading": "Capital Work-in-Progress",
+    "action": "map",
+    "target": "PR_AS001"
+   },
+   "PR_AS002": {
+    "old_heading": "Intangible Assets",
+    "old_sub_heading": "Intangible Assets (Net Block)",
+    "action": "map",
+    "target": "NC_AS013"
+   },
+   "PR_AS003": {
+    "old_heading": "Long-Term Loans & Advances",
+    "old_sub_heading": "Security Deposits & Advances",
+    "action": "map",
+    "target": "PR_AS003"
+   },
+   "PR_AS004": {
+    "old_heading": "Other Non-Current Assets",
+    "old_sub_heading": "Other Non-Current Assets",
+    "action": "map",
+    "target": "PR_AS004"
+   },
+   "PR_EL005": {
+    "old_heading": "Long-Term Borrowings",
+    "old_sub_heading": "Long-Term Borrowings (secured)",
+    "action": "map",
+    "target": "PR_EL005"
+   },
+   "PR_EL006": {
+    "old_heading": "Long-Term Provisions",
+    "old_sub_heading": "Long-Term Provisions",
+    "action": "map",
+    "target": "PR_EL006"
+   }
+  },
+  "PART": {
+   "NC_EL001": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Capital as at Beginning",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old single capital account had no fixed / fluctuating split; confirm the firm's capital method before choosing the line."
+   },
+   "NC_EL002": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Add: Net Profit for the Year",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line credited profit to a single capital account; new target is the partners' current account. Confirm the firm's capital method."
+   },
+   "NC_AS003": {
+    "old_heading": "Capital Account",
+    "old_sub_heading": "Less: Drawings",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line debited drawings to a single capital account; new target is the partners' current account. Confirm the firm's capital method."
+   },
+   "NC_EL004": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "NC_EL004"
+   },
+   "NC_EL005": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Secured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL006": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Unsecured Loans",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no maturity split; choose long-term or short-term borrowings (cash credit and overdraft are short-term) for each ledger."
+   },
+   "NC_EL007": {
+    "old_heading": "Trade Payables",
+    "old_sub_heading": "Creditors for Goods & Services",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no MSME split; choose the MSME or the other-creditors line for each ledger (MSMED Act s.22 disclosure)."
+   },
+   "NC_EL008": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Outstanding Expenses",
+    "action": "map",
+    "target": "NC_EL008"
+   },
+   "NC_EL009": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Advance from Customers",
+    "action": "map",
+    "target": "NC_EL009"
+   },
+   "NC_EL010": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Statutory Dues",
+    "action": "map",
+    "target": "NC_EL010"
+   },
+   "NC_EL011": {
+    "old_heading": "Provisions",
+    "old_sub_heading": "Provision for Tax",
+    "action": "map",
+    "target": "NC_EL011"
+   },
+   "NC_AS012": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Tangible Fixed Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "NC_AS013": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Intangible Assets (Net Block)",
+    "action": "map",
+    "target": "NC_AS013"
+   },
+   "NC_AS014": {
+    "old_heading": "Long-Term Investments",
+    "old_sub_heading": "Long-Term Investments",
+    "action": "map",
+    "target": "NC_AS014"
+   },
+   "NC_AS015": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "NC_AS015"
+   },
+   "NC_AS016": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all bank balances; new master separates current accounts (cash) from fixed / term deposits, so choose per ledger."
+   },
+   "NC_AS017": {
+    "old_heading": "Inventories",
+    "old_sub_heading": "Stock-in-Trade",
+    "action": "map",
+    "target": "NC_AS017"
+   },
+   "NC_AS018": {
+    "old_heading": "Trade Receivables",
+    "old_sub_heading": "Trade Receivables (Debtors)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line had no ageing split; choose the less-than or more-than six months bucket for each ledger."
+   },
+   "NC_AS019": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all loans and advances with no maturity or nature split; choose the long-term or short-term line for each ledger."
+   },
+   "NC_AS020": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "NC_AS020"
+   },
+   "NC_IN001": {
+    "old_heading": "Gross Revenue",
+    "old_sub_heading": "Sales / Turnover",
+    "action": "map",
+    "target": "NC_IN001"
+   },
+   "NC_IN002": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Other Income",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all other income; new master shows interest income (investing in cash flow) separately, so choose per ledger."
+   },
+   "NC_EX003": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Opening Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX004": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Purchases",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all purchases; new master separates raw materials from stock-in-trade, so choose per ledger."
+   },
+   "NC_IN005": {
+    "old_heading": "Cost of Goods",
+    "old_sub_heading": "Less: Closing Stock",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all inventories; new master puts raw materials in cost of materials consumed, separate from finished goods, WIP and stock-in-trade, so choose per ledger."
+   },
+   "NC_EX006": {
+    "old_heading": "Employee Expenses",
+    "old_sub_heading": "Salaries & Wages",
+    "action": "map",
+    "target": "NC_EX006"
+   },
+   "NC_EX007": {
+    "old_heading": "Finance Costs",
+    "old_sub_heading": "Interest & Finance Charges",
+    "action": "map",
+    "target": "NC_EX007"
+   },
+   "NC_EX008": {
+    "old_heading": "Depreciation",
+    "old_sub_heading": "Depreciation",
+    "action": "map",
+    "target": "NC_EX008"
+   },
+   "NC_EX009": {
+    "old_heading": "Other Expenses",
+    "old_sub_heading": "Administrative & Other Expenses",
+    "action": "map",
+    "target": "NC_EX009"
+   },
+   "PT_EL001": {
+    "old_heading": "Partners' Fixed Capital",
+    "old_sub_heading": "Fixed Capital Accounts",
+    "action": "map",
+    "target": "PT_EL001"
+   },
+   "PT_EL002": {
+    "old_heading": "Partners' Current Account",
+    "old_sub_heading": "Current Accounts (Fluctuating)",
+    "action": "map",
+    "target": "PT_EL002"
+   },
+   "PT_EL003": {
+    "old_heading": "Partners' Capital Accounts",
+    "old_sub_heading": "Capital Accounts (Fluctuating)",
+    "action": "map",
+    "target": "PT_EL003"
+   },
+   "PT_EX004": {
+    "old_heading": "Partners' Remuneration",
+    "old_sub_heading": "Remuneration to Partners (Sec 40b)",
+    "action": "map",
+    "target": "PT_EX004"
+   },
+   "PT_EX005": {
+    "old_heading": "Interest on Capital",
+    "old_sub_heading": "Interest on Partners' Capital",
+    "action": "map",
+    "target": "PT_EX005"
+   },
+   "PT_EX006": {
+    "old_heading": "Profit Appropriation",
+    "old_sub_heading": "Share of Profit per Partner",
+    "action": "map",
+    "target": "PT_EX006"
+   },
+   "PT_EX007": {
+    "old_heading": "Provision for Income Tax",
+    "old_sub_heading": "Current Tax (@ 30% + surcharge)",
+    "action": "map",
+    "target": "PT_EX007"
+   }
+  },
+  "AOP": {
+   "AO_EL001": {
+    "old_heading": "Capital Fund",
+    "old_sub_heading": "Members' Capital Fund (Opening)",
+    "action": "map",
+    "target": "AO_EL001"
+   },
+   "AO_EL002": {
+    "old_heading": "Earmarked Funds",
+    "old_sub_heading": "Sinking Fund",
+    "action": "map",
+    "target": "AO_EL002"
+   },
+   "AO_EL003": {
+    "old_heading": "Earmarked Funds",
+    "old_sub_heading": "Development Fund",
+    "action": "map",
+    "target": "AO_EL003"
+   },
+   "AO_EL004": {
+    "old_heading": "Reserves & Surplus",
+    "old_sub_heading": "General Reserve",
+    "action": "map",
+    "target": "AO_EL004"
+   },
+   "AO_EL005": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Secured Loans",
+    "action": "map",
+    "target": "AO_EL005"
+   },
+   "AO_EL006": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Member Deposits (Refundable)",
+    "action": "map",
+    "target": "AO_EL006"
+   },
+   "AO_EL007": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Outstanding Expenses",
+    "action": "map",
+    "target": "AO_EL007"
+   },
+   "AO_EL008": {
+    "old_heading": "Other Current Liabilities",
+    "old_sub_heading": "Advance from Members",
+    "action": "map",
+    "target": "AO_EL008"
+   },
+   "AO_AS009": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Fixed Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "AO_AS010": {
+    "old_heading": "Long-Term Investments",
+    "old_sub_heading": "Investments – FDs / Bonds",
+    "action": "map",
+    "target": "AO_AS010"
+   },
+   "AO_AS011": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "AO_AS011"
+   },
+   "AO_AS012": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "map",
+    "target": "AO_AS012"
+   },
+   "AO_AS013": {
+    "old_heading": "Debtors",
+    "old_sub_heading": "Maintenance Dues Receivable",
+    "action": "map",
+    "target": "AO_AS013"
+   },
+   "AO_AS014": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances",
+    "action": "map",
+    "target": "AO_AS014"
+   },
+   "AO_AS015": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Other Current Assets",
+    "action": "map",
+    "target": "AO_AS015"
+   },
+   "AO_IN001": {
+    "old_heading": "Maintenance Income",
+    "old_sub_heading": "Maintenance Charges Collected",
+    "action": "map",
+    "target": "AO_IN001"
+   },
+   "AO_IN002": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Interest on FDs",
+    "action": "map",
+    "target": "AO_IN002"
+   },
+   "AO_IN003": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Other Receipts",
+    "action": "map",
+    "target": "AO_IN003"
+   },
+   "AO_EX001": {
+    "old_heading": "Establishment Expenses",
+    "old_sub_heading": "Salaries & Staff Expenses",
+    "action": "map",
+    "target": "AO_EX001"
+   },
+   "AO_EX002": {
+    "old_heading": "Maintenance Expenses",
+    "old_sub_heading": "Common Area Maintenance",
+    "action": "map",
+    "target": "AO_EX002"
+   },
+   "AO_EX003": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Administrative & Other Expenses",
+    "action": "map",
+    "target": "AO_EX003"
+   },
+   "AO_EX004": {
+    "old_heading": "Depreciation",
+    "old_sub_heading": "Depreciation",
+    "action": "map",
+    "target": "AO_EX004"
+   },
+   "AO_IN010": {
+    "old_heading": "Maintenance Income",
+    "old_sub_heading": "Car Parking / Other Charges",
+    "action": "map",
+    "target": "AO_IN010"
+   },
+   "AO_IN011": {
+    "old_heading": "Maintenance Income",
+    "old_sub_heading": "Sub-letting / Hall Rental Income",
+    "action": "map",
+    "target": "AO_IN011"
+   },
+   "AO_EX010": {
+    "old_heading": "Establishment Expenses",
+    "old_sub_heading": "Security & Housekeeping",
+    "action": "map",
+    "target": "AO_EX010"
+   },
+   "AO_EX011": {
+    "old_heading": "Establishment Expenses",
+    "old_sub_heading": "Electricity – Common Areas",
+    "action": "map",
+    "target": "AO_EX011"
+   },
+   "AO_EX012": {
+    "old_heading": "Maintenance Expenses",
+    "old_sub_heading": "Lift / Pump Maintenance",
+    "action": "map",
+    "target": "AO_EX012"
+   },
+   "AO_EX013": {
+    "old_heading": "Maintenance Expenses",
+    "old_sub_heading": "Civil Repairs & Upkeep",
+    "action": "map",
+    "target": "AO_EX013"
+   },
+   "AO_EX014": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Printing, Postage & Stationery",
+    "action": "map",
+    "target": "AO_EX014"
+   },
+   "AO_EX015": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Audit Fees",
+    "action": "map",
+    "target": "AO_EX015"
+   }
+  },
+  "NPO": {
+   "TR_EL001": {
+    "old_heading": "Corpus Fund",
+    "old_sub_heading": "Corpus Contributions",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line was the corpus contributions ledger; new master splits opening corpus from corpus donations received in the year (TR_EL027), so choose per ledger."
+   },
+   "TR_EL002": {
+    "old_heading": "Corpus Fund",
+    "old_sub_heading": "Accumulated Surplus",
+    "action": "map",
+    "target": "TR_EL002"
+   },
+   "TR_EL003": {
+    "old_heading": "Specific Funds",
+    "old_sub_heading": "Building Fund",
+    "action": "map",
+    "target": "TR_EL003"
+   },
+   "TR_EL004": {
+    "old_heading": "Specific Funds",
+    "old_sub_heading": "Education Fund",
+    "action": "map",
+    "target": "TR_EL004"
+   },
+   "TR_EL005": {
+    "old_heading": "Unsecured Loans",
+    "old_sub_heading": "Loans from Donors/Trustees",
+    "action": "map",
+    "target": "TR_EL005"
+   },
+   "TR_EL006": {
+    "old_heading": "Current Liabilities",
+    "old_sub_heading": "Outstanding Expenses",
+    "action": "map",
+    "target": "TR_EL006"
+   },
+   "TR_AS007": {
+    "old_heading": "Fixed Assets",
+    "old_sub_heading": "Fixed Assets (Net Block)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line held net block (cost less depreciation); new master has a gross-cost line and a separate accumulated depreciation contra, so cost and depreciation ledgers must be mapped separately."
+   },
+   "TR_AS008": {
+    "old_heading": "Investments",
+    "old_sub_heading": "Corpus Investments (FDs/Bonds)",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered corpus FDs and bonds; new master separates fixed deposits from securities, bonds and equity, so choose per ledger."
+   },
+   "TR_AS009": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Cash in Hand",
+    "action": "map",
+    "target": "TR_AS009"
+   },
+   "TR_AS010": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "Bank Balances",
+    "action": "map",
+    "target": "TR_AS010"
+   },
+   "TR_AS011": {
+    "old_heading": "Other Current Assets",
+    "old_sub_heading": "Receivables & Other Assets",
+    "action": "map",
+    "target": "TR_AS011"
+   },
+   "TR_IN001": {
+    "old_heading": "Donations & Grants",
+    "old_sub_heading": "Corpus Donations",
+    "action": "map",
+    "target": "TR_EL027",
+    "reason": "Second pass 2026-11-12: corpus donations are credited direct to the Corpus Fund, not to I&E (ICAI BGM on NCEs, MCQ 24, PDF p24); master line TR_IN013 removed."
+   },
+   "TR_IN002": {
+    "old_heading": "Donations & Grants",
+    "old_sub_heading": "General Donations",
+    "action": "map",
+    "target": "TR_IN014"
+   },
+   "TR_IN003": {
+    "old_heading": "Income from Activities",
+    "old_sub_heading": "Fees / Course Charges",
+    "action": "map",
+    "target": "TR_IN015"
+   },
+   "TR_IN004": {
+    "old_heading": "Other Income",
+    "old_sub_heading": "Interest & Investment Income",
+    "action": "map",
+    "target": "TR_IN004"
+   },
+   "TR_EX001": {
+    "old_heading": "Programme Expenses",
+    "old_sub_heading": "Programme & Project Expenses",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all programme expenses; new master separates direct expenses from field and beneficiary costs, so choose per ledger."
+   },
+   "TR_EX002": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Staff Costs",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered all staff costs; new master separates salaries from PF, ESI and gratuity contributions, so choose per ledger."
+   },
+   "TR_EX003": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Administrative & Office Expenses",
+    "action": "map",
+    "target": "TR_EX003"
+   },
+   "TR_EX004": {
+    "old_heading": "Depreciation",
+    "old_sub_heading": "Depreciation",
+    "action": "map",
+    "target": "TR_EX004"
+   },
+   "TR_EL020": {
+    "old_heading": "Capital Grants Received",
+    "old_sub_heading": "Capital Grants – Deferred (Govt / CSR)",
+    "action": "map",
+    "target": "TR_EL020"
+   },
+   "TR_AS021": {
+    "old_heading": "Corpus Investments",
+    "old_sub_heading": "Corpus Investments – FDs / Bonds / Equity",
+    "action": "manual_review",
+    "target": null,
+    "reason": "Old line covered corpus FDs, bonds and equity; new master separates fixed deposits (TR_AS008) from securities, bonds and equity, so choose per ledger."
+   },
+   "TR_AS022": {
+    "old_heading": "Other Investments",
+    "old_sub_heading": "Other Investments (non-corpus)",
+    "action": "map",
+    "target": "TR_AS022"
+   },
+   "TR_AS023": {
+    "old_heading": "Cash & Bank",
+    "old_sub_heading": "FCRA Bank Account (separate)",
+    "action": "map",
+    "target": "TR_AS023"
+   },
+   "TR_AS024": {
+    "old_heading": "Debtors",
+    "old_sub_heading": "Grants Receivable",
+    "action": "map",
+    "target": "TR_AS024"
+   },
+   "TR_AS025": {
+    "old_heading": "Loans & Advances",
+    "old_sub_heading": "Loans & Advances – Programme",
+    "action": "map",
+    "target": "TR_AS025"
+   },
+   "TR_EL026": {
+    "old_heading": "Secured Loans",
+    "old_sub_heading": "Secured Loans – Banks",
+    "action": "map",
+    "target": "TR_EL026"
+   },
+   "TR_IN010": {
+    "old_heading": "Revenue Grants",
+    "old_sub_heading": "Government / State Grants",
+    "action": "map",
+    "target": "TR_IN010"
+   },
+   "TR_IN011": {
+    "old_heading": "Revenue Grants",
+    "old_sub_heading": "CSR Funding from Corporates",
+    "action": "map",
+    "target": "TR_IN011"
+   },
+   "TR_IN012": {
+    "old_heading": "Revenue Grants",
+    "old_sub_heading": "Foreign Grants (FCRA)",
+    "action": "map",
+    "target": "TR_IN012"
+   },
+   "TR_IN013": {
+    "old_heading": "Donations",
+    "old_sub_heading": "Corpus Donations",
+    "action": "map",
+    "target": "TR_EL027",
+    "reason": "Second pass 2026-11-12: corpus donations are credited direct to the Corpus Fund, not to I&E (ICAI BGM on NCEs, MCQ 24, PDF p24); master line TR_IN013 removed."
+   },
+   "TR_IN014": {
+    "old_heading": "Donations",
+    "old_sub_heading": "General Donations",
+    "action": "map",
+    "target": "TR_IN014"
+   },
+   "TR_IN015": {
+    "old_heading": "Programme Income",
+    "old_sub_heading": "Fees / Training / Course Charges",
+    "action": "map",
+    "target": "TR_IN015"
+   },
+   "TR_IN016": {
+    "old_heading": "Programme Income",
+    "old_sub_heading": "Subscriptions & Membership Fees",
+    "action": "map",
+    "target": "TR_IN016"
+   },
+   "TR_EX010": {
+    "old_heading": "Programme Expenses",
+    "old_sub_heading": "Programme / Project Direct Expenses",
+    "action": "map",
+    "target": "TR_EX010"
+   },
+   "TR_EX011": {
+    "old_heading": "Programme Expenses",
+    "old_sub_heading": "Field Activities & Beneficiary Costs",
+    "action": "map",
+    "target": "TR_EX011"
+   },
+   "TR_EX012": {
+    "old_heading": "Establishment Expenses",
+    "old_sub_heading": "Staff Salaries & Allowances",
+    "action": "map",
+    "target": "TR_EX012"
+   },
+   "TR_EX013": {
+    "old_heading": "Establishment Expenses",
+    "old_sub_heading": "PF / ESI / Gratuity",
+    "action": "map",
+    "target": "TR_EX013"
+   },
+   "TR_EX014": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Rent, Electricity & Utilities",
+    "action": "map",
+    "target": "TR_EX014"
+   },
+   "TR_EX015": {
+    "old_heading": "Administrative Expenses",
+    "old_sub_heading": "Audit Fees & Professional Charges",
+    "action": "map",
+    "target": "TR_EX015"
+   }
+  }
+ }
+}

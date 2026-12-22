@@ -1,0 +1,45 @@
+# FinStruct S0 - exact versions; FinStruct.bat installs prebuilt wheels only (--only-binary=:all:), checked for Windows x64, Python 3.10 or newer (the installer adds Python 3.12 itself if none is found)
+fastapi==0.162.0
+uvicorn==0.54.0
+pydantic==2.13.5
+cryptography==50.0.1
+# S2: reading .xlsx trial balances (CSV and Tally XML need no extra package)
+openpyxl==3.1.5
+et-xmlfile==2.0.0
+# desktop window (Microsoft Edge WebView2 through pythonnet); proxy_tools, a pure-Python helper of pywebview, has no wheel and
+# is installed first on its own by install.bat / FinStruct.bat
+pywebview==6.2.1 ; sys_platform == "win32"
+pythonnet==3.2.1 ; sys_platform == "win32"
+clr_loader==0.3.1 ; sys_platform == "win32"
+bottle==0.13.4 ; sys_platform == "win32"
+proxy_tools==0.1.0 ; sys_platform == "win32"
+# S10: Word and PDF exports (prebuilt wheels)
+python-docx==1.2.0
+lxml==6.1.3
+reportlab==5.1.0
+pillow==13.0.0
+charset-normalizer==3.5.2
+typing_extensions==4.16.0
+# S9: language model layer (official Anthropic SDK, httpx2 based)
+anthropic==2.8.0
+httpx2==2.16.0
+httpcore2==2.16.0
+jiter==0.19.0
+anyio==4.16.0
+sniffio==1.3.1
+docstring_parser==0.18.0
+truststore==0.10.5
+# transitive packages, pinned to the tested set
+starlette==1.10.0
+h11==0.16.0
+certifi==2026.10.23
+idna==3.20
+click==8.5.1
+colorama==0.4.6
+cffi==2.1.1
+pycparser==3.12
+annotated-types==0.8.0
+pydantic_core==2.46.5
+typing-inspection==0.4.5
+annotated-doc==0.0.6
+opentelemetry-api==1.45.2

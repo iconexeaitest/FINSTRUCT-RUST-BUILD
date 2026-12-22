@@ -1,0 +1,87 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+NC_EL001,BS,Capital account,Balance at the beginning of the year,Proprietor's funds
+PR_EL007,BS,Capital account,Add: Capital introduced during the year,Proprietor's funds
+NC_EL002,BS,Capital account,Add: Net profit for the year,Proprietor's funds
+NC_AS003,BS,Capital account,Less: Drawings,Proprietor's funds
+NC_EL004,BS,Reserves and surplus,General reserve,Proprietor's funds
+PR_EL005,BS,Long-term borrowings,Term loans from banks and financial institutions — secured,Non-current liabilities
+PR_EL121,BS,Long-term borrowings,Term loans from other parties,Non-current liabilities
+NC_EL005,BS,Long-term borrowings,Other secured loans,Non-current liabilities
+NC_EL006,BS,Long-term borrowings,Unsecured loans,Non-current liabilities
+PR_EL122,BS,Long-term borrowings,Deferred payment liabilities,Non-current liabilities
+PR_EL123,BS,Long-term borrowings,Loans and advances from related parties,Non-current liabilities
+PR_EL124,BS,Long-term borrowings,Long-term maturities of finance lease obligations,Non-current liabilities
+PR_EL101,BS,Other long-term liabilities,Other long-term liabilities,Non-current liabilities
+PR_EL006,BS,Long-term provisions,Provision for employee benefits and others,Non-current liabilities
+PR_EL009,BS,Short-term borrowings,Loans repayable on demand from banks (cash credit / overdraft) — secured,Current liabilities
+PR_EL125,BS,Short-term borrowings,Loans repayable on demand from other parties,Current liabilities
+PR_EL126,BS,Short-term borrowings,Loans and advances from related parties,Current liabilities
+PR_EL127,BS,Short-term borrowings,Current maturities of long-term borrowings,Current liabilities
+PR_EL010,BS,Short-term borrowings,Other short-term borrowings,Current liabilities
+PR_EL011,BS,Trade payables,Total outstanding dues of micro enterprises and small enterprises,Current liabilities
+NC_EL007,BS,Trade payables,Total outstanding dues of creditors other than micro enterprises and small enterprises,Current liabilities
+NC_EL010,BS,Other current liabilities,Statutory dues payable,Current liabilities
+NC_EL008,BS,Other current liabilities,Outstanding expenses,Current liabilities
+NC_EL009,BS,Other current liabilities,Advances from customers,Current liabilities
+PR_EL012,BS,Other current liabilities,Other payables,Current liabilities
+PR_EL128,BS,Other current liabilities,Current maturities of finance lease obligations,Current liabilities
+PR_EL129,BS,Other current liabilities,Interest accrued but not due on borrowings,Current liabilities
+PR_EL130,BS,Other current liabilities,Interest accrued and due on borrowings,Current liabilities
+PR_EL131,BS,Other current liabilities,Income received in advance,Current liabilities
+PR_EL013,BS,Short-term provisions,Short-term provisions,Current liabilities
+PR_EL132,BS,Short-term provisions,Provision for employee benefits,Current liabilities
+NC_AS012,BS,"Property, Plant and Equipment","Property, Plant and Equipment — at cost",Non-current assets
+PR_AS133,BS,"Property, Plant and Equipment",Land,Non-current assets
+PR_AS134,BS,"Property, Plant and Equipment",Buildings,Non-current assets
+PR_AS135,BS,"Property, Plant and Equipment",Plant and equipment,Non-current assets
+PR_AS136,BS,"Property, Plant and Equipment",Furniture and fixtures,Non-current assets
+PR_AS137,BS,"Property, Plant and Equipment",Vehicles,Non-current assets
+PR_AS138,BS,"Property, Plant and Equipment",Office equipment,Non-current assets
+PR_AS139,BS,"Property, Plant and Equipment",Others (specify nature),Non-current assets
+PR_AS005,BS,"Property, Plant and Equipment",Less: Accumulated depreciation,Non-current assets
+NC_AS013,BS,Intangible assets,Intangible assets,Non-current assets
+PR_AS001,BS,Capital work-in-progress,Capital work-in-progress,Non-current assets
+PR_AS101,BS,Intangible assets under development,Intangible assets under development,Non-current assets
+NC_AS014,BS,Non-current investments,Long-term investments,Non-current assets
+PR_AS003,BS,Long-term loans and advances,Security deposits and advances,Non-current assets
+PR_AS103,BS,Long-term loans and advances,Capital advances,Non-current assets
+PR_AS140,BS,Long-term loans and advances,Loans and advances to related parties,Non-current assets
+PR_AS004,BS,Other non-current assets,Other non-current assets,Non-current assets
+PR_AS141,BS,Other non-current assets,Security deposits,Non-current assets
+PR_AS142,BS,Other non-current assets,Bank deposits with more than twelve months maturity,Non-current assets
+PR_AS104,BS,Current investments,Current investments,Current assets
+PR_AS105,BS,Inventories,Raw materials,Current assets
+PR_AS106,BS,Inventories,Work-in-progress,Current assets
+PR_AS107,BS,Inventories,Finished goods,Current assets
+NC_AS017,BS,Inventories,Stock-in-trade,Current assets
+PR_AS143,BS,Inventories,Stores and spares,Current assets
+PR_AS144,BS,Inventories,Loose tools,Current assets
+NC_AS018,BS,Trade receivables,Outstanding for a period less than six months from the date they are due for payment,Current assets
+PR_AS007,BS,Trade receivables,Outstanding for a period exceeding six months from the date they are due for payment,Current assets
+PR_AS108,BS,Trade receivables,Less: Allowance for bad and doubtful debts,Current assets
+NC_AS015,BS,Cash and bank balances,Cash on hand,Current assets
+NC_AS016,BS,Cash and bank balances,Balances with banks,Current assets
+PR_AS145,BS,Cash and bank balances,Deposits with original maturity of up to three months,Current assets
+PR_AS146,BS,Cash and bank balances,"Cheques, drafts on hand",Current assets
+PR_AS109,BS,Cash and bank balances,Bank deposits with original maturity of more than three months but less than twelve months (other bank balances),Current assets
+PR_AS147,BS,Cash and bank balances,Earmarked balances with banks (other bank balances),Current assets
+PR_AS148,BS,Cash and bank balances,Margin money or deposits under lien (other bank balances),Current assets
+NC_AS019,BS,Short-term loans and advances,Loans and advances,Current assets
+NC_AS020,BS,Other current assets,Other current assets,Current assets
+NC_IN001,PL,Revenue from operations,Sale of goods and services,Income
+PR_PL149,PL,Revenue from operations,Other operating revenues,Income
+NC_IN002,PL,Other income,Other income,Income
+PR_PL101,PL,Other income,Interest income,Income
+PR_PL150,PL,Other income,Dividend income,Income
+PR_PL151,PL,Other income,Net gain on sale of investments,Income
+PR_PL102,PL,Cost of materials consumed,Raw materials consumed,Expenses
+NC_EX004,PL,Purchases of stock-in-trade,Purchases,Expenses
+NC_EX003,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Opening stock,Expenses
+NC_IN005,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade",Less: Closing stock,Expenses
+NC_EX006,PL,Employee benefits expense,Salaries and wages,Expenses
+NC_EX007,PL,Finance costs,Interest and finance charges,Expenses
+NC_EX008,PL,Depreciation and amortisation expense,Depreciation and amortisation,Expenses
+NC_EX009,PL,Other expenses,Administrative and other expenses,Expenses
+PR_PL103,PL,Exceptional items,Exceptional items,Exceptional and extraordinary items
+PR_PL104,PL,Extraordinary items,Extraordinary items,Exceptional and extraordinary items
+PR_PL152,PL,Discontinuing operations,Profit / (loss) from discontinuing operations,Discontinuing operations

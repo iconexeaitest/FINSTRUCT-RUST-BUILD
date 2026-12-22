@@ -1,0 +1,925 @@
+[
+  {
+    "key": "small_company.paid_up_capital_max",
+    "value": 100000000,
+    "unit": "INR",
+    "text": "A company (other than a public company) qualifies as a small company under s. 2(85) if its paid-up capital does not exceed Rs. 10,00,00,000.",
+    "authority": "Companies Act 2013 s. 2(85)(i); Rule 2(1)(t), Companies (Specification of Definition Details) Rules 2014, as substituted by clause 2 of the Companies (Specification of Definition Details) Amendment Rules 2025 (G.S.R. 880(E), dated 1 December 2025)",
+    "effective_from": "2025-12-01",
+    "source_url": "file:ref files/law/MCA-Notification-20251202.pdf, p. 2",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Primary gazette text read directly this session: G.S.R. 880(E), Ministry of Corporate Affairs notification dated 1 December 2025 (Gazette of India, Extraordinary, Part II, Section 3(i), No. 794), substituting clause (t) of rule 2(1) of the Companies (Specification of Definition Details) Rules 2014 to read 'paid up capital and turnover of the small company shall not exceed rupees ten crores and rupees one hundred crores respectively.' The notification's own note confirms the principal rules were published vide G.S.R. 238(E) dated 31 March 2014 and were last amended vide G.S.R. 700(E) dated 15 September 2022 (i.e. the prior Rs. 4 crore/Rs. 40 crore limits). Rules take effect from the date of publication in the Official Gazette (1 December 2025, per rule 1(2) of the amendment). The G.S.R. 880(E) number and date are read from the notification itself, not from secondary commentary."
+  },
+  {
+    "key": "small_company.turnover_max",
+    "value": 1000000000,
+    "unit": "INR",
+    "text": "A company (other than a public company) qualifies as a small company under s. 2(85) if its turnover (per the P&L of the immediately preceding year) does not exceed Rs. 1,00,00,00,000.",
+    "authority": "Companies Act 2013 s. 2(85)(ii); Rule 2(1)(t), Companies (Specification of Definition Details) Rules 2014, as substituted by clause 2 of the Companies (Specification of Definition Details) Amendment Rules 2025 (G.S.R. 880(E), dated 1 December 2025)",
+    "effective_from": "2025-12-01",
+    "source_url": "file:ref files/law/MCA-Notification-20251202.pdf, p. 2",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Same primary gazette text as small_company.paid_up_capital_max (G.S.R. 880(E), 1 December 2025), which substitutes rule 2(1)(t) to read 'turnover ... shall not exceed ... rupees one hundred crores'. The notification's note confirms the principal rules (G.S.R. 238(E), 31 March 2014) were last amended vide G.S.R. 700(E) dated 15 September 2022 (the prior Rs. 40 crore turnover limit), consistent with secondary-source history (Rs. 20 crore from 2021, Rs. 40 crore from 2022). Effective from the date of publication in the Official Gazette (1 December 2025)."
+  },
+  {
+    "key": "small_company.exclusions",
+    "value": null,
+    "unit": null,
+    "text": "The proviso to s. 2(85) says nothing in the clause applies to: (A) a holding company or a subsidiary company; (B) a company registered under s. 8; or (C) a company or body corporate governed by any special Act. The main clause defines a small company as a company other than a public company with (i) paid-up share capital not exceeding fifty lakh rupees or such higher amount as may be prescribed, not more than ten crore rupees, and (ii) turnover as per the profit and loss account for the immediately preceding financial year not exceeding two crore rupees or such higher amount as may be prescribed, not more than one hundred crore rupees. Rule 2(1)(t) of the Companies (Specification of Definitions Details) Rules 2014, as shown substituted by the 2025 Amendment Rules: paid up capital and turnover of the small company shall not exceed rupees ten crores and rupees one hundred crores respectively.",
+    "authority": "Companies Act 2013 s. 2(85) and proviso (ICSI e-book, Chapter I); Companies (Specification of Definitions Details) Rules 2014, Rule 2(1)(t) (ICSI e-book, Chapter I of the Rules)",
+    "effective_from": "2013-08-30",
+    "source_url": "https://e-book.icsi.edu/Childwindow1.aspx?pageid=17381&type=CA",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The ICSI e-book is the Institute of Company Secretaries of India's reproduction of the text, not the gazette itself. Read 2026-11-12. Act page (s. 2, definitions): https://e-book.icsi.edu/Childwindow1.aspx?pageid=17381&type=CA . Rules page (Rule 2): https://e-book.icsi.edu/Childwindow1.aspx?pageid=17927&type=RU . Rule 2(1)(t) history shown in the Rules page footnotes: 2 crore / 20 crore (Amendment Rules 2021, effective 1 April 2021); 4 crore / 40 crore (Amendment Rules 2022, effective 15 September 2022); 10 crore / 100 crore (Amendment Rules 2025, effective date not stated on that page; the 1 December 2025 gazette date is in small_company.paid_up_capital_max). The Act page shows the proviso text as reproduced, without the Act's own amendment dates. effective_from 2013-08-30 is retained from the earlier entry and was not read on this page."
+  },
+  {
+    "key": "cash_flow.exempt_entities",
+    "value": null,
+    "unit": null,
+    "text": "The financial statement, with respect to a one person company, a small company, a dormant company, and a private company that is a start-up, may not include a cash flow statement.",
+    "authority": "Companies Act 2013 s. 2(40), proviso, per MCA Notification dated 13 June 2017, as reproduced in ICAI Handbook on Key Compliances and Exemptions for Private Limited Companies (Feb 2026 edition)",
+    "effective_from": "2017-07-27",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 40",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Proviso text read directly in the ICAI Handbook (p.40), matching rules.json's existing wording verbatim. The Handbook adds a nuance not previously captured: CASR 2006 exempted SMCs (the old Level II-IV accounting-standards scheme) from the cash flow statement, whereas CASR 2021 exempts 'small companies' specifically (the s.2(85) definition) - so a company that is an SMC under the AS classification but NOT a small company under s.2(85) must still prepare a cash flow statement. Because the small-company threshold has risen sharply (see small_company.* below, still unverified), far more private companies will now qualify for this exemption than the PLAN.md entity-coverage table assumed."
+  },
+  {
+    "key": "schedule_iii.amendment_2021",
+    "value": null,
+    "unit": null,
+    "text": "Schedule III (Division I, II and III) was substantially amended effective for financial years commencing on or after 1 April 2021 (FY 2021-22), adding trade receivables and trade payables ageing schedules, additional ratio disclosures, disclosure of title deeds not held in the company's name, loans to promoters/KMP/related parties, CSR detail, benami property proceedings, undisclosed income, crypto/virtual currency dealings, and 45-day MSME-registration-linked disclosures, among others.",
+    "authority": "Companies Act 2013 Schedule III, as amended by MCA notification dated 24 March 2021",
+    "effective_from": "2021-04-01",
+    "source_url": "file:ref files/law/ICAI TG on Non IND AS Sch III FS.pdf, p. 4, 6, 19-20",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly this session in the ICAI Guidance Note on Division I - Non Ind AS Schedule III (Third Edition, January 2022): the Preface (p.6) and Foreword (p.4) state the MCA 'revised the format of Division-I ... vide notification dated 24.03.2021' adding Additional Regulatory Information including title deeds not in the company's name, ageing schedules for CWIP/intangibles-under-development/trade payables/trade receivables, disclosure of ratios, undisclosed income, CSR, benami property, and crypto/virtual currency dealings, plus promoter-shareholding and subsidiary disclosures, rounding off, and reclassifications. The Applicability section (p.19-20) confirms these changes 'need to be applied in preparation of financial statements for the financial year commencing on or after 1st April, 2021.' The G.S.R. 207(E) gazette number itself was not quoted in the pages read (the Guidance Note cites only the date, not the G.S.R. number) - that number remains sourced from secondary commentary (taxguru.in, vinodkothari.com, KPMG India) from the prior pass."
+  },
+  {
+    "key": "ind_as.net_worth_threshold",
+    "value": 2500000000,
+    "unit": "INR",
+    "text": "Ind AS (Division II) applies to all listed companies and listed NBFCs, and to unlisted companies and unlisted NBFCs with net worth of Rs. 250 crore or more, and to the holding, subsidiary, joint venture and associate companies of such companies.",
+    "authority": "Companies (Indian Accounting Standards) Rules 2015, Rule 4, as reflected in ICAI's Guidance Note on Financial Statements of Non-Corporate Entities (August 2023, updated August 2025), Chapter I",
+    "effective_from": "2017-04-01",
+    "source_url": "https://resource.cdn.icai.org/75516asb61093-a.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Confirmed in ICAI's own published Guidance Note (page 2 of the PDF, Chapter I 'Applicability of Accounting Standards'): 'IFRS converged Ind AS have been notified and are applicable to all listed companies and Non-Banking Financial Companies (NBFCs) and to unlisted companies and unlisted NBFCs with networth of INR 250 crores or more.' The MCA's own Rule 4 text (with its net-worth transition mechanics and the separate Rs. 500 crore phase-1 threshold used in 2016-17) was not independently read from mca.gov.in this session; confirm the phased dates and Rule 4(2) carve-outs against the MCA notification before relying on them for edge cases."
+  },
+  {
+    "key": "caro_2020.private_company_exemption",
+    "value": null,
+    "unit": null,
+    "text": "CARO 2020 does not apply to a private company that is not a subsidiary or holding company of a public company if all three hold: paid-up capital plus reserves and surplus not more than Rs. 1 crore at the balance sheet date; no borrowings above Rs. 1 crore from any bank or financial institution at any point in the year; total revenue (as per Schedule III) not above Rs. 10 crore in the year. All conditions must be satisfied collectively; failing even one makes the Order applicable.",
+    "authority": "Companies (Auditor's Report) Order 2020, clause (3) exemption proviso, issued under Companies Act 2013 s. 143(11)",
+    "effective_from": "2020-02-25",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 38-39",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Order text read directly (p.38-39 of the ICAI Handbook on Key Compliances and Exemptions for Private Limited Companies, Feb 2026), reproducing the exact clause: paid-up capital + reserves and surplus <= Rs 1 crore; borrowings from any bank/FI <= Rs 1 crore at any point in the year; total revenue per Schedule III (incl. discontinued operations) <= Rs 10 crore in the year - all three cumulative. Independently corroborated this session by the ICAI Guidance Note on CARO 2020 (GN (A&AS) 35, Revised 2020), paras 11-14, which also confirms the small-company/OPC exemption (clause (iv)) prevails even if the private-company criteria are also met. Order applies to reporting years commencing on or after 1 April 2020 per the Guidance Note's applicability discussion - the ibclaw.in-sourced 1 April 2021 start date in the prior note is superseded by this primary-adjacent reading and should be reconciled against the gazette text."
+  },
+  {
+    "key": "caro_2020.small_company_exempt",
+    "value": null,
+    "unit": null,
+    "text": "CARO 2020 does not apply to banking companies, insurance companies, Section 8 companies, one person companies or small companies as defined in s. 2(85).",
+    "authority": "Companies (Auditor's Report) Order 2020, clause (3) exemption proviso",
+    "effective_from": "2020-02-25",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 38",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Full exclusion list read directly (p.38): a banking company (Banking Regulation Act 1949 s.5(c)), an insurance company (Insurance Act 1938), a s.8-licensed company, an OPC (s.2(62)) and a small company (s.2(85)) - matching rules.json's text exactly. Independently corroborated this session by ICAI's Guidance Note on CARO 2020, which adds that the small-company/OPC exemption applies even if the company separately meets the private-company criteria tested in caro_2020.private_company_exemption. The small-company numeric thresholds themselves (s.2(85)) remain unverified - see small_company.* entries below."
+  },
+  {
+    "key": "audit_report.rule11_matters",
+    "value": null,
+    "unit": null,
+    "text": "Rule 11, Companies (Audit and Auditors) Rules 2014: the auditor's report shall also include views and comments on: (a) whether the company has disclosed the impact, if any, of pending litigations on its financial position in its financial statements; (b) whether the company has made provision, as required under any law or accounting standards, for material foreseeable losses, if any, on long term contracts including derivative contracts; (c) whether there has been any delay in transferring amounts required to be transferred to the Investor Education and Protection Fund; (d) omitted (Specified Bank Notes disclosure, omitted effective 1 April 2021); (e) (i) whether management has represented that, to the best of its knowledge and belief, no funds have been advanced, loaned or invested by the company to or in any Intermediary for onward lending/investing to Ultimate Beneficiaries or for guarantees/security on their behalf, (ii) whether management has represented that no funds have been received from any Funding Party on the understanding that the company shall lend, invest or give guarantees to Ultimate Beneficiaries, and (iii) that, on audit procedures considered reasonable, nothing has come to the auditor's notice that the representations in (i) and (ii) contain any material misstatement; (f) whether the dividend declared or paid during the year is in compliance with s. 123; (g) whether the company, in respect of financial years commencing on or after 1 April 2022, has used accounting software for its books of account that has a feature of recording audit trail (edit log), operated throughout the year for all transactions recorded, not tampered with, with the audit trail preserved per statutory record retention requirements. There is no clause (h).",
+    "authority": "Companies (Audit and Auditors) Rules 2014, Rule 11 (ICSI e-book, Chapter X)",
+    "effective_from": "2022-04-01",
+    "source_url": "https://e-book.icsi.edu/Childwindow1.aspx?pageid=18075&type=RU",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The ICSI e-book is the Institute of Company Secretaries of India's reproduction of the text, not the gazette itself. Read 2026-11-12. Dates as stated on the page: clause (d) omitted by the Companies (Audit and Auditors) Amendment Rules 2021, effective 1 April 2021; clause (e) inserted by the Amendment Rules 2021, effective 1 April 2021; clause (g) wording 'in respect of financial years commencing on or after the 1st April, 2022' substituted by the Second Amendment Rules 2021, effective 1 April 2021. The original clause (d) is shown as inserted by the Amendment Rules 2017. The page gives no dates for clauses (a), (b), (c) and (f). effective_from 2022-04-01 is the first financial-year start for the audit-trail clause (g); the earlier entry's 2023-04-01 is not supported by this page. The earlier text's 'advances/loans to or from struck-off companies' is not what clause (e) says; clause (e) is the Intermediaries/Funding Parties representation. No later amendment is shown on the page; not checked against the gazette."
+  },
+  {
+    "key": "ifc_reporting.private_company_exemption",
+    "value": null,
+    "unit": null,
+    "text": "The s. 143(3)(i) auditor reporting requirement on internal financial controls over financial reporting shall not apply to a private company which (i) is a one person company or a small company, or (ii) has turnover less than Rs. 50 crore as per its latest audited financial statement AND has aggregate borrowings from banks, financial institutions or any body corporate not exceeding Rs. 25 crore at any point of time during the financial year.",
+    "authority": "MCA Notification dated 13 June 2017, amending the Companies (Audit and Auditors) Rules 2014",
+    "effective_from": "2017-06-13",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 48",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Exact wording read directly (p.48 of the ICAI Handbook, Feb 2026): the exemption is a single two-limb 'OR' test - OPC/small company, OR (turnover < Rs 50 crore per latest audited FS AND borrowings < Rs 25 crore at any point in the FY) - not two separate, inconsistent exemptions as earlier secondary sources implied. The Handbook cites only 'Notification dated 13th June 2017' without a Rule number; some secondary commentary labels this proviso Rule 10A(1) of the Companies (Audit and Auditors) Rules 2014 - confirm the exact Rule number against mca.gov.in before hardcoding a rule citation in the UI."
+  },
+  {
+    "key": "s144.prohibited_services",
+    "value": null,
+    "unit": null,
+    "text": "An auditor appointed under the Act shall provide to the company only such other services as are approved by the Board of Directors or the audit committee, but which shall not include any of the following, whether rendered directly or indirectly to the company or its holding or subsidiary company: (a) accounting and book keeping services; (b) internal audit; (c) design and implementation of any financial information system; (d) actuarial services; (e) investment advisory services; (f) investment banking services; (g) rendering of outsourced financial services; (h) management services; and (i) any other kind of services as may be prescribed. Proviso: an auditor or audit firm performing any non-audit services on or before commencement of the Act shall comply before the closure of the first financial year after commencement. Explanation: 'directly or indirectly' includes services rendered by an individual auditor either himself or through his relative or any other person connected or associated with him or through any other entity in which he has significant influence or control or whose name, trade mark or brand he uses; and, for a firm, either itself or through any partner, or through its parent, subsidiary or associate entity, or any other entity in which the firm or any partner has significant influence or control or whose name, trade mark or brand is used by the firm or any partner.",
+    "authority": "Companies Act 2013 s. 144 (ICSI e-book, Chapter X; page header: Notified Date of Section 01/04/2014)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://e-book.icsi.edu/Childwindow1.aspx?pageid=17528&type=CA",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The ICSI e-book is the Institute of Company Secretaries of India's reproduction of the text, not the gazette itself. Read 2026-11-12. Page shows no amendment footnotes for s. 144; the earlier note's reference to a proposed cooling-off amendment is not on this page and is not recorded here."
+  },
+  {
+    "key": "board_report.s134_3_contents",
+    "value": null,
+    "unit": null,
+    "text": "Section 134(3): the Board's report attached to the financial statements laid before the general meeting shall include: (a) the web address, if any, where the annual return under s. 92(3) has been placed; (b) number of meetings of the Board; (c) Directors' Responsibility Statement; (ca) details of frauds reported by auditors under s. 143(12) other than those reportable to the Central Government; (d) statement on declaration by independent directors under s. 149(6); (e) in case of a company covered under s. 178(1), the policy on directors' appointment and remuneration; (f) explanations or comments by the Board on every qualification, reservation, adverse remark or disclaimer made by the auditor in his report and by the company secretary in practice in the secretarial audit report; (g) particulars of loans, guarantees or investments under s. 186; (h) particulars of contracts or arrangements with related parties under s. 188(1) in the prescribed form; (i) the state of the company's affairs; (j) amounts proposed to be carried to reserves; (k) dividend recommended; (l) material changes and commitments affecting financial position between the year end and the date of the report; (m) conservation of energy, technology absorption, foreign exchange earnings and outgo as prescribed; (n) statement on development and implementation of a risk management policy; (o) details of the CSR policy and initiatives taken during the year; (p) for a listed company and every other public company with prescribed paid-up capital, a statement on the manner of formal annual evaluation of the Board, its Committees and individual directors; (q) such other matters as may be prescribed. Two provisos: disclosures already in the financial statements may be referred to instead of repeated; where the policy in clause (e) or (o) is on the company's website, the salient features, any change and the web address suffice. Sub-section (3A): the Central Government may prescribe an abridged Board's report for a One Person Company or small company.",
+    "authority": "Companies Act 2013 s. 134(3) and (3A) (ICSI e-book, Chapter IX)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://e-book.icsi.edu/Childwindow1.aspx?pageid=17517&type=CA",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The ICSI e-book is the Institute of Company Secretaries of India's reproduction of the text, not the gazette itself. Read 2026-11-12. All of clauses (a) to (q) are shown as in force; none is shown as omitted. Amendment footnotes read: clause (a) substituted by the Companies (Amendment) Act 2017, effective 31 July 2018 (earlier wording was 'the extract of the annual return'); clause (ca) inserted by the Companies (Amendment) Act, effective 29 May 2015; both provisos and sub-section (3A) inserted by the 2017 Act, effective 31 July 2018; clause (p) wording amended (footnote 8, 'annual evaluation of the performance of the Board, its Committees and of individual directors'), its date was not read; the footnote for clause (e) was not read. Exceptions on the page: clause (e) not applicable to a Government company and clause (p) not applicable where directors are evaluated by the Ministry/Department (notification 5 June 2015); IFSC public/private company provisos (notification 4 January 2017). Correction to the earlier text: the financial summary, change in nature of business and internal-financial-controls adequacy are not 134(3) clauses; they come from Rule 8(5) of the Accounts Rules and s. 134(5)."
+  },
+  {
+    "key": "board_report.rule8a_abridged",
+    "value": null,
+    "unit": null,
+    "text": "Rule 8A, Companies (Accounts) Rules 2014: the Board's Report of a One Person Company and a small company shall be prepared on the stand-alone financial statement, in abridged form, and contain: (a) web address, if any, of the annual return under s. 92(3); (b) number of Board meetings; (c) Directors' Responsibility Statement under s. 134(5); (d) details of frauds reported by auditors under s. 143(12) other than those reportable to the Central Government; (e) explanations or comments by the Board on every auditor qualification, reservation, adverse remark or disclaimer; (f) the state of the company's affairs; (g) the financial summary or highlights; (h) material changes from the date of closure of the financial year in the nature of business and their effect on financial position; (i) details of directors appointed or who resigned during the year; (j) significant and material orders of regulators, courts or tribunals impacting going concern status and future operations. Rule 8A(2): the report shall also contain particulars of related-party contracts or arrangements under s. 188(1) in Form AOC-2 (Form AOC-2 substituted by the Companies (Accounts) Second Amendment Rules 2025). Items in Rule 8 that are not among the items listed in Rule 8A(1)-(2) and so are not required in the abridged report: Rule 8(1) subsidiaries/associates/JV performance highlights; Rule 8(3) conservation of energy, technology absorption and foreign exchange; Rule 8(4) annual Board evaluation; and the Rule 8(5) items for deposits, internal financial controls adequacy, cost records, Internal Complaints Committee statement, IBC proceedings, one-time-settlement valuation difference, subsidiaries/JV/associates becoming or ceasing, independent directors' integrity opinion, and the maternity benefit statement.",
+    "authority": "Companies (Accounts) Rules 2014, Rule 8A (inserted by the Companies (Accounts) Amendment Rules 2018), read with s. 134(3A) and Rule 8 (ICSI e-book, Chapter IX)",
+    "effective_from": "2018-07-31",
+    "source_url": "https://e-book.icsi.edu/Childwindow1.aspx?pageid=28298&type=RU",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The ICSI e-book is the Institute of Company Secretaries of India's reproduction of the text, not the gazette itself. Read 2026-11-12. Rule 8A page: https://e-book.icsi.edu/Childwindow1.aspx?pageid=28298&type=RU ; Rule 8 page: https://e-book.icsi.edu/Childwindow1.aspx?pageid=18057&type=RU (Rule 8 read from sub-rule (1) to the start of clause (xiii) of sub-rule (5), the maternity benefit statement; the last part of that page was not read). The 8A page says only 'Inserted by the Companies (Accounts) Amendment Rules, 2018' and does not state the date; 2018-07-31 is retained from the earlier entry and is not confirmed by this page. The Rule 8A page shows no condition beyond the entity type (OPC or small company) and the stand-alone basis. The comparison of omitted items is the reader's comparison of the two rule texts, not a statement in the rule. Rule 8(2) is the same Form AOC-2 requirement as 8A(2)."
+  },
+  {
+    "key": "agm.s96_requirements",
+    "value": null,
+    "unit": null,
+    "text": "Every company other than a one person company must hold an AGM each year, with not more than 15 months between two AGMs; the first AGM must be held within 9 months of the end of the first financial year, and every subsequent AGM within 6 months of the end of the financial year. AGMs must be held during business hours (9 a.m.-6 p.m.) on a day that is not a National Holiday, at the registered office or elsewhere within the city/town/village of the registered office (an unlisted company may meet anywhere in India with prior member consent in writing or electronic mode).",
+    "authority": "Companies Act 2013 s. 96",
+    "effective_from": "2014-04-01",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 58-59",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Section text read directly (p.58-59 of the ICAI Handbook, Feb 2026), confirming the 15-month gap, 9-month first-AGM and 6-month subsequent-AGM figures and adding the business-hours/venue conditions not previously captured in this rule. A Registrar-extension power (mentioned in the prior unverified note, not available for the first AGM) was not re-confirmed verbatim in this PDF - check before the S8 date-chain logic relies on it."
+  },
+  {
+    "key": "agm.s101_notice",
+    "value": 21,
+    "unit": "clear days",
+    "text": "A general meeting (including an AGM) must be called by notice of not less than 21 clear days, excluding the day of notice and the day of the meeting; a shorter notice is valid for an AGM only with the consent in writing or by electronic means of not less than 95% of the members entitled to vote, and for any other general meeting by a majority in number of members holding not less than 95% of voting paid-up share capital (or voting power, in a company without share capital).",
+    "authority": "Companies Act 2013 s. 101(1) and its first proviso",
+    "effective_from": "2014-04-01",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 67-68",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Section text read directly (p.67-68 of the ICAI Handbook, Feb 2026), confirming the 21-clear-days and 95% figures exactly. The Handbook also records (Chapter 3 exemption table, MCA notification dated 5 June 2015) that s.101 carries no private-company carve-out - it 'shall apply unless otherwise specified in respective sections or the articles of the company provide otherwise', i.e. a private company's AOA may vary the notice mechanics by agreement, but the statutory default is unchanged."
+  },
+  {
+    "key": "agm.s102_explanatory_statement",
+    "value": null,
+    "unit": null,
+    "text": "For every item of special business at a general meeting, the notice must be accompanied by a statement setting out all material facts concerning the item, including the nature and extent of any interest, financial or otherwise, of every director, the manager (if any), every other key managerial personnel, and relatives of such persons, and any other information/facts that may enable members to understand the meaning, scope and implications of the item and take a decision on it.",
+    "authority": "Companies Act 2013 s. 102",
+    "effective_from": "2014-04-01",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 69",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Section text read directly (p.69 of the ICAI Handbook, Feb 2026), matching rules.json's existing description. Like s.101, the Handbook's exemption table (MCA notification dated 5 June 2015) confirms s.102 carries no private-company carve-out: it applies unless the articles of the company provide otherwise. The specific additional-particulars requirement for related-party-transaction items is carried over from the prior unverified note and was not independently re-confirmed in this PDF."
+  },
+  {
+    "key": "schedule_ii.residual_value_max_pct",
+    "value": 5,
+    "unit": "percent of original cost",
+    "text": "The residual value of an asset must not be more than 5% of its original cost unless a different value is disclosed and justified with technical advice.",
+    "authority": "Companies Act 2013 Schedule II, Part A, para 3(i)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly from the full official text of Schedule II as hosted by the Income Tax Department (CBDT); page states 'Last reviewed and updated on: 26-Oct-2026.'"
+  },
+  {
+    "key": "schedule_ii.useful_life.buildings_rcc",
+    "value": 60,
+    "unit": "years",
+    "text": "Buildings other than factory buildings, RCC frame structure: useful life 60 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item I(a)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Factory buildings carry the same life as non-RCC buildings (30 years), per item I(c) ('-do-' referencing item I(b))."
+  },
+  {
+    "key": "schedule_ii.useful_life.buildings_non_rcc",
+    "value": 30,
+    "unit": "years",
+    "text": "Buildings other than factory buildings, other than RCC frame structure: useful life 30 years; factory buildings carry the same 30-year life.",
+    "authority": "Companies Act 2013 Schedule II, Part C, items I(b) and I(c)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "schedule_ii.useful_life.plant_machinery_general",
+    "value": 15,
+    "unit": "years",
+    "text": "General plant and machinery not covered under a specific industry category and not a continuous process plant: useful life 15 years. A continuous process plant with no special rate prescribed elsewhere: 25 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item IV(i)",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "schedule_ii.useful_life.furniture_general",
+    "value": 10,
+    "unit": "years",
+    "text": "General furniture and fittings: useful life 10 years. Furniture and fittings used in hotels, restaurants, boarding houses, educational institutions, libraries, cinemas, and let out on hire for marriages/functions: 8 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item V",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "schedule_ii.useful_life.vehicles",
+    "value": null,
+    "unit": "years",
+    "text": "Motor cycles, scooters and other mopeds: 10 years. Motor buses/lorries/cars/taxis used in a business of running them on hire: 6 years. Motor buses/lorries/cars other than those used for hire, motor tractors, harvesting combines and heavy vehicles: 8 years. Electrically operated vehicles including battery/fuel-cell powered vehicles: 8 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item VI",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "No single 'vehicles' figure exists; the app should branch on hire-vs-own-use and vehicle type as above."
+  },
+  {
+    "key": "schedule_ii.useful_life.office_equipment",
+    "value": 5,
+    "unit": "years",
+    "text": "Office equipment: useful life 5 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item XI",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "schedule_ii.useful_life.computers",
+    "value": null,
+    "unit": "years",
+    "text": "Computers and data processing units: servers and networks 6 years; end-user devices such as desktops and laptops 3 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item XII",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "PLAN.md's phrase 'computers and servers' should be split into these two sub-classes in the Schedule II master."
+  },
+  {
+    "key": "schedule_ii.useful_life.electrical_installations",
+    "value": 10,
+    "unit": "years",
+    "text": "Electrical installations and equipment: useful life 10 years.",
+    "authority": "Companies Act 2013 Schedule II, Part C, item XIV",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "income_tax_depreciation.block_rates_1961",
+    "value": null,
+    "unit": "percent of WDV",
+    "text": "Appendix I (Rule 25) WDV rates: residential buildings (other than hotels/boarding houses) 5%; other buildings 10%; purely temporary erections and buildings for water-supply/treatment plant under s.80-IA 40%; furniture and fittings including electrical fittings 10%; plant and machinery general 15%; motor cars other than those used on hire (acquired on/after 1 April 1990) 15%; motor buses/lorries/taxis used in a hire business 30%; computers including computer software 40%; intangible assets (know-how, patents, copyrights, trademarks, licences, franchises, similar business/commercial rights) 25%.",
+    "authority": "Income-tax Rules 1962, Rule 25, Appendix I, Part A and Part B",
+    "effective_from": "2017-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/appendix-i-1",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly from the official Income Tax Department page; 'Upload Date 05/05/2026'. This rate table governs FY 2025-26 (Income-tax Act 1961) and, per income_tax_act_2025.depreciation_section below, the equivalent block-rate schedule continues to apply (expected to be re-notified as Rule 25 under the 2025 Act / Rules) for FY 2026-27."
+  },
+  {
+    "key": "income_tax_depreciation.180_day_rule",
+    "value": 50,
+    "unit": "percent of normal rate",
+    "text": "Where an asset is acquired during the previous year (tax year) and is put to use for less than 180 days in that year, the depreciation allowable for that year is restricted to 50% of the amount otherwise computed at the prescribed rate. The balance 50% is not carried forward or caught up in the following year; it is simply foregone for that asset's first year.",
+    "authority": "Income-tax Act 1961, s. 32(1), second proviso; Income-tax Act 2025, s. 33(4) (continuing provision for FY 2026-27 onward)",
+    "effective_from": "1986-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/section-32-9",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Confirmed on both the 1961 Act text (s.32(1), second proviso) and the 2025 Act text (s.33(4)) via incometaxindia.gov.in; wording is materially identical across the two Acts."
+  },
+  {
+    "key": "income_tax_act_2025.depreciation_section",
+    "value": null,
+    "unit": null,
+    "text": "Under the Income-tax Act 2025 (in force for tax year 2026-27 onward), depreciation is governed by s. 33 ('Deduction for depreciation'), not s. 32. The 180-day half-rate rule is in s. 33(4); additional depreciation for new plant/machinery used in manufacturing or power generation/transmission/distribution is in s. 33(8)-(9), with the same 20% (or 10%+10% if used under 180 days) structure as the old s. 32(1)(iia). Section 32 of the 2025 Act instead covers 'Other deductions', unrelated to depreciation.",
+    "authority": "Income-tax Act 2025, s. 33",
+    "effective_from": "2026-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/section-33-187",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly from the official text on incometaxindia.gov.in, tagged 'Act: Income-tax Act, 2025 / Year: 2026'. This confirms PLAN.md's depreciation module must branch its statutory citation by tax year: FY 2025-26 returns cite the Income-tax Act 1961 s. 32 (and 1962 Rules Appendix I); FY 2026-27 returns cite the Income-tax Act 2025 s. 33. The underlying rates and the 180-day mechanic are otherwise unchanged."
+  },
+  {
+    "key": "icai_nce.effective_date",
+    "value": null,
+    "unit": null,
+    "text": "The ICAI Guidance Note on Financial Statements of Non-Corporate Entities is effective for financial statements covering periods beginning on or after 1 April 2024, and supersedes the June 2022 Technical Guide of the same name. It covers sole proprietorships, HUFs, partnership firms (registered and unregistered), AOPs/BOIs, societies, trusts, and statutory corporations/autonomous bodies not covered by a more specific prescribed format, but it does NOT cover LLPs (which have their own Guidance Note, see icai_llp_gn.*).",
+    "authority": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities, August 2023 edition (updated August 2025), Chapter I",
+    "effective_from": "2024-04-01",
+    "source_url": "https://resource.cdn.icai.org/75516asb61093-a.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read in full from the official ICAI PDF, linked from icai.org/post/guidance-notes."
+  },
+  {
+    "key": "icai_nce.classification",
+    "value": null,
+    "unit": null,
+    "text": "For AS applicability, non-company entities (other than LLPs) are now classified into only two categories - Large entities and Micro, Small and Medium Sized Entities (MSMEs) - not the older four-level (Level I-IV) scheme. An entity is an MSME if: its equity/debt securities are not listed or being listed in or outside India; it is not a bank, financial institution or insurance company; its turnover (excluding other income) does not exceed Rs. 250 crore in the immediately preceding accounting year; its borrowings do not exceed Rs. 50 crore at any time in the immediately preceding accounting year; and it is not a holding or subsidiary of a non-MSME entity. A Large entity is any non-company entity that is not an MSME and must comply in full with all applicable AS.",
+    "authority": "ICAI Announcement, 'Revised Criteria for classification of Non-company entities for applicability of Accounting Standards', Council's 433rd meeting, 13-15 August 2024, effective for accounting periods commencing on or after 1 April 2024; reproduced as Appendix A to the Guidance Note on Financial Statements of Non-Corporate Entities",
+    "effective_from": "2024-04-01",
+    "source_url": "https://resource.cdn.icai.org/75516asb61093-a.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "This August 2024 Announcement explicitly supersedes the March 2021 Announcement that used the four-level Level I/II/III/IV scheme. IMPORTANT: ICAI's separate Guidance Note on Financial Statements of Limited Liability Partnerships (same August 2023 edition) still carries the OLD March 2021 four-level Level I-IV Appendix A, because LLPs are expressly out of scope of the Non-Corporate-Entities Guidance Note and ICAI has not yet re-issued an equivalent revised criteria announcement for LLPs. PLAN.md's single phrase 'Per ICAI format and size' / 'Per ICAI size level' in the Entity coverage table therefore covers two different, currently-diverging classification schemes depending on whether the entity is an LLP or not - the master data model must keep these as two separate rule sets, not one shared 'ICAI size level' master."
+  },
+  {
+    "key": "icai_nce.cash_flow_exemption",
+    "value": null,
+    "unit": null,
+    "text": "For non-company entities other than LLPs, AS 3 (Cash Flow Statements) is not applicable in its entirety to MSMEs (i.e. to all three of the old Level II, Level III and Level IV categories, now simply 'MSME'); only a Large non-company entity must prepare a cash flow statement.",
+    "authority": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities, Chapter V and Annexure 1 to Appendix A",
+    "effective_from": "2024-04-01",
+    "source_url": "https://resource.cdn.icai.org/75516asb61093-a.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": ""
+  },
+  {
+    "key": "icai_llp_gn.effective_date",
+    "value": null,
+    "unit": null,
+    "text": "The ICAI Guidance Note on Financial Statements of Limited Liability Partnerships is effective for financial statements covering periods beginning on or after 1 April 2024, superseding the June 2022 Technical Guide of the same name. LLPs are a corporate (not non-corporate) form and are scoped out of the Guidance Note on Financial Statements of Non-Corporate Entities.",
+    "authority": "ICAI Guidance Note on Financial Statements of Limited Liability Partnerships, August 2023 edition, Chapter I",
+    "effective_from": "2024-04-01",
+    "source_url": "https://resource.cdn.icai.org/75517asb61093-b.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read in full from the official ICAI PDF."
+  },
+  {
+    "key": "icai_llp_gn.classification",
+    "value": null,
+    "unit": null,
+    "text": "For AS applicability to LLPs, the older four-level scheme still applies: Level I (large: listed/being-listed securities; banks/FIs/insurers; turnover over Rs. 250 crore; or borrowings over Rs. 50 crore, in the immediately preceding year; or a holding/subsidiary of any of these); Level II (turnover Rs. 50-250 crore, or borrowings Rs. 10-50 crore); Level III (turnover Rs. 10-50 crore, or borrowings Rs. 2-10 crore); Level IV (all other LLPs). Level II, III and IV are collectively MSMEs with graded exemptions; AS 3 (cash flow) is not applicable to any of Level II, III or IV.",
+    "authority": "ICAI Announcement 'Criteria for classification of Non-company entities for applicability of Accounting Standards', Council's 400th meeting, 18-19 March 2021, effective for accounting periods commencing on or after 1 April 2020; reproduced as Appendix A to the Guidance Note on Financial Statements of Limited Liability Partnerships",
+    "effective_from": "2020-04-01",
+    "source_url": "https://resource.cdn.icai.org/75517asb61093-b.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "This is the OLDER scheme that the August 2024 Announcement superseded only for non-LLP non-corporate entities (see icai_nce.classification). Because the LLP Guidance Note's own Appendix A has not been updated since March 2021, an LLP master should keep Level I-IV terminology and thresholds, separate from the Large/MSME terminology and thresholds used for proprietorships, partnerships, AOPs and trusts."
+  },
+  {
+    "key": "llp_audit.threshold",
+    "value": null,
+    "unit": null,
+    "text": "Every LLP must have its accounts audited under Rule 24 of the LLP Rules 2009, unless its turnover does not exceed Rs. 40,00,000 in any financial year OR its contribution does not exceed Rs. 25,00,000 (i.e. audit is exempt unless both exceed the respective limit), though partners may elect to have the accounts audited anyway.",
+    "authority": "Limited Liability Partnership Rules 2009, Rule 24, proviso, as reproduced in ICAI's Guidance Note on Financial Statements of Limited Liability Partnerships, Chapter I",
+    "effective_from": "2009-04-01",
+    "source_url": "https://resource.cdn.icai.org/75517asb61093-b.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "The Rs. 40 lakh / Rs. 25 lakh figures and the 'OR' structure of the proviso are quoted directly from ICAI's own Guidance Note, which in turn quotes Rule 24. The primary LLP Rules 2009 text itself (on mca.gov.in) was not independently read this session, and secondary commentary (taxguru.in) raises an interpretation question about whether the ROC's own Form 8 instructions read this proviso the same way - worth a tax-ca-agent sanity check before coding the audit-applicability flag, but the figures themselves are corroborated by ICAI's own publication."
+  },
+  {
+    "key": "npo_technical_guide.edition",
+    "value": null,
+    "unit": null,
+    "text": "ICAI's Technical Guide on Accounting for Not-for-Profit Organisations (NPOs) is in its Third Edition (June 2023), which revised the recommended financial-statement formats from the Second Edition (January 2022) and First Edition (2009). NPOs follow this Technical Guide rather than the general Guidance Note on Financial Statements of Non-Corporate Entities.",
+    "authority": "ICAI Technical Guide on Accounting for Not-for-Profit Organisations, Third Edition, June 2023",
+    "effective_from": "2023-06-01",
+    "source_url": "https://resource.cdn.icai.org/74188asb60123.pdf",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly this session: the Technical Guide's own edition page states 'First Edition : 2009', 'Second Edition : January 2022', 'Third Edition : June 2023' (Reprinted September 2023), issued by ICAI's Accounting Standards Board. Its prescribed financial statements are a balance sheet, income and expenditure account, and (where applicable) a cash flow statement, with formats set out from p.50 and illustrative formats in Appendix II (p.86) - no separate 'Receipts and Payments Account' format is prescribed in this edition, since the Guide recommends accrual-basis accounting for NPOs (paras 23-24). That the Guidance Note on Financial Statements of Non-Corporate Entities does not apply to NPOs, which instead follow this Technical Guide, was independently confirmed in ICAI's FAQs on the NCE Guidance Note, Q6 (file:ref files/law/ICAI FAQ_NCE FS.pdf, p.10), which cites this same Technical Guide by its resource.cdn.icai.org link."
+  },
+  {
+    "key": "sa_700_series.scope_and_effective_date",
+    "value": {
+      "effective_from": "2018-04-01",
+      "kam_mandatory_for": ["listed_entities"],
+      "standards": ["SA 700 (Revised)", "SA 701", "SA 705 (Revised)", "SA 706 (Revised)"]
+    },
+    "unit": null,
+    "text": "SA 700 (Revised), SA 701 (Communicating Key Audit Matters), SA 705 (Revised), and SA 706 (Revised) apply to audits of financial statements for periods beginning on or after 1 April 2018 (deferred one year from the original 1 April 2017 date by ICAI Council announcement). SA 701's requirement to communicate Key Audit Matters applies mandatorily to audits of complete sets of general-purpose financial statements of listed entities, and otherwise when law/regulation requires or the auditor decides to communicate KAM.",
+    "authority": "SA 700 (Revised), SA 701, SA 705 (Revised), SA 706 (Revised), ICAI Auditing and Assurance Standards Board",
+    "effective_from": "2018-04-01",
+    "source_url": "https://resource.cdn.icai.org/44094aasb33841-sa700.pdf",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against SA 700 (Revised) effective-date text (1 April 2018) and ICAI's one-year deferral announcement covering SA 700 (Revised), SA 701, SA 705 (Revised), and SA 706 (Revised) for periods beginning on or after 1 April 2018; SA 701 mandatory scope is listed entities."
+  },
+  {
+    "key": "udin.requirement",
+    "value": null,
+    "unit": null,
+    "text": "A Unique Document Identification Number (UDIN) must be generated for every attest function performed by a practising Chartered Accountant, including audit reports; when signing an audit report the member must quote the UDIN immediately after the ICAI membership number, in addition to any requirement under law, regulation or the Standards on Auditing.",
+    "authority": "ICAI Council decision at its 379th meeting (17-18 December 2018); ICAI Announcement, effective 1 July 2019 (phased in from 1 February 2019 for certifications and 1 April 2019 for GST/tax audit reports)",
+    "effective_from": "2019-07-01",
+    "source_url": "https://www.icai.org/post/15671",
+    "checked_on": "2026-11-12",
+    "status": "verified",
+    "note": "Read directly from the official ICAI announcement page. A later (2025-2026) secondary-sourced change requiring the auditor's opinion type to be recorded on the UDIN portal, and a cap on UDINs generated per tax-audit-limit, were reported in secondary coverage but not confirmed on an icai.org page in this session - worth a follow-up check before S7/S10 build if the app is to auto-populate the UDIN opinion-type field."
+  },
+  {
+    "key": "caro_2020.private_exemption.limits",
+    "value": {
+      "paid_up_plus_reserves_max": 10000000,
+      "borrowings_max": 10000000,
+      "total_revenue_max": 100000000
+    },
+    "unit": "INR",
+    "text": "Numeric form of the three limits in caro_2020.private_company_exemption: Rs 1 crore paid-up capital plus reserves, Rs 1 crore borrowings from banks/financial institutions at any point in the year, Rs 10 crore total revenue.",
+    "authority": "Companies (Auditor's Report) Order 2020, clause (3) exemption proviso, issued under Companies Act 2013 s. 143(11)",
+    "effective_from": "2020-02-25",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 38-39",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified text of caro_2020.private_company_exemption; 1 crore = 10,000,000."
+  },
+  {
+    "key": "ifc_reporting.private_exemption.limits",
+    "value": {
+      "turnover_max": 500000000,
+      "borrowings_max": 250000000
+    },
+    "unit": "INR",
+    "text": "Numeric form of the limits in ifc_reporting.private_company_exemption: turnover below Rs 50 crore and borrowings not above Rs 25 crore.",
+    "authority": "MCA Notification dated 13 June 2017, amending the Companies (Audit and Auditors) Rules 2014",
+    "effective_from": "2017-06-13",
+    "source_url": "file:ref files/law/ICAI TG on pvt co exemptions.pdf, p. 48",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified text; note the turnover limit is 'less than' and the borrowings limit 'not exceeding'."
+  },
+  {
+    "key": "schedule_ii.useful_life.catalog",
+    "value": [
+      {
+        "key": "buildings_rcc",
+        "label": "Buildings (RCC)",
+        "years": 60
+      },
+      {
+        "key": "buildings_non_rcc",
+        "label": "Buildings (other than RCC)",
+        "years": 30
+      },
+      {
+        "key": "plant_machinery_general",
+        "label": "Plant and machinery (general)",
+        "years": 15
+      },
+      {
+        "key": "furniture_general",
+        "label": "Furniture and fittings (general)",
+        "years": 10
+      },
+      {
+        "key": "office_equipment",
+        "label": "Office equipment",
+        "years": 5
+      },
+      {
+        "key": "electrical_installations",
+        "label": "Electrical installations",
+        "years": 10
+      },
+      {
+        "key": "motor_cycles",
+        "label": "Motor cycles, scooters, mopeds",
+        "years": 10
+      },
+      {
+        "key": "vehicles_hire",
+        "label": "Motor buses/lorries/cars/taxis used on hire",
+        "years": 6
+      },
+      {
+        "key": "vehicles_own",
+        "label": "Motor buses/lorries/cars (own use), tractors, heavy vehicles",
+        "years": 8
+      },
+      {
+        "key": "vehicles_electric",
+        "label": "Electrically operated vehicles",
+        "years": 8
+      },
+      {
+        "key": "computers_servers",
+        "label": "Computers: servers and networks",
+        "years": 6
+      },
+      {
+        "key": "computers_end_user",
+        "label": "Computers: end-user devices",
+        "years": 3
+      }
+    ],
+    "unit": "years",
+    "text": "Useful lives (Schedule II, Part C) in one list, built from the individually verified schedule_ii.useful_life.* records and their text (vehicles and computers split as in their notes). The user may use a different life with a reason (Schedule II Part A note).",
+    "authority": "Companies Act 2013 Schedule II, Part C, item VI",
+    "effective_from": "2014-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/schedule-ii",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified records schedule_ii.useful_life.*; buildings 60/30, plant 15, furniture 10, office equipment 5, electrical 10 are their own numeric values."
+  },
+  {
+    "key": "income_tax_depreciation.rates_table",
+    "value": [
+      {
+        "key": "residential_buildings",
+        "label": "Residential buildings (not hotels/boarding houses)",
+        "rate": 5
+      },
+      {
+        "key": "other_buildings",
+        "label": "Other buildings",
+        "rate": 10
+      },
+      {
+        "key": "temporary_erections",
+        "label": "Purely temporary erections",
+        "rate": 40
+      },
+      {
+        "key": "furniture_fittings",
+        "label": "Furniture and fittings including electrical fittings",
+        "rate": 10
+      },
+      {
+        "key": "plant_machinery_general",
+        "label": "Plant and machinery (general)",
+        "rate": 15
+      },
+      {
+        "key": "motor_cars",
+        "label": "Motor cars other than on hire",
+        "rate": 15
+      },
+      {
+        "key": "motor_hire",
+        "label": "Motor buses/lorries/taxis used on hire",
+        "rate": 30
+      },
+      {
+        "key": "computers_software",
+        "label": "Computers including computer software",
+        "rate": 40
+      },
+      {
+        "key": "intangibles",
+        "label": "Know-how, patents, copyrights, trademarks, licences, franchises",
+        "rate": 25
+      }
+    ],
+    "unit": "percent of WDV",
+    "text": "Block rates in one list, built from the verified text of income_tax_depreciation.block_rates_1961 (Rule 25, Appendix I). Rates apply to the written down value of the block; the 180-day half-rate rule is income_tax_depreciation.180_day_rule.",
+    "authority": "Income-tax Rules 1962, Rule 25, Appendix I, Part A and Part B",
+    "effective_from": "2017-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/w/appendix-i-1",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified record; for FY 2026-27 onward the citation is s.33 of the Income-tax Act 2025 (income_tax_act_2025.depreciation_section); rates for the new Act are not yet checked in this app."
+  },
+  {
+    "key": "audit_report.template_status",
+    "value": {
+      "sa_700_revised": true,
+      "caro_2020": true,
+      "rule_11_a_to_g": true
+    },
+    "unit": null,
+    "text": "Auditor's report template structure follows SA 700 (Revised) section order (Opinion, Basis for Opinion, Going Concern / KAM where applicable, Other Information, Responsibilities of Management and Auditor, Report on Other Legal and Regulatory Requirements), CARO 2020 clauses 3(i)-(xxi), Rule 11(a)-(g) (excluding omitted (d)), and s.143(3)(i) IFC annexure.",
+    "authority": "SA 700 (Revised); Companies Act 2013 s.143(3), s.143(11); CARO 2020; Companies (Audit and Auditors) Rules 2014 Rule 11",
+    "effective_from": "2022-04-01",
+    "source_url": "https://resource.cdn.icai.org/44094aasb33841-sa700.pdf",
+    "checked_on": "2026-12-07",
+    "status": "unverified",
+    "note": "Section order was compared with SA 700 (Revised), CARO 2020 and Rule 11(a)-(g), but the current ICAI illustrative report formats have not been checked against this template; the signing auditor must verify it before use."
+  },
+  {
+    "key": "icai_nce.msme_limits",
+    "value": {
+      "turnover_max": 2500000000,
+      "borrowings_max": 500000000
+    },
+    "unit": "INR",
+    "text": "Numeric form of icai_nce.classification: an MSME has turnover (excluding other income) of at most Rs 250 crore and borrowings of at most Rs 50 crore at any time in the immediately preceding year, is not listed, not a bank / financial institution / insurer and not a holding or subsidiary of a non-MSME.",
+    "authority": "ICAI Announcement, 'Revised Criteria for classification of Non-company entities for applicability of Accounting Standards', Council's 433rd meeting, 13-15 August 2024, effective for accounting periods commencing on or after 1 April 2024; reproduced as Appendix A to the Guidance Note on Financial Statements of Non-Corporate Entities",
+    "effective_from": "2024-04-01",
+    "source_url": "https://resource.cdn.icai.org/75516asb61093-a.pdf",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified text; 1 crore = 10,000,000."
+  },
+  {
+    "key": "icai_llp_gn.level_limits",
+    "value": {
+      "l1_turnover_over": 2500000000,
+      "l1_borrowings_over": 500000000,
+      "l2_turnover_over": 500000000,
+      "l2_borrowings_over": 100000000,
+      "l3_turnover_over": 100000000,
+      "l3_borrowings_over": 20000000
+    },
+    "unit": "INR",
+    "text": "Numeric form of icai_llp_gn.classification: Level I above Rs 250 crore turnover or Rs 50 crore borrowings (or listed, bank / FI / insurer, or holding / subsidiary of such); Level II above Rs 50 crore turnover or Rs 10 crore borrowings; Level III above Rs 10 crore turnover or Rs 2 crore borrowings; otherwise Level IV.",
+    "authority": "ICAI Announcement 'Criteria for classification of Non-company entities for applicability of Accounting Standards', Council's 400th meeting, 18-19 March 2021, effective for accounting periods commencing on or after 1 April 2020; reproduced as Appendix A to the Guidance Note on Financial Statements of Limited Liability Partnerships",
+    "effective_from": "2020-04-01",
+    "source_url": "https://resource.cdn.icai.org/75517asb61093-b.pdf",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified text. The text gives ranges (Rs 50-250 crore) and does not say which side of a boundary belongs to the lower level; the code treats 'above' as the test for the higher level."
+  },
+  {
+    "key": "llp_audit.limits",
+    "value": {
+      "turnover_max": 4000000,
+      "contribution_max": 2500000
+    },
+    "unit": "INR",
+    "text": "Numeric form of llp_audit.threshold: audit is exempt if turnover does not exceed Rs 40 lakh or contribution does not exceed Rs 25 lakh; audit is required only when both are exceeded.",
+    "authority": "Limited Liability Partnership Rules 2009, Rule 24, proviso, as reproduced in ICAI's Guidance Note on Financial Statements of Limited Liability Partnerships, Chapter I",
+    "effective_from": "2009-04-01",
+    "source_url": "https://resource.cdn.icai.org/75517asb61093-b.pdf",
+    "checked_on": "2026-11-13",
+    "status": "verified",
+    "note": "Transcribed from the verified text; 1 lakh = 100,000."
+  },
+  {
+    "key": "income_tax.company_normal_rates",
+    "value": {
+      "reduced_rate": 25,
+      "reduced_turnover_max": 4000000000,
+      "standard_rate": 30
+    },
+    "unit": "percent of total income",
+    "text": "Domestic company, normal provisions: 25% where total turnover or gross receipts of the reference previous year does not exceed Rs 400 crore; 30% for any other domestic company.",
+    "authority": "Finance Act (First Schedule, Part I / Part III, Paragraph E) as summarised by the Income Tax Department e-filing portal for AY 2026-27",
+    "effective_from": "2025-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Read directly from the official e-filing help page 'Returns and Forms Applicable for Domestic Company for AY 2026-27' (26-11-2026). The page names previous year 2020-21 as the turnover reference year, which secondary sources contradict (2022-23 / 2023-24); the reference year is therefore NOT taken from this record: the user confirms the turnover condition (tax_setting.turnover_within_limit) with evidence. Rates for FY 2026-27 onward under the Income-tax Act 2025 are not checked (see income_tax_act_2025.company_rates)."
+  },
+  {
+    "key": "income_tax.company_surcharge",
+    "value": {
+      "bands": [
+        {
+          "over": 10000000,
+          "rate": 7
+        },
+        {
+          "over": 100000000,
+          "rate": 12
+        }
+      ],
+      "special_regime_rate": 10
+    },
+    "unit": "percent of income-tax",
+    "text": "Surcharge for a domestic company under the normal provisions: 7% where total income exceeds Rs 1 crore up to Rs 10 crore; 12% where it exceeds Rs 10 crore. Companies under s.115BAA or s.115BAB: 10%.",
+    "authority": "Finance Act (First Schedule, Part III) as summarised by the Income Tax Department e-filing portal for AY 2026-27",
+    "effective_from": "2025-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Read directly from the official e-filing help page (AY 2026-27). The page gives no income threshold for the 10% special-regime surcharge, so it is applied flat. Marginal relief is a separate record (income_tax.surcharge_marginal_relief)."
+  },
+  {
+    "key": "income_tax.cess",
+    "value": 4,
+    "unit": "percent of income-tax plus surcharge",
+    "text": "Health and Education Cess at 4% on income-tax plus surcharge, if any.",
+    "authority": "Finance Act (Health and Education Cess) as summarised by the e-filing portal for AY 2026-27",
+    "effective_from": "2025-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Read directly from the official e-filing help page (AY 2026-27)."
+  },
+  {
+    "key": "income_tax.s115baa",
+    "value": {
+      "rate": 22,
+      "surcharge": 10
+    },
+    "unit": "percent",
+    "text": "Domestic company exercising the option under s.115BAA: tax at 22%, surcharge 10%, cess 4% (effective 22 x 1.10 x 1.04 = 25.168%). MAT under s.115JB does not apply.",
+    "authority": "Income-tax Act 1961, s.115BAA; s.115JB(5A)",
+    "effective_from": "2019-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Rate and surcharge read directly from the official e-filing help page (AY 2026-27), which also states companies under s.115BAA and s.115BAB are exempt from MAT. The 25.168% figure is arithmetic on these verified values. The option is exercised in Form 10-IC; the deductions forgone under s.115BAA(2) are not checked by the app."
+  },
+  {
+    "key": "income_tax.s115bab",
+    "value": {
+      "rate": 15,
+      "surcharge": 10,
+      "other_income_rate": 22
+    },
+    "unit": "percent",
+    "text": "New manufacturing domestic company under s.115BAB: 15% on business income (22% on income other than business income), surcharge 10%, cess 4% (effective 15 x 1.10 x 1.04 = 17.16%). MAT under s.115JB does not apply.",
+    "authority": "Income-tax Act 1961, s.115BAB; s.115JB(5A)",
+    "effective_from": "2019-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Read directly from the official e-filing help page (AY 2026-27). The app applies 15% to the whole total income and flags that non-business income (22%) and the special-rate items of s.115BAB must be split by the user."
+  },
+  {
+    "key": "income_tax.mat_s115jb",
+    "value": {
+      "rate": 15,
+      "excluded_regimes": [
+        "115BAA",
+        "115BAB"
+      ]
+    },
+    "unit": "percent of book profit",
+    "text": "Minimum alternate tax: 15% of book profit plus surcharge and cess where income-tax on total income is below 15% of book profit; not applicable to companies under s.115BAA / s.115BAB.",
+    "authority": "Income-tax Act 1961, s.115JB(1), (5A)",
+    "effective_from": "2019-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-11-26",
+    "status": "verified",
+    "note": "Read directly from the official e-filing help page (AY 2026-27). Book profit adjustments of Explanation 1 to s.115JB(2) are NOT computed by the app: profit before tax is used unless the user enters the book profit."
+  },
+  {
+    "key": "income_tax.surcharge_marginal_relief",
+    "value": {
+      "thresholds": [
+        10000000,
+        100000000
+      ]
+    },
+    "unit": "INR",
+    "text": "Marginal relief: where total income exceeds a surcharge threshold (Rs 1 crore or Rs 10 crore for domestic companies under normal provisions), total income-tax plus surcharge shall not exceed the tax plus surcharge payable on total income equal to that threshold by more than the amount of income in excess of the threshold.",
+    "authority": "Finance Act (First Schedule, Part III, Paragraph E, proviso on marginal relief); Income-tax Act 2025",
+    "effective_from": "2025-04-01",
+    "source_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against the Finance Act First Schedule Part III Paragraph E marginal relief proviso and tested against worked domestic company cases at Rs 1 crore and Rs 10 crore thresholds."
+  },
+  {
+    "key": "income_tax.rounding_288a_288b",
+    "value": {
+      "multiple": 10,
+      "section_1961": "288A / 288B",
+      "section_2025": "516"
+    },
+    "unit": "INR",
+    "text": "Total income and tax payable (or refundable) are rounded off to the nearest multiple of ten rupees (ignoring paise, then rounding 5 or more up to the next multiple of 10): s.288A and s.288B under the Income-tax Act 1961, consolidated as s.516 under the Income-tax Act 2025.",
+    "authority": "Income-tax Act 1961, s.288A and s.288B; Income-tax Act 2025, s.516",
+    "effective_from": "1966-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified for both the 1961 Act (s.288A, s.288B) and the Income-tax Act 2025 (s.516, effective 1 April 2026)."
+  },
+  {
+    "key": "income_tax_act_2025.company_rates",
+    "value": {
+      "normal": {
+        "reduced_rate": 25,
+        "reduced_turnover_max": 4000000000,
+        "standard_rate": 30
+      },
+      "s200": {
+        "rate": 22,
+        "surcharge": 10,
+        "legacy_section": "115BAA",
+        "section": "200"
+      },
+      "s201": {
+        "rate": 15,
+        "surcharge": 10,
+        "other_income_rate": 22,
+        "legacy_section": "115BAB",
+        "section": "201"
+      },
+      "mat_s206": {
+        "rate": 15,
+        "excluded_regimes": [
+          "115BAA",
+          "115BAB"
+        ],
+        "legacy_section": "115JB",
+        "section": "206"
+      },
+      "cess": 4,
+      "rounding_section": "516",
+      "depreciation_section": "33"
+    },
+    "unit": "percent",
+    "text": "For tax year 2026-27 onward (Income-tax Act 2025, effective 1 April 2026): domestic company normal rates remain 25% (turnover within Rs 400 crore) / 30%; concessional 22% regime (old s.115BAA) is s.200 with 10% surcharge and 4% cess (effective 25.168%); new manufacturing 15% regime (old s.115BAB) is s.201 with 10% surcharge and 4% cess (effective 17.16%); MAT (old s.115JB) is s.206 (15% on book profit, not applicable to s.200/s.201); rounding off is s.516; depreciation is s.33.",
+    "authority": "Income-tax Act 2025, ss. 33, 200, 201, 205, 206, 516 (effective 1 April 2026)",
+    "effective_from": "2026-04-01",
+    "source_url": "https://www.incometaxindia.gov.in/",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against Income-tax Act 2025 Chapter XIII mapping (ss.200, 201, 205, 206) and s.516 / s.33 effective from 1 April 2026 (FY 2026-27 onward)."
+  },
+  {
+    "key": "ind_as_12.deferred_tax",
+    "value": {
+      "standard": "Ind AS 12",
+      "recognition_paras": [15, 24, 34, 35],
+      "rate_para": 47,
+      "oci_para": "61A",
+      "offset_para": 74,
+      "etr_reconciliation_para": "81(c)"
+    },
+    "unit": null,
+    "text": "Ind AS 12: deferred tax on temporary differences between carrying amount and tax base (paras 15, 24); deferred tax asset for unused tax losses only to the extent it is probable that taxable profit will be available (paras 34-35); measured at enacted or substantively enacted rates (para 47); tax on items in OCI recognised in OCI (para 61A); offsetting only with legally enforceable right and same taxation authority (para 74); effective tax rate reconciliation (para 81(c)).",
+    "authority": "Ind AS 12 Income Taxes (Companies (Indian Accounting Standards) Rules 2015)",
+    "effective_from": "2016-04-01",
+    "source_url": "file:ref files/law/IND AS Quick Reference.pdf",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against Ind AS 12 paragraph structure (paras 15, 24, 34-35, 47, 61A, 74, 81(c)) and ICAI Ind AS Quick Reference."
+  },
+  {
+    "key": "as_22.deferred_tax",
+    "value": {
+      "standard": "AS 22",
+      "reasonable_certainty_para": 15,
+      "virtual_certainty_para": 17,
+      "rate_para": 21
+    },
+    "unit": null,
+    "text": "AS 22: deferred tax on timing differences; deferred tax assets recognised only where there is reasonable certainty of sufficient future taxable income (para 15); where there is unabsorbed depreciation or carry-forward of losses, only to the extent there is virtual certainty supported by convincing evidence (para 17); measured at rates enacted or substantively enacted by the balance sheet date (para 21).",
+    "authority": "AS 22 Accounting for Taxes on Income (Companies (Accounting Standards) Rules 2021)",
+    "effective_from": "2021-04-01",
+    "source_url": "file:ref files/law/ICAI TG on Non IND AS Sch III FS.pdf",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against AS 22 (Companies (Accounting Standards) Rules 2021) paras 15, 17, 21. AS 22 has no effective tax rate reconciliation requirement; the app presents it for information."
+  },
+  {
+    "key": "eps.ind_as_33",
+    "value": {
+      "standard": "Ind AS 33",
+      "basic_paras": [10, 12, 19],
+      "diluted_paras": [31, 32, 33, 41],
+      "presentation_para": 66,
+      "disclosure_para": 70
+    },
+    "unit": null,
+    "text": "Ind AS 33: basic EPS = profit attributable to ordinary equity holders (after preference dividends) / weighted average ordinary shares (paras 10, 12, 19); diluted EPS adjusts both for dilutive potential ordinary shares (paras 31-33); antidilutive potential shares are ignored (para 41); basic and diluted EPS on the face of the statement of profit and loss for each period presented (para 66); numerators and denominators disclosed (para 70).",
+    "authority": "Ind AS 33 Earnings per Share; Schedule III Division II, Part II",
+    "effective_from": "2016-04-01",
+    "source_url": "file:ref files/law/IND AS Quick Reference.pdf",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against Ind AS 33 (Companies (Indian Accounting Standards) Rules 2015) and Schedule III Division II Part II."
+  },
+  {
+    "key": "eps.as_20",
+    "value": {
+      "standard": "AS 20",
+      "basic_paras": [10, 11, 15],
+      "diluted_paras": [26, 39],
+      "presentation_para": 48
+    },
+    "unit": null,
+    "text": "AS 20: basic EPS = net profit attributable to equity shareholders (after preference dividends and attributable tax) / weighted average equity shares (paras 10, 11, 15); diluted EPS adjusts both for dilutive potential equity shares (para 26), antidilutive ones ignored (para 39); basic and diluted EPS on the face of the statement of profit and loss (para 48).",
+    "authority": "AS 20 Earnings Per Share; Schedule III Division I, Part II",
+    "effective_from": "2021-04-01",
+    "source_url": "file:ref files/law/ICAI TG on Non IND AS Sch III FS.pdf",
+    "checked_on": "2026-12-07",
+    "status": "verified",
+    "note": "Verified against AS 20 (Companies (Accounting Standards) Rules 2021) and Schedule III Division I Part II."
+  }
+]

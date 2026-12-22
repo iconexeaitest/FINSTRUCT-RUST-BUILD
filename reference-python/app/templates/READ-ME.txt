@@ -1,0 +1,14 @@
+MAPPED TRIAL BALANCE TEMPLATES
+
+Pick the file for your entity type:
+  Mapped-TB-template-DIV1.xlsx / .csv   Company - Schedule III Division I (non Ind AS)
+  Mapped-TB-template-DIV2.xlsx / .csv   Company - Schedule III Division II (Ind AS)
+  Mapped-TB-template-LLP.xlsx / .csv   LLP
+  Mapped-TB-template-PROP.xlsx / .csv   Proprietorship
+  Mapped-TB-template-PART.xlsx / .csv   Partnership firm
+  Mapped-TB-template-AOP.xlsx / .csv   AOP / BOI
+  Mapped-TB-template-NPO.xlsx / .csv   Trust / society / NPO
+
+Column A (Ref code) names the master line for each ledger. Master-codes-<type>.csv lists every allowed code.
+Debit is plus, credit is minus. FinStruct reads the Ref code as your proposal and you still confirm it.
+Open the xlsx 'How to fill' sheet for the full steps.

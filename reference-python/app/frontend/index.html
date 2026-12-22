@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinStruct · Financial Statement Builder</title>
+<link rel="stylesheet" href="/static/app.css">
+<script src="/static/display.js"></script>
+</head>
+<body>
+<div id="login" class="hidden">
+  <form id="loginForm" autocomplete="off">
+    <h1>FinStruct</h1>
+    <p id="loginHint">Financial Statement Builder · sign in</p>
+    <div class="field"><label for="lu">User name</label><input class="inp" id="lu" required></div>
+    <div class="field"><label for="lp">Password</label><input class="inp" id="lp" type="password" required></div>
+    <button class="btn pri" type="submit">Sign in</button>
+    <div class="err" id="loginErr"></div>
+  </form>
+</div>
+<div id="app" class="hidden">
+  <div class="top">
+    <span class="brand">FinStruct</span>
+    <span class="eng" id="engBtn" title="Switch client / FY">Choose a client ▾</span>
+    <span class="step" id="stepTxt"></span>
+    <span class="sp"></span>
+    <span class="meta" id="savedTxt"></span>
+    <span class="dispbar" id="disp"></span>
+    <span class="av" id="userAv" title="Sign out"></span>
+  </div>
+  <div class="body">
+    <nav class="side" id="side"></nav>
+    <section class="main" id="main"></section>
+  </div>
+  <div class="status" id="status"></div>
+</div>
+<script src="/static/grid.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>

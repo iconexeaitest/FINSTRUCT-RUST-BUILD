@@ -1,0 +1,166 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+LL_EL001,BS,Partners' capital account,Partners' contribution,Partners' funds
+LL_EL002,BS,Partners' current account,Partners' current account,Partners' funds
+LL_EL003,BS,Reserves and surplus,Capital reserve,Partners' funds
+LL_EL004,BS,Reserves and surplus,Revaluation reserve,Partners' funds
+LL_EL005,BS,Reserves and surplus,Other reserves,Partners' funds
+LL_EL006,BS,Reserves and surplus,Undistributed surplus in the Statement of Profit and Loss,Partners' funds
+LL_EL007,BS,Long-term borrowings,Term loans — secured — from banks,Non-current liabilities
+LL_EL008,BS,Long-term borrowings,Term loans — secured — from others,Non-current liabilities
+LL_EL009,BS,Long-term borrowings,Term loans — unsecured — from banks,Non-current liabilities
+LL_EL010,BS,Long-term borrowings,Term loans — unsecured — from others,Non-current liabilities
+LL_EL011,BS,Long-term borrowings,Loans from partners and related parties,Non-current liabilities
+LL_EL106,BS,Long-term borrowings,Deferred payment liabilities,Non-current liabilities
+LL_EL012,BS,Long-term borrowings,Finance lease obligations,Non-current liabilities
+LL_EL101,BS,Long-term borrowings,Other long-term borrowings,Non-current liabilities
+LL_EL013,BS,Deferred tax liabilities (net),Deferred tax liability (net),Non-current liabilities
+LL_EL014,BS,Other long-term liabilities,Advances from customers,Non-current liabilities
+LL_EL015,BS,Other long-term liabilities,Others,Non-current liabilities
+LL_EL016,BS,Long-term provisions,Provision for gratuity,Non-current liabilities
+LL_EL017,BS,Long-term provisions,Provision for leave encashment,Non-current liabilities
+LL_EL018,BS,Long-term provisions,Other long term provisions,Non-current liabilities
+LL_EL019,BS,Short-term borrowings,Cash credit / overdraft from banks,Current liabilities
+LL_EL107,BS,Short-term borrowings,Loans repayable on demand from other parties,Current liabilities
+LL_EL020,BS,Short-term borrowings,Short-term loans from banks,Current liabilities
+LL_EL021,BS,Short-term borrowings,Current maturities of long-term debt,Current liabilities
+LL_EL022,BS,Short-term borrowings,Loans from partners,Current liabilities
+LL_EL102,BS,Short-term borrowings,Other short-term borrowings,Current liabilities
+LL_EL023,BS,Trade payables,Total outstanding dues of micro enterprises and small enterprises,Current liabilities
+LL_EL024,BS,Trade payables,Total outstanding dues of creditors other than micro enterprises and small enterprises,Current liabilities
+LL_EL025,BS,Other current liabilities,Interest accrued but not due on borrowings,Current liabilities
+LL_EL026,BS,Other current liabilities,Income received in advance,Current liabilities
+LL_EL027,BS,Other current liabilities,GST payable,Current liabilities
+LL_EL028,BS,Other current liabilities,TDS payable,Current liabilities
+LL_EL029,BS,Other current liabilities,Other current liabilities,Current liabilities
+LL_EL103,BS,Other current liabilities,Current maturities of finance lease obligations,Current liabilities
+LL_EL104,BS,Other current liabilities,Interest accrued and due on borrowings,Current liabilities
+LL_EL105,BS,Other current liabilities,Advances from customers,Current liabilities
+LL_EL030,BS,Short-term provisions,Provision for income tax (net of advance tax),Current liabilities
+LL_EL031,BS,Short-term provisions,Provision for employee benefits,Current liabilities
+LL_EL032,BS,Short-term provisions,Others,Current liabilities
+LL_AS001,BS,"Property, Plant and Equipment",Freehold land,Non-current assets
+LL_AS002,BS,"Property, Plant and Equipment",Buildings,Non-current assets
+LL_AS003,BS,"Property, Plant and Equipment",Plant and equipment,Non-current assets
+LL_AS004,BS,"Property, Plant and Equipment",Office equipment,Non-current assets
+LL_AS005,BS,"Property, Plant and Equipment",Furniture and fixtures,Non-current assets
+LL_AS006,BS,"Property, Plant and Equipment",Vehicles,Non-current assets
+LL_AS007,BS,"Property, Plant and Equipment",Computers and IT equipment,Non-current assets
+LL_AS008,BS,"Property, Plant and Equipment",Electrical installations,Non-current assets
+LL_AS101,BS,"Property, Plant and Equipment",Other tangible assets,Non-current assets
+LL_AS102,BS,"Property, Plant and Equipment",Less: Accumulated depreciation,Non-current assets
+LL_AS009,BS,Intangible assets,Goodwill,Non-current assets
+LL_AS010,BS,Intangible assets,Brands and trademarks,Non-current assets
+LL_AS011,BS,Intangible assets,Computer software,Non-current assets
+LL_AS012,BS,Intangible assets,Mining rights / licences,Non-current assets
+LL_AS114,BS,Intangible assets,Mastheads and publishing titles,Non-current assets
+LL_AS115,BS,Intangible assets,"Copyrights, patents and other intellectual property rights, services and operating rights",Non-current assets
+LL_AS116,BS,Intangible assets,"Recipes, formulae, models, designs and prototypes",Non-current assets
+LL_AS103,BS,Intangible assets,Other intangible assets,Non-current assets
+LL_AS104,BS,Intangible assets,Less: Accumulated amortisation,Non-current assets
+LL_AS013,BS,Capital work-in-progress,Capital work in progress,Non-current assets
+LL_AS014,BS,Intangible assets under development,Intangible assets under development,Non-current assets
+LL_AS015,BS,Non-current investments,Investments in other entities,Non-current assets
+LL_AS016,BS,Non-current investments,Investments in partnership firms,Non-current assets
+LL_AS017,BS,Non-current investments,Investment in equity instruments,Non-current assets
+LL_AS117,BS,Non-current investments,Investment in preference shares,Non-current assets
+LL_AS018,BS,Non-current investments,Investment in debentures / bonds,Non-current assets
+LL_AS019,BS,Non-current investments,Investment in mutual funds,Non-current assets
+LL_AS020,BS,Non-current investments,Investment in government securities,Non-current assets
+LL_AS105,BS,Non-current investments,Investment property,Non-current assets
+LL_AS106,BS,Non-current investments,Other non-current investments,Non-current assets
+LL_AS021,BS,Deferred tax assets (net),Deferred tax assets (net),Non-current assets
+LL_AS023,BS,Long-term loans and advances,Capital advances,Non-current assets
+LL_AS024,BS,Long-term loans and advances,MAT / AMT credit entitlement,Non-current assets
+LL_AS025,BS,Long-term loans and advances,Other loans and advances,Non-current assets
+LL_AS107,BS,Long-term loans and advances,Loans and advances to partners and related parties,Non-current assets
+LL_AS026,BS,Other non-current assets,Other non-current assets,Non-current assets
+LL_AS022,BS,Other non-current assets,Security deposits,Non-current assets
+LL_AS108,BS,Other non-current assets,Long-term trade receivables,Non-current assets
+LL_AS118,BS,Other non-current assets,Bank deposits with more than twelve months maturity,Non-current assets
+LL_AS027,BS,Current investments,Current maturities of long-term investments,Current assets
+LL_AS028,BS,Current investments,Liquid mutual funds,Current assets
+LL_AS109,BS,Current investments,Other current investments,Current assets
+LL_AS029,BS,Inventories,Raw materials,Current assets
+LL_AS030,BS,Inventories,Work in progress,Current assets
+LL_AS031,BS,Inventories,Finished goods,Current assets
+LL_AS032,BS,Inventories,Stock in trade,Current assets
+LL_AS033,BS,Inventories,Packing materials,Current assets
+LL_AS110,BS,Inventories,Stores and spares,Current assets
+LL_AS119,BS,Inventories,Loose tools,Current assets
+LL_AS034,BS,Trade receivables,Outstanding for a period less than six months from the date they are due for payment,Current assets
+LL_AS035,BS,Trade receivables,Outstanding for a period exceeding six months from the date they are due for payment,Current assets
+LL_AS111,BS,Trade receivables,Less: Allowance for bad and doubtful debts,Current assets
+LL_AS036,BS,Cash and bank balances,Cash on hand,Current assets
+LL_AS037,BS,Cash and bank balances,Balances with banks — current accounts,Current assets
+LL_AS038,BS,Cash and bank balances,Bank deposits with original maturity of more than three months but less than twelve months (other bank balances),Current assets
+LL_AS120,BS,Cash and bank balances,Earmarked balances with banks (other bank balances),Current assets
+LL_AS121,BS,Cash and bank balances,Margin money or deposits under lien (other bank balances),Current assets
+LL_AS112,BS,Cash and bank balances,Deposits with original maturity of up to three months,Current assets
+LL_AS113,BS,Cash and bank balances,Cheques and drafts on hand,Current assets
+LL_AS039,BS,Short-term loans and advances,Advance to suppliers,Current assets
+LL_AS040,BS,Short-term loans and advances,Prepaid expenses,Current assets
+LL_AS041,BS,Short-term loans and advances,Advance tax and tax deducted at source,Current assets
+LL_AS042,BS,Short-term loans and advances,Other short term advances,Current assets
+LL_AS043,BS,Other current assets,GST input tax credit,Current assets
+LL_AS044,BS,Other current assets,Interest accrued on deposits,Current assets
+LL_AS045,BS,Other current assets,Profit and loss transfer account,Current assets
+LL_AS046,BS,Other current assets,Other current assets,Current assets
+LL_PL001,PL,Revenue from operations,Sale of products,Income
+LL_PL103,PL,Revenue from operations,Less: Excise duty,Income
+LL_PL002,PL,Revenue from operations,Sale of services,Income
+LL_PL003,PL,Revenue from operations,Grants or donations received,Income
+LL_PL004,PL,Revenue from operations,Other operating revenue,Income
+LL_PL005,PL,Other income,Interest income,Income
+LL_PL006,PL,Other income,Dividend income,Income
+LL_PL007,PL,Other income,Net gain on sale of investments,Income
+LL_PL008,PL,Other income,Other non-operating income,Income
+LL_PL101,PL,Other income,"Profit on sale of property, plant and equipment",Income
+LL_PL009,PL,Cost of materials consumed,Opening stock — raw materials,Expenses
+LL_PL010,PL,Cost of materials consumed,Purchases of raw materials,Expenses
+LL_PL011,PL,Cost of materials consumed,Less: Closing stock — raw materials,Expenses
+LL_PL012,PL,Purchases of stock-in-trade,Purchases of stock-in-trade,Expenses
+LL_PL013,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade","Opening stock — stock-in-trade, work-in-progress and finished goods",Expenses
+LL_PL014,PL,"Changes in inventories of finished goods, work-in-progress and stock-in-trade","Less: Closing stock — stock-in-trade, work-in-progress and finished goods",Expenses
+LL_PL015,PL,Employee benefits expense,"Salaries, wages and bonus",Expenses
+LL_PL016,PL,Employee benefits expense,Contribution to provident and other funds,Expenses
+LL_PL017,PL,Employee benefits expense,Gratuity expense,Expenses
+LL_PL018,PL,Employee benefits expense,Staff welfare,Expenses
+LL_PL019,PL,Finance costs,Interest on bank loans,Expenses
+LL_PL020,PL,Finance costs,Interest on CC / OD,Expenses
+LL_PL043,PL,Finance costs,Interest on partners' capital,Expenses
+LL_PL021,PL,Finance costs,Bank charges,Expenses
+LL_PL022,PL,Finance costs,Other finance costs,Expenses
+LL_PL104,PL,Finance costs,Applicable net loss on foreign currency transactions and translation,Expenses
+LL_PL023,PL,Depreciation and amortisation expense,Depreciation on tangible assets,Expenses
+LL_PL024,PL,Depreciation and amortisation expense,Amortisation of intangible assets,Expenses
+LL_PL105,PL,Other expenses,Consumption of stores and spare parts,Expenses
+LL_PL025,PL,Other expenses,Power and fuel,Expenses
+LL_PL026,PL,Other expenses,Rent,Expenses
+LL_PL106,PL,Other expenses,Repairs to buildings,Expenses
+LL_PL107,PL,Other expenses,Repairs to machinery,Expenses
+LL_PL027,PL,Other expenses,Repairs and maintenance,Expenses
+LL_PL028,PL,Other expenses,Insurance,Expenses
+LL_PL029,PL,Other expenses,Rates and taxes (excluding taxes on income),Expenses
+LL_PL030,PL,Other expenses,Professional and legal fees,Expenses
+LL_PL031,PL,Other expenses,Audit fees,Expenses
+LL_PL032,PL,Other expenses,Advertisement and selling expenses,Expenses
+LL_PL033,PL,Other expenses,Freight and forwarding,Expenses
+LL_PL034,PL,Other expenses,Travelling and conveyance,Expenses
+LL_PL035,PL,Other expenses,Printing and stationery,Expenses
+LL_PL036,PL,Other expenses,Communication expenses,Expenses
+LL_PL037,PL,Other expenses,Bad debts written off,Expenses
+LL_PL038,PL,Other expenses,"Loss on sale of property, plant and equipment",Expenses
+LL_PL039,PL,Other expenses,Other expenses,Expenses
+LL_PL108,PL,Other expenses,Prior period items (net),Expenses
+LL_PL102,PL,Other expenses,Provision for doubtful debts,Expenses
+LL_PL044,PL,Exceptional items,Exceptional items,Exceptional and extraordinary items
+LL_PL045,PL,Extraordinary items,Extraordinary items,Exceptional and extraordinary items
+LL_PL040,PL,Partners' remuneration,Salary to working partners,Partners' remuneration
+LL_PL041,PL,Partners' remuneration,Commission to working partners,Partners' remuneration
+LL_PL042,PL,Partners' remuneration,Bonus to partners,Partners' remuneration
+LL_PL046,PL,Tax expense,Current tax,Tax expense
+LL_PL047,PL,Tax expense,Excess / short provision for tax relating to earlier years,Tax expense
+LL_PL048,PL,Tax expense,Deferred tax,Tax expense
+LL_PL049,PL,Tax expense,AMT credit (set-off),Tax expense
+LL_PL050,PL,Discontinuing operations,Profit / (loss) from discontinuing operations,Discontinuing operations
+LL_PL051,PL,Discontinuing operations,Tax expense of discontinuing operations,Discontinuing operations

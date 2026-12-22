@@ -1,0 +1,46 @@
+﻿Code,Statement,Heading,Sub-heading,Group
+TR_EL001,BS,Corpus fund,Balance at the beginning of the year,Corpus fund
+TR_EL027,BS,Corpus fund,Add: Corpus donations received during the year,Corpus fund
+TR_EL003,BS,Earmarked funds,Building fund,Earmarked funds
+TR_EL004,BS,Earmarked funds,Education fund,Earmarked funds
+TR_EL028,BS,Earmarked funds,Other project funds,Earmarked funds
+TR_EL029,BS,Reserves and surplus,General reserve,Reserves and surplus
+TR_EL002,BS,Reserves and surplus,Income and expenditure account — accumulated surplus / (deficit),Reserves and surplus
+TR_EL020,BS,Capital grants,Capital grants — deferred (Government / CSR),Capital grants
+TR_EL026,BS,Secured loans,Secured loans from banks,Loans
+TR_EL005,BS,Unsecured loans,Loans from donors and trustees,Loans
+TR_EL006,BS,Current liabilities,Outstanding expenses,Current liabilities
+TR_EL030,BS,Current liabilities,Sundry creditors,Current liabilities
+TR_EL031,BS,Current liabilities,Advances received from beneficiaries,Current liabilities
+TR_EL101,BS,Provisions,Provision for employee benefits,Current liabilities
+TR_AS007,BS,Fixed assets,Fixed assets — at cost,Fixed assets
+TR_AS032,BS,Fixed assets,Less: Accumulated depreciation,Fixed assets
+TR_AS101,BS,Capital work-in-progress,Capital work-in-progress,Fixed assets
+TR_AS008,BS,Corpus investments,Fixed deposits — corpus,Investments
+TR_AS021,BS,Corpus investments,"Government securities, bonds and equity — corpus",Investments
+TR_AS022,BS,Other investments,Other investments (non-corpus),Investments
+TR_AS009,BS,Cash and bank balances,Cash on hand,"Current assets, loans and advances"
+TR_AS010,BS,Cash and bank balances,Balances with banks,"Current assets, loans and advances"
+TR_AS023,BS,Cash and bank balances,FCRA bank account (kept separately),"Current assets, loans and advances"
+TR_AS033,BS,Debtors,Beneficiary receivables,"Current assets, loans and advances"
+TR_AS024,BS,Debtors,Grants receivable,"Current assets, loans and advances"
+TR_AS025,BS,Loans and advances,Programme advances,"Current assets, loans and advances"
+TR_AS034,BS,Loans and advances,Advances to staff,"Current assets, loans and advances"
+TR_AS011,BS,Other current assets,Receivables and other assets,"Current assets, loans and advances"
+TR_AS035,BS,Other current assets,Prepaid expenses,"Current assets, loans and advances"
+TR_IN010,PL,Grants,Government / State grants,Income
+TR_IN011,PL,Grants,CSR contributions from companies,Income
+TR_IN012,PL,Grants,Foreign contributions (FCRA),Income
+TR_IN014,PL,Donations,General donations,Income
+TR_IN015,PL,Programme / activity income,"Fees, training and course charges",Income
+TR_IN016,PL,Programme / activity income,Subscriptions and membership fees,Income
+TR_IN004,PL,Other income,Interest and investment income,Income
+TR_EX012,PL,Establishment expenses,Staff salaries and allowances,Expenditure
+TR_EX013,PL,Establishment expenses,"Contribution to provident fund, ESI and gratuity",Expenditure
+TR_EX010,PL,Programme / project expenses,Programme / project direct expenses,Expenditure
+TR_EX011,PL,Programme / project expenses,Field activities and beneficiary costs,Expenditure
+TR_EX003,PL,Administrative expenses,Administrative and office expenses,Expenditure
+TR_EX014,PL,Administrative expenses,"Rent, electricity and utilities",Expenditure
+TR_EX015,PL,Administrative expenses,Audit fees and professional charges,Expenditure
+TR_EX101,PL,Finance costs,Interest on loans,Expenditure
+TR_EX004,PL,Depreciation,Depreciation,Expenditure

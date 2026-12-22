@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FinStruct 2 Build Plan</title>
+<style>
+:root{--ink:#1A1A1A;--sec:#595959;--ter:#8C8C8C;--line:#BFBFBF;--panel:#F2F2F2;--ok:#3E7A4F;--bad:#A33A3A}
+*{box-sizing:border-box}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}
+main{max-width:1080px;margin:0 auto;padding:44px 20px 80px}
+h1{font-size:26px;font-weight:700;margin:0 0 6px}
+h2{font-size:17px;font-weight:700;margin:46px 0 10px}
+p{margin:0 0 10px;max-width:76ch}
+.sec{color:var(--sec)}
+code{font-family:Consolas,monospace;font-size:13.5px}
+ol,ul{margin:0 0 10px;padding-left:22px;max-width:76ch}
+li{margin-bottom:5px}
+.prog{display:flex;align-items:center;gap:14px;margin:22px 0 4px;flex-wrap:wrap}
+.bar{flex:1 1 260px;height:6px;background:var(--panel)}
+.bar i{display:block;height:100%;width:0;background:var(--ink)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:14px;margin:4px 0 8px}
+th{text-align:left;font-weight:700;padding:7px 14px 7px 0;border-top:1.5px solid var(--ink);border-bottom:1px solid var(--ink);vertical-align:bottom;white-space:nowrap}
+td{padding:7px 14px 7px 0;vertical-align:top}
+tr:last-child td{border-bottom:1px solid var(--ink)}
+td.k{white-space:nowrap}
+td.g{white-space:nowrap;color:var(--ter)}
+td.g.doing{color:var(--ink);font-weight:700}
+td.g.done{color:var(--ok)}
+td.g.blocked{color:var(--bad);font-weight:700}
+.note{color:var(--sec);font-size:13px}
+svg text{font-family:Arial,Helvetica,sans-serif;fill:#1A1A1A}
+</style>
+</head>
+<body>
+<main>
+<h1>FinStruct 2 build plan</h1>
+<p class="sec">A desktop app for the office that takes a trial balance and produces the year-end pack. Agents do the work and propose; the user confirms and approves. Builders work from <code>PLAN.md</code>; this page is the picture and the progress sheet.</p>
+
+<div class="prog"><span id="pct"></span><div class="bar"><i id="barfill"></i></div></div>
+<p class="sec" id="upd"></p>
+
+<h2>Two rules</h2>
+<ol>
+<li>Every figure is computed by code and traces to TB ledgers plus approved adjustments. A language model never computes a figure.</li>
+<li>Agents can only read and propose. Mapping, entries, audit opinion, lock and sign-off stay with the user.</li>
+</ol>
+
+<h2>Decisions taken, 12-11-2026</h2>
+<ol>
+<li>Language model is a Settings choice: Off, Claude API or a local model. Default Off, and the app works fully when Off.</li>
+<li>Companies under Schedule III Division I (AS) and Division II (Ind AS). The division is picked in the company profile.</li>
+<li>Signed packs from the office come once the tool is ready. Till then a listed company's published annual report is converted to a TB, run through the app and compared with the published statements.</li>
+<li>Our role is recorded per engagement: compilation only, audit only, or audit with drafting support.</li>
+</ol>
+
+<h2>Workflow</h2>
+<p>Pointing the app at a TB folder starts Autopilot. It runs each agent till that agent's job ends, then waits for the user at the step below it.</p>
+<div class="scroll"><div id="diagram" style="min-width:880px"></div></div>
+<p class="note">Solid box: agent job. Dashed box: user step. Every user decision goes to the learning store and is offered back on the next run.</p>
+
+<h2>Agent job start and job end</h2>
+<div class="scroll"><table id="agents"><tr><th>#</th><th>Agent</th><th>Job starts when</th><th>Job ends when</th><th>Then the user</th></tr></table></div>
+<p class="note">An agent's job ends at its proposals. The engagement moves on only when the user acts.</p>
+
+<h2>What the app learns</h2>
+<p>Four things, all offered and never applied silently. Confirmed mappings are kept per client and move to the office list once the same mapping is confirmed for several clients. The way a finding was settled is offered when that kind of finding comes up again, for any client. Answers given with evidence carry to next year. A rewritten note or report paragraph can be saved as the office wording for that entity type.</p>
+<p>Each run also records how many proposals were accepted and how many changed, by source.</p>
+
+<h2>Entity coverage</h2>
+<div class="scroll"><table>
+<tr><th>Entity</th><th>Face statements</th><th>Cash flow</th><th>Auditor's report</th><th>Board's Report</th><th>AGM Notice</th></tr>
+<tr><td>Company, Division I (AS)</td><td>BS, SPL</td><td>Yes, except OPC, small, dormant</td><td>Yes, CARO where applicable</td><td>Yes; abridged for small / OPC</td><td>Yes; not OPC</td></tr>
+<tr><td>Company, Division II (Ind AS)</td><td>BS, SPL with OCI, SOCE</td><td>Yes</td><td>Yes; KAM for listed</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>Section 8 company</td><td>BS, I&amp;E</td><td>As per its division</td><td>Yes; no CARO</td><td>Yes</td><td>Yes</td></tr>
+<tr><td>LLP</td><td>BS, SPL, partners' accounts</td><td>Per ICAI format and size</td><td>Where audited</td><td>No</td><td>No</td></tr>
+<tr><td>Partnership, proprietorship, AOP / BOI</td><td>BS, SPL or I&amp;E, capital accounts</td><td>Per ICAI size level</td><td>Where audited</td><td>No</td><td>No</td></tr>
+<tr><td>Trust / NPO</td><td>BS, I&amp;E, Receipts and Payments</td><td>Per ICAI size level</td><td>Yes</td><td>No</td><td>No</td></tr>
+</table></div>
+<p class="note">Sections and thresholds are verified in stage S1 and held in one rules file with source and date. Not in v1: NBFCs (Division III), consolidation, AOC-4 / XBRL, Form 8, 3CD, 10B.</p>
+
+<h2>Build stages</h2>
+<p>Each stage goes through five gates in order: design, build, test, debug, confirm. Confirm means the reviewer's findings are closed and the user has said yes. The builder marks each gate in <code>plan/progress.js</code>; reload to see it.</p>
+<div class="scroll"><table id="stages"><tr><th>Stage</th><th>Scope</th><th>Must pass</th><th>Builder</th><th>Design</th><th>Build</th><th>Test</th><th>Debug</th><th>Confirm</th></tr></table></div>
+<p class="note">Gate status: – not started · In progress · <span style="color:var(--ok)">Done</span> · <span style="color:var(--bad);font-weight:700">Blocked</span>. A builder's one-line note, if any, appears under the stage.</p>
+</main>
+
+<script src="progress.js"></script>
+<script>
+const AGENTS=[
+["0","Autopilot","User points to a folder or uploads files and presses Run","Draft pack is complete, or the first step needing a person is reached","Answers the queue, presses Resume"],
+["1","Intake","Files arrive for an engagement","Every file stored and classed; TB total equals source, Dr = Cr","Confirms entity type and FY"],
+["2","Mapping","A TB is loaded or re-imported","Every ledger has a proposed code with its source and confidence","Confirms or changes every mapping"],
+["3","Applicability","Profile is saved, or the mapped TB changes","Applicability sheet issued; every deciding fact has evidence","Answers missing facts"],
+["4","Closing","Mapping confirmed and asset register loaded","Each proposed entry listed with its working","Posts or rejects each, then freezes the adjusted TB"],
+["5","Statements","Adjusted TB is frozen","All tie-outs pass and the draft is issued; else one finding per failed tie-out","Reviews; maker approves"],
+["6","Disclosure","A draft set of statements exists","Every checklist item is disclosed, n/a with a reason, or open","Answers, or accepts open items"],
+["7","Audit report","Statements approved and our role includes audit","Draft holds every required paragraph with facts filled","Signing auditor selects the opinion and signs"],
+["8","Secretarial","Entity is a company and statements are approved","Board's Report and AGM Notice drafted; date chain valid","Fills directors, meetings, dividend, dates"],
+["9","Review","Any document changes; always before sign-off","No finding is open","Resolves findings; checker locks"]];
+const USER_STEP=["Confirm entity, FY","Confirm mapping","Answer facts","Post entries","Approve statements","Answer disclosures","Choose opinion, sign","Fill board details","Sign off, lock"];
+const STAGES=[
+["S0","Foundation","Desktop shell, bridge, tool harness, database, sign-in, audit trail and installer, taken from the GSTR 9 tool","Opens in window and browser mode; security tests pass; audit chain verifies","code-agent, Sonnet 5.5"],
+["S1","Rules and formats","Every section and threshold verified. One mapping master per format, from the office's Apps Script tools","Each rule has an official source and date; user signs the list","research-agent, Sonnet 5.5; tax-ca-agent, Opus 5.5"],
+["S2","Intake and mapping","Folder intake, importers incl. the office TB layout, mapping engine and screen","LLP sample TBs import with nil difference; an unconfirmed ledger blocks the next step","code-agent, Sonnet 5.5"],
+["S3","Statements, Div I and non-corporate","BS, SPL, I&E, R&P, capital accounts","BS balances on every test case; LLP output agrees with the ICAI LLP template","code-agent, Opus 5.5"],
+["S4","Fixed assets, closing, cash flow","Schedule II and IT depreciation, closing entries, CFS","Worked depreciation cases agree to the rupee; CFS reconciles to cash, CY and PY","code-agent, Opus 5.5"],
+["S5","Notes and disclosures","Notes engine, policies, ageing, reconciliations, ratios, checklist","Every note ties to its face line","code-agent, Opus 5.5"],
+["S6","Division II (Ind AS)","Ind AS layouts, OCI, SOCE, cash flow, notes","A listed company's published statements reproduced line by line from a derived TB","code-agent, Opus 5.5"],
+["S7","Reports","Applicability, Auditor's Report with annexures, Board's Report, AGM Notice, role gating","Applicability, date-chain, clear-days and role tests pass","code-agent, Sonnet 5.5; tax-ca-agent review"],
+["S8","Agents and Autopilot","The ten agent jobs as tabled above, facts, findings, precedents, Review screen","Folder to full draft pack; every planted error found; agent role never writes or approves","code-agent, Opus 5.5"],
+["S9","Language model layer","Off / Claude / Local setting, masking, grounding checks, chat panel","All tests pass with the model Off; no ungrounded figure survives with it on","code-agent, Opus 5.5"],
+["S10","Finish","Excel, Word, PDF exports, edit log, sign-off and lock, rollover, backup, installer","Exported figures equal on-screen figures","code-agent, Sonnet 5.5"],
+["S11","Acceptance","End-to-end run per entity family plus the listed-company case; office packs when supplied","Browser test report, no errors; user accepts","browser-agent, Opus 5.5"]];
+const GN=["design","build","test","debug","confirm"];
+const LABEL={todo:"–",doing:"In progress",done:"Done",blocked:"Blocked"};
+const P=window.PLAN_PROGRESS||{stages:{}};
+
+const at=document.getElementById("agents");
+AGENTS.forEach(a=>{const tr=at.insertRow();a.forEach((v,i)=>{const td=tr.insertCell();td.textContent=v;if(i<2)td.className="k";});});
+
+let done=0;const st=document.getElementById("stages");
+STAGES.forEach(s=>{const pr=P.stages[s[0]]||{};const tr=st.insertRow();
+  [s[0],null,s[3],s[4]].forEach((v,i)=>{const td=tr.insertCell();if(i===0)td.className="k";
+    if(i===1){const b=document.createElement("b");b.textContent=s[1];td.append(b,document.createElement("br"),s[2]);
+      if(pr.note){const n=document.createElement("div");n.className="note";n.textContent=pr.note;td.append(n);}}
+    else td.textContent=v;});
+  GN.forEach(g=>{const v=LABEL[pr[g]]?pr[g]:"todo";if(v==="done")done++;const td=tr.insertCell();td.className="g "+v;td.textContent=LABEL[v];});});
+const total=STAGES.length*GN.length,pct=Math.round(done*100/total);
+document.getElementById("pct").textContent=done+" of "+total+" gates passed ("+pct+"%)";
+document.getElementById("barfill").style.width=pct+"%";
+document.getElementById("upd").textContent=(P.current||"")+(P.updated?" · updated "+P.updated:"");
+
+// workflow diagram: outlines only
+const NS="http://www.w3.org/2000/svg",W=1080,H=360,bw=102,gap=16,x0=10;
+const svg=document.createElementNS(NS,"svg");svg.setAttribute("viewBox","0 0 "+W+" "+H);svg.setAttribute("width","100%");
+svg.setAttribute("role","img");svg.setAttribute("aria-label","Autopilot runs nine agents in order, from TB folder to approved pack. Each agent is followed by a user step. User decisions feed a learning store.");
+function el(t,a,txt){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;svg.append(e);return e;}
+function wrap(x,y,str,size,weight,max){let row="",rows=[];str.split(" ").forEach(w=>{if((row+" "+w).trim().length>max){rows.push(row);row=w;}else row=(row+" "+w).trim();});rows.push(row);
+  rows.forEach((r,i)=>el("text",{x,y:y+i*(size+3),"font-size":size,"font-weight":weight},r));}
+el("defs",{}).innerHTML='<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10z" fill="#595959"/></marker>';
+const right=x0+9*bw+8*gap;
+el("text",{x:x0,y:18,"font-size":13,"font-weight":700},"0  Autopilot");
+el("text",{x:x0+92,y:18,"font-size":13,style:"fill:#595959"},"starts when the user points to a TB folder · runs the agents in order · stops at every user step · ends with the approved pack");
+el("line",{x1:x0,y1:30,x2:right,y2:30,stroke:"#1A1A1A","stroke-width":1.5});
+AGENTS.slice(1).forEach((a,i)=>{const x=x0+i*(bw+gap),cx=x+bw/2;
+  el("line",{x1:cx,y1:30,x2:cx,y2:60,stroke:"#595959","stroke-width":1,"marker-end":"url(#ar)"});
+  el("rect",{x,y:62,width:bw,height:66,fill:"#fff",stroke:"#1A1A1A","stroke-width":1.2});
+  el("text",{x:x+9,y:81,"font-size":11.5,style:"fill:#595959"},"Agent "+a[0]);
+  wrap(x+9,101,a[1],13.5,700,12);
+  el("line",{x1:cx,y1:128,x2:cx,y2:156,stroke:"#595959","stroke-width":1,"marker-end":"url(#ar)"});
+  el("rect",{x,y:158,width:bw,height:60,fill:"#F2F2F2",stroke:"#595959","stroke-width":1,"stroke-dasharray":"4 3"});
+  el("text",{x:x+9,y:176,"font-size":11.5,style:"fill:#595959"},"User");
+  wrap(x+9,194,USER_STEP[i],12,400,15);
+  if(i<8)el("path",{d:"M"+(x+bw)+" 188 L"+(x+bw+gap/2)+" 188 L"+(x+bw+gap/2)+" 95 L"+(x+bw+gap)+" 95",fill:"none",stroke:"#595959","stroke-width":1,"marker-end":"url(#ar)"});
+  el("line",{x1:cx,y1:218,x2:cx,y2:270,stroke:"#8C8C8C","stroke-width":1,"stroke-dasharray":"2 3","marker-end":"url(#ar)"});
+});
+el("rect",{x:x0,y:272,width:right-x0,height:58,fill:"#fff",stroke:"#1A1A1A","stroke-width":1.2});
+el("text",{x:x0+12,y:296,"font-size":13,"font-weight":700},"Learning store");
+el("text",{x:x0+12,y:316,"font-size":12.5,style:"fill:#595959"},"Confirmed mappings · how findings were settled · facts with evidence · office wording. Every tool call is logged in a hash-chained audit trail.");
+document.getElementById("diagram").append(svg);
+</script>
+</body>
+</html>
