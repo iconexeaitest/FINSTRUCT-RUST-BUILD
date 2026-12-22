@@ -493,3 +493,34 @@ async fn the_database_is_encrypted_on_the_disk() {
         let _ = std::fs::remove_file(f);
     }
 }
+
+#[tokio::test]
+async fn the_test_tracker_keeps_what_a_person_found() {
+    let o = Office::new("trial").await;
+    let list = |v: &Value| v["trial"].as_array().unwrap().clone();
+    let all = list(&call(&o.app, "GET", "/api/state", &o.maker, None, &[]).await.1);
+    assert!(all.len() > 20 && all.iter().all(|t| t["result"] == "" && !t["do"].as_array().unwrap().is_empty() && !t["see"].as_array().unwrap().is_empty()));
+    assert!(o.act(&o.maker, "trial", json!({"test": "Z9", "result": "passed"})).await.is_err(), "a test that is not on the list");
+    assert!(o.act(&o.maker, "trial", json!({"test": "B2", "result": "failed", "note": " "})).await.is_err(), "a failed test needs a note");
+    o.act(&o.maker, "trial", json!({"test": "B2", "result": "failed", "note": "=1+1 \"quoted\""})).await.unwrap();
+    o.act(&o.checker, "trial", json!({"test": "A1", "result": "passed"})).await.unwrap();
+    let all = list(&call(&o.app, "GET", "/api/state", &o.checker, None, &[]).await.1);
+    let one = |id: &str| all.iter().find(|t| t["id"] == id).unwrap().clone();
+    assert_eq!((one("A1")["result"].as_str(), one("B2")["by"].as_str()), (Some("passed"), Some("Asha")));
+    let r = o.app.clone().oneshot(Request::builder().uri("/api/trial").header("host", "127.0.0.1:7118").header("cookie", &o.maker).body(Body::empty()).unwrap()).await.unwrap();
+    let text = String::from_utf8(r.into_body().collect().await.unwrap().to_bytes().to_vec()).unwrap();
+    assert!(text.contains("\"Failed\",\"'=1+1 \"\"quoted\"\"\""), "{text}");
+    assert_eq!(call(&o.app, "GET", "/api/trial", "", None, &[]).await.0, 401);
+}
+
+/// The files that go out with the program do what the user guide says of them.
+#[tokio::test]
+async fn the_test_files_behave_as_the_guide_says() {
+    use finstruct_engine::tb;
+    let read = |name: &str, limit| tb::read_within(&std::fs::read(format!("{}/../../tests/files/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap(), name, limit);
+    let good = read("1 Tallies.csv", 0).unwrap();
+    assert_eq!((good.rows.len(), good.rows.iter().map(|r| r.cy).sum::<i64>()), (92, 0));
+    assert!(read("2 Out by Rs 2.csv", 0).is_err());
+    assert_eq!(read("2 Out by Rs 2.csv", 300).unwrap().rows.iter().map(|r| r.cy).sum::<i64>(), 200);
+    assert!(read("3 Does not tally - out by Rs 73,70,000.csv", 300).unwrap_err().join(" ").contains("73,70,000"));
+}

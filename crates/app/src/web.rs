@@ -3,6 +3,7 @@ use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::settings;
+use crate::trial;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
 use axum::body::Bytes;
@@ -58,7 +59,7 @@ ui! {
     "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
     "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
-    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript",
+    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "sample.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
 }
 
@@ -75,6 +76,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/export/{id}", get(export))
         .route("/api/run/{id}", get(run_record))
         .route("/api/template", get(template))
+        .route("/api/trial", get(trial_file))
         .route("/api/do/{action}", post(do_action))
         .layer(DefaultBodyLimit::max(45 * 1024 * 1024))
         .layer(from_fn_with_state(app.clone(), only_here))
@@ -185,6 +187,7 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         out["heads"] = json!(heads());
         out["flow_lines"] = json!({"BS": flow_lines("BS"), "PL": flow_lines("PL")});
         out["audit_ok"] = json!(db::audit_break(&c).map_err(|e| bad(dberr(e)))?.is_none());
+        out["trial"] = json!(trial::list(&c).map_err(|e| bad(dberr(e)))?);
         let office = settings::get(&c);
         let list = |sql: &str| -> Result<Vec<Vec<String>>, Fail> {
             c.prepare(sql).and_then(|mut q| { let n = q.column_count(); q.query_map([], |r| (0..n).map(|i| r.get(i)).collect())?.collect() }).map_err(|e| bad(dberr(e)))
@@ -356,6 +359,17 @@ async fn template() -> Response {
         "Trial balance template.csv",
         "\u{feff}Ledger,Group,Final closing,Last year\nCash in hand,Cash-in-Hand,1000.00,800.00\nEquity share capital,Capital Account,-1000.00,-800.00\n".into(),
     )
+}
+
+/// The test tracker as a file that opens in Excel.
+async fn trial_file(State(app): S, h: HeaderMap) -> Result<Response, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let text = trial::csv(&trial::list(&c).map_err(|e| bad(dberr(e)))?);
+        Ok(download("text/csv", "FinStruct test results.csv", text.into_bytes()))
+    })
+    .await
 }
 
 async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body: Bytes) -> Result<Json<Value>, Fail> {

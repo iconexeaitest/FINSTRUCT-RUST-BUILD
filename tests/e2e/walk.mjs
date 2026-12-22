@@ -3,13 +3,12 @@
 // The program must be new (an empty data folder). With "stand-ins", Tally and Zoho Books are read
 // from `cargo run -p finstruct-connect --example standin`.
 import { open, wait } from './chrome.mjs';
-import { mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 const [address, folder, standins] = process.argv.slice(2);
 const out = resolve(folder);
 mkdirSync(join(out, 'files'), { recursive: true });
-const notes = readFileSync(new URL('./notes.js', import.meta.url), 'utf8').replace(/^\/\/.*$/gm, '').trim();
 const p = await open(address, { downloads: join(out, 'files') });
 const stages = [];
 const { js, click, type, key, until } = p;
@@ -32,7 +31,6 @@ const head = async (ledger, text, name) => {
   await js("document.querySelector('.scrim')&&shut()");
 };
 const MAKER = ['Asha Rao', 'prepare-2026'], CHECKER = ['Vikram Shah', 'review-2026x'];
-const lakh = v => (v * 100000).toFixed(2);
 
 try {
   await until("document.querySelector('.gate-in')");
@@ -102,14 +100,7 @@ try {
   await is("api('do/entry_post',{year:S.y.id,id:S.y.entries[0].id}).then(()=>'posted',e=>e.message)", 'Only the reviewer can do this', 'the preparer cannot post');
 
   await goTo('N1'); await shot('facts', 'Facts that a trial balance cannot give are asked for, never invented.');
-  const facts = {
-    'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
-    'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
-    'note.contingent': 'Nil',
-    'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
-  };
-  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 3, 'cf.finance-costs': 207, 'cf.investing-income': -13, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 13, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
-  for (const [k, v] of Object.entries(last)) facts['py:' + k] = lakh(v);
+  const facts = await js('sampleFacts()');
   for (const [k, v] of Object.entries(facts)) await type(`[data-key="${k}"] [data-v]`, v);
   await click('.btn.pri', 'Save all'); await until('!S.y.asks.some(a=>!a.optional&&(a.value===null||a.problem))', 'every fact is entered');
   // The notes, in the layout that listed companies publish.
@@ -135,7 +126,7 @@ try {
   await signOut(); await signIn(...MAKER);
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
   await goTo('N1');
-  await js(`(async()=>{const all=${notes};const one=Object.entries(all).filter(([k])=>k.startsWith('list.'));const cells=Object.fromEntries(Object.entries(all).filter(([k])=>!k.startsWith('list.')));await act('fact',{cells});for(const [key,value] of one)await act('fact',{key,value})})()`);
+  await click('.cmd .more summary'); await click('.cmd .btn', 'Fill the sample records'); await click('.dlg .btn.pri'); await said('Invented records entered');
   const open = await js("[...S.y.asks.filter(a=>!a.optional&&(a.value===null||a.problem)).map(a=>a.label+': '+(a.problem||'open')),...S.y.pack.notes.flatMap(n=>(n.tables||[]).filter(tableOpen).map(t=>n.title+', '+t.title+': '+(t.problem||t.needed+' needed')))]");
   if (open.length) throw new Error('Facts still open: ' + open.join('; '));
   await tab('Notes');
@@ -188,6 +179,14 @@ try {
     await goTo('M1'); await js("(async()=>{await act('confirm_agreed');for(const l of S.y.ledgers.filter(l=>!l.code))await act('confirm',{ids:[l.id],code:l.name.startsWith('Kalyani')?'IA_EL037':l.name.startsWith('Security')?'IA_EL025':null})})()");
     await goTo('C2'); await tab('Compare'); await until("document.querySelector('.legs')||document.body.innerText.includes('Every line agrees')"); await wait(3700); await shot('compare', "Zoho Books' own balance sheet and profit and loss, line by line beside FinStruct.");
   }
+  await goTo('T1'); await shot('tracker', 'The test tracker: what to try in this version, and what was found.');
+  await is('S.state.trial.filter(t=>t.result).length', 0, 'nothing is marked before a person marks it');
+  await click('.cmd .btn.pri', 'Open the next test'); await shot('tracker-test', 'One test: what to do, what to see, and the result.');
+  await click('.dlg .seg label', 'Failed'); await click('.dlg .btn.pri'); await until("document.querySelector('.dlg .msg.err:not([hidden])')", 'a failed test needs a word on what went wrong');
+  await type('.dlg [name=note]', 'Only a try'); await click('.dlg .btn.pri'); await said('Test A1 saved');
+  await is('S.state.trial[0].result', 'failed', 'the result is kept'); await tab('Failed'); await is("document.querySelectorAll('.work tr[data-row]').length", 1, 'one failed test in its tab');
+  await js("SCREENS.T1.open('A1')"); await click('.dlg .seg label', 'Not tested'); await click('.dlg .btn.pri'); await said('Test A1 saved'); await is("S.state.trial.filter(t=>t.result==='failed').length", 0, 'a result can be taken back'); await tab('All');
+  await click('.cmd .btn', 'Save the results'); await said('saved to your downloads');
   await click('[data-theme-btn]'); await goTo('H1'); await shot('dark', 'The same screen in the dark theme.');
   // The browser logs a refused request itself. Those the walk causes on purpose are expected.
   const bad2 = p.problems.filter(x => !/status of (400|401|403)/.test(x));

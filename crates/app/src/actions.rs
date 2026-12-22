@@ -45,7 +45,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
     Some(match action {
         "client_save" | "year_new" | "sample" | "rule" => (Preparer, false),
-        "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" => (Either, false),
+        "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" => (Reviewer, false),
         "unit" | "format" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm"
         | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw"
@@ -579,6 +579,22 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             c.execute("UPDATE ledgers SET flow=?2 WHERE id=?1", params![l.id, (key != own.line).then_some(key)]).map_err(dberr)?;
             touch(c, id)?;
             log("Cash flow class", format!("\"{}\" to {}: {label}", l.name, cashflow::class(key)))?;
+            Ok(json!({}))
+        }
+        "trial" => {
+            let test = b["test"].as_str().unwrap_or("");
+            let title = crate::trial::title(test).ok_or("That test is not on the list")?;
+            let result = b["result"].as_str().unwrap_or("");
+            match result {
+                "" => c.execute("DELETE FROM trials WHERE test=?1", [test]).map_err(dberr)?,
+                "passed" | "failed" => {
+                    let note =
+                        if result == "failed" || b["note"].as_str().is_some_and(|n| !n.trim().is_empty()) { text(b, "note", "What went wrong", 1000)? } else { String::new() };
+                    c.execute("INSERT OR REPLACE INTO trials(test,result,note,by_whom,at) VALUES(?1,?2,?3,?4,?5)", params![test, result, note, u.name, now()]).map_err(dberr)?
+                }
+                _ => return Err("Choose passed or failed".into()),
+            };
+            log("Test recorded", format!("{test} {title}: {}", if result.is_empty() { "not tested" } else { result }))?;
             Ok(json!({}))
         }
         "rule" => {

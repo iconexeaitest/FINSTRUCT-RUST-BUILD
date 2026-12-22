@@ -3,9 +3,9 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']]];
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']], ['Testing', ['T1']]];
 /* Screens that need no client year. */
-const OFFICE = ['H1', 'C1', 'S1'];
+const OFFICE = ['H1', 'C1', 'S1', 'T1'];
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (q, el = document) => el.querySelector(q);
@@ -182,6 +182,8 @@ function rail() {
     const asks = (y.asks || []).filter(a => (a.value === null && !a.optional) || a.problem).length + (y.pack ? y.pack.notes.filter(noteOpen).length : 0);
     if (asks) n.N1 = asks;
   }
+  const todo = S.state.trial.filter(t => t.result !== 'passed').length;
+  if (todo) n.T1 = todo;
   return RAIL.map(([h, list]) => `<h6>${h}</h6>` + list.map(r => {
     const off = !y && !OFFICE.includes(r);
     return `<div class="ri${r === S.screen ? ' on' : ''}" data-go="${r}" tabindex="0" role="button"${off ? ' style="color:var(--ink3)" aria-disabled="true"' : ''}><span class="ref">${r}</span><span>${SCREENS[r].title}</span><span class="n${n[r] ? ' hot' : ''}">${n[r] || ''}</span></div>`;
@@ -189,7 +191,7 @@ function rail() {
 }
 function signBox() {
   const y = S.y, u = S.state.user;
-  if (!y || S.screen === 'H1' || S.screen === 'S1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
+  if (!y || S.screen === 'H1' || S.screen === 'S1' || S.screen === 'T1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
   return `Prepared by <b>${y.submitted ? esc(y.submitted[0]) : 'not sent yet'}</b><br>Signed by <b>${y.locked ? esc(y.locked[0]) + ' · ' + esc(y.locked[1].slice(0, 10)) : 'not yet'}</b>`;
 }
 function foot() {
