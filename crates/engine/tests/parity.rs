@@ -310,7 +310,15 @@ fn note_tables_tie_to_the_books_or_say_what_is_missing() {
         b.facts.insert(format!("t.receivables0.{part}0.1"), sum.to_string());
     }
     let t = find(&build(&b), "receivables0");
-    assert!(!t.open(), "{:?}", t.problem);
+    assert!(!t.open() && t.rounding.is_none(), "{:?}", t.problem);
+    // One unit of the last printed digit (0.01 lakh) is rounding: shown, and accepted. A paisa more is not.
+    let exact: i64 = b.facts["t.receivables0.good0.1"].parse().unwrap();
+    for (extra, open) in [(100_000, false), (-100_000, false), (100_001, true)] {
+        b.facts.insert("t.receivables0.good0.1".into(), (exact + extra).to_string());
+        let t = find(&build(&b), "receivables0");
+        assert_eq!((t.open(), t.rounding.is_some()), (open, !open), "{:?} {:?}", t.problem, t.rounding);
+    }
+    b.facts.insert("t.receivables0.good0.1".into(), exact.to_string());
     // Rows some companies need: stock of an acquired business, a tax reconciliation that also covers other items,
     // dues to small enterprises outside trade payables, and the amount spent on CSR. Published figures, in lakh.
     let mut set = |rows: &[(&str, f64)]| {
@@ -431,4 +439,18 @@ fn ratios_leases_and_gratuity_agree_with_a_published_report() {
     for y in 0..2 {
         assert_eq!(p.values[&find("leasemove").ties[y].key][0], Some(0), "the lease movement ties, year {y}");
     }
+}
+
+/// Last year's cash flow is typed from the signed statements. A figure that last year's column of the
+/// trial balance contradicts is pointed out, and one that the column cannot give is left alone.
+#[test]
+fn last_years_cash_flow_is_compared_with_the_trial_balance() {
+    let mut b = books("meridian.csv", Unit::Lakh);
+    b.facts.insert("py:cf.credit-loss".into(), "50000000".into());
+    b.facts.insert("py:cf.finance-costs".into(), "2070000000".into());
+    let asks = facts::asks(&b, &build(&b));
+    let ask = |k: &str| asks.iter().find(|a| a.key == k).unwrap();
+    assert!(ask("py:cf.credit-loss").differs && ask("py:cf.credit-loss").why.contains("3,00,000.00"), "{}", ask("py:cf.credit-loss").why);
+    assert!(!ask("py:cf.finance-costs").differs, "{}", ask("py:cf.finance-costs").why);
+    assert_eq!(ask("py:cf.tax").why, "From last year's signed statements");
 }

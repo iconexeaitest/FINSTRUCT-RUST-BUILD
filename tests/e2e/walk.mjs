@@ -108,7 +108,7 @@ try {
     'note.contingent': 'Nil',
     'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
   };
-  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 5, 'cf.finance-costs': 207, 'cf.investing-income': -29, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 27, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
+  const last = { 'cf.depreciation': 253, 'cf.credit-loss': 3, 'cf.finance-costs': 207, 'cf.investing-income': -13, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 13, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
   for (const [k, v] of Object.entries(last)) facts['py:' + k] = lakh(v);
   for (const [k, v] of Object.entries(facts)) await type(`[data-key="${k}"] [data-v]`, v);
   await click('.btn.pri', 'Save all'); await until('!S.y.asks.some(a=>!a.optional&&(a.value===null||a.problem))', 'every fact is entered');
@@ -168,7 +168,7 @@ try {
   await is("S.y.pack.cfs.lines.find(l=>l.key==='cf.b').cy", inv + item[1], 'the amount moves to investing');
   await is("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy", net, 'the cash flow still ends at cash');
   await type(`select[data-arg="${item[0]}"]`, 'cf.wc.other-assets'); await until("!S.y.ledgers.some(l=>l.flow.chosen)");
-  await goTo('F4'); await shot('equity', 'Statement of changes in equity.');
+  await goTo('F4'); await shot('equity', 'Statement of changes in equity, with the reserves side by side as in Schedule III.'); await tab('Reserve by reserve'); await shot('equity-vertical', 'The same statement, one reserve below the other.');
   await goTo('G1'); await shot('agents', 'The agent run: the orchestrator, the swarm, the guardrail and the gate for a person.');
   await key('F1'); await shot('shortcuts', 'The keyboard shortcuts.'); await key('Escape');
   await key('k', { ctrl: true }); await p.send('Input.insertText', { text: 'review' }); await key('Enter'); await until("S.screen==='G2'", 'Ctrl K goes to a screen');

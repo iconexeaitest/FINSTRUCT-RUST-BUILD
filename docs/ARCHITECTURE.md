@@ -26,4 +26,4 @@ screens (ui/)  ->  local server (crates/app)  ->  engine (crates/engine)
 
 ## Placeholders
 
-A table that waits for client records (ageing, loan terms, leases, gratuity, risk, related parties) is a placeholder on N1. A person fills it, marks it not applicable with a reason, or adds one of their own (`custom.1` to `custom.20`). Blank ones stop signing by default. The office (S1, Checks) or the client (C1) can choose Warn only: the reviewer then gives a reason and the count goes into the audit trail. A table that does not agree with the books always stops signing.
+A table that waits for client records (ageing, loan terms, leases, gratuity, risk, related parties) is a placeholder on N1. A person fills it, marks it not applicable with a reason, or adds one of their own (`custom.1` to `custom.20`). Blank ones stop signing by default. The office (S1, Checks) or the client (C1) can choose Warn only: the reviewer then gives a reason and the count goes into the audit trail. A table that does not agree with the books always stops signing; a difference of one unit in the last printed digit is shown and accepted as rounding.

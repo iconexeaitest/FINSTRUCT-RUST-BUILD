@@ -2,9 +2,9 @@
 use crate::books::Books;
 use crate::disclosures;
 use crate::master::Master;
-use crate::money::parse_amount;
+use crate::money::{parse_amount, show, Paise};
 use crate::notes::{Cell, Col};
-use crate::statements::{taxed_apart, Pack, RowKind};
+use crate::statements::{taxed_apart, Line, Pack, RowKind, Term};
 use serde::Serialize;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -26,6 +26,9 @@ pub struct Ask {
     pub problem: Option<String>,
     /// Asked, but the year can be signed without it.
     pub optional: bool,
+    /// The answer is not what last year's column of the trial balance gives. Shown, never stopped: last year's
+    /// signed statements may have grouped an item in another way.
+    pub differs: bool,
 }
 
 impl Ask {
@@ -46,11 +49,27 @@ pub fn clean(kind: Kind, text: &str) -> Result<String, String> {
     }
 }
 
+/// What last year's column of the trial balance gives for a cash flow line made only of income and expenses.
+/// Lines that need the balances of the year before cannot be worked out, so they give nothing.
+fn from_last_column(books: &Books, l: &Line) -> Option<Paise> {
+    let by = books.by_code();
+    let mut sum = None;
+    for t in l.terms.iter().filter(|t| **t != Term::Reclass) {
+        let v = match t {
+            Term::Code { code, prev: false, k } if code.starts_with("IA_PL") || code.starts_with("IA_OC") => k * by.get(code.as_str()).map_or(0, |v| v[1]),
+            Term::Item { id, prev: false, k } => k * books.with_entries(*id)[1],
+            _ => return None,
+        };
+        sum = Some(sum.unwrap_or(0) + v);
+    }
+    sum
+}
+
 /// Every fact this year needs, with its answer where there is one.
 pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     let mut out = Vec::new();
     let mut add = |key: &str, label: &str, why: &str, kind: Kind, group: &'static str| {
-        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind, group, value: books.facts.get(key).cloned(), problem: None, optional: false });
+        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind, group, value: books.facts.get(key).cloned(), problem: None, optional: false, differs: false });
     };
     add("note.corporate", "Note 1: corporate information", "Schedule III and Ind AS 1 need it in words", Kind::Text, "Notes");
     add("note.policies", "Note 2: material accounting policies", "Ind AS 1 needs it in words", Kind::Text, "Notes");
@@ -86,9 +105,24 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
             );
         }
     }
+    for (ask, line, v) in out.iter_mut().filter_map(|a| pack.cfs.get(a.key.strip_prefix("py:")?).and_then(|l| Some((a, l, from_last_column(books, l)?)))) {
+        ask.differs = line.py.is_some_and(|p| p != v);
+        ask.why =
+            format!("From last year's signed statements. Last year's column of the trial balance gives {}{}", show(v), if ask.differs { ". Check which is right" } else { "" });
+    }
     let asked: Vec<String> = out.iter().map(|a| a.key.clone()).collect();
     let mut may = |key: &str, label: &str, why: &str, group: &'static str| {
-        out.push(Ask { key: key.into(), label: label.into(), why: why.into(), kind: Kind::Amount, group, value: books.facts.get(key).cloned(), problem: None, optional: true });
+        out.push(Ask {
+            key: key.into(),
+            label: label.into(),
+            why: why.into(),
+            kind: Kind::Amount,
+            group,
+            value: books.facts.get(key).cloned(),
+            problem: None,
+            optional: true,
+            differs: false,
+        });
     };
     for (y, when) in [("cy", "this year"), ("py", "last year")] {
         may(

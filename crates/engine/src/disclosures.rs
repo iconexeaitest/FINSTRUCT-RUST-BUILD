@@ -384,7 +384,7 @@ fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<Strin
         let mut m = Make::new(b, "rates", "Interest rate risk", at_end.clone());
         m.ask("floating", "Borrowings at a variable rate");
         let fixed = YEARS.map(|y| m.known("fixed", y, vec![m.at("all", y, 1), m.at("floating", y, -1)])).into();
-        m.row(Plain, "Borrowings at a fixed rate", fixed);
+        m.row(Plain, "Borrowings not at a variable rate", fixed);
         m.books(Total, "all", "Total borrowings", &debt, -1);
         for (r, label, k) in [("up", "Effect on profit before tax if rates rise by 1%", -1), ("down", "Effect on profit before tax if rates fall by 1%", 1)] {
             let cells = YEARS.map(|y| m.known(r, y, vec![Term::Part { of: m.key("floating", y), by: 100, k }])).into();

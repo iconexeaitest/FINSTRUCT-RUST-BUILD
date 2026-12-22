@@ -208,7 +208,7 @@
     {
      "t": "Independent check: rebuild a published annual report and compare",
      "s": "done",
-     "e": "Two rounds on BirlaNu Limited FY 2025-26. Totals, reserves and 313 note figures agreed. The second round found one wrong total block, one wrong percentage and rows missing in four notes. All are corrected and confirmed: changes in equity equals the report on all 40 lines. The notes that were missing are now built; the independent check of those notes is still to be done"
+     "e": "Two rounds on BirlaNu Limited FY 2025-26. Totals, reserves and 313 note figures agreed. The second round found one wrong total block, one wrong percentage and rows missing in four notes. All are corrected and confirmed: changes in equity equals the report on all 40 lines. The notes built since then were checked in one more pass and score 4 of 5. The four corrections it asked for are made"
     },
     {
      "t": "Placeholders for client records",
@@ -223,7 +223,7 @@
     {
      "t": "Calmer layout on every screen",
      "s": "done",
-     "e": "Full-width tables, fewer columns, names never cut, details only when opened. Checked at four window widths"
+     "e": "Full-width tables, fewer columns, names never cut, details only when opened. Checked at four window widths. Changes in equity shows the reserves side by side as in Schedule III, or one below the other"
     }
    ]
   },

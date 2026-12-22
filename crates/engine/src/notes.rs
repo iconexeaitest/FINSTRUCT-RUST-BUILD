@@ -81,6 +81,8 @@ pub struct Table {
     /// Why a person left the table out.
     pub left_out: Option<String>,
     pub problem: Option<String>,
+    /// A tie that is out by no more than the last printed digit. Shown, and it does not stop signing.
+    pub rounding: Option<String>,
     pub needed: usize,
 }
 
@@ -127,7 +129,7 @@ pub(crate) struct Make {
 impl Make {
     pub(crate) fn new(books: &Books, id: &str, title: &str, cols: Vec<String>) -> Self {
         let left_out = books.facts.get(&format!("skip:{id}")).cloned();
-        Make { t: Table { id: id.into(), title: title.into(), cols, rows: vec![], ties: vec![], list: None, left_out, problem: None, needed: 0 } }
+        Make { t: Table { id: id.into(), title: title.into(), cols, rows: vec![], ties: vec![], list: None, left_out, problem: None, rounding: None, needed: 0 } }
     }
     pub(crate) fn key(&self, row: &str, col: &str) -> String {
         format!("t.{}.{row}.{col}", self.t.id)
@@ -632,7 +634,7 @@ pub(crate) fn calc(how: How) -> Cell {
 }
 
 /// After the figures are known: ratios and percentages, what is still needed, and what does not tie.
-pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Paise>; 2]>) {
+pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Paise>; 2]>, digit: Paise) {
     let at = |k: &str| values.get(k).and_then(|v| v[0]);
     // `None` while a part is unknown, `Some(None)` over nil.
     let over = |a: &str, b: &str| -> Option<Option<f64>> { at(a).zip(at(b)).map(|(a, b)| (b != 0).then(|| a as f64 / b as f64)) };
@@ -675,6 +677,10 @@ pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Pais
         let words = t.rows.iter().flat_map(|r| &r.cells).filter(|c| matches!(c, Cell::Words { text: None, need: true, .. })).count();
         let empty_list = t.list.as_ref().is_some_and(|_| !t.rows.iter().any(|r| r.kind == RowKind::Line));
         t.needed = t.figures().filter(|f| f.4.is_some() && f.2.cy.is_none()).count() + words + usize::from(empty_list);
-        t.problem = t.ties.iter().find_map(|l| at(&l.key).filter(|v| *v != 0).map(|v| format!("{}. Difference: ₹ {}", l.label, crate::money::show(v))));
+        let out = |large: bool| {
+            let found = t.ties.iter().filter_map(|l| at(&l.key).map(|v| (l, v))).find(|(_, v)| *v != 0 && (v.abs() > digit) == large);
+            found.map(|(l, v)| format!("{}. Difference: ₹ {}{}", l.label, crate::money::show(v), if large { "" } else { ", accepted as rounding" }))
+        };
+        (t.problem, t.rounding) = (out(true), out(false));
     }
 }

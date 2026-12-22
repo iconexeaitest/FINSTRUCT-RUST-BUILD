@@ -4,6 +4,28 @@ SCREENS.F4 = {
   draw() {
     const c = closed();
     if (c) return { body: c };
-    return { tabs: [], cmd: exportCmd() + why('The opening balance of last year is asked for on N1'), body: statement([S.y.pack.soce], 'Changes in equity', `Statement of changes in equity, year ended 31 March ${S.y.year_end}`, { dates: yearCols() }) };
+    const parts = equityParts(), wide = parts.filter(p => !p.share).length > 5;
+    const tabs = [...(wide ? [] : [{ id: 'grid', t: 'As in Schedule III' }]), { id: 'down', t: 'Reserve by reserve' }], tab = tabOf(tabs), sub = `Statement of changes in equity, year ended 31 March ${S.y.year_end}`;
+    return { tabs, tab, cmd: exportCmd() + why('Rows that are nil are in full view, and always in the print and Excel'), body: tab === 'grid' ? equityGrid(parts, sub) : statement([S.y.pack.soce], 'Changes in equity', sub, { dates: yearCols(), nil: true }) };
   },
 };
+/* The equity statement's lines, one part for each kind of capital and reserve. */
+function equityParts() {
+  const out = [];
+  for (const l of S.y.pack.soce.lines) {
+    if (l.kind === 'group') out.push({ label: l.label, rows: {} });
+    else out[out.length - 1].rows[l.key.split('.').pop()] = l;
+  }
+  return out.filter(p => p.rows.close.key !== 'soce.total.close').map(p => ({ ...p, share: p.label === 'Equity share capital' }));
+}
+function equityGrid(parts, sub) {
+  const [cy, py] = yearCols(), share = parts.filter(p => p.share), rest = parts.filter(p => !p.share);
+  const cell = (l, y) => l[y] === null && l.py_fact ? '<td class="ask">Asked for</td>' : `<td class="num">${fig(l[y])}</td>`;
+  const total = (k, y) => rest.some(p => p.rows[k][y] === null) ? null : rest.reduce((s, p) => s + p.rows[k][y], 0);
+  const row = (k, list, cells, nil) => `<tr class="${k === 'close' ? 't' : ''}${nil && k !== 'open' && k !== 'close' ? ' fo' : ''}"><td>${esc(list[0].rows[k].label)}</td>${cells}</tr>`;
+  const keys = ['open', 'profit', 'oci', 'dividend', 'other', 'close'], unit = `Particulars, ${esc(S.y.unit_label)}`;
+  const a = share.map(p => `<table class="legs eg fs"><tr class="hd"><td>${unit}</td><td class="num">${cy}</td><td class="num">${py}</td></tr>${keys.map(k => row(k, [p], cell(p.rows[k], 'cy') + cell(p.rows[k], 'py'), p.rows[k].cy === 0 && p.rows[k].py === 0)).join('')}</table>`).join('');
+  const b = (y, name) => rest.length ? `<h3 class="eqh">B. Other equity, ${name}</h3><table class="legs eg fs eqg"><tr class="hd"><td>${unit}</td>${rest.map(p => `<td class="num">${esc(p.label)}</td>`).join('')}<td class="num">Total</td></tr>${keys.map(k => row(k, rest, rest.map(p => cell(p.rows[k], y)).join('') + `<td class="num"><b>${fig(total(k, y))}</b></td>`, rest.every(p => p.rows[k][y] === 0))).join('')}</table>` : '';
+  return `<div class="grid"><div class="fp sheet" data-full="Changes in equity">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${esc(sub)}${S.y.locked ? '' : ' <span class="watermark">DRAFT</span>'}</span></div>
+${share.length ? `<h3 class="eqh">A. Equity share capital</h3>${a}` : ''}${b('cy', cy)}${b('py', py)}${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}</div></div>`;
+}

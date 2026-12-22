@@ -816,7 +816,7 @@ fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>)
                 [l.cy, l.py] = *v;
             }
         }
-        notes::settle(&mut s.tables, values);
+        notes::settle(&mut s.tables, values, books.unit.rupees());
     }
 }
 

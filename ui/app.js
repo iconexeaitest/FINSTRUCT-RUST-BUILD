@@ -154,9 +154,10 @@ function statement(sheets, title, sub, o = {}) {
         rows += `<tr class="gh" data-s="${n}"><td colspan="4">${esc(l.label)}${o.parts ? `<button class="pb2" data-part="${n}" aria-label="View ${esc(l.label)} fully" title="View this part with its ledgers">⤢</button>` : ''}</td></tr>`;
         continue;
       }
+      const nil = o.nil && l.kind === 'line' && l.cy === 0 && l.py === 0 ? ' fo' : '';
       const cls = l.kind === 'total' ? 't gt dbl' : l.kind === 'subtotal' ? 't' : '';
       const py = l.py === null && l.py_fact ? '<td class="ask">Asked for</td>' : `<td class="num">${fig(l.py)}</td>`;
-      rows += `<tr class="${cls}" data-s="${n}" data-line="${esc(l.key)}"><td>${esc(l.label)}</td><td class="num nn">${l.note ?? ''}</td><td class="num">${fig(l.cy)}</td>${py}</tr>`;
+      rows += `<tr class="${cls}${nil}" data-s="${n}" data-line="${esc(l.key)}"><td>${esc(l.label)}</td><td class="num nn">${l.note ?? ''}</td><td class="num">${fig(l.cy)}</td>${py}</tr>`;
       if (o.parts) for (const b of S.y.behind[l.key] || []) rows += `<tr class="led" data-s="${n}"><td>${esc(b.label)}</td><td></td><td class="num">${fig(b.cy)}</td><td class="num">${fig(b.py)}</td></tr>`;
     }
   }

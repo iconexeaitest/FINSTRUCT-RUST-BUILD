@@ -658,7 +658,8 @@ impl<'a> Writer<'a> {
         ws.write_with_format(top + 1, 1, "", &self.st.head)?;
         ws.set_row_height(top + 1, 34)?;
         for (i, c) in t.cols.iter().enumerate() {
-            ws.write_with_format(top + 1, 2 + i as u16, c, &self.st.head_num)?;
+            let words = t.rows.iter().any(|r| matches!(r.cells.get(i), Some(TableCell::Text { .. } | TableCell::Words { .. })));
+            ws.write_with_format(top + 1, 2 + i as u16, c, if words { &self.st.head } else { &self.st.head_num })?;
         }
         let asked = base().set_italic().set_font_color("A86400").set_align(FormatAlign::Right).set_background_color("FFFAE8");
         for (r, row) in t.rows.iter().enumerate() {
