@@ -1,0 +1,48 @@
+{
+  "_meta": {
+    "source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md for what public case it is modelled on.",
+    "amount_unit": "INR, whole rupees (TB.csv)"
+  },
+  "company": {
+    "name": {"value": "Kaveri Cotton Spinners Private Limited (SYNTHETIC)"},
+    "cin": {"value": "U17111TZ2009PTC000001 (SYNTHETIC)"},
+    "registered_office": {"value": "Plot 12, SIDCO Industrial Estate, Tiruppur, Tamil Nadu 641604 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "listed": {"value": false},
+    "business": {"value": "Spinning of cotton yarn and sale of grey fabric; single segment"},
+    "accounting_framework": {"value": "Accounting Standards (Schedule III Division I); standalone; no subsidiary"},
+    "presentation_unit": {"value": "INR in crore, 2 decimals"}
+  },
+  "capital_and_size": {
+    "paid_up_equity_capital_inr": {"value": "5,00,00,000 (50,00,000 equity shares of INR 10)"},
+    "turnover_crore": {"cy": "24.30", "py": "26.85"},
+    "net_worth_crore": {"cy": "(3.78)", "py": "(1.13)", "note": "Negative and falling; stress case"},
+    "borrowings_crore": {"term_loan_incl_current_maturities": {"cy": "7.50", "py": "9.00"}, "cash_credit": {"cy": "7.70", "py": "7.80"}, "promoter_loan": {"cy": "4.50", "py": "3.50"}},
+    "employees_permanent": {"value": {"31-03-2026": 310, "31-03-2025": 325}}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Murali Venkat and Associates, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000S (SYNTHETIC)"},
+    "signing_partner": {"value": "M. Venkat, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "30-06-2026, Coimbatore"},
+    "opinion_type": {"value": "To be proposed by the opinion engine. Expected: material uncertainty related to going concern (SA 570) or modified opinion; this dataset is built to trigger it"},
+    "caro_expected_triggers": {"value": ["3(xvii) cash losses in current year", "3(ix) possible default in interest on term loan", "3(xix) material uncertainty on meeting liabilities", "3(vii)(a) statutory dues delay", "3(iii) loans: none to others"]}
+  },
+  "board_report_and_meeting": {
+    "board_report_date_and_place": {"value": "05-07-2026, Tiruppur"},
+    "agm_number": {"value": "17th Annual General Meeting"},
+    "agm_date_time_mode": {"value": "30-09-2026, 11:00 AM at the registered office"},
+    "board_meetings_held": {"value": "4 meetings"}
+  },
+  "directors_and_kmp": {
+    "board_as_listed": {"value": ["Mr K Venkatesan - Managing Director (DIN 00000001 SYNTHETIC)", "Mrs V Lakshmi - Director (DIN 00000002 SYNTHETIC)", "Mr S Ramesh - Director (DIN 00000003 SYNTHETIC)"]},
+    "kmp": {"value": ["Mr K Venkatesan - Managing Director"]}
+  },
+  "related_parties": {
+    "balances_crore": {"loan_from_promoter_director": {"cy": "4.50", "py": "3.50"}},
+    "transactions_crore": {"directors_remuneration": {"cy": "0.36", "py": "0.36"}}
+  },
+  "going_concern_indicators": {
+    "value": "Negative net worth, net loss 2.65 crore, cash loss 1.43 crore, current liabilities exceed current assets, interest accrued and due, dependence on promoter loan"
+  }
+}

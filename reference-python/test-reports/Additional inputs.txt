@@ -1,0 +1,25 @@
+<Feedbacks to improve tool intelligence>
+R&P statement should come only for NCE entities esp trusts, AOPs and individual cases for cross check
+For companies this will be the cash flow statement (companies act gives option for CFS for specified companies so this can be option for them and mandatory for rest - manage via client data)
+The FS_Linked output file can be without AI slop outputs like fill cells - Maintain Big4 style output - alternative is to give options in reports/client master to decide on output style, grids, font, borders etc. - give a sample screenshot for this
+Board's report - Format it in standard docx layout with proper styled-formatting to list TOC
+Independent auditors report - 
+Presently it looks like extract - in the app how will the auditor agent determine his reporting based on FS? what are the metrics defined based on this? How will user define this
+workflow should be FS --> Auditors report --> Board's report (BR will have comments on auditor opinion wherever necessary)
+Supposing, an auditor gives / wants to give a mild comment in his opinion para at the end, for example .... as at the date, subject to the shareholders funds appearing negative in increasing trend - how will tool handle these
+Purpose of tool is also to automate the other spectrum after FS namely the reporting - there needs to be a proper workflow for this.
+Building the depreciation section is also important - the TB should be the single source of truth and hence all routing should happen from that only (The GAS files keep insisting on this)
+<Think, plan, test>
+1. Check for the above in your tool
+2. Overall look at what features you can add - compare market tools like assure.ai and see where you can improve upon and make yourself different yet simple.
+3. Add an AI corner to use any AI API internally (Similar to the GSTR 9 ARW which you can access from cloud)
+<rebuild>
+4. Create synthetic dataset for each type of company (use google search for this to extract similar cases and build and test your inputs - outputs etc as per earlier msgs)
+
+The next version should be a production beta 1
+<Guardrails>
+1. Fork out to a new chat if too much tokens are consumed
+2. Compact content and stack your memory
+3. Ensure above are implemented.
+4. Do not waste too much on tokens
+5. For overall prompt understanding, use anthropic's default prompting basics to ensure token economics and build accuracies

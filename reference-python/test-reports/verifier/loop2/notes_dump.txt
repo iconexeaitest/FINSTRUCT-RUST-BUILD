@@ -1,0 +1,150 @@
+== Note 3: Property, Plant and Equipment
+   Plant and equipment 1.81 1.81
+   Furniture and fixtures 50.9 50.07
+   Vehicles 0.69 0.69
+   Office equipment 0.98 0.98
+   Computers 1.44 1.44
+   Electrical installation - gross block 4.69 3.88
+   Rounding to published total - Property, plant and equipment (note figures do not add to face) 0.03 0.02
+   Less: Accumulated depreciation and impairment -46.32 -41.3
+   TOTAL 14.22 17.59
+== Note 4: Right-of-use assets
+   Right-of-use assets 14.57 25.23
+   TOTAL 14.57 25.23
+== Note 5: Other financial assets
+   Security deposits 13.03 13.84
+   TOTAL 13.03 13.84
+== Note 6: Deferred tax assets (net)
+   Deferred tax assets (net) 10.98 18.6
+   TOTAL 10.98 18.6
+== Note 7: Inventories
+   Stock-in-trade 74.73 70.75
+   TOTAL 74.73 70.75
+== Note 8: Investments
+   Investments in mutual funds at fair value through profit or loss 8.13 0.31
+   TOTAL 8.13 0.31
+== Note 9: Trade receivables
+   Considered good — unsecured 247.51 236.64
+   Which have significant increase in credit risk 9.91 9.91
+   Less: Allowance for expected credit loss -9.91 -9.91
+   TOTAL 247.51 236.64
+== Note 10: Cash and cash equivalents
+   Cash on hand 0.01 0
+   Balances with banks — current accounts 0.04 12.85
+   TOTAL 0.05 12.85
+== Note 11: Bank balances other than cash and cash equivalents
+   Deposits with original maturity of more than three months and up to twelve months 33.74 30.82
+   TOTAL 33.74 30.82
+== Note 12: Loans
+   Loans to employees 0.17 0.11
+   TOTAL 0.17 0.11
+== Note 13: Current tax assets (net)
+   Current tax assets (net) 1.45 1.03
+   TOTAL 1.45 1.03
+== Note 14: Other current assets
+   Advances to suppliers 3.62 4.58
+   Prepaid expenses 1.42 1.77
+   Balances with government authorities (GST input tax credit) 15.36 8.22
+   TOTAL 20.4 14.57
+== Note 15: Equity share capital
+   Equity share capital 10.13 9.14
+   TOTAL 10.13 9.14
+== Note 16: Other equity
+   Securities premium 129.65 105.64
+   Capital reserve 8.01 8.01
+   Retained earnings 41.33 84.09
+   Money received against share warrants 0 18.7
+   Profit / (loss) for the year (from the Statement of Profit and Loss) -4.91 -42.67
+   Other comprehensive income for the year (net of tax) -0.29 -0.1
+   TOTAL 173.79 173.67
+== Note 17: Borrowings
+   Term loans — from banks 0 1.13
+   TOTAL 0 1.13
+== Note 18: Lease liabilities
+   Lease liabilities 10.94 17.79
+   TOTAL 10.94 17.79
+== Note 19: Other financial liabilities
+   Security deposits received 23.77 25.94
+   TOTAL 23.77 25.94
+== Note 20: Provisions
+   Provision for employee benefits 2.28 1.8
+   TOTAL 2.28 1.8
+== Note 21: Borrowings
+   Loans repayable on demand from banks (cash credit / overdraft) 82.46 83.85
+   Current maturities of long-term borrowings 1.14 1.19
+   TOTAL 83.6 85.04
+== Note 22: Lease liabilities
+   Lease liabilities 7.23 13.41
+   TOTAL 7.23 13.41
+== Note 23: Trade payables
+   Total outstanding dues of micro enterprises and small enterprises 54.22 49.11
+   Total outstanding dues of creditors other than micro enterprises and small enterprises 22.52 10.31
+   TOTAL 76.74 59.42
+== Note 24: Other financial liabilities
+   Employee benefits payable 2.26 2.15
+   Accrued expenses / other financial liabilities 45.46 49.85
+   TOTAL 47.72 52
+== Note 25: Other current liabilities
+   Revenue received in advance (contract liabilities) 0.89 1.57
+   TOTAL 0.89 1.57
+== Note 26: Provisions
+   Provision for employee benefits 1.89 1.43
+   TOTAL 1.89 1.43
+== Note 27: Revenue from operations
+   Sale of products 377.67 340.6
+   TOTAL 377.67 340.6
+== Note 28: Other income
+   Interest income on financial assets measured at amortised cost 2.38 2.67
+   Net gain on sale of investments 0.52 0.43
+   Other non-operating income (net of directly attributable expenses) 1.24 1.66
+   TOTAL 4.14 4.76
+== Note 29: Cost of materials consumed
+   Cost of materials consumed 1.53 1.87
+   TOTAL 1.53 1.87
+== Note 30: Purchases of stock-in-trade
+   Purchases of stock-in-trade 220.83 183.39
+   TOTAL 220.83 183.39
+== Note 31: Changes in inventories of finished goods, stock-in-trade and work-in-progress
+   Inventories at the beginning of the year -3.98 26.71
+   TOTAL -3.98 26.71
+== Note 32: Employee benefits expense
+   Salaries, wages and bonus 21.87 20.84
+   Contribution to provident and other funds 0.54 0.6
+   Gratuity 0.49 0.4
+   Staff welfare expenses 0.62 0.46
+   TOTAL 23.52 22.3
+== Note 33: Finance costs
+   Interest expense on borrowings 15.51 15.75
+   Interest on lease liabilities 2.65 4.33
+   Other borrowing costs 0.9 0.88
+   TOTAL 19.06 20.96
+== Note 34: Depreciation and amortisation expense
+   Depreciation on property, plant and equipment 5.02 5.3
+   Depreciation on right-of-use assets 9.06 12.64
+   TOTAL 14.08 17.94
+== Note 35: Other expenses
+   Rent (short-term and low-value leases) 11.63 12.14
+   Repairs and maintenance 2.58 3.7
+   Insurance 0.43 0.41
+   Travelling and conveyance 4.97 4.27
+   Legal and professional fees 2.85 3.17
+   Payments to the auditor 0.16 0.22
+   Net loss on foreign currency transactions and translation 1.18 0.81
+   Advertisement 8.92 10
+   Distribution costs 4.1 5.84
+   Entertainment and sales promotion expenses 3.63 3.81
+   Showroom support services 11.3 11.61
+   Other operational expenses 4.21 3.99
+   Selling commission 30.06 30.93
+   Selling expenditure 8.02 9.71
+   Interest on delayed payment to MSMEs 3.95 3.94
+   Miscellaneous expenses (each ledger not exceeding 1% of revenue from operations) 5.49 5.36
+   TOTAL 103.48 109.91
+== Note 36: Earnings per share
+   Profit / (loss) for the year (₹ Crores) -4.91 -42.67
+   Profit / (loss) for the year (₹) -49100000.0 -426700000.0
+   Weighted average number of equity shares - basic 49908139 44995483
+   Dilutive potential equity shares 0 0
+   Basic EPS (₹) -0.98 -9.48
+   Diluted EPS (₹) -0.98 -9.48
+   Face value per equity share (₹) 2 2

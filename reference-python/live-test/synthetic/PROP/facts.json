@@ -1,0 +1,26 @@
+{
+  "_meta": {"source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md.", "amount_unit": "INR, whole rupees (TB.csv)"},
+  "entity": {
+    "name": {"value": "Sri Balaji Medicals (proprietor: Mr T Ramanathan) (SYNTHETIC)"},
+    "pan": {"value": "AAAPR0000A (SYNTHETIC)"},
+    "address": {"value": "22 Main Road, Salem, Tamil Nadu 636001 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "business": {"value": "Retail and institutional pharmacy with surgical and general items; drug licence held"},
+    "accounting_framework": {"value": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities; standalone"},
+    "presentation_unit": {"value": "INR in lakh, 2 decimals"}
+  },
+  "capital_and_size": {
+    "proprietor_capital_closing_inr": {"cy": 5235000, "py": 3850000},
+    "capital_introduced_cy_inr": {"value": 500000},
+    "drawings_inr": {"cy": 3000000, "py": 2800000},
+    "turnover_crore": {"cy": "6.00", "py": "5.40"},
+    "tax_audit": {"value": "Turnover above Rs 1 crore: s.44AB applies unless presumptive; profit 6.5 percent of turnover (SYNTHETIC)"}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Raghavan and Co, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000S (SYNTHETIC)"},
+    "signing_partner": {"value": "N. Raghavan, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "20-09-2026, Salem"},
+    "opinion_type": {"value": "Unmodified expected"}
+  }
+}

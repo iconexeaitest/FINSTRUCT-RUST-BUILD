@@ -1,0 +1,30 @@
+{
+  "_meta": {"source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md.", "amount_unit": "INR, whole rupees (TB.csv)"},
+  "entity": {
+    "name": {"value": "Gupta Electricals and Co (SYNTHETIC)"},
+    "pan": {"value": "AAAFG0000A (SYNTHETIC)"},
+    "address": {"value": "14 Lamington Road Market, Mumbai 400007 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "business": {"value": "Wholesale trading in cables, wires, switchgear and lighting"},
+    "accounting_framework": {"value": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities; Indian Partnership Act 1932; standalone"},
+    "presentation_unit": {"value": "INR in lakh, 2 decimals"}
+  },
+  "capital_and_size": {
+    "partners": {"value": [
+      {"name": "Mr Rajesh Gupta", "fixed_capital_inr": 10000000, "profit_share": "50 percent", "working": true},
+      {"name": "Mrs Sunita Gupta", "fixed_capital_inr": 6000000, "profit_share": "30 percent", "working": true},
+      {"name": "Mr Vikas Gupta", "fixed_capital_inr": 4000000, "profit_share": "20 percent", "working": false}
+    ]},
+    "interest_on_capital_rate": {"value": "12 percent per annum"},
+    "remuneration_cy_inr": {"value": 5200000},
+    "turnover_crore": {"cy": "25.50", "py": "23.00"},
+    "tax_audit": {"value": "Turnover above Rs 10 crore with cash receipts above 5 percent: s.44AB audit and Form 3CD apply (SYNTHETIC assumption)"}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Bhatt and Kapoor, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000W (SYNTHETIC)"},
+    "signing_partner": {"value": "S. Kapoor, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "25-09-2026, Mumbai"},
+    "opinion_type": {"value": "Unmodified expected"}
+  }
+}

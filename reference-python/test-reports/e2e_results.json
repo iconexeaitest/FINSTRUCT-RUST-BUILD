@@ -1,0 +1,344 @@
+[
+ {
+  "id": "E01",
+  "area": "setup",
+  "step": "Create client + audit engagement DIV2 (UI)",
+  "expected": "Client and engagement created, Company Div II, Audit with drafting support",
+  "actual": "Created via UI form",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-01-client-engagement.jpg"
+ },
+ {
+  "id": "E02",
+  "area": "intake",
+  "step": "Import MAPPED_TB.csv (folder intake, UI)",
+  "expected": "97 ledgers, balanced, prior-year column read",
+  "actual": "First run left out 'Net impairment losses on financial and contract assets' as a total (false positive); kept via the tick-box and re-run: 97 ledgers, Dr = Cr = 889.47 cr",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-02-intake.jpg"
+ },
+ {
+  "id": "E03",
+  "area": "intake",
+  "step": "TB_MAPPED finding",
+  "expected": "Info finding 'Mapped trial balance' present",
+  "actual": "Present in Review: 97 of 97 ledgers came with Ref code",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-12-review-findings.jpg"
+ },
+ {
+  "id": "E04",
+  "area": "mapping",
+  "step": "Confirm mappings (UI)",
+  "expected": "All 97 confirmed",
+  "actual": "92 bulk-confirmed at 90%; 5 with direction warning confirmed one by one; a single admin user did all of it, no checker step required at mapping",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-03-mapping.jpg"
+ },
+ {
+  "id": "E05",
+  "area": "statements",
+  "step": "Adverse-balance gate: loyalty deduction, change in inventories (net)",
+  "expected": "Tie with reasons",
+  "actual": "Tied as 'netted' with reasons; gate accepted",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-04-adverse-gate-oci-blocked.jpg"
+ },
+ {
+  "id": "E06",
+  "area": "statements",
+  "step": "Adverse-balance gate: OCI remeasurement loss 0.39 Dr and OCI tax credit 0.10 Cr",
+  "expected": "OCI net loss (0.29) presentable",
+  "actual": "BLOCKED: line-level netting check refuses an OCI loss ('2 line(s) net to a balance opposite to their nature'). Workaround used: remeasurement ledger reclassified to IA_OC005 so net OCI total ties; line captions not as published",
+  "status": "FAIL",
+  "evidence": "screenshots/e2e-04-adverse-gate-oci-blocked.jpg"
+ },
+ {
+  "id": "E07",
+  "area": "statements",
+  "step": "Generate statements in crores (UI)",
+  "expected": "Tie-outs pass",
+  "actual": "All 10 tie-outs pass; BS CY total assets 438.98 = equity + liabilities",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "E08",
+  "area": "facts",
+  "step": "Enter facts from facts.json (Reports form, UI form driven by DOM script)",
+  "expected": "All facts storable",
+  "actual": "71 facts saved with evidence. No slot for: CARO clause remarks, IFC opinion, book closure, e-voting, EVSN, CSR amounts, Board-report date, KMP remuneration ratio",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-06-applicability-facts.jpg"
+ },
+ {
+  "id": "E09",
+  "area": "applicability",
+  "step": "What applies",
+  "expected": "Listed public: CARO yes, IFC yes, full Board report, AGM yes, cash flow yes, small company no",
+  "actual": "small_company false, cash_flow true, caro true, ifc true, board_report full, agm true, ind_as_net_worth_test false (183.92 cr < 250 cr, advisory)",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-06-applicability-facts.jpg"
+ },
+ {
+  "id": "E10",
+  "area": "tax",
+  "step": "Regime 115BAA (company note rate 25.17%) + tax.current / deferred / reconciliation (UI)",
+  "expected": "Compare with TB (current nil, deferred 7.62 / 1.65)",
+  "actual": "Current tax: proposed n/a (no tax depreciation data in source), TB nil. Deferred: proposed 0.00 vs TB 7.62 (error finding). Reconciliation: expected at 25.17% on PBT 2.71 = 0.68 cr vs 7.62, unexplained 6.94 cr. Source gives no tax-block data, so no items were invented. Published note taxes PBT 3.29 (pre-exceptional): 0.83",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-07-tax.jpg"
+ },
+ {
+  "id": "E11",
+  "area": "eps",
+  "step": "EPS compute with weighted shares 49,908,139 / 44,995,483, FV 2",
+  "expected": "(0.98)/(0.98) CY, (9.48)/(9.48) PY",
+  "actual": "(0.98)/(0.98) and (9.48)/(9.48); statements EPS lines populate after regenerate",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-08-eps.jpg"
+ },
+ {
+  "id": "E12",
+  "area": "reports",
+  "step": "Auditor's report draft",
+  "expected": "Draft with KAMs, signature block",
+  "actual": "Generated. KAMs, firm, FRN, UDIN carried. Opinion, basis, management/auditor responsibility paragraphs and CARO clauses are [[placeholders]]; date printed as 2026-05-16; 'Chartered Accountants' repeated in signature; asks for Rule 11(b) and s.164(2) (no source in facts)",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-09-auditor-report-draft.jpg"
+ },
+ {
+  "id": "E13",
+  "area": "reports",
+  "step": "CARO 2020 annexure",
+  "expected": "Clause-wise remarks",
+  "actual": "Annexure A lists clauses 3(i)-3(xxi) as placeholders only; no input for the published CARO remarks",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-09-auditor-report-draft.jpg"
+ },
+ {
+  "id": "E14",
+  "area": "reports",
+  "step": "IFC s.143(3)(i) annexure",
+  "expected": "Annexure B with unmodified IFC opinion",
+  "actual": "Annexure B heading exists, body is one placeholder; no fact for the IFC opinion; ifc_reporting_applies=true",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-09-auditor-report-draft.jpg"
+ },
+ {
+  "id": "E15",
+  "area": "reports",
+  "step": "Board's report draft",
+  "expected": "Full s.134(3) draft",
+  "actual": "Generated; 8 items filled from facts, 8 sections placeholders; dated 2026-05-16 (published 01-08-2026, no separate fact)",
+  "status": "WARN",
+  "evidence": ""
+ },
+ {
+  "id": "E16",
+  "area": "reports",
+  "step": "AGM notice draft",
+  "expected": "Items 1-3, explanatory statement, venue/time",
+  "actual": "Items, CIN, venue, date generated; explanatory statement for special business headed 'Item 1' although it is item 3; body placeholder; book closure and e-voting not generated",
+  "status": "FAIL",
+  "evidence": ""
+ },
+ {
+  "id": "E17",
+  "area": "reports",
+  "step": "Check dates",
+  "expected": "Date chain and clear days in order",
+  "actual": "'Date chain and clear days are in order.' (FS 16-05, notice 01-08, AGM 09-09)",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-10-facts-saved-dates-check.jpg"
+ },
+ {
+  "id": "E18",
+  "area": "disclosure",
+  "step": "Disclosure checklist",
+  "expected": "Run",
+  "actual": "64 items: present 37, blank-unmapped 18, n/a 5, needs input 4. Note numbers use master numbering (Other financial assets 14) and differ from the generated statements (5)",
+  "status": "WARN",
+  "evidence": "screenshots/e2e-11-disclosure-checklist.jpg"
+ },
+ {
+  "id": "F01",
+  "area": "figures",
+  "step": "Total assets",
+  "expected": "CY 438.98 / PY 442.34 (answer key)",
+  "actual": "CY 438.98 / PY 442.34. ",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F02",
+  "area": "figures",
+  "step": "Total equity",
+  "expected": "CY 183.92 / PY 182.82 (answer key)",
+  "actual": "CY 183.92 / PY 182.81. PY 0.01 published rounding (TB has the 1,00,000 rounding ledger)",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F03",
+  "area": "figures",
+  "step": "Total liabilities",
+  "expected": "CY 255.06 / PY 259.52 (answer key)",
+  "actual": "CY 255.06 / PY 259.53. PY 0.01 published rounding in current liabilities",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F04",
+  "area": "figures",
+  "step": "Revenue from operations",
+  "expected": "CY 377.67 / PY 340.60 (answer key)",
+  "actual": "CY 377.67 / PY 340.60. ",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F05",
+  "area": "figures",
+  "step": "Total income",
+  "expected": "CY 381.81 / PY 345.36 (answer key)",
+  "actual": "CY 381.81 / PY 345.36. ",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F06",
+  "area": "figures",
+  "step": "Total expenses",
+  "expected": "CY 345.38 / PY 347.47 (answer key)",
+  "actual": "CY 378.52 / PY 386.38. Key figure is the company's subtotal before finance costs and depreciation; app total adds finance costs 19.06/20.96 and D&A 14.08/17.94: 345.38+19.06+14.08=378.52 ties; PY 0.01 rounding",
+  "status": "WARN",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F07",
+  "area": "figures",
+  "step": "PBT (after exceptional)",
+  "expected": "CY 2.71 / PY (41.01) (answer key)",
+  "actual": "CY 2.71 / PY (41.02). PY 0.01 published rounding",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F08",
+  "area": "figures",
+  "step": "Current tax",
+  "expected": "CY nil / PY nil (answer key)",
+  "actual": "CY nil / PY nil. TB-derived; tax module could not compute (see E10)",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F09",
+  "area": "figures",
+  "step": "Deferred tax",
+  "expected": "CY 7.62 / PY 1.65 (answer key)",
+  "actual": "CY 7.62 / PY 1.65. TB-derived",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F10",
+  "area": "figures",
+  "step": "PAT",
+  "expected": "CY (4.91) / PY (42.66) (answer key)",
+  "actual": "CY (4.91) / PY (42.67). PY 0.01 published rounding",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F11",
+  "area": "figures",
+  "step": "OCI net of tax",
+  "expected": "CY (0.29) / PY (0.10) (answer key)",
+  "actual": "CY (0.29) / PY (0.10). Total ties but shown under the caption 'A (ii) Income tax relating to items...' because of the OCI workaround (E06)",
+  "status": "WARN",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F12",
+  "area": "figures",
+  "step": "Total comprehensive income",
+  "expected": "CY (5.20) / PY (42.76) (answer key)",
+  "actual": "CY (5.20) / PY (42.77). PY 0.01 published rounding",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F13",
+  "area": "figures",
+  "step": "EPS basic / diluted",
+  "expected": "CY (0.98)/(0.98) / PY (9.48)/(9.48) (answer key)",
+  "actual": "CY (0.98)/(0.98) / PY (9.48)/(9.48). ",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F14",
+  "area": "figures",
+  "step": "Net cash from operating",
+  "expected": "CY 19.42 / PY 19.24 (answer key)",
+  "actual": "CY 23.73 / PY not produced. Variance +4.31. Cash flow derived from two balance sheets; published CFO adds back non-cash items not visible in a TB (MSME late-payment interest 3.95, lease-termination gain 1.10, deferred revenue 0.68, security-deposit fair value 0.49) and nets other liabilities/provisions differently. Partly explained, not reconciled line by line. PY column not produced",
+  "status": "WARN",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F15",
+  "area": "figures",
+  "step": "Net cash from investing",
+  "expected": "CY (6.97) / PY 8.26 (answer key)",
+  "actual": "CY (8.18) / PY not produced. Variance -1.21. App includes non-cash OCI movement (0.29) in investing and nets investments; published splits purchase 10.30 / sale 3.00 and PPE (1.64). Partly explained. PY not produced",
+  "status": "WARN",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F16",
+  "area": "figures",
+  "step": "Net cash from financing",
+  "expected": "CY (25.25) / PY (14.89) (answer key)",
+  "actual": "CY (28.35) / PY not produced. Variance -3.10, close to lease principal derived from balance sheets 13.03 vs published 9.92 (3.11): non-cash lease additions/terminations inflate the BS movement. PY not produced",
+  "status": "WARN",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "F17",
+  "area": "figures",
+  "step": "Net change in cash / closing cash",
+  "expected": "CY (12.80) / 0.05 / PY 12.61 / 12.85 (answer key)",
+  "actual": "CY (12.80) / 0.05 / PY 12.61 (from BS) / 12.85. Net movement, opening 12.85 and closing tie; PY cash-flow statement itself not produced",
+  "status": "PASS",
+  "evidence": "answer_key.md; screenshots/e2e-05-statements-pl.jpg"
+ },
+ {
+  "id": "X01",
+  "area": "export",
+  "step": "Export xlsx, docx, pdf (UI)",
+  "expected": "Files created, figures equal screen",
+  "actual": "xlsx (BS, PL, OCI, CF, SOCE, Notes, Tie-outs; figures match screen), docx (includes Auditor/Board/AGM drafts), pdf (20 pages; 438.98, (4.91), Annexure B present). All marked DRAFT; copied to test-reports/outputs",
+  "status": "PASS",
+  "evidence": "screenshots/e2e-13-finish-exports.jpg"
+ },
+ {
+  "id": "X02",
+  "area": "statements",
+  "step": "Statement of changes in equity",
+  "expected": "Opening balances and movements",
+  "actual": "Opening nil for CY because the TB has no opening column; 'Dividends, transfers and other changes' plug of 178.99 cr in other equity; only current year shown",
+  "status": "WARN",
+  "evidence": ""
+ },
+ {
+  "id": "X03",
+  "area": "console",
+  "step": "read_console_messages at each screen",
+  "expected": "No errors",
+  "actual": "Only a 401 on first load before sign-in (stale session) and one 400 from a tie-dialog validation (reason missing). No JS errors",
+  "status": "PASS",
+  "evidence": ""
+ }
+]

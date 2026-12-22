@@ -1,0 +1,98 @@
+﻿Ref code,Name as per Books,Final Closing CY,Prev Year Figure
+IA_AS003,Plant and equipment - gross block (Note 2),18100000,18100000
+IA_AS065,Electrical installation - gross block (Note 2),46900000,38800000
+IA_AS006,Office equipment - gross block (Note 2),9800000,9800000
+IA_AS007,Computers - gross block (Note 2),14400000,14400000
+IA_AS005,Vehicles - gross block (Note 2),6900000,6900000
+IA_AS004,Furniture and fixtures - gross block (Note 2),509000000,500700000
+IA_AS008,"Accumulated depreciation - PPE, all classes (Note 2)",-463200000,-413000000
+IA_AS009,"Right-of-use assets - Buildings, net carrying amount (Note 2A)",141200000,244100000
+IA_AS009,"Right-of-use assets - Fixtures, net carrying amount (Note 2A)",4500000,8300000
+IA_AS028,Security deposits - showroom leases (Note 3),130300000,138400000
+IA_AS030,Deferred tax assets (net) (Note 4),109800000,186000000
+IA_AS038,Inventories - finished goods / bought-out goods (Note 5),747300000,707500000
+IA_AS040,Investment in SBI Magnum Ultra Short Duration Fund - Growth (Note 6),24700000,3000000
+IA_AS040,Investment in Aditya Birla Sun Life Savings Fund - Growth (Note 6),8100000,100000
+IA_AS040,Investment in Axis Corporate Debt Fund - Growth (Note 6),21100000,0
+IA_AS040,Investment in ICICI Prudential Corporate Bond Fund - Growth (Note 6),27300000,0
+IA_AS042,"Trade receivables - considered good, unsecured (Note 7)",2475100000,2366400000
+IA_AS043,Trade receivables - significant increase in credit risk (Note 7),99100000,99100000
+IA_AS045,Loss allowance on trade receivables (Note 7),-99100000,-99100000
+IA_AS047,Balances with banks - current accounts (Note 8),400000,128500000
+IA_AS046,Cash on hand (Note 8),100000,0
+IA_AS050,Fixed deposits with banks (Note 9),337400000,308200000
+IA_AS053,Loans and advances to employees (Note 10),1700000,1100000
+IA_AS058,TDS and TCS recoverable (Note 11),14500000,10300000
+IA_AS060,Prepaid expenses (Note 12),14200000,17700000
+IA_AS059,Advances to suppliers (Note 12),34900000,45800000
+IA_AS061,GST receivable (Note 12),153600000,82200000
+IA_AS059,Travel advance to employees (Note 12),1300000,0
+IA_EL001,Equity share capital (Note 13),-101300000,-91400000
+IA_EL002,Securities premium (Note 14),-1296500000,-1056400000
+IA_EL004,Capital reserve (Note 14),-80100000,-80100000
+IA_EL016,Money received against share warrants (Note 14),0,-187000000
+IA_EL017,Term loans from banks - non-current (Note 15),0,-11300000
+IA_EL022,Lease liabilities - non-current (Note 16),-109400000,-177900000
+IA_EL025,Security deposits received from franchisee stores and distributors (Note 17),-237700000,-259400000
+IA_EL027,Provision for gratuity - non-current (Note 18),-22800000,-18000000
+IA_EL032,Cash credit - State Bank of India (Note 15),-593500000,-592800000
+IA_EL032,Cash credit - Yes Bank (Note 15),-231100000,-245700000
+IA_EL033,Current maturities of long-term borrowings - SBI GECL (Note 15),-11100000,-11300000
+IA_EL033,Current maturities of long-term borrowings - ICICI Bank vehicle loan (Note 15),-300000,-600000
+IA_EL036,Lease liabilities - current (Note 16),-72300000,-134100000
+IA_EL037,Trade payables - micro and small enterprises (Note 19),-542200000,-491100000
+IA_EL038,Trade payables - others (Note 19),-225200000,-103100000
+IA_EL042,"Salaries, wages and other benefits payable (Note 20)",-22600000,-21500000
+IA_EL044,Accrued expenses / other financial liabilities (Note 20),-454600000,-498500000
+IA_EL046,Customer loyalty programme - contract liability (Note 21),-8900000,-15700000
+IA_EL048,Provision for unavailed leave - current (Note 22),-14300000,-10700000
+IA_EL048,Provision for gratuity - current (Note 22),-4600000,-3600000
+IA_PL001,Sale of goods (Note 23),-3808400000,-3435300000
+IA_PL001,Revenue from redemption of loyalty points - deduction (Note 23),31700000,29300000
+IA_PL049,Gain on sale of investments (Note 24),-5200000,-4300000
+IA_PL009,Gain on termination of leases (Note 24),-11000000,-13400000
+IA_PL004,Interest income - bank deposits (Note 24),-18900000,-20500000
+IA_PL004,Unwinding of discount on security deposits (Note 24),-4900000,-6200000
+IA_PL009,Other income - employee loans interest and franchisee store recoveries (Note 24),-1400000,-3200000
+IA_PL011,Purchase of stock-in-trade (Note 25),2208300000,1833900000
+IA_PL012,Changes in inventories of finished goods and bought-out goods - net (Note 26),-39800000,267100000
+IA_PL010,Garment re-processing charges (Note 27),15300000,18700000
+IA_PL014,"Salaries, wages and bonus (Note 28)",218700000,208400000
+IA_PL015,Contribution to provident and other funds (Note 28),5400000,6000000
+IA_PL016,Gratuity (Note 28),4900000,4000000
+IA_PL018,Staff welfare expenses (Note 28),6200000,4600000
+IA_PL040,Advertisement (Note 29),89200000,100000000
+IA_PL034,Auditor's remuneration (Note 29),1600000,2200000
+IA_PL040,"Books, periodicals and subscriptions (Note 29)",1500000,2700000
+IA_PL040,Communication expenses (Note 29),17600000,10500000
+IA_PL033,Consultancy charges (Note 29),28500000,31700000
+IA_PL040,Distribution costs (Note 29),41000000,58400000
+IA_PL040,Entertainment and sales promotion expenses (Note 29),36300000,38100000
+IA_PL030,Insurance (Note 29),4300000,4100000
+IA_PL040,Showroom support services (Note 29),113000000,116100000
+IA_PL040,Other operational expenses (Note 29),42100000,39900000
+IA_PL028,"Rent, rates and taxes (Note 29)",116300000,121400000
+IA_PL040,Remuneration to directors (Note 29),16800000,16800000
+IA_PL040,Selling commission (Note 29),300600000,309300000
+IA_PL040,Selling expenditure (Note 29),80200000,97100000
+IA_PL029,Showroom maintenance (Note 29),25800000,37000000
+IA_PL040,Cash collection and credit card charges (Note 29),19000000,23500000
+IA_PL036,Net impairment losses on financial and contract assets (Note 29),0,33000000
+IA_PL040,Interest on delayed payment to MSMEs (Note 29),39500000,39400000
+IA_PL039,Loss on foreign exchange translation (Note 29),11800000,8100000
+IA_PL032,Traveling and conveyance (Note 29),49700000,42700000
+IA_PL023,"Depreciation of property, plant and equipment (Note 30)",50200000,53000000
+IA_PL024,Amortisation of right-of-use assets (Note 30),90600000,126400000
+IA_PL019,Interest expense on working capital and others (Note 31),155100000,157500000
+IA_PL020,Interest expense on lease liabilities (Note 31),26500000,43300000
+IA_PL021,Other borrowing costs (Note 31),9000000,8800000
+IA_PL041,"Exceptional item - gratuity, new labour codes (Note 42)",5800000,0
+IA_PL042,Current tax (Note 33),0,0
+IA_PL043,Deferred tax (Note 33),76200000,16500000
+IA_OC001,Remeasurements of post-employment benefit obligations - OCI (Note 32),3900000,1300000
+IA_OC005,Income tax relating to remeasurements - OCI (Note 32),-1000000,-300000
+IA_EL006,Retained earnings - opening balance (SOCE / Note 14(b)),-413300000,-840900000
+IA_AS065,"Rounding to published total - Property, plant and equipment (note figures do not add to face)",300000,200000
+IA_AS009,Rounding to published total - Right-of-use assets (note figures do not add to face),0,-100000
+IA_AS040,Rounding to published total - Investments (note figures do not add to face),100000,0
+IA_PL040,Rounding difference (published rounding),0,100000

@@ -1,0 +1,278 @@
+﻿section,line_item,note_no,cy_FY2025-26,py_FY2024-25,unit,cy_as_published,py_as_published,pdf_page,printed_folio,text_line,comment
+BS - Assets,"(a) Property, plant and equipment",2,14.22,17.59,INR crore,14.22,17.59,55,50,3856,
+BS - Assets,(b) Right-of-use assets,2A,14.57,25.23,INR crore,14.57,25.23,55,50,3857,
+BS - Assets,i) Security Deposits,3,13.03,13.84,INR crore,13.03,13.84,55,50,3859,
+BS - Assets,(d) Deferred tax assets (Net),4,10.98,18.60,INR crore,10.98,18.60,55,50,3860,
+BS - Assets,Total non-current assets,,52.80,75.26,INR crore,52.80,75.26,55,50,3861,
+BS - Assets,Inventories,5,74.73,70.75,INR crore,74.73,70.75,55,50,3863,
+BS - Assets,i) Investments,6,8.13,0.31,INR crore,8.13,0.31,55,50,3865,
+BS - Assets,ii) Trade receivables,7,247.51,236.64,INR crore,247.51,236.64,55,50,3866,
+BS - Assets,iii) Cash and cash equivalents,8,0.05,12.85,INR crore,0.05,12.85,55,50,3867,
+BS - Assets,iv) Bank balances other than cash and cash equivalents,9,33.74,30.82,INR crore,33.74,30.82,55,50,3868,
+BS - Assets,v) Loans,10,0.17,0.11,INR crore,0.17,0.11,55,50,3869,
+BS - Assets,Current tax assets (Net),11,1.45,1.03,INR crore,1.45,1.03,55,50,3870,
+BS - Assets,Other current assets,12,20.40,14.57,INR crore,20.40,14.57,55,50,3871,
+BS - Assets,Total current assets,,386.18,367.08,INR crore,386.18,367.08,55,50,3872,
+BS - Assets,Total Assets,,438.98,442.34,INR crore,438.98,442.34,55,50,3873,
+BS - Equity,a) Equity share capital,13,10.13,9.14,INR crore,10.13,9.14,55,50,3876,
+BS - Equity,b) Other Equity,14,173.79,173.68,INR crore,173.79,173.68,55,50,3877,
+BS - Equity,Total equity,,183.92,182.82,INR crore,183.92,182.82,55,50,3878,
+BS - Non-current liabilities,i) Borrowings,15,0.00,1.13,INR crore,-,1.13,55,50,3882,
+BS - Non-current liabilities,ii) Lease liabilities,16,10.94,17.79,INR crore,10.94,17.79,55,50,3883,
+BS - Non-current liabilities,iii) Other financial liabilities,17,23.77,25.94,INR crore,23.77,25.94,55,50,3884,
+BS - Non-current liabilities,(b) Provisions,18,2.28,1.80,INR crore,2.28,1.80,55,50,3885,
+BS - Non-current liabilities,Total non-current liabilities,,36.99,46.66,INR crore,36.99,46.66,55,50,3886,
+BS - Current liabilities,i) Borrowings,15,83.60,85.04,INR crore,83.60,85.04,55,50,3889,
+BS - Current liabilities,ii) Lease liabilities,16,7.23,13.41,INR crore,7.23,13.41,55,50,3890,
+BS - Current liabilities,(a) Total outstanding dues to micro and small enterprises,,54.22,49.11,INR crore,54.22,49.11,55,50,3892,
+BS - Current liabilities,(b) Total outstanding dues other than micro and small enterprises,,22.52,10.31,INR crore,22.52,10.31,55,50,3893,
+BS - Current liabilities,iv) Other financial liabilities,20,47.72,52.00,INR crore,47.72,52.00,55,50,3894,
+BS - Current liabilities,b) Customer Loyalty Program,21,0.89,1.57,INR crore,0.89,1.57,55,50,3895,
+BS - Current liabilities,c) Provisions,22,1.89,1.43,INR crore,1.89,1.43,55,50,3896,
+BS - Current liabilities,Total current liabilities,,218.07,212.86,INR crore,218.07,212.86,55,50,3897,
+BS - Totals,Total liabilities,,255.06,259.52,INR crore,255.06,259.52,55,50,3898,
+BS - Totals,Total equity and liabilities,,438.98,442.34,INR crore,438.98,442.34,55,50,3899,
+P&L,Revenue from operations,23,377.67,340.60,INR crore,377.67,340.60,56,51,3929,
+P&L,Other income,24,4.14,4.76,INR crore,4.14,4.76,56,51,3930,
+P&L,Total Income,,381.81,345.36,INR crore,381.81,345.36,56,51,3931,
+P&L,Purchase of finished goods,25,220.83,183.39,INR crore,220.83,183.39,56,51,3933,
+P&L,Changes in inventories of finished goods & bought-out goods,26,-3.98,26.71,INR crore,(3.98),26.71,56,51,3934,
+P&L,Garment processing costs,27,1.53,1.87,INR crore,1.53,1.87,56,51,3935,
+P&L,Employee benefits expense,28,23.52,22.30,INR crore,23.52,22.30,56,51,3936,
+P&L,Other expenses,29,103.48,113.20,INR crore,103.48,113.20,56,51,3937,
+P&L,Total expenses,,345.38,347.47,INR crore,345.38,347.47,56,51,3938,
+P&L,"Earnings before interest, tax, depreciation and amortisation (EBITDA)",,36.43,-2.11,INR crore,36.43,(2.11),56,51,3939,
+P&L,Depreciation and amortisation expense,30,14.08,17.94,INR crore,14.08,17.94,56,51,3941,
+P&L,Finance costs,31,19.06,20.96,INR crore,19.06,20.96,56,51,3942,
+P&L,Profit / (Loss) before tax,,3.29,-41.01,INR crore,3.29,(41.01),56,51,3943,
+P&L,Exceptional items,42,-0.58,0.00,INR crore,(0.58),-,56,51,3944,
+P&L,Profit / (Loss) before tax,,2.71,-41.01,INR crore,2.71,(41.01),56,51,3945,
+P&L,Current tax,,0.00,0.00,INR crore,-,-,56,51,3947,
+P&L,Deferred tax,33,7.62,1.65,INR crore,7.62,1.65,56,51,3948,
+P&L,Short / (Excess) provision of previous years,,0.00,0.00,INR crore,-,-,56,51,3949,
+P&L,Total Tax Expense,,7.62,1.65,INR crore,7.62,1.65,56,51,3950,
+P&L,Profit / (Loss) for the Year,,-4.91,-42.66,INR crore,(4.91),(42.66),56,51,3951,
+P&L - OCI/TCI,Remeasurements of post-employment benefit obligations,32,-0.39,-0.13,INR crore,(0.39),(0.13),56,51,3954,
+P&L - OCI/TCI,Income tax relating to the above item,,0.10,0.03,INR crore,0.10,0.03,56,51,3955,
+P&L - OCI/TCI,"Other Comprehensive Income for the Year, net of tax",,-0.29,-0.10,INR crore,(0.29),(0.10),56,51,3956,
+P&L - OCI/TCI,Total comprehensive Income/(Loss) for the year,,-5.20,-42.76,INR crore,(5.20),(42.76),56,51,3957,
+P&L - EPS,Basic in ` per share,,-0.98,-9.48,INR per share,(0.98),(9.48),56,51,3959,
+P&L - EPS,Diluted in ` per share,,-0.98,-9.48,INR per share,(0.98),(9.48),56,51,3960,
+Cash flow,Profit / (Loss) before income tax,,2.71,-41.01,INR crore,2.71,(41.01),57,52,3985,
+Cash flow,Depreciation and amortisation expense,,14.08,17.94,INR crore,14.08,17.94,57,52,3987,
+Cash flow,Deferred revenue,,-0.68,-0.86,INR crore,(0.68),(0.86),57,52,3988,
+Cash flow,Interest on fair valuation of security deposits,,-0.49,-0.62,INR crore,(0.49),(0.62),57,52,3989,
+Cash flow,Gain on termination of leases,,-1.10,-1.34,INR crore,(1.10),(1.34),57,52,3990,
+Cash flow,Income from sale of investments,,-0.52,-0.43,INR crore,(0.52),(0.43),57,52,3991,
+Cash flow,Interest income from employee loans & recovery from franchisee stores,,-0.14,-0.32,INR crore,(0.14),(0.32),57,52,3992,
+Cash flow,Interest income on bank deposits,,-1.89,-2.05,INR crore,(1.89),(2.05),57,52,3993,
+Cash flow,Finance costs,,19.06,20.96,INR crore,19.06,20.96,57,52,3994,
+Cash flow,Net impairment losses on financial and contract assets,,0.00,3.30,INR crore,-,3.30,57,52,3995,
+Cash flow,Interest on late payment to MSME's,,3.95,3.94,INR crore,3.95,3.94,57,52,3996,
+Cash flow,(Increase)/Decrease in trade receivables,,-10.87,37.41,INR crore,(10.87),37.41,57,52,3998,
+Cash flow,(Increase)/Decrease in inventories,,-3.98,26.71,INR crore,(3.98),26.71,57,52,3999,
+Cash flow,Increase/(Decrease) in trade payables,,17.33,-74.23,INR crore,17.33,(74.23),57,52,4000,
+Cash flow,Increase/(Decrease) in other financial liabilities,,-6.45,34.27,INR crore,(6.45),34.27,57,52,4001,
+Cash flow,Increase/(Decrease) in other liabilities & provisions,,-3.30,-3.31,INR crore,(3.30),(3.31),57,52,4002,
+Cash flow,(Increase)/Decrease in other financial assets,,-2.04,2.88,INR crore,(2.04),2.88,57,52,4003,
+Cash flow,(Increase) in other assets,,-5.83,-3.93,INR crore,(5.83),(3.93),57,52,4004,
+Cash flow,Cash generated from operations,,19.84,19.31,INR crore,19.84,19.31,57,52,4005,
+Cash flow,Income taxes paid (net),,-0.42,-0.07,INR crore,(0.42),(0.07),57,52,4006,
+Cash flow,Net cash generated from operating activities,,19.42,19.24,INR crore,19.42,19.24,57,52,4007,"totals: 4005,4007,4017,4026,4027-4029"
+Cash flow,"Proceeds from sale of property, plant and equipment",,0.00,0.00,INR crore,-,-,57,52,4009,
+Cash flow,"Payments for property, plant and equipment (net)",,-1.64,-3.24,INR crore,(1.64),(3.24),57,52,4010,
+Cash flow,Payments for purchase of investments,,-10.30,-7.67,INR crore,(10.30),(7.67),57,52,4011,
+Cash flow,Proceeds from sale of investments,,3.00,16.79,INR crore,3.00,16.79,57,52,4012,
+Cash flow,Loans to employees and related parties,,-0.06,-0.24,INR crore,(0.06),(0.24),57,52,4013,
+Cash flow,Repayment of loans by employees and related parties,,0.00,0.25,INR crore,-,0.25,57,52,4014,
+Cash flow,Interest income from employee loans & recovery from franchisee stores,,0.14,0.32,INR crore,0.14,0.32,57,52,4015,
+Cash flow,Interest received from banks deposits,,1.89,2.05,INR crore,1.89,2.05,57,52,4016,
+Cash flow,Net cash (used in)/generated from investing activities,,-6.97,8.26,INR crore,(6.97),8.26,57,52,4017,
+Cash flow,Proceeds from issues of shares,,0.99,0.28,INR crore,0.99,0.28,57,52,4019,
+Cash flow,Proceeds from warrants,,0.00,18.70,INR crore,-,18.70,57,52,4020,
+Cash flow,Proceeds from share premium adjusted with redemption of warrants,,5.31,9.72,INR crore,5.31,9.72,57,52,4021,
+Cash flow,Repayment of long term borrowings,,-1.13,-1.22,INR crore,(1.13),(1.22),57,52,4022,
+Cash flow,Proceeds/(Repayment) of Short Term Borrowings (Net),,-1.44,-6.43,INR crore,(1.44),(6.43),57,52,4023,
+Cash flow,Principal elements of lease payments,,-9.92,-14.98,INR crore,(9.92),(14.98),57,52,4024,
+Cash flow,Interest paid,,-19.06,-20.96,INR crore,(19.06),(20.96),57,52,4025,
+Cash flow,Net cash generated from/(used in) financing activities,,-25.25,-14.89,INR crore,(25.25),(14.89),57,52,4026,
+Cash flow,Net increase / (decrease) in cash and cash equivalents,,-12.80,12.61,INR crore,(12.80),12.61,57,52,4027,
+Cash flow,Cash and cash equivalents at the beginning of the financial year,,12.85,0.24,INR crore,12.85,0.24,57,52,4028,
+Cash flow,Cash and cash equivalents at end of the year,,0.05,12.85,INR crore,0.05,12.85,57,52,4029,
+SOCE - Equity share capital,"Balance as at 31st March, 2024",13,,,INR crore,8.86,,58,53,4049,single-column SOCE row; value in cy_raw
+SOCE - Equity share capital,Changes in equity share capital,13,,,INR crore,0.28,,58,53,4050,single-column SOCE row; value in cy_raw
+SOCE - Equity share capital,"Balance as at 31st March, 2025",13,,,INR crore,9.14,,58,53,4051,single-column SOCE row; value in cy_raw
+SOCE - Equity share capital,Changes in equity share capital during the year,13,,,INR crore,0.99,,58,53,4052,single-column SOCE row; value in cy_raw
+SOCE - Equity share capital,"Balance as at 31st March, 2026",13,,,INR crore,10.13,,58,53,4053,single-column SOCE row; value in cy_raw
+SOCE - Other equity,"Balance as at 01st April, 2024 - Share Premium",,,95.92,INR crore,,95.92,58,53,4057,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 01st April, 2024 - Capital reserve",,,8.01,INR crore,,8.01,58,53,4057,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 01st April, 2024 - Retained earnings",,,84.09,INR crore,,84.09,58,53,4057,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 01st April, 2024 - Share warrants",,,0.00,INR crore,,-,58,53,4057,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 01st April, 2024 - Total",,,188.02,INR crore,,188.02,58,53,4057,SOCE row for FY 2024-25
+SOCE - Other equity,Profit / (Loss) for the year - Share Premium,,,0.00,INR crore,,-,58,53,4058,SOCE row for FY 2024-25
+SOCE - Other equity,Profit / (Loss) for the year - Capital reserve,,,0.00,INR crore,,-,58,53,4058,SOCE row for FY 2024-25
+SOCE - Other equity,Profit / (Loss) for the year - Retained earnings,,,-42.66,INR crore,,(42.66),58,53,4058,SOCE row for FY 2024-25
+SOCE - Other equity,Profit / (Loss) for the year - Share warrants,,,0.00,INR crore,,-,58,53,4058,SOCE row for FY 2024-25
+SOCE - Other equity,Profit / (Loss) for the year - Total,,,-42.66,INR crore,,(42.66),58,53,4058,SOCE row for FY 2024-25
+SOCE - Other equity,Other comprehensive income - Share Premium,,,0.00,INR crore,,-,58,53,4059,SOCE row for FY 2024-25
+SOCE - Other equity,Other comprehensive income - Capital reserve,,,0.00,INR crore,,-,58,53,4059,SOCE row for FY 2024-25
+SOCE - Other equity,Other comprehensive income - Retained earnings,,,-0.10,INR crore,,(0.10),58,53,4059,SOCE row for FY 2024-25
+SOCE - Other equity,Other comprehensive income - Share warrants,,,0.00,INR crore,,-,58,53,4059,SOCE row for FY 2024-25
+SOCE - Other equity,Other comprehensive income - Total,,,-0.10,INR crore,,(0.10),58,53,4059,SOCE row for FY 2024-25
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Share Premium,,,0.00,INR crore,,-,58,53,4060,SOCE row for FY 2024-25
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Capital reserve,,,0.00,INR crore,,-,58,53,4060,SOCE row for FY 2024-25
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Retained earnings,,,-42.76,INR crore,,(42.76),58,53,4060,SOCE row for FY 2024-25
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Share warrants,,,0.00,INR crore,,-,58,53,4060,SOCE row for FY 2024-25
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Total,,,-42.76,INR crore,,(42.76),58,53,4060,SOCE row for FY 2024-25
+SOCE - Other equity,Proceeds received during the year - Share Premium,,,9.72,INR crore,,9.72,58,53,4061,SOCE row for FY 2024-25
+SOCE - Other equity,Proceeds received during the year - Capital reserve,,,0.00,INR crore,,-,58,53,4061,SOCE row for FY 2024-25
+SOCE - Other equity,Proceeds received during the year - Retained earnings,,,0.00,INR crore,,-,58,53,4061,SOCE row for FY 2024-25
+SOCE - Other equity,Proceeds received during the year - Share warrants,,,18.70,INR crore,,18.70,58,53,4061,SOCE row for FY 2024-25
+SOCE - Other equity,Proceeds received during the year - Total,,,28.42,INR crore,,28.42,58,53,4061,SOCE row for FY 2024-25
+SOCE - Other equity,Conversion of warrants into equity shares - Share Premium,,,0.00,INR crore,,-,58,53,4062,SOCE row for FY 2024-25
+SOCE - Other equity,Conversion of warrants into equity shares - Capital reserve,,,0.00,INR crore,,-,58,53,4062,SOCE row for FY 2024-25
+SOCE - Other equity,Conversion of warrants into equity shares - Retained earnings,,,0.00,INR crore,,-,58,53,4062,SOCE row for FY 2024-25
+SOCE - Other equity,Conversion of warrants into equity shares - Share warrants,,,0.00,INR crore,,-,58,53,4062,SOCE row for FY 2024-25
+SOCE - Other equity,Conversion of warrants into equity shares - Total,,,0.00,INR crore,,-,58,53,4062,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 31st March, 2025 - Share Premium",,,105.64,INR crore,,105.64,58,53,4063,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 31st March, 2025 - Capital reserve",,,8.01,INR crore,,8.01,58,53,4063,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 31st March, 2025 - Retained earnings",,,41.33,INR crore,,41.33,58,53,4063,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 31st March, 2025 - Share warrants",,,18.70,INR crore,,18.70,58,53,4063,SOCE row for FY 2024-25
+SOCE - Other equity,"Balance as at 31st March, 2025 - Total",,,173.68,INR crore,,173.68,58,53,4063,SOCE row for FY 2024-25
+SOCE - Other equity,"As at 01st April, 2025 - Share Premium",,105.64,,INR crore,105.64,,58,53,4064,SOCE row for FY 2025-26
+SOCE - Other equity,"As at 01st April, 2025 - Capital reserve",,8.01,,INR crore,8.01,,58,53,4064,SOCE row for FY 2025-26
+SOCE - Other equity,"As at 01st April, 2025 - Retained earnings",,41.33,,INR crore,41.33,,58,53,4064,SOCE row for FY 2025-26
+SOCE - Other equity,"As at 01st April, 2025 - Share warrants",,18.70,,INR crore,18.70,,58,53,4064,SOCE row for FY 2025-26
+SOCE - Other equity,"As at 01st April, 2025 - Total",,173.68,,INR crore,173.68,,58,53,4064,SOCE row for FY 2025-26
+SOCE - Other equity,Profit / (Loss) for the year - Share Premium,,0.00,,INR crore,-,,58,53,4065,SOCE row for FY 2025-26
+SOCE - Other equity,Profit / (Loss) for the year - Capital reserve,,0.00,,INR crore,-,,58,53,4065,SOCE row for FY 2025-26
+SOCE - Other equity,Profit / (Loss) for the year - Retained earnings,,-4.91,,INR crore,(4.91),,58,53,4065,SOCE row for FY 2025-26
+SOCE - Other equity,Profit / (Loss) for the year - Share warrants,,0.00,,INR crore,-,,58,53,4065,SOCE row for FY 2025-26
+SOCE - Other equity,Profit / (Loss) for the year - Total,,-4.91,,INR crore,(4.91),,58,53,4065,SOCE row for FY 2025-26
+SOCE - Other equity,Other comprehensive income - Share Premium,,0.00,,INR crore,-,,58,53,4066,SOCE row for FY 2025-26
+SOCE - Other equity,Other comprehensive income - Capital reserve,,0.00,,INR crore,-,,58,53,4066,SOCE row for FY 2025-26
+SOCE - Other equity,Other comprehensive income - Retained earnings,,-0.29,,INR crore,(0.29),,58,53,4066,SOCE row for FY 2025-26
+SOCE - Other equity,Other comprehensive income - Share warrants,,0.00,,INR crore,-,,58,53,4066,SOCE row for FY 2025-26
+SOCE - Other equity,Other comprehensive income - Total,,-0.29,,INR crore,(0.29),,58,53,4066,SOCE row for FY 2025-26
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Share Premium,,0.00,,INR crore,-,,58,53,4067,SOCE row for FY 2025-26
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Capital reserve,,0.00,,INR crore,-,,58,53,4067,SOCE row for FY 2025-26
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Retained earnings,,-5.20,,INR crore,(5.20),,58,53,4067,SOCE row for FY 2025-26
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Share warrants,,0.00,,INR crore,-,,58,53,4067,SOCE row for FY 2025-26
+SOCE - Other equity,Total comprehensive income/(Loss) for the year - Total,,-5.20,,INR crore,(5.20),,58,53,4067,SOCE row for FY 2025-26
+SOCE - Other equity,Proceeds received during the year - Share Premium,,24.01,,INR crore,24.01,,58,53,4068,SOCE row for FY 2025-26
+SOCE - Other equity,Proceeds received during the year - Capital reserve,,0.00,,INR crore,-,,58,53,4068,SOCE row for FY 2025-26
+SOCE - Other equity,Proceeds received during the year - Retained earnings,,0.00,,INR crore,-,,58,53,4068,SOCE row for FY 2025-26
+SOCE - Other equity,Proceeds received during the year - Share warrants,,0.00,,INR crore,-,,58,53,4068,SOCE row for FY 2025-26
+SOCE - Other equity,Proceeds received during the year - Total,,24.01,,INR crore,24.01,,58,53,4068,SOCE row for FY 2025-26
+SOCE - Other equity,Conversion of warrants into equity shares - Share Premium,,0.00,,INR crore,-,,58,53,4069,SOCE row for FY 2025-26
+SOCE - Other equity,Conversion of warrants into equity shares - Capital reserve,,0.00,,INR crore,-,,58,53,4069,SOCE row for FY 2025-26
+SOCE - Other equity,Conversion of warrants into equity shares - Retained earnings,,0.00,,INR crore,-,,58,53,4069,SOCE row for FY 2025-26
+SOCE - Other equity,Conversion of warrants into equity shares - Share warrants,,-18.70,,INR crore,(18.70),,58,53,4069,SOCE row for FY 2025-26
+SOCE - Other equity,Conversion of warrants into equity shares - Total,,-18.70,,INR crore,(18.70),,58,53,4069,SOCE row for FY 2025-26
+SOCE - Other equity,"Balance as at 31st March, 2026 - Share Premium",,129.65,,INR crore,129.65,,58,53,4070,SOCE row for FY 2025-26
+SOCE - Other equity,"Balance as at 31st March, 2026 - Capital reserve",,8.01,,INR crore,8.01,,58,53,4070,SOCE row for FY 2025-26
+SOCE - Other equity,"Balance as at 31st March, 2026 - Retained earnings",,36.13,,INR crore,36.13,,58,53,4070,SOCE row for FY 2025-26
+SOCE - Other equity,"Balance as at 31st March, 2026 - Share warrants",,0.00,,INR crore,-,,58,53,4070,SOCE row for FY 2025-26
+SOCE - Other equity,"Balance as at 31st March, 2026 - Total",,173.79,,INR crore,173.79,,58,53,4070,SOCE row for FY 2025-26
+Share data,Equity shares outstanding at end of year (number),13/34,50667367,45718830,number,50667367,45718830,69,64,4933,Note 13.1; PY = balance as at 01-Apr-2025 line
+Share data,Face value per equity share,13/34,2.00,2.00,INR per share,2.00,2.00,75,70,5362,Note 34
+Share data,Weighted average shares for basic EPS,13/34,49908139,44995483,number,49908139,44995483,75,70,5360,Note 34
+Share data,"Paid-up equity share capital (exact, per Board's Report)",13/34,101334734,,INR,101334734,,18,13,1252,"Board's Report: 5,06,67,367 x INR 2"
+Share data,"Authorised share capital (6,00,00,000 shares of INR 2)",13/34,12.00,12.00,INR crore,12.00,12.00,69,64,4922,Note 13
+Note detail -> TB ledger,Plant and equipment - gross block (Note 2),2,1.81,1.81,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS003
+Note detail -> TB ledger,Electrical installation - gross block (Note 2),2,4.69,3.88,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS065
+Note detail -> TB ledger,Office equipment - gross block (Note 2),2,0.98,0.98,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS006
+Note detail -> TB ledger,Computers - gross block (Note 2),2,1.44,1.44,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS007
+Note detail -> TB ledger,Vehicles - gross block (Note 2),2,0.69,0.69,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS005
+Note detail -> TB ledger,Furniture and fixtures - gross block (Note 2),2,50.90,50.07,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS004
+Note detail -> TB ledger,"Accumulated depreciation - PPE, all classes (Note 2)",2,-46.32,-41.30,INR crore (TB sign: debit +),,,65,60,4692,mapped to IA_AS008
+Note detail -> TB ledger,"Right-of-use assets - Buildings, net carrying amount (Note 2A)",2A,14.12,24.41,INR crore (TB sign: debit +),,,65,60,4714,mapped to IA_AS009
+Note detail -> TB ledger,"Right-of-use assets - Fixtures, net carrying amount (Note 2A)",2A,0.45,0.83,INR crore (TB sign: debit +),,,65,60,4714,mapped to IA_AS009
+Note detail -> TB ledger,Security deposits - showroom leases (Note 3),3,13.03,13.84,INR crore (TB sign: debit +),,,67,62,4777,mapped to IA_AS028
+Note detail -> TB ledger,Deferred tax assets (net) (Note 4),4,10.98,18.60,INR crore (TB sign: debit +),,,67,62,4780,mapped to IA_AS030
+Note detail -> TB ledger,Inventories - finished goods / bought-out goods (Note 5),5,74.73,70.75,INR crore (TB sign: debit +),,,67,62,4809,mapped to IA_AS038
+Note detail -> TB ledger,Investment in SBI Magnum Ultra Short Duration Fund - Growth (Note 6),6,2.47,0.30,INR crore (TB sign: debit +),,,67,62,4815,mapped to IA_AS040
+Note detail -> TB ledger,Investment in Aditya Birla Sun Life Savings Fund - Growth (Note 6),6,0.81,0.01,INR crore (TB sign: debit +),,,67,62,4816,mapped to IA_AS040
+Note detail -> TB ledger,Investment in Axis Corporate Debt Fund - Growth (Note 6),6,2.11,0.00,INR crore (TB sign: debit +),,,67,62,4817,mapped to IA_AS040
+Note detail -> TB ledger,Investment in ICICI Prudential Corporate Bond Fund - Growth (Note 6),6,2.73,0.00,INR crore (TB sign: debit +),,,67,62,4818,mapped to IA_AS040
+Note detail -> TB ledger,"Trade receivables - considered good, unsecured (Note 7)",7,247.51,236.64,INR crore (TB sign: debit +),,,67,62,4829,mapped to IA_AS042
+Note detail -> TB ledger,Trade receivables - significant increase in credit risk (Note 7),7,9.91,9.91,INR crore (TB sign: debit +),,,67,62,4830,mapped to IA_AS043
+Note detail -> TB ledger,Loss allowance on trade receivables (Note 7),7,-9.91,-9.91,INR crore (TB sign: debit +),,,67,62,4824,mapped to IA_AS045
+Note detail -> TB ledger,Balances with banks - current accounts (Note 8),8,0.04,12.85,INR crore (TB sign: debit +),,,68,63,4846,mapped to IA_AS047
+Note detail -> TB ledger,Cash on hand (Note 8),8,0.01,0.00,INR crore (TB sign: debit +),,,68,63,4847,mapped to IA_AS046
+Note detail -> TB ledger,Fixed deposits with banks (Note 9),9,33.74,30.82,INR crore (TB sign: debit +),,,68,63,4851,mapped to IA_AS050
+Note detail -> TB ledger,Loans and advances to employees (Note 10),10,0.17,0.11,INR crore (TB sign: debit +),,,68,63,4859,mapped to IA_AS053
+Note detail -> TB ledger,TDS and TCS recoverable (Note 11),11,1.45,1.03,INR crore (TB sign: debit +),,,69,64,4901,mapped to IA_AS058
+Note detail -> TB ledger,Prepaid expenses (Note 12),12,1.42,1.77,INR crore (TB sign: debit +),,,69,64,4904,mapped to IA_AS060
+Note detail -> TB ledger,Advances to suppliers (Note 12),12,3.49,4.58,INR crore (TB sign: debit +),,,69,64,4905,mapped to IA_AS059
+Note detail -> TB ledger,GST receivable (Note 12),12,15.36,8.22,INR crore (TB sign: debit +),,,69,64,4906,mapped to IA_AS061
+Note detail -> TB ledger,Travel advance to employees (Note 12),12,0.13,0.00,INR crore (TB sign: debit +),,,69,64,4907,mapped to IA_AS059
+Note detail -> TB ledger,Equity share capital (Note 13),13,-10.13,-9.14,INR crore (TB sign: debit +),,,69,64,4925,mapped to IA_EL001
+Note detail -> TB ledger,Securities premium (Note 14),14,-129.65,-105.64,INR crore (TB sign: debit +),,,70,65,5005,mapped to IA_EL002
+Note detail -> TB ledger,Capital reserve (Note 14),14,-8.01,-8.01,INR crore (TB sign: debit +),,,70,65,5007,mapped to IA_EL004
+Note detail -> TB ledger,Money received against share warrants (Note 14),14,0.00,-18.70,INR crore (TB sign: debit +),,,70,65,5008,mapped to IA_EL016
+Note detail -> TB ledger,Term loans from banks - non-current (Note 15),15,0.00,-1.13,INR crore (TB sign: debit +),,,70,65,4977,mapped to IA_EL017
+Note detail -> TB ledger,Lease liabilities - non-current (Note 16),16,-10.94,-17.79,INR crore (TB sign: debit +),,,71,66,5093,mapped to IA_EL022
+Note detail -> TB ledger,Security deposits received from franchisee stores and distributors (Note 17),17,-23.77,-25.94,INR crore (TB sign: debit +),,,71,66,5097,mapped to IA_EL025
+Note detail -> TB ledger,Provision for gratuity - non-current (Note 18),18,-2.28,-1.80,INR crore (TB sign: debit +),,,72,67,5164,mapped to IA_EL027
+Note detail -> TB ledger,Cash credit - State Bank of India (Note 15),15,-59.35,-59.28,INR crore (TB sign: debit +),,,71,66,5053,mapped to IA_EL032
+Note detail -> TB ledger,Cash credit - Yes Bank (Note 15),15,-23.11,-24.57,INR crore (TB sign: debit +),,,71,66,5054,mapped to IA_EL032
+Note detail -> TB ledger,Current maturities of long-term borrowings - SBI GECL (Note 15),15,-1.11,-1.13,INR crore (TB sign: debit +),,,71,66,5048,mapped to IA_EL033
+Note detail -> TB ledger,Current maturities of long-term borrowings - ICICI Bank vehicle loan (Note 15),15,-0.03,-0.06,INR crore (TB sign: debit +),,,71,66,5047,mapped to IA_EL033
+Note detail -> TB ledger,Lease liabilities - current (Note 16),16,-7.23,-13.41,INR crore (TB sign: debit +),,,71,66,5094,mapped to IA_EL036
+Note detail -> TB ledger,Trade payables - micro and small enterprises (Note 19),19,-54.22,-49.11,INR crore (TB sign: debit +),,,72,67,5105,mapped to IA_EL037
+Note detail -> TB ledger,Trade payables - others (Note 19),19,-22.52,-10.31,INR crore (TB sign: debit +),,,72,67,5106,mapped to IA_EL038
+Note detail -> TB ledger,"Salaries, wages and other benefits payable (Note 20)",20,-2.26,-2.15,INR crore (TB sign: debit +),,,72,67,5155,mapped to IA_EL042
+Note detail -> TB ledger,Accrued expenses / other financial liabilities (Note 20),20,-45.46,-49.85,INR crore (TB sign: debit +),,,72,67,5156,mapped to IA_EL044
+Note detail -> TB ledger,Customer loyalty programme - contract liability (Note 21),21,-0.89,-1.57,INR crore (TB sign: debit +),,,73,68,5175,mapped to IA_EL046
+Note detail -> TB ledger,Provision for unavailed leave - current (Note 22),22,-1.43,-1.07,INR crore (TB sign: debit +),,,73,68,5184,mapped to IA_EL048
+Note detail -> TB ledger,Provision for gratuity - current (Note 22),22,-0.46,-0.36,INR crore (TB sign: debit +),,,73,68,5185,mapped to IA_EL048
+Note detail -> TB ledger,Sale of goods (Note 23),23,-380.84,-343.53,INR crore (TB sign: debit +),,,73,68,5188,mapped to IA_PL001
+Note detail -> TB ledger,Revenue from redemption of loyalty points - deduction (Note 23),23,3.17,2.93,INR crore (TB sign: debit +),,,73,68,5189,mapped to IA_PL001
+Note detail -> TB ledger,Gain on sale of investments (Note 24),24,-0.52,-0.43,INR crore (TB sign: debit +),,,73,68,5225,mapped to IA_PL049
+Note detail -> TB ledger,Gain on termination of leases (Note 24),24,-1.10,-1.34,INR crore (TB sign: debit +),,,73,68,5226,mapped to IA_PL009
+Note detail -> TB ledger,Interest income - bank deposits (Note 24),24,-1.89,-2.05,INR crore (TB sign: debit +),,,73,68,5227,mapped to IA_PL004
+Note detail -> TB ledger,Unwinding of discount on security deposits (Note 24),24,-0.49,-0.62,INR crore (TB sign: debit +),,,73,68,5228,mapped to IA_PL004
+Note detail -> TB ledger,Other income - employee loans interest and franchisee store recoveries (Note 24),24,-0.14,-0.32,INR crore (TB sign: debit +),,,73,68,5229,mapped to IA_PL009
+Note detail -> TB ledger,Purchase of stock-in-trade (Note 25),25,220.83,183.39,INR crore (TB sign: debit +),,,73,68,5232,mapped to IA_PL011
+Note detail -> TB ledger,Changes in inventories of finished goods and bought-out goods - net (Note 26),26,-3.98,26.71,INR crore (TB sign: debit +),,,73,68,5237,mapped to IA_PL012
+Note detail -> TB ledger,Garment re-processing charges (Note 27),27,1.53,1.87,INR crore (TB sign: debit +),,,74,69,5293,mapped to IA_PL010
+Note detail -> TB ledger,"Salaries, wages and bonus (Note 28)",28,21.87,20.84,INR crore (TB sign: debit +),,,74,69,5296,mapped to IA_PL014
+Note detail -> TB ledger,Contribution to provident and other funds (Note 28),28,0.54,0.60,INR crore (TB sign: debit +),,,74,69,5297,mapped to IA_PL015
+Note detail -> TB ledger,Gratuity (Note 28),28,0.49,0.40,INR crore (TB sign: debit +),,,74,69,5298,mapped to IA_PL016
+Note detail -> TB ledger,Staff welfare expenses (Note 28),28,0.62,0.46,INR crore (TB sign: debit +),,,74,69,5299,mapped to IA_PL018
+Note detail -> TB ledger,Advertisement (Note 29),29,8.92,10.00,INR crore (TB sign: debit +),,,74,69,5243,mapped to IA_PL040
+Note detail -> TB ledger,Auditor's remuneration (Note 29),29,0.16,0.22,INR crore (TB sign: debit +),,,74,69,5244,mapped to IA_PL034
+Note detail -> TB ledger,"Books, periodicals and subscriptions (Note 29)",29,0.15,0.27,INR crore (TB sign: debit +),,,74,69,5245,mapped to IA_PL040
+Note detail -> TB ledger,Communication expenses (Note 29),29,1.76,1.05,INR crore (TB sign: debit +),,,74,69,5246,mapped to IA_PL040
+Note detail -> TB ledger,Consultancy charges (Note 29),29,2.85,3.17,INR crore (TB sign: debit +),,,74,69,5247,mapped to IA_PL033
+Note detail -> TB ledger,Distribution costs (Note 29),29,4.10,5.84,INR crore (TB sign: debit +),,,74,69,5248,mapped to IA_PL040
+Note detail -> TB ledger,Entertainment and sales promotion expenses (Note 29),29,3.63,3.81,INR crore (TB sign: debit +),,,74,69,5249,mapped to IA_PL040
+Note detail -> TB ledger,Insurance (Note 29),29,0.43,0.41,INR crore (TB sign: debit +),,,74,69,5250,mapped to IA_PL030
+Note detail -> TB ledger,Showroom support services (Note 29),29,11.30,11.61,INR crore (TB sign: debit +),,,74,69,5251,mapped to IA_PL040
+Note detail -> TB ledger,Other operational expenses (Note 29),29,4.21,3.99,INR crore (TB sign: debit +),,,74,69,5252,mapped to IA_PL040
+Note detail -> TB ledger,"Rent, rates and taxes (Note 29)",29,11.63,12.14,INR crore (TB sign: debit +),,,74,69,5253,mapped to IA_PL028
+Note detail -> TB ledger,Remuneration to directors (Note 29),29,1.68,1.68,INR crore (TB sign: debit +),,,74,69,5254,mapped to IA_PL040
+Note detail -> TB ledger,Selling commission (Note 29),29,30.06,30.93,INR crore (TB sign: debit +),,,74,69,5255,mapped to IA_PL040
+Note detail -> TB ledger,Selling expenditure (Note 29),29,8.02,9.71,INR crore (TB sign: debit +),,,74,69,5256,mapped to IA_PL040
+Note detail -> TB ledger,Showroom maintenance (Note 29),29,2.58,3.70,INR crore (TB sign: debit +),,,74,69,5257,mapped to IA_PL029
+Note detail -> TB ledger,Cash collection and credit card charges (Note 29),29,1.90,2.35,INR crore (TB sign: debit +),,,74,69,5258,mapped to IA_PL040
+Note detail -> TB ledger,Net impairment losses on financial and contract assets (Note 29),29,0.00,3.30,INR crore (TB sign: debit +),,,74,69,5259,mapped to IA_PL036
+Note detail -> TB ledger,Interest on delayed payment to MSMEs (Note 29),29,3.95,3.94,INR crore (TB sign: debit +),,,74,69,5260,mapped to IA_PL040
+Note detail -> TB ledger,Loss on foreign exchange translation (Note 29),29,1.18,0.81,INR crore (TB sign: debit +),,,74,69,5261,mapped to IA_PL039
+Note detail -> TB ledger,Traveling and conveyance (Note 29),29,4.97,4.27,INR crore (TB sign: debit +),,,74,69,5262,mapped to IA_PL032
+Note detail -> TB ledger,"Depreciation of property, plant and equipment (Note 30)",30,5.02,5.30,INR crore (TB sign: debit +),,,75,70,5311,mapped to IA_PL023
+Note detail -> TB ledger,Amortisation of right-of-use assets (Note 30),30,9.06,12.64,INR crore (TB sign: debit +),,,75,70,5312,mapped to IA_PL024
+Note detail -> TB ledger,Interest expense on working capital and others (Note 31),31,15.51,15.75,INR crore (TB sign: debit +),,,75,70,5316,mapped to IA_PL019
+Note detail -> TB ledger,Interest expense on lease liabilities (Note 31),31,2.65,4.33,INR crore (TB sign: debit +),,,75,70,5317,mapped to IA_PL020
+Note detail -> TB ledger,Other borrowing costs (Note 31),31,0.90,0.88,INR crore (TB sign: debit +),,,75,70,5318,mapped to IA_PL021
+Note detail -> TB ledger,"Exceptional item - gratuity, new labour codes (Note 42)",42,0.58,0.00,INR crore (TB sign: debit +),,,81,76,5660,mapped to IA_PL041
+Note detail -> TB ledger,Current tax (Note 33),33,0.00,0.00,INR crore (TB sign: debit +),,,75,70,5329,mapped to IA_PL042
+Note detail -> TB ledger,Deferred tax (Note 33),33,7.62,1.65,INR crore (TB sign: debit +),,,75,70,5333,mapped to IA_PL043
+Note detail -> TB ledger,Remeasurements of post-employment benefit obligations - OCI (Note 32),face,0.39,0.13,INR crore (TB sign: debit +),,,56,51,3954,mapped to IA_OC001
+Note detail -> TB ledger,Income tax relating to remeasurements - OCI (Note 32),face,-0.10,-0.03,INR crore (TB sign: debit +),,,56,51,3955,mapped to IA_OC005
+Note detail -> TB ledger,Retained earnings - opening balance (SOCE / Note 14(b)),14,-41.33,-84.09,INR crore (TB sign: debit +),,,70,65,5011,closing RE less profit and OCI of the year; equals SOCE opening balance
+Note detail -> TB ledger,"Rounding to published total - Property, plant and equipment (note figures do not add to face)",face,0.03,0.02,INR crore (TB sign: debit +),,,55,50,3856,rounding adjustment inside caption
+Note detail -> TB ledger,Rounding to published total - Right-of-use assets (note figures do not add to face),face,0.00,-0.01,INR crore (TB sign: debit +),,,55,50,3857,rounding adjustment inside caption
+Note detail -> TB ledger,Rounding to published total - Investments (note figures do not add to face),face,0.01,0.00,INR crore (TB sign: debit +),,,55,50,3865,rounding adjustment inside caption
+Note detail -> TB ledger,Rounding difference (published rounding),face,0.00,0.01,INR crore (TB sign: debit +),,,,,,residual so that TB sums to zero

@@ -1,0 +1,96 @@
+figure,year,answer_key,workbook,workbook_unrounded,diff,result
+Total assets,FY2025-26,438.98,438.98,438.980000,0.00,PASS
+Total assets,FY2024-25,442.34,442.34,442.340000,0.00,PASS
+Total equity,FY2025-26,183.92,183.92,183.920000,0.00,PASS
+Total equity,FY2024-25,182.82,182.81,182.810000,-0.01,PASS
+Total liabilities,FY2025-26,255.06,255.06,255.060000,0.00,PASS
+Total liabilities,FY2024-25,259.52,259.53,259.530000,0.01,PASS
+Total equity and liabilities,FY2025-26,438.98,438.98,438.980000,0.00,PASS
+Total equity and liabilities,FY2024-25,442.34,442.34,442.340000,0.00,PASS
+Revenue from operations,FY2025-26,377.67,377.67,377.670000,0.00,PASS
+Revenue from operations,FY2024-25,340.60,340.60,340.600000,0.00,PASS
+Other income,FY2025-26,4.14,4.14,4.140000,0.00,PASS
+Other income,FY2024-25,4.76,4.76,4.760000,0.00,PASS
+Total income,FY2025-26,381.81,381.81,381.810000,0.00,PASS
+Total income,FY2024-25,345.36,345.36,345.360000,0.00,PASS
+Total expenses (published basis: total income less EBITDA),FY2025-26,345.38,345.38,345.380000,0.00,PASS
+Total expenses (published basis: total income less EBITDA),FY2024-25,347.47,347.48,347.480000,0.01,PASS
+EBITDA,FY2025-26,36.43,36.43,36.430000,0.00,PASS
+EBITDA,FY2024-25,-2.11,-2.12,-2.120000,-0.01,PASS
+PBT before exceptional items,FY2025-26,3.29,3.29,3.290000,0.00,PASS
+PBT before exceptional items,FY2024-25,-41.01,-41.02,-41.020000,-0.01,PASS
+PBT after exceptional items,FY2025-26,2.71,2.71,2.710000,0.00,PASS
+PBT after exceptional items,FY2024-25,-41.01,-41.02,-41.020000,-0.01,PASS
+Current tax,FY2025-26,0.00,0.00,0.000000,0.00,PASS
+Current tax,FY2024-25,0.00,0.00,0.000000,0.00,PASS
+Deferred tax,FY2025-26,7.62,7.62,7.620000,0.00,PASS
+Deferred tax,FY2024-25,1.65,1.65,1.650000,0.00,PASS
+Total tax expense,FY2025-26,7.62,7.62,7.620000,0.00,PASS
+Total tax expense,FY2024-25,1.65,1.65,1.650000,0.00,PASS
+PAT (loss for the year),FY2025-26,-4.91,-4.91,-4.910000,0.00,PASS
+PAT (loss for the year),FY2024-25,-42.66,-42.67,-42.670000,-0.01,PASS
+"OCI for the year, net of tax",FY2025-26,-0.29,-0.29,-0.290000,0.00,PASS
+"OCI for the year, net of tax",FY2024-25,-0.10,-0.10,-0.100000,0.00,PASS
+Total comprehensive income,FY2025-26,-5.20,-5.20,-5.200000,0.00,PASS
+Total comprehensive income,FY2024-25,-42.76,-42.77,-42.770000,-0.01,PASS
+EPS basic (INR),FY2025-26,-0.98,-0.98,-0.980000,0.00,PASS
+EPS basic (INR),FY2024-25,-9.48,-9.48,-9.480000,0.00,PASS
+EPS diluted (INR),FY2025-26,-0.98,-0.98,-0.980000,0.00,PASS
+EPS diluted (INR),FY2024-25,-9.48,-9.48,-9.480000,0.00,PASS
+CFS: net cash from operating activities,FY2025-26,19.42,19.42,19.420000,0.00,PASS
+CFS: net cash from operating activities,FY2024-25,19.24,19.24,19.240000,0.00,PASS
+CFS: net cash from investing activities,FY2025-26,-6.97,-6.98,-6.980000,-0.01,PASS
+CFS: net cash from investing activities,FY2024-25,8.26,8.26,8.260000,0.00,PASS
+CFS: net cash from financing activities,FY2025-26,-25.25,-25.24,-25.240000,0.01,PASS
+CFS: net cash from financing activities,FY2024-25,-14.89,-14.89,-14.890000,0.00,PASS
+CFS: net increase / (decrease) in cash,FY2025-26,-12.80,-12.80,-12.800000,0.00,PASS
+CFS: net increase / (decrease) in cash,FY2024-25,12.61,12.61,12.610000,0.00,PASS
+CFS: cash and cash equivalents - opening,FY2025-26,12.85,12.85,12.850000,0.00,PASS
+CFS: cash and cash equivalents - opening,FY2024-25,0.24,0.24,0.240000,0.00,PASS
+Cash and cash equivalents - closing,FY2025-26,0.05,0.05,0.050000,0.00,PASS
+Cash and cash equivalents - closing,FY2024-25,12.85,12.85,12.850000,0.00,PASS
+SOCE: Equity share capital - Balance at the beginning,FY2025-26,9.14,9.14,9.140000,0.00,PASS
+SOCE: Equity share capital - Balance at the beginning,FY2024-25,8.86,8.86,8.860000,0.00,PASS
+SOCE: Equity share capital - Issue of shares,FY2025-26,0.99,0.99,0.990000,0.00,PASS
+SOCE: Equity share capital - Issue of shares,FY2024-25,0.28,0.28,0.280000,0.00,PASS
+SOCE: Equity share capital - Balance at the end,FY2025-26,10.13,10.13,10.130000,0.00,PASS
+SOCE: Equity share capital - Balance at the end,FY2024-25,9.14,9.14,9.140000,0.00,PASS
+SOCE: Securities premium - Balance at the beginning,FY2025-26,105.64,105.64,105.640000,0.00,PASS
+SOCE: Securities premium - Balance at the beginning,FY2024-25,95.92,95.92,95.920000,0.00,PASS
+SOCE: Securities premium - Issue of shares,FY2025-26,24.01,24.01,24.010000,0.00,PASS
+SOCE: Securities premium - Issue of shares,FY2024-25,9.72,9.72,9.720000,0.00,PASS
+SOCE: Securities premium - Balance at the end,FY2025-26,129.65,129.65,129.650000,0.00,PASS
+SOCE: Securities premium - Balance at the end,FY2024-25,105.64,105.64,105.640000,0.00,PASS
+SOCE: Capital reserve - Balance at the beginning,FY2025-26,8.01,8.01,8.010000,0.00,PASS
+SOCE: Capital reserve - Balance at the beginning,FY2024-25,8.01,8.01,8.010000,0.00,PASS
+SOCE: Capital reserve - Balance at the end,FY2025-26,8.01,8.01,8.010000,0.00,PASS
+SOCE: Capital reserve - Balance at the end,FY2024-25,8.01,8.01,8.010000,0.00,PASS
+SOCE: Retained earnings - Balance at the beginning,FY2025-26,41.33,41.33,41.330000,0.00,PASS
+SOCE: Retained earnings - Balance at the beginning,FY2024-25,84.09,84.09,84.090000,0.00,PASS
+SOCE: Retained earnings - Profit / (loss),FY2025-26,-4.91,-4.91,-4.910000,0.00,PASS
+SOCE: Retained earnings - Profit / (loss),FY2024-25,-42.66,-42.67,-42.670000,-0.01,PASS
+SOCE: Retained earnings - Other comprehensive,FY2025-26,-0.29,-0.29,-0.290000,0.00,PASS
+SOCE: Retained earnings - Other comprehensive,FY2024-25,-0.10,-0.10,-0.100000,0.00,PASS
+SOCE: Retained earnings - Balance at the end,FY2025-26,36.13,36.13,36.130000,0.00,PASS
+SOCE: Retained earnings - Balance at the end,FY2024-25,41.33,41.32,41.320000,-0.01,PASS
+SOCE: Money received against share warrants - Balance at the beginning,FY2025-26,18.70,18.70,18.700000,0.00,PASS
+SOCE: Money received against share warrants - Balance at the beginning,FY2024-25,0.00,0.00,0.000000,0.00,PASS
+SOCE: Money received against share warrants - Issue of shares,FY2025-26,-18.70,-18.70,-18.700000,0.00,PASS
+SOCE: Money received against share warrants - Issue of shares,FY2024-25,18.70,18.70,18.700000,0.00,PASS
+SOCE: Money received against share warrants - Balance at the end,FY2025-26,0.00,0.00,0.000000,0.00,PASS
+SOCE: Money received against share warrants - Balance at the end,FY2024-25,18.70,18.70,18.700000,0.00,PASS
+SOCE: Total other equity - Balance at the beginning,FY2025-26,173.68,173.68,173.680000,0.00,PASS
+SOCE: Total other equity - Balance at the beginning,FY2024-25,188.02,188.02,188.020000,0.00,PASS
+SOCE: Total other equity - Balance at the end,FY2025-26,173.79,173.79,173.790000,0.00,PASS
+SOCE: Total other equity - Balance at the end,FY2024-25,173.68,173.67,173.670000,-0.01,PASS
+SOCE: Total equity - Balance at the end,FY2025-26,183.92,183.92,183.920000,0.00,PASS
+SOCE: Total equity - Balance at the end,FY2024-25,182.82,182.81,182.810000,-0.01,PASS
+CHECK BS!C54 Check: total assets less total equity and liabilities (must be 0),,0.00,0.00,0.000000,0.00,PASS
+CHECK BS!D54 Check: total assets less total equity and liabilities (must be 0),,0.00,0.00,0.000000,0.00,PASS
+"CHECK SOCE!B25 Check: closing total equity less Balance Sheet total equity, current year (must be 0)",,0.00,-0.00,-0.000000,-0.00,PASS
+"CHECK SOCE!B26 Check: closing total equity less Balance Sheet total equity, previous year (must be 0)",,0.00,0.00,0.000000,0.00,PASS
+CHECK SOCE!B27 Check: retained earnings at the end of the previous year less opening of the current year (must be 0),,0.00,-0.01,-0.010000,-0.01,FLAG
+CHECK CFS!C69 Check: closing cash per cash flow less cash and cash equivalents note (must be 0),,0.00,-0.00,-0.000000,-0.00,PASS
+CHECK CFS!D69 Check: closing cash per cash flow less cash and cash equivalents note (must be 0),,0.00,0.00,0.000000,0.00,PASS
+CHECK Mapped_TB!R1 TB total CY,,0.00,0.00,0.000000,0.00,PASS
+CHECK Mapped_TB!R2 TB total PY,,0.00,0.00,0.000000,0.00,PASS

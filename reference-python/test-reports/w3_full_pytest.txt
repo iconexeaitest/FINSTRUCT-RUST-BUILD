@@ -1,0 +1,1181 @@
+FF..............................................................FF.FF... [ 15%]
+................F......F.F.FFF..FFFF.F.................................. [ 31%]
+........................................................................ [ 46%]
+........................................................................ [ 62%]
+..................F..................................................... [ 78%]
+..............................................F......................... [ 93%]
+......................F......                                            [100%]
+================================== FAILURES ===================================
+____________________ test_division_two_company_end_to_end _____________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_division_two_company_end_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001EF16F6DED0>
+
+    def test_division_two_company_end_to_end(tmp_path, monkeypatch):
+        with fresh_data_dir():
+            from backend import db, harness
+            from tests import test_agents as ta
+            monkeypatch.setattr(ta, "KNOWN", {n: c for n, c, _, _ in DIV2_TB})
+            c = harness.call_as("client.create", "t", "admin", {"name": "Ind AS Acceptance Co"})
+            eng = harness.call("engagement.create", role="admin", client_id=c["client_id"], entity_type="COMPANY", division="DIV2",
+                               fy="2025-26", our_role="AUDIT")["eng_id"]
+            d = tmp_path / "incoming"
+            d.mkdir()
+            with open(d / "SYNTHETIC_TB.csv", "w", newline="", encoding="utf-8") as fh:
+                w = csv.writer(fh)
+                w.writerow(["Ledger", "Final Closing CY", "Prev Year Figure"])
+                for name, code, fin, _ in DIV2_TB:
+                    w.writerow([name, fin, DIV2_PY.get(name, 0)])
+            for kw in (dict(description="Plant", cost_open=1500000, accdep_open=100000, method="NONE", life_years=0),):
+                from tests.test_fixedassets import A
+                harness.call_as("fa.save_asset", "u", "maker", {"eng_id": eng, "asset": A(**kw)})
+>           r = ta._drive(harness, eng, str(d))
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_acceptance.py:28: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF1783F850>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV2', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+__________________ test_synthetic_folder_to_full_draft_pack ___________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_synthetic_folder_to_full_0')
+
+    def test_synthetic_folder_to_full_draft_pack(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+            eng = _eng(harness)
+            folder = _folder(tmp_path)
+            _register(harness, eng)
+            # the facts a person would answer are supplied when asked; the first stop is the intake confirmation
+            first = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng, "folder": folder})
+            assert first["stopped_at"] == "intake" and first["gate"]["kind"] == "confirm_entity"
+            log = []
+>           r = _drive(harness, eng, None, log)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_agents.py:109: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF16F7BD90>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+______ test_unrealised_profit_inventory_and_fixed_assets_with_dt_and_nci ______
+
+    def test_unrealised_profit_inventory_and_fixed_assets_with_dt_and_nci():
+        with fresh_data_dir():
+            from backend import harness
+            # Add Inventory 50,000 to Sub (reducing Cash from 90,000 to 40,000)
+            sub_inv = [r if r[0] != "Cash" else ("Cash", "CO_AS035", 40000) for r in SUB] + [("Finished goods", "CO_AS030", 50000)]
+            p = _eng(harness, "P UP", PARENT)
+            s = _eng(harness, "S UP", sub_inv)
+            harness.call_as("consol.group_create", "u", "maker", {"eng_id": p, "subsidiaries": [_sub(s)]})
+            # 1. Downstream inventory: P -> S, UP = 10,000, tax = 25% -> DT = 2,500, net = 7,500 (100% owners)
+            # 2. Upstream fixed asset: S -> P, UP = 20,000, excess dep = 4,000, net UP = 16,000, tax = 25% -> DT = 4,000, net = 12,000
+            #    Upstream NCI adj = 20% * 12,000 = 2,400!
+            harness.call_as("consol.unrealised_set", "u", "maker", {
+                "eng_id": p,
+                "items": [
+                    {"seller_eng_id": p, "buyer_eng_id": s, "asset_type": "inventory", "asset_code": "CO_AS030",
+                     "pl_code": "CO_PL018", "unrealised_profit": 10000, "tax_rate": 25, "narration": "Downstream stock"},
+                    {"seller_eng_id": s, "buyer_eng_id": p, "asset_type": "fixed_asset", "asset_code": "CO_AS004",
+                     "pl_code": "CO_PL057", "unrealised_profit": 20000, "excess_depreciation": 4000, "dep_code": "CO_PL057",
+                     "tax_rate": 25, "narration": "Upstream PPE"},
+                ],
+            })
+            out = _gen(harness, p)
+>           assert not out["blocked"] and out["ties_ok"], out.get("reasons")
+E           AssertionError: None
+E           assert (not False and False)
+
+tests\test_consol.py:339: AssertionError
+___________________ test_intra_group_dividends_elimination ____________________
+
+    def test_intra_group_dividends_elimination():
+        with fresh_data_dir():
+            from backend import harness
+            # Sub paid 20,000 dividend: Surplus reduced from -60,000 to -40,000; Cash reduced from 90,000 to 70,000.
+            # Parent received 80% = 16,000 in Dividend income (CO_PL006), Cash +16,000 (516,000).
+            parent_div = [r if r[0] != "Cash" else ("Cash", "CO_AS035", 516000) for r in PARENT] + [("Dividend income", "CO_PL006", -16000)]
+            sub_div = [r if r[0] not in ("Surplus", "Cash") else (r[0], r[1], -40000 if r[0] == "Surplus" else 70000) for r in SUB]
+            p = _eng(harness, "P Div", parent_div)
+            s = _eng(harness, "S Div", sub_div)
+            harness.call_as("consol.group_create", "u", "maker", {"eng_id": p, "subsidiaries": [_sub(s)]})
+            harness.call_as("consol.dividends_set", "u", "maker", {
+                "eng_id": p,
+                "dividends": [{"payer_eng_id": s, "recipient_eng_id": p, "amount": 16000, "income_code": "CO_PL006"}],
+            })
+            out = _gen(harness, p)
+            assert not out["blocked"] and out["ties_ok"], out.get("reasons")
+            # Parent profit before elim = 66,000; after eliminating 16,000 dividend = 50,000.
+            # Group profit = 50,000 + 50,000 = 100,000 (owners 90,000, NCI 10,000).
+            assert out["working"]["profit_for_year"] == pytest.approx(100000.0)
+            assert out["working"]["profit_owners"] == pytest.approx(90000.0)
+            # NCI = 20% * (40,000 + 50,000) = 18,000 (42,000 - 4,000 paid to NCI)
+>           assert out["working"]["nci"] == pytest.approx(18000.0)
+E           assert 38000.0 == 18000.0 ± 0.018
+E             
+E             comparison failed
+E             Obtained: 38000.0
+E             Expected: 18000.0 ± 0.018
+
+tests\test_consol.py:376: AssertionError
+______________ test_prior_year_comparatives_and_consolidated_cfs ______________
+
+    def test_prior_year_comparatives_and_consolidated_cfs():
+        with fresh_data_dir():
+            from backend import harness
+            # Parent PY: SC -500k, Surp -60k, Inv 130k, Debtors 30k, Cash 420k, Cred -20k, Sales -250k, Exp 210k (PY profit 40k, sum=0)
+            # Parent CY: SC -500k, Surp -100k, Inv 130k, Debtors 40k, Cash 500k, Cred -20k, Sales -300k, Exp 250k (CY profit 50k, sum=0)
+            p_rows = [
+                ("Share capital", "CO_EL001", -500000, -500000, -500000),
+                ("Surplus", "CO_EL007", -100000, -60000, -60000),
+                ("Investment in S", "CO_AS016", 130000, 130000, 130000),
+                ("Debtors", "CO_AS121", 40000, 30000, 30000),
+                ("Cash", "CO_AS035", 500000, 420000, 420000),
+                ("Creditors", "CO_EL026", -20000, -20000, -20000),
+                ("Sales", "CO_PL001", -300000, -250000, 0),
+                ("Expenses", "CO_PL057", 250000, 210000, 0),
+            ]
+            # Sub PY: SC -100k, Surp -20k, Cred -30k, Plant 150k, Cash 40k, Sales -180k, Exp 140k (PY profit 40k, sum=0)
+            # Sub CY: SC -100k, Surp -60k, Cred -30k, Plant 150k, Cash 90k, Sales -200k, Exp 150k (CY profit 50k, sum=0)
+            s_rows = [
+                ("Share capital", "CO_EL001", -100000, -100000, -100000),
+                ("Surplus", "CO_EL007", -60000, -20000, -20000),
+                ("Creditors", "CO_EL026", -30000, -30000, -30000),
+                ("Plant", "CO_AS004", 150000, 150000, 150000),
+                ("Cash", "CO_AS035", 90000, 40000, 40000),
+                ("Sales", "CO_PL001", -200000, -180000, 0),
+                ("Expenses", "CO_PL057", 150000, 140000, 0),
+            ]
+>           p = _eng_py(harness, "P CFS", p_rows)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_consol.py:443: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <module 'backend.harness' from 'D:\\Claude projects\\projects\\finance\\FinStruct (FS Builder)\\app\\backend\\harness.py'>
+name = 'P CFS'
+rows = [('Share capital', 'CO_EL001', -500000, -500000, -500000), ('Surplus', 'CO_EL007', -100000, -60000, -60000), ('Investm...0, 30000, 30000), ('Cash', 'CO_AS035', 500000, 420000, 420000), ('Creditors', 'CO_EL026', -20000, -20000, -20000), ...]
+division = 'DIV1', fy = '2025-26'
+
+    def _eng_py(harness, name, rows, division="DIV1", fy="2025-26"):
+        """Helper to create an engagement with (ledger, code, cy_final, py_final, opening)."""
+        from backend import db
+        c = harness.call_as("client.create", "t", "admin", {"name": name})
+        eng = harness.call("engagement.create", role="admin", client_id=c["client_id"], entity_type="COMPANY", division=division,
+                           fy=fy, our_role="AUDIT")["eng_id"]
+        for led, code, fin, py_fin, op in rows:
+            tid = db.x("INSERT INTO tb_line(eng_id, ledger_name, group_name, opening, closing, final_closing, py_final) VALUES (?,?,?,?,?,?,?)",
+                       (eng, led, "", op, fin, fin, py_fin))
+            db.x("INSERT INTO mapping(eng_id, tb_line_id, code, source, confidence, status) VALUES (?,?,?,'user',1.0,'confirmed')", (eng, tid, code))
+        db.x("INSERT INTO raw_file(eng_id, kind, name, sha256, size, rows) VALUES (?,?,?,?,?,?)", (eng, "TB", "SYNTHETIC_TB.csv", f"c{eng}", 1, len(rows)))
+        out = harness.call_as("statements.generate", "u", "maker", {"eng_id": eng})
+>       assert not out["blocked"] and out["ties_ok"], out.get("reasons") or [t for t in out["tie_outs"] if not t["ok"]]
+E       AssertionError: [{'name': 'bs_balances_py', 'what': 'Total assets = total equity and liabilities (prior year)', 'left': 580000.0, 'rig... 'what': 'Net cash movement per cash flow = change in cash per balance sheet', 'left': 40000.0, 'right': 80000.0, ...}]
+E       assert (not False and False)
+
+tests\test_consol.py:230: AssertionError
+_________________________ test_div2_consolidated_soce _________________________
+
+    def test_div2_consolidated_soce():
+        with fresh_data_dir():
+            from backend import harness
+            p_rows = [
+                ("Equity share capital", "IA_EL001", -300000, -300000, -300000),
+                ("Retained earnings", "IA_EL006", -40000, -10000, -10000),
+                ("Investment in S2", "IA_AS021", 100000, 100000, 100000),
+                ("Bank", "IA_AS046", 290000, 210000, 210000),
+                ("Sales", "IA_PL001", -100000, -80000, 0),
+                ("Expenses", "IA_PL040", 50000, 50000, 0),
+            ]
+            s_rows = [
+                ("Equity share capital", "IA_EL001", -100000, -100000, -100000),
+                ("Retained earnings", "IA_EL006", -50000, -10000, -10000),
+                ("Bank", "IA_AS046", 190000, 140000, 140000),
+                ("Sales", "IA_PL001", -80000, -70000, 0),
+                ("Expenses", "IA_PL040", 50000, 40000, 0),
+                ("Remeasurement gain", "IA_OC001", -10000, 0, 0),
+            ]
+>           p = _eng_py(harness, "P2 SOCE", p_rows, division="DIV2")
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_consol.py:484: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+harness = <module 'backend.harness' from 'D:\\Claude projects\\projects\\finance\\FinStruct (FS Builder)\\app\\backend\\harness.py'>
+name = 'P2 SOCE'
+rows = [('Equity share capital', 'IA_EL001', -300000, -300000, -300000), ('Retained earnings', 'IA_EL006', -40000, -10000, -1..._AS046', 290000, 210000, 210000), ('Sales', 'IA_PL001', -100000, -80000, 0), ('Expenses', 'IA_PL040', 50000, 50000, 0)]
+division = 'DIV2', fy = '2025-26'
+
+    def _eng_py(harness, name, rows, division="DIV1", fy="2025-26"):
+        """Helper to create an engagement with (ledger, code, cy_final, py_final, opening)."""
+        from backend import db
+        c = harness.call_as("client.create", "t", "admin", {"name": name})
+        eng = harness.call("engagement.create", role="admin", client_id=c["client_id"], entity_type="COMPANY", division=division,
+                           fy=fy, our_role="AUDIT")["eng_id"]
+        for led, code, fin, py_fin, op in rows:
+            tid = db.x("INSERT INTO tb_line(eng_id, ledger_name, group_name, opening, closing, final_closing, py_final) VALUES (?,?,?,?,?,?,?)",
+                       (eng, led, "", op, fin, fin, py_fin))
+            db.x("INSERT INTO mapping(eng_id, tb_line_id, code, source, confidence, status) VALUES (?,?,?,'user',1.0,'confirmed')", (eng, tid, code))
+        db.x("INSERT INTO raw_file(eng_id, kind, name, sha256, size, rows) VALUES (?,?,?,?,?,?)", (eng, "TB", "SYNTHETIC_TB.csv", f"c{eng}", 1, len(rows)))
+        out = harness.call_as("statements.generate", "u", "maker", {"eng_id": eng})
+>       assert not out["blocked"] and out["ties_ok"], out.get("reasons") or [t for t in out["tie_outs"] if not t["ok"]]
+E       AssertionError: [{'name': 'bs_balances_py', 'what': 'Total assets = total equity and liabilities (prior year)', 'left': 310000.0, 'rig... 'what': 'Net cash movement per cash flow = change in cash per balance sheet', 'left': 50000.0, 'right': 80000.0, ...}]
+E       assert (not False and False)
+
+tests\test_consol.py:230: AssertionError
+_______________________ test_eps_basic_and_diluted_div1 _______________________
+
+    def test_eps_basic_and_diluted_div1():
+        with fresh_data_dir():
+            from backend import harness
+            eng, _ = _setup(harness, DIV1_TB, "DIV1")
+            _fact(harness, eng, "eps_weighted_shares_basic", 50000)
+            _fact(harness, eng, "eps_dilutive_potential_shares", 10000)
+            _fact(harness, eng, "eps_preference_dividend", 20000)
+            _fact(harness, eng, "eps_face_value", 10)
+            out = _gen(harness, eng)
+            eps_rows, rows = _eps_rows(out)
+            # basic = (6,80,000 - 20,000) / 50,000 = 6,60,000 / 50,000 = 13.20
+            assert eps_rows["Basic (Rs)"]["amount"] == 13.20
+            # diluted = 6,60,000 / (50,000 + 10,000) = 11.00
+            assert eps_rows["Diluted (Rs)"]["amount"] == 11.00
+            assert any(r["label"] == "Earnings per equity share (face value Rs 10.00 each)" for r in rows)
+            note = next(n for n in out["notes"] if n.get("kind") == "eps")
+            by = {r["label"]: r["amount"] for r in note["rows"]}
+            assert by["Profit used for basic EPS"] == 660000.0
+            assert by["Weighted average number of equity shares (diluted)"] == 60000.0
+            assert eps_rows["Basic (Rs)"]["note"] == note["no"]
+>           assert out["gaps"] == []
+E           AssertionError: assert ['Cash flow s...rial balance'] == []
+E             
+E             Left contains one more item: 'Cash flow statement is required for this client but cannot be built: add the prior-year column to the trial balance'
+E             Use -v to get more diff
+
+tests\test_eps.py:67: AssertionError
+__________________ test_exports_equal_the_figures_on_screen ___________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_exports_equal_the_figures0')
+
+    def test_exports_equal_the_figures_on_screen(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+            from backend.finish import inr
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish.py:32: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF16E46850>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+______ test_signoff_locks_everything_and_unlock_is_admin_only_and_logged ______
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_signoff_locks_everything_0')
+
+    def test_signoff_locks_everything_and_unlock_is_admin_only_and_logged(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish.py:96: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF17BA17D0>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+__________________ test_edit_document_keeps_history_and_logs __________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_edit_document_keeps_histo0')
+
+    def test_edit_document_keeps_history_and_logs(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish.py:141: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF16CF1210>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+__ test_rollover_opens_next_year_with_prior_year_equal_to_last_years_closing __
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_rollover_opens_next_year_0')
+
+    def test_rollover_opens_next_year_with_prior_year_equal_to_last_years_closing(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish.py:155: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF17D1F2D0>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+___________ test_client_file_round_trip_keeps_the_signed_off_state ____________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_client_file_round_trip_ke0')
+
+    def test_client_file_round_trip_keeps_the_signed_off_state(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+            from backend.agents import engagement
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish.py:199: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF17B8C710>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+___ test_formula_like_labels_stay_text_and_control_characters_are_stripped ____
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_formula_like_labels_stay_0')
+
+    def test_formula_like_labels_stay_text_and_control_characters_are_stripped(tmp_path):
+        with fresh_data_dir():
+            from backend import harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish_review.py:27: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF17E0E490>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+___ test_one_person_cannot_approve_and_sign_off_unless_the_office_allows_it ___
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_one_person_cannot_approve0')
+
+    def test_one_person_cannot_approve_and_sign_off_unless_the_office_allows_it(tmp_path):
+        with fresh_data_dir():
+            from backend import harness, settings
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish_review.py:49: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF19E2B050>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+___________________ test_unlock_moves_signed_exports_aside ____________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_unlock_moves_signed_expor0')
+
+    def test_unlock_moves_signed_exports_aside(tmp_path):
+        with fresh_data_dir():
+            from backend import harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish_review.py:60: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF177C6150>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+_______________ test_rollover_keeps_ledgers_the_new_file_drops ________________
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_rollover_keeps_ledgers_th0')
+
+    def test_rollover_keeps_ledgers_the_new_file_drops(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish_review.py:73: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF17B8C810>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+_ test_a_crafted_client_file_cannot_inject_sql_and_repeated_imports_get_distinct_names _
+
+tmp_path = WindowsPath('C:/Users/Dell/AppData/Local/Temp/pytest-of-Dell/pytest-140/test_a_crafted_client_file_can0')
+
+    def test_a_crafted_client_file_cannot_inject_sql_and_repeated_imports_get_distinct_names(tmp_path):
+        with fresh_data_dir():
+            from backend import db, harness, settings
+>           eng = _signed(harness, tmp_path)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests\test_finish_review.py:119: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_finish.py:17: in _signed
+    r = _drive(harness, eng, _folder(tmp_path))
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+tests\test_agents.py:88: in _drive
+    r = harness.call_as("agent.autopilot", "u", "maker", {"eng_id": eng})
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:670: in autopilot
+    r = run_agent(eng_id, name, actor="agent")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF172DB8D0>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+__________ test_auditor_report_is_gated_by_role_and_invents_nothing ___________
+
+    def test_auditor_report_is_gated_by_role_and_invents_nothing():
+        with fresh_data_dir():
+            from backend import harness
+            comp = _eng(harness, "COMPILATION")
+            with pytest.raises(ValueError):
+                harness.call_as("reports.auditor_draft", "t", "maker", {"eng_id": comp})
+        with fresh_data_dir():
+            from backend import harness
+            eng = _eng(harness, "AUDIT_WITH_DRAFTING")
+            _gen(harness, eng)
+            _facts(harness, eng, dict(SMALL, paid_up_capital=150000000, pending_litigation="none", foreseeable_losses="none",
+                                      iepf_delay="none_due", funds_representation="ok", dividend="compliant", audit_trail="operated"))
+            r = harness.call_as("reports.auditor_draft", "t", "maker", {"eng_id": eng})
+            t = r["text"]
+>           assert "DRAFT FOR THE SIGNING AUDITOR" in t and r["template_status"] == "unverified"
+E           assert ('DRAFT FOR THE SIGNING AUDITOR' in "> DRAFT FOR THE SIGNING AUDITOR. Section order follows the ICAI illustrative format of 16 Dec 2014 and SA 700 (Revise...44.prohibited_services, verified). Management's responsibility paragraph is kept; confirm independence before signing." and 'verified' == 'unverified'
+E             
+E             - unverified
+E             ? --
+E             + verified)
+
+tests\test_reports.py:108: AssertionError
+_ test_agent_regeneration_keeps_the_layout_that_was_approved_and_register_edits_void_it _
+
+    def test_agent_regeneration_keeps_the_layout_that_was_approved_and_register_edits_void_it():
+        with fresh_data_dir():
+            from backend import harness
+            from backend.agents import engagement
+            eng, _ = _stage(harness, DIV1_TB)
+            spec = harness.call_as("layout.starter", "u", "maker", {"eng_id": eng})["spec"]
+            for it in spec["statements"]["BS"]:
+                if it["type"] == "line" and it["label"] == "Share capital":
+                    it["label"] = "Capital account"
+            harness.call_as("layout.save", "u", "maker", {"eng_id": eng, "name": "Office", "spec": spec})
+            harness.call_as("closing.freeze", "c", "checker", {"eng_id": eng})
+            harness.call_as("statements.generate", "u", "maker", {"eng_id": eng, "layout": "Office"})
+            harness.call_as("statements.approve", "c", "checker", {"eng_id": eng})
+>           harness.call_as("agent.run", "bot", "agent", {"eng_id": eng, "graph_name": "statements"})
+
+tests\test_s8_fixes.py:43: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+backend\harness.py:97: in call_as
+    out = t["fn"](**kwargs)
+          ^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:654: in agent_run
+    return run_agent(eng_id, graph_name, actor="agent")
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\engagement.py:109: in run_agent
+    r = graph.run(eng_id, "a_" + name, nodes_wrapped, "start")
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+backend\agents\graph.py:52: in run
+    kind, arg = nodes[cur](ctx)
+                ^^^^^^^^^^^^^^^
+backend\agents\engagement.py:108: in <lambda>
+    nodes_wrapped = {k: (lambda c, f=f: (c.state.__setitem__("_actor", actor), f(c))[1]) for k, f in nodes.items()}
+                                                                               ^^^^
+backend\agents\engagement.py:100: in n_work
+    work(ctx, eng, ctx.state.get("_actor", "agent"))
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+ctx = <backend.agents.graph.Ctx object at 0x000001EF1C044150>
+eng = {'id': 1, 'client_id': 1, 'entity_type': 'COMPANY', 'division': 'DIV1', ...}
+actor = 'agent'
+
+    def w5(ctx, eng, actor):
+        units = _eset(ctx.eng_id).get("units", "rupees")
+        es = _eset(ctx.eng_id)
+        out = statements.generate(ctx.eng_id, units=units, layout=es.get("layout") or None,
+                                  notes_mode=es.get("notes_mode") or "full", actor=actor)
+        if out["blocked"]:
+            for r in out["reasons"]:
+                ctx.find("stmt_blocked", "error", "Statements could not be built", r)
+            ctx.state["blocked"] = True
+            return
+        bad = [t for t in out["tie_outs"] if not t["ok"]]
+        for t in bad:
+            ctx.find("tie_" + t["name"], "error", f"Tie-out failed: {t['what']}", f"left {t['left']:,.2f}, right {t['right']:,.2f}, difference {t['diff']:,.2f}", amount=t["diff"])
+        ctx.state.update({"draft_issued": not bad, "ties": len(out["tie_outs"]), "failed": len(bad)})
+        if bad:
+            ctx.state["blocked"] = True
+            return
+        fmt = masters_loader.format_for_engagement(eng["entity_type"], eng["division"])
+        if eng["entity_type"] in ("COMPANY", "SECTION8"):
+            try:
+                er = eps.compute_tool(ctx.eng_id, actor=actor)
+>               ctx.state["eps"] = {"basic": er["cy"]["basic"], "diluted": er["cy"]["diluted"], "gaps": er["gaps"]}
+                                             ^^^^^^^^
+E               KeyError: 'cy'
+
+backend\agents\engagement.py:369: KeyError
+___ test_board_report_sections_annexures_and_notice_notes_follow_the_facts ____
+
+    def test_board_report_sections_annexures_and_notice_notes_follow_the_facts():
+        with fresh_data_dir():
+            from backend import harness
+            eng = _ready(harness)
+            _facts(harness, eng, {"highlights_note": "Previous-year figures differ from the published ones by 0.01 owing to rounding.",
+                                  "maternity_benefit": True, "board_annexures": "Annexure I to the Board's Report\nRatio | Value\nChairman | 14 : 1\n"
+                                  "---\nAnnexure II to the Board's Report\nNot applicable.", "scrutinizer": "e-mail: scrutiny@example.com",
+                                  "director_reappointment_details": "Name of the Director: Mr. A\nDIN: 01234567", "rta_name": "Example RTA Ltd"})
+            docs = _export(harness, eng)
+            board = "\n".join(_text(docs["board"]["path"]))
+            for want in ("owing to rounding", "COMPLIANCE WITH THE MATERNITY BENEFIT ACT, 1961", "AUDIT COMMITTEE", "PREVENTION OF INSIDER TRADING",
+                         "EMPLOYEE STOCK OPTIONS AND SWEAT EQUITY", "ANNEXURE I TO THE BOARD'S REPORT", "ANNEXURE II TO THE BOARD'S REPORT", "14 : 1"):
+                assert want in board, want
+            aud = "\n".join(_text(docs["auditor"]["path"]))
+            assert "is regular in depositing undisputed statutory dues" in aud and "generally been regular" not in aud
+            notice = "\n".join(_text(docs["notice"]["path"]))
+>           assert "appointed a Scrutinizer (e-mail: scrutiny@example.com)" in notice
+E           AssertionError: assert 'appointed a Scrutinizer (e-mail: scrutiny@example.com)' in 'NOTICE OF THE 17th ANNUAL GENERAL MEETING\nTo\nThe Members of Stmt Co DIV1 14\nCIN: Synthetic answer for cin.  |  Reg...o. Synthetic answer for notice_signatory_membership.\nParticulars\nDetails\nName of the Director\nMr. A\nDIN\n01234567'
+
+tests\test_word_reports.py:190: AssertionError
+============================== warnings summary ===============================
+backend\main.py:105
+  D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\backend\main.py:105: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    @app.on_event("startup")
+
+.venv\Lib\site-packages\fastapi\applications.py:4723
+  D:\Claude projects\projects\finance\FinStruct (FS Builder)\app\.venv\Lib\site-packages\fastapi\applications.py:4723: DeprecationWarning: 
+          on_event is deprecated, use lifespan event handlers instead.
+  
+          Read more about it in the
+          [FastAPI docs for Lifespan Events](https://fastapi.tiangolo.com/advanced/events/).
+          
+    return self.router.on_event(event_type)  # ty: ignore[deprecated]
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_acceptance.py::test_division_two_company_end_to_end - KeyEr...
+FAILED tests/test_agents.py::test_synthetic_folder_to_full_draft_pack - KeyEr...
+FAILED tests/test_consol.py::test_unrealised_profit_inventory_and_fixed_assets_with_dt_and_nci
+FAILED tests/test_consol.py::test_intra_group_dividends_elimination - assert ...
+FAILED tests/test_consol.py::test_prior_year_comparatives_and_consolidated_cfs
+FAILED tests/test_consol.py::test_div2_consolidated_soce - AssertionError: [{...
+FAILED tests/test_eps.py::test_eps_basic_and_diluted_div1 - AssertionError: a...
+FAILED tests/test_finish.py::test_exports_equal_the_figures_on_screen - KeyEr...
+FAILED tests/test_finish.py::test_signoff_locks_everything_and_unlock_is_admin_only_and_logged
+FAILED tests/test_finish.py::test_edit_document_keeps_history_and_logs - KeyE...
+FAILED tests/test_finish.py::test_rollover_opens_next_year_with_prior_year_equal_to_last_years_closing
+FAILED tests/test_finish.py::test_client_file_round_trip_keeps_the_signed_off_state
+FAILED tests/test_finish_review.py::test_formula_like_labels_stay_text_and_control_characters_are_stripped
+FAILED tests/test_finish_review.py::test_one_person_cannot_approve_and_sign_off_unless_the_office_allows_it
+FAILED tests/test_finish_review.py::test_unlock_moves_signed_exports_aside - ...
+FAILED tests/test_finish_review.py::test_rollover_keeps_ledgers_the_new_file_drops
+FAILED tests/test_finish_review.py::test_a_crafted_client_file_cannot_inject_sql_and_repeated_imports_get_distinct_names
+FAILED tests/test_reports.py::test_auditor_report_is_gated_by_role_and_invents_nothing
+FAILED tests/test_s8_fixes.py::test_agent_regeneration_keeps_the_layout_that_was_approved_and_register_edits_void_it
+FAILED tests/test_word_reports.py::test_board_report_sections_annexures_and_notice_notes_follow_the_facts
+20 failed, 441 passed, 2 warnings in 616.06s (0:10:16)

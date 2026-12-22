@@ -1,0 +1,28 @@
+{
+  "_meta": {"source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md.", "amount_unit": "INR, whole rupees (TB.csv)"},
+  "entity": {
+    "name": {"value": "Lakeview Residency Owners Association (SYNTHETIC)"},
+    "type": {"value": "Association of persons / body of individuals: apartment owners association, 240 flats"},
+    "pan": {"value": "AAAAL0000A (SYNTHETIC)"},
+    "address": {"value": "Lakeview Residency, Whitefield Road, Bengaluru 560066 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "business": {"value": "Maintenance of common areas, lifts, generator, security and housekeeping; collects maintenance, sinking fund and water charges from members"},
+    "accounting_framework": {"value": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities; mutuality principle noted for tax"},
+    "presentation_unit": {"value": "INR in lakh, 2 decimals"}
+  },
+  "capital_and_size": {
+    "members": {"value": 240},
+    "monthly_maintenance_per_flat_inr": {"value": 5200},
+    "sinking_fund_balance_inr": {"cy": 9000000, "py": 9000000},
+    "members_funds_crore": {"cy": "2.48", "py": "2.06"},
+    "tax_note": {"value": "Interest from bank deposits taxed; current tax 1.50 lakh CY (SYNTHETIC)"}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Hegde and Prabhu, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000S (SYNTHETIC)"},
+    "signing_partner": {"value": "A. Hegde, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "10-08-2026, Bengaluru"},
+    "opinion_type": {"value": "Unmodified expected"}
+  },
+  "office_bearers": {"value": ["Mr S Kulkarni - President", "Mrs D Nair - Secretary", "Mr H Reddy - Treasurer"]}
+}

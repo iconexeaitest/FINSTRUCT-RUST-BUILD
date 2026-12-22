@@ -1,0 +1,30 @@
+{
+  "_meta": {"source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md.", "amount_unit": "INR, whole rupees (TB.csv)"},
+  "entity": {
+    "name": {"value": "Vidya Jyoti Education Trust (SYNTHETIC)"},
+    "type": {"value": "Public charitable trust running a school for about 600 children"},
+    "registration": {"value": "Trust deed 2006 (SYNTHETIC); s.12AB and s.80G registered; FCRA registration 0000000000 (SYNTHETIC)"},
+    "address": {"value": "Kancheepuram Road, Chennai 600044 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "business": {"value": "Primary and secondary schooling with mid-day meals, transport and scholarships; grant-funded programmes"},
+    "accounting_framework": {"value": "ICAI Guidance Note on Financial Statements of Non-Corporate Entities (Income and Expenditure account and balance sheet); Receipts and Payments account also required by the trust"},
+    "presentation_unit": {"value": "INR in lakh, 2 decimals"}
+  },
+  "capital_and_size": {
+    "corpus_inr": {"cy": 21000000, "py": 20000000},
+    "total_income_crore": {"cy": "4.13", "py": "3.54"},
+    "fcra_receipts_inr": {"cy": 9000000, "py": 7500000},
+    "csr_receipts_inr": {"cy": 7800000, "py": 6200000},
+    "surplus_deficit_inr": {"cy": 880000, "py": -1030000},
+    "trustees": {"value": ["Dr S Narayanan - Managing Trustee", "Mrs R Lakshmi - Trustee", "Mr P Anand - Trustee"]},
+    "application_of_income": {"value": "85 percent test and Form 10B audit apply (SYNTHETIC assumption)"}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Subramanian and Associates, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000S (SYNTHETIC)"},
+    "signing_partner": {"value": "K. Subramanian, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "30-08-2026, Chennai"},
+    "opinion_type": {"value": "Unmodified expected"}
+  },
+  "receipts_and_payments": {"value": "Required output. Opening cash and bank 6,930,000; closing 5,750,000 (TR_AS009 + TR_AS010 + TR_AS023). Foreign contribution receipts to be shown separately."}
+}

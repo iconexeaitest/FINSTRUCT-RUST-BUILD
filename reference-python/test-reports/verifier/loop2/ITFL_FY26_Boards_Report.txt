@@ -1,0 +1,303 @@
+[Title] BOARD'S REPORT
+[Normal] CONTENTS
+[toc 1] 1. FINANCIAL SUMMARY AND HIGHLIGHTS
+[toc 1] 2. STATE OF THE COMPANY'S AFFAIRS
+[toc 1] 3. CHANGE IN THE NATURE OF BUSINESS
+[toc 1] 4. DIVIDEND
+[toc 1] 5. TRANSFER TO RESERVES
+[toc 1] 6. EMPLOYEE STOCK OPTIONS AND SWEAT EQUITY
+[toc 1] 7. SHARE CAPITAL
+[toc 1] 8. MATERIAL CHANGES AND COMMITMENTS AFFECTING THE FINANCIAL POSITION
+[toc 1] 9. DEPOSITS
+[toc 1] 10. PARTICULARS OF LOANS, GUARANTEES AND INVESTMENTS UNDER SECTION 186
+[toc 1] 11. CONTRACTS AND ARRANGEMENTS WITH RELATED PARTIES
+[toc 1] 12. SUBSIDIARIES, JOINT VENTURES AND ASSOCIATE COMPANIES
+[toc 1] 13. CONSERVATION OF ENERGY, TECHNOLOGY ABSORPTION, FOREIGN EXCHANGE EARNINGS AND OUTGO
+[toc 2] Conservation of energy
+[toc 2] Technology absorption
+[toc 2] Foreign exchange earnings and outgo
+[toc 1] 14. RISK MANAGEMENT
+[toc 1] 15. CORPORATE SOCIAL RESPONSIBILITY
+[toc 1] 16. DIRECTORS AND KEY MANAGERIAL PERSONNEL
+[toc 1] 17. MEETINGS OF THE BOARD
+[toc 1] 18. DECLARATION BY INDEPENDENT DIRECTORS
+[toc 1] 19. ANNUAL EVALUATION OF THE BOARD, ITS COMMITTEES AND DIRECTORS
+[toc 1] 20. NOMINATION AND REMUNERATION POLICY
+[toc 1] 21. PARTICULARS OF REMUNERATION OF DIRECTORS AND EMPLOYEES
+[toc 1] 22. DIRECTORS' RESPONSIBILITY STATEMENT
+[toc 1] 23. INTERNAL FINANCIAL CONTROLS
+[toc 1] 24. AUDIT COMMITTEE
+[toc 1] 25. AUDITORS AND AUDITORS' REPORTS
+[toc 2] Statutory auditors
+[toc 2] Secretarial auditors
+[toc 2] Internal auditors
+[toc 2] Cost records and cost audit
+[toc 1] 26. REPORTING OF FRAUDS BY AUDITORS
+[toc 1] 27. SIGNIFICANT AND MATERIAL ORDERS PASSED BY REGULATORS, COURTS OR TRIBUNALS
+[toc 1] 28. VIGIL MECHANISM
+[toc 1] 29. PREVENTION OF INSIDER TRADING
+[toc 1] 30. PREVENTION OF SEXUAL HARASSMENT AT THE WORKPLACE
+[toc 1] 31. COMPLIANCE WITH THE MATERNITY BENEFIT ACT, 1961
+[toc 1] 32. ANNUAL RETURN
+[toc 1] 33. COMPLIANCE WITH SECRETARIAL STANDARDS
+[toc 1] 34. PROCEEDINGS UNDER THE INSOLVENCY AND BANKRUPTCY CODE, 2016
+[toc 1] 35. ONE-TIME SETTLEMENT WITH BANKS OR FINANCIAL INSTITUTIONS
+[toc 1] 36. MANAGEMENT DISCUSSION AND ANALYSIS
+[toc 1] 37. CORPORATE GOVERNANCE
+[toc 1] 38. ACKNOWLEDGEMENT
+[toc 1] ANNEXURE I TO THE BOARD'S REPORT
+[toc 2] Disclosure under section 197(12) of the Companies Act, 2013 read with Rule 5(1) of the Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014
+[toc 1] ANNEXURE II TO THE BOARD'S REPORT
+[toc 2] Annual Report on CSR Activities
+[toc 3] (g) Excess amount for set off (Rs. crore)
+[toc 1] ANNEXURE III TO THE BOARD'S REPORT
+[toc 2] Form No. MR-3
+[toc 2] Annexure A to the Secretarial Audit Report
+[Normal] Dear Members,
+[Normal] Your Directors have pleasure in presenting the 17th Annual Report of the Company together with the audited financial statements for the financial year ended 31 March 2026 and the Auditors' Report thereon.
+[Heading 1] 1.	FINANCIAL SUMMARY AND HIGHLIGHTS
+[Normal] The Company's financial performance for the year ended 31 March 2026 compared with the previous year is summarised below:
+  | Particulars | FY 2025-26 | FY 2024-25
+  | Revenue from operations | 377.67 | 340.60
+  | Other income | 4.14 | 4.76
+  | Total income | 381.81 | 345.36
+  | Earnings before interest, tax, depreciation and amortisation (EBITDA) | 36.43 | (2.11)
+  | Less: Finance costs | 19.06 | 20.96
+  | Less: Depreciation and amortisation expense | 14.08 | 17.94
+  | Profit / (loss) before exceptional items and tax | 3.29 | (41.01)
+  | Less: Exceptional items | 0.58 | -
+  | Profit / (loss) before tax | 2.71 | (41.01)
+  | Less: Tax expense | 7.62 | 1.65
+  | Profit / (loss) for the year | (4.91) | (42.66)
+  | Other comprehensive income (net of tax) | (0.29) | (0.10)
+  | Total comprehensive income for the year | (5.20) | (42.76)
+[Normal] (₹ in crore; figures from the audited financial statements)
+[Normal] Previous-year figures are as published in the audited financial statements for FY 2024-25. The comparative figures in the accompanying financial statements differ from them by Rs. 0.01 crore in certain lines (EBITDA (2.12) against (2.11), profit before tax (41.02) against (41.01), loss (42.67) against (42.66) and total comprehensive loss (42.77) against (42.76)) because of rounding in the published statements.
+[Heading 1] 2.	STATE OF THE COMPANY'S AFFAIRS
+[Normal] Revenue from operations grew by 10.88% to Rs. 377.67 crore (previous year Rs. 340.60 crore), driven by improved performance across key growth channels and a better channel mix. EBITDA turned positive at Rs. 36.43 crore against a negative EBITDA in the previous year, supported by stronger gross margins, cost rationalisation, inventory optimisation and improved operational efficiencies, and the Company returned to a profit before exceptional items and tax of Rs. 3.29 crore from a loss in the previous year.
+[Normal] The financial statements are prepared in accordance with Indian Accounting Standards (Ind AS), applicable to the Company from 1 April 2017.
+[Heading 1] 3.	CHANGE IN THE NATURE OF BUSINESS
+[Normal] There has been no change in the nature of business of the Company during the year.
+[Heading 1] 4.	DIVIDEND
+[Normal] With a view to conserving resources, the Board of Directors has not recommended any dividend for the financial year ended 31 March 2026. There were no unclaimed dividends required to be transferred to the Investor Education and Protection Fund during the year.
+[Heading 1] 5.	TRANSFER TO RESERVES
+[Normal] During the year the Company transferred Rs. 0.11 crore to reserves. Reserves at 31 March 2026 were Rs. 173.79 crore against Rs. 173.68 crore in the previous year.
+[Heading 1] 6.	EMPLOYEE STOCK OPTIONS AND SWEAT EQUITY
+[Normal] The Company has not issued any shares under an employee stock option scheme, sweat equity shares or shares with differential voting rights during the year, and has no employee stock option scheme.
+[Heading 1] 7.	SHARE CAPITAL
+[Normal] The paid-up equity share capital of the Company as at 31 March 2026 was ₹ 10.13 crore (₹ 9.14 crore as at 31 March 2025).
+[Normal] During the year, 49,48,537 warrants issued on a preferential basis at Rs. 50.52 each (allotted on 31 March 2025) were converted into equity shares allotted at the Board meeting held on 27 May 2025, following receipt of the balance 25.20% of the issue price (Rs. 6,30,00,045). The paid-up equity share capital at 31 March 2026 was Rs. 10,13,34,734 comprising 5,06,67,367 equity shares of Rs. 2 each. The Company has not issued shares with differential voting rights, sweat equity shares or employee stock options. The proceeds of the preferential issue were fully utilised for working capital and general corporate purposes, with no deviation or variation.
+[Heading 1] 8.	MATERIAL CHANGES AND COMMITMENTS AFFECTING THE FINANCIAL POSITION
+[Normal] There have been no material changes and commitments affecting the financial position of the Company between the end of the financial year and the date of this report.
+[Heading 1] 9.	DEPOSITS
+[Normal] The Company has not accepted any deposits within the meaning of Chapter V of the Act read with the Companies (Acceptance of Deposits) Rules, 2014 during the year, and no deposits were outstanding at the beginning or the end of the year.
+[Heading 1] 10.	PARTICULARS OF LOANS, GUARANTEES AND INVESTMENTS UNDER SECTION 186
+[Normal] The Company has not given any loans or provided guarantees or securities to any body corporate under section 186 of the Act during the year. The investments made are given in Note 6 to the financial statements.
+[Heading 1] 11.	CONTRACTS AND ARRANGEMENTS WITH RELATED PARTIES
+[Normal] All contracts, arrangements and transactions with related parties during the year were in the ordinary course of business and on an arm's length basis and were approved by the Audit Committee. There were no material contracts or arrangements with related parties, and accordingly the disclosure in Form AOC-2 is not applicable. The policy on related party transactions is available at https://www.indianterrain.com/pages/investor-information.
+[Heading 1] 12.	SUBSIDIARIES, JOINT VENTURES AND ASSOCIATE COMPANIES
+[Normal] The Company has no subsidiary, joint venture or associate company.
+[Heading 1] 13.	CONSERVATION OF ENERGY, TECHNOLOGY ABSORPTION, FOREIGN EXCHANGE EARNINGS AND OUTGO
+[Normal] The particulars required under section 134(3)(m) of the Act read with Rule 8(3) of the Companies (Accounts) Rules, 2014 are given below:
+[Heading 2] Conservation of energy
+[Normal] The operations of the Company are not energy-intensive. Wherever possible, the Company strives to curtail the consumption of energy on a continuing basis.
+[Heading 2] Technology absorption
+[Normal] Not applicable: the Company has not imported technology and has no research and development expenditure.
+[Heading 2] Foreign exchange earnings and outgo
+  | Particulars | FY 2025-26 | FY 2024-25
+  | Foreign exchange earnings | Nil
+  | Foreign exchange outgo | 13.65 | 23.83
+[Normal] (₹ in crore)
+[Heading 1] 14.	RISK MANAGEMENT
+[Normal] The Board has adopted and implemented a Risk Management Policy which identifies, assesses and mitigates the elements of risk that may threaten the existence of the Company, including strategic, financial, liquidity, security, regulatory, legal and reputational risks.
+[Heading 1] 15.	CORPORATE SOCIAL RESPONSIBILITY
+[Normal] The provisions of section 135 of the Act relating to corporate social responsibility are not applicable to the Company for the financial year 2025-26.
+[Normal] A CSR Committee is in place and the CSR policy is available on the Company's website; the annual report on CSR activities is given in Annexure II.
+[Heading 1] 16.	DIRECTORS AND KEY MANAGERIAL PERSONNEL
+[Normal] Mrs. Rama Rajagopal (DIN: 00003565), Non-Executive Non-Independent Director, retires by rotation at the 17th AGM and, being eligible, offers herself for re-appointment.
+[Normal] Mr. P. S. Raghavan (DIN: 07812320), Independent Director, passed away on 24 November 2025.
+[Normal] Mr. Suresh Jandhyala (DIN: 10664467) was appointed an Additional Director (Non-Executive, Independent) with effect from 21 April 2026 for five years, approved by the shareholders by postal ballot on 29 May 2026.
+[Normal] Mr. Venkatesh Rajagopal (Executive Chairman and Whole-time Director) and Mr. Charath Ram Narsimhan (Managing Director and CEO) were re-appointed for three years with effect from 8 August 2026, approved by postal ballot on 29 May 2026.
+[Normal] The Key Managerial Personnel under section 203 are Mr. Venkatesh Rajagopal (Chairman and Whole-time Director), Mr. Charath Ram Narsimhan (Managing Director and CEO), Mr. Sheikh Sahenawaz (Chief Financial Officer) and Mr. Sainath Sundaram (Company Secretary and Compliance Officer). There was no change in the Key Managerial Personnel during the year.
+[Heading 1] 17.	MEETINGS OF THE BOARD
+[Normal] During the year, four (4) meetings of the Board of Directors were held, on 27 May 2025, 12 August 2025, 10 November 2025 and 5 February 2026.
+[Heading 1] 18.	DECLARATION BY INDEPENDENT DIRECTORS
+[Normal] All the independent directors have given declarations under section 149(7) of the Act that they meet the criteria of independence laid down in section 149(6) of the Act and Regulation 16(1)(b) of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015. In the opinion of the Board, the independent directors possess the requisite integrity, expertise and experience.
+[Heading 1] 19.	ANNUAL EVALUATION OF THE BOARD, ITS COMMITTEES AND DIRECTORS
+[Normal] The Board carried out an annual evaluation of its own performance, its Committees and individual Directors under its evaluation policy, covering the composition of the Board and Committees, experience and competencies, performance of specific duties and governance. The evaluation of individual Directors was reviewed by the Chairman and feedback was given to the Directors.
+[Heading 1] 20.	NOMINATION AND REMUNERATION POLICY
+[Normal] The Nomination and Remuneration Policy under section 178 of the Act and Regulation 19 of the Listing Regulations, last amended on 14 August 2023, is available at https://www.indianterrain.com/pages/investor-information.
+[Heading 1] 21.	PARTICULARS OF REMUNERATION OF DIRECTORS AND EMPLOYEES
+[Normal] The disclosures under section 197(12) read with Rule 5(1) of the Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014 are given in Annexure I. The statement under Rules 5(2) and 5(3) is available for inspection at the registered office.
+[Heading 1] 22.	DIRECTORS' RESPONSIBILITY STATEMENT
+[Normal] Pursuant to section 134(3)(c) read with section 134(5) of the Act, the Directors, to the best of their knowledge and belief, confirm that:
+[Normal] (a)	in the preparation of the annual accounts, the applicable accounting standards had been followed along with proper explanation relating to material departures;
+[Normal] (b)	the Directors had selected such accounting policies and applied them consistently and made judgments and estimates that are reasonable and prudent so as to give a true and fair view of the state of affairs of the Company at the end of the financial year and of the loss of the Company for that period;
+[Normal] (c)	the Directors had taken proper and sufficient care for the maintenance of adequate accounting records in accordance with the provisions of the Act for safeguarding the assets of the Company and for preventing and detecting fraud and other irregularities;
+[Normal] (d)	the Directors had prepared the annual accounts on a going concern basis;
+[Normal] (e)	the Directors had laid down internal financial controls to be followed by the Company and such internal financial controls are adequate and were operating effectively; and
+[Normal] (f)	the Directors had devised proper systems to ensure compliance with the provisions of all applicable laws and such systems were adequate and operating effectively.
+[Heading 1] 23.	INTERNAL FINANCIAL CONTROLS
+[Normal] The Company has internal control systems commensurate with the size, scale and complexity of its operations, covering adherence to policies, safeguarding of assets, prevention and detection of frauds and errors, accuracy and completeness of accounting records and timely preparation of reliable financial information. The Statutory Auditors have reported on the effectiveness of the internal financial controls for the year.
+[Heading 1] 24.	AUDIT COMMITTEE
+[Normal] The Audit Committee is constituted under section 177 of the Act and Regulation 18 of the Listing Regulations. As on 31 March 2026 its members were Mr. Tarique Ansari (Chairman, Independent Director), Mr. Charath Ram Narsimhan (Executive Director) and Mrs. Nidhi Reddy (Independent Director, inducted on 29 January 2026); Mr. P. S. Raghavan was a member until his demise on 24 November 2025. Four meetings were held during the year. All the recommendations of the Audit Committee during the year were accepted by the Board.
+[Heading 1] 25.	AUDITORS AND AUDITORS' REPORTS
+[Heading 2] Statutory auditors
+[Normal] M/s. SRSV & Associates, Chartered Accountants (Firm Registration No. 015041S), were appointed as Statutory Auditors under section 139(2) of the Act for a second and final term of five consecutive years at the 15th AGM held on 16 September 2024, until the conclusion of the 20th AGM in 2029.
+[Normal] The Statutory Auditors' Report on the financial statements for the year does not contain any qualification, reservation or adverse remark.
+[Heading 2] Secretarial auditors
+[Normal] M/s. BP & Associates, Practising Company Secretaries (Firm Registration No. P2015TN040200), were appointed Secretarial Auditors for a first term of five consecutive years at the 16th AGM held on 29 September 2025. The Secretarial Audit Report for the year ended 31 March 2026 is annexed as Annexure III.
+[Normal] The Secretarial Auditors have reported non-compliance with Regulations 17(1) and 19(1)/(2) of the Listing Regulations from 25 February 2026 to 31 March 2026: the casual vacancy caused by the demise of Mr. P. S. Raghavan, Independent Director, on 24 November 2025 was not filled within the prescribed period and the Nomination and Remuneration Committee was not reconstituted. The Board's explanation: the composition of the Board and of the Nomination and Remuneration Committee was restored with effect from 21 April 2026 on the appointment of Mr. Suresh Jandhyala as an Independent Director.
+[Heading 2] Internal auditors
+[Normal] M/s. RVKS & Associates, Chartered Accountants, Chennai, were re-appointed Internal Auditors for the financial year 2025-26 under section 138 of the Act.
+[Heading 2] Cost records and cost audit
+[Normal] The Central Government has not specified the maintenance of cost records under section 148(1) of the Act for the Company's products.
+[Heading 1] 26.	REPORTING OF FRAUDS BY AUDITORS
+[Normal] During the year, the Statutory Auditors, Secretarial Auditors and Internal Auditors have not reported any fraud under section 143(12) of the Act.
+[Heading 1] 27.	SIGNIFICANT AND MATERIAL ORDERS PASSED BY REGULATORS, COURTS OR TRIBUNALS
+[Normal] There are no significant or material orders passed by the regulators, courts or tribunals impacting the going concern status and the Company's operations in future.
+[Heading 1] 28.	VIGIL MECHANISM
+[Normal] The Company has a Whistle Blower Policy establishing a vigil mechanism for Directors and employees, supervised by the Audit Committee, with direct access to the Chairman of the Audit Committee. The policy is available at https://www.indianterrain.com/pages/investor-information.
+[Heading 1] 29.	PREVENTION OF INSIDER TRADING
+[Normal] The Company has adopted a Code for Prevention of Insider Trading to regulate trading in its securities by the Promoters, Directors and Designated Persons. The Code requires pre-clearance for dealing in the Company's shares and prohibits dealing while in possession of unpublished price sensitive information and while the trading window is closed.
+[Heading 1] 30.	PREVENTION OF SEXUAL HARASSMENT AT THE WORKPLACE
+[Normal] The Company has complied with the provisions relating to the constitution of the Internal Complaints Committee under the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013. No complaints were received, disposed of or pending during the year.
+[Heading 1] 31.	COMPLIANCE WITH THE MATERNITY BENEFIT ACT, 1961
+[Normal] The Company has complied with the provisions of the Maternity Benefit Act, 1961.
+[Heading 1] 32.	ANNUAL RETURN
+[Normal] Pursuant to sections 92(3) and 134(3)(a) of the Act, the annual return of the Company for the financial year 2025-26 is available on the Company's website at https://www.indianterrain.com/pages/investor-information.
+[Heading 1] 33.	COMPLIANCE WITH SECRETARIAL STANDARDS
+[Normal] The Company has complied with the applicable Secretarial Standards on Meetings of the Board of Directors (SS-1) and General Meetings (SS-2) issued by the Institute of Company Secretaries of India.
+[Heading 1] 34.	PROCEEDINGS UNDER THE INSOLVENCY AND BANKRUPTCY CODE, 2016
+[Normal] No application was made and no proceeding is pending against the Company under the Insolvency and Bankruptcy Code, 2016 during the year.
+[Heading 1] 35.	ONE-TIME SETTLEMENT WITH BANKS OR FINANCIAL INSTITUTIONS
+[Normal] There was no one-time settlement with any bank or financial institution during the year; the disclosure of the difference between the valuation at the time of one-time settlement and the valuation while taking the loan does not arise.
+[Heading 1] 36.	MANAGEMENT DISCUSSION AND ANALYSIS
+[Normal] The Management Discussion and Analysis Report for the year, as required under Regulation 34(2)(e) of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015, forms part of the Annual Report.
+[Heading 1] 37.	CORPORATE GOVERNANCE
+[Normal] The Report on Corporate Governance, together with the certificate on compliance with the conditions of corporate governance under Schedule V of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015, forms part of the Annual Report.
+[Heading 1] 38.	ACKNOWLEDGEMENT
+[Normal] Your Directors place on record their appreciation of the continued support of the shareholders, customers, suppliers, bankers, business associates and regulatory authorities, and of the contribution made by the employees of the Company at all levels.
+  | Place: Chennai / Date: 1 August 2026 | For and on behalf of the Board of Directors / Indian Terrain Fashions Limited /  /  / Venkatesh Rajagopal / Chairman and Whole-time Director / DIN: 00003625
+[Heading 1] ANNEXURE I TO THE BOARD'S REPORT
+[Heading 2] Disclosure under section 197(12) of the Companies Act, 2013 read with Rule 5(1) of the Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014
+[Normal] 1. Ratio of the remuneration of each director to the median remuneration of the employees for the financial year 2025-26:
+  | Name of the Director | Category | Ratio
+  | Mr. Venkatesh Rajagopal | Chairman and Whole-time Director | 14 : 1
+  | Mr. Charath Ram Narsimhan | Managing Director & CEO | 11 : 1
+[Normal] 2. Percentage increase / (decrease) in the remuneration of Directors and Key Managerial Personnel in the financial year 2025-26:
+  | Name | Category | % increase / (decrease)
+  | Mr. Venkatesh Rajagopal | Chairman and Whole-time Director | No change
+  | Mr. Charath Ram Narsimhan | Managing Director & CEO | No change
+  | Mr. Sheikh Sahenawaz | Chief Financial Officer | 20%
+  | Mr. Sainath Sundaram | Company Secretary & Compliance Officer | 12%
+[Normal] 3. Percentage increase in the median remuneration of employees in the financial year 2025-26: 16.08%.
+[Normal] 4. Number of permanent employees on the rolls of the Company as on 31 March 2026: 263.
+[Normal] 5. The average annual increase in the salaries of employees other than managerial personnel during the year was around 11.31%, against an average increase in managerial remuneration of 0% (no change); accordingly the question of exceptional circumstances for an increase in managerial remuneration does not arise.
+[Normal] 6. Affirmation: it is affirmed that the remuneration paid during the year is as per the remuneration policy of the Company.
+[Normal] Note: the managerial remuneration stated above includes perquisites and profit-based commission, if any.
+[Normal] For and on behalf of the Board of Directors, Indian Terrain Fashions Limited
+[Normal] Venkatesh Rajagopal, Chairman and Whole-time Director (DIN: 00003625)
+[Normal] Place: Chennai, Date: 1 August 2026
+[Heading 1] ANNEXURE II TO THE BOARD'S REPORT
+[Heading 2] Annual Report on CSR Activities
+[Normal] 1. Brief outline of the CSR policy: although CSR spending was not applicable to the Company for the financial year 2025-26 under the Companies Act, 2013, the Company recognises the wide impact of its business on the societies in which it operates. Through its CSR Committee the Company shall identify activities and projects in line with section 135 read with Schedule VII of the Act and the rules made thereunder.
+[Normal] 2. Composition of the CSR Committee (as on 31 March 2026):
+  | Sl. No. | Name of Director | Designation | Meetings held during the year | Meetings attended
+  | 1 | Mrs. Rama Rajagopal | Chairperson | 1
+  | 2 | Mrs. Nidhi Reddy | Member | 1
+  | 3 | Mr. Venkatesh Rajagopal | Member | 1
+  | 4 | Mr. Charath Ram Narsimhan | Member | 1
+[Normal] 3. Web-link for the composition of the CSR Committee, the CSR policy and projects: https://www.indianterrain.com/pages/investor-information
+[Normal] 4. Impact assessment of CSR projects under Rule 8(3): Not applicable.
+[Normal] 5. Amount available for set off under Rule 7(3) and required for set off for the year: Nil.
+[Normal] 6. Average net profit of the Company as per section 135(5): Rs. (15.96) crore.
+[Normal] 7. (a) Two per cent of the average net profit: Nil; (b) surplus from CSR projects of previous years: Nil; (c) amount required to be set off: Nil; (d) total CSR obligation for the year: Not applicable.
+[Normal] 8. (a) CSR amount spent or unspent for the year, (b) spent on ongoing projects, (c) spent on other than ongoing projects, (d) administrative overheads, (e) impact assessment and (f) total amount spent: Not applicable; there being no ongoing project, these disclosures do not apply.
+[Heading 3] (g) Excess amount for set off (Rs. crore)
+  | S. No. | Particulars | Amount
+  | (i) | Two per cent of average net profit as per section 135(5) | Nil
+  | (ii) | Excess amount spent in previous years (spent in 2022-23, available for set-off till 2025-26) | 0.01
+  | (iii) | Total amount to be spent for the year | NA
+  | (iv) | Total amount spent for the year | NA
+  | (v) | Excess amount spent for the year [(iv)-(iii)] | NA
+  | (vi) | Surplus arising out of CSR projects of previous years | NA
+  | (vii) | Amount available for set off in succeeding years [(ii)+(iv)-(iii)] | Nil
+[Normal] 9. (a) Unspent CSR amount for the preceding three financial years: in 2022-23, Rs. 2.78 crore, being the cumulative outstanding CSR obligation of previous years, was transferred to Government funds specified in Schedule VII under the second proviso to section 135(5), making the outstanding nil; (b) amount spent in the year on ongoing projects of preceding years: Not applicable.
+[Normal] 10. Capital assets created or acquired through CSR spent in the year: Not applicable.
+[Normal] 11. Reasons for failure to spend two per cent of the average net profit: Not applicable.
+[Normal] For and on behalf of the Board of Directors, Indian Terrain Fashions Limited
+[Normal] Venkatesh Rajagopal, Chairman and Whole-time Director (DIN: 00003625)
+[Normal] Place: Chennai, Date: 1 August 2026
+[Heading 1] ANNEXURE III TO THE BOARD'S REPORT
+[Heading 2] Form No. MR-3
+[Normal] SECRETARIAL AUDIT REPORT
+[Normal] FOR THE FINANCIAL YEAR ENDED 31ST MARCH 2026
+[Normal] [Pursuant to section 204(1) of the Companies Act, 2013 and rule No.9 of the Companies (Appointment and Remuneration Personnel) Rules, 2014]
+[Normal] To,
+[Normal] The Members,
+[Normal] Indian Terrain Fashions Limited,
+[Normal] Survey No 549/2 & 232 Plot No.4, Thirukkachiyur & Sengundram Industrial Area, Singaperumal Koil, Chettipunniam, Kanchipuram, Chengalpattu, 603204.
+[Normal] We have conducted the Secretarial Audit of the compliance of applicable statutory provisions and the adherence to good corporate practices by Indian Terrain Fashions Limited (hereinafter called the Company). Secretarial Audit was conducted in a manner that provided us a reasonable basis for evaluating the corporate conducts/statutory compliances and expressing our opinion thereon.
+[Normal] Based on our verification of the Indian Terrain Fashions Limited’s books, papers, minute books, forms and returns filed and other records maintained by the company and also the information provided by the company, its officers, agents and authorised representatives during the conduct of secretarial audit.
+[Normal] We hereby report that in our opinion, the company has, during the audit period covering the financial year ended on 31 March 2026, complied with the statutory provisions listed hereunder and also that the Company has proper Board processes and compliance- mechanism in place to the extent, in the manner and subject to the reporting made hereinafter:
+[Normal] We have examined the books, papers, minute books, forms and returns filed and other records made available to us and maintained by Indian Terrain Fashions Limited for the financial year ended on 31 March, 2026 according to the applicable provisions of:
+[Normal] i. The Companies Act, 2013 (the Act) and the rules made thereunder;
+[Normal] ii. The Securities Contract (Regulation) Act, 1956 (‘SCRA’) and the rules made there under;
+[Normal] iii. The Depositories Act, 1996 and the Regulations and Bye-laws framed thereunder;
+[Normal] iv. Foreign Exchange Management Act, 1999 and the rules and regulations made thereunder to the extent of Foreign Direct Investment, Overseas Direct Investment and External Commercial Borrowings;
+[Normal] v. The following Regulations and Guidelines prescribed under the Securities and Exchange Board of India Act, 1992 (‘SEBI Act’):
+[Normal] a. The Securities and Exchange Board of India (Substantial Acquisition of Shares and Takeovers) Regulations, 2011;
+[Normal] b. The Securities and Exchange Board of India (Prohibition of Insider Trading) Regulations, 2015;
+[Normal] c. Securities and Exchange Board of India (Issue of Capital and Disclosure Requirements) Regulations, 2018 and amendments from time to time;
+[Normal] d. Securities and Exchange Board of India (Share Based Employee Benefits and Sweat Equity) Regulation 2021 (Not applicable to the Company during the audit period)
+[Normal] e. The Securities and Exchange Board of India (Listing Obligations and Disclosure Requirements) Regulations, 2015;
+[Normal] f. Securities and Exchange Board of India (Depositories and Participants) Regulations, 2018;
+[Normal] vi. The Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013;
+[Normal] vii. Other laws applicable to the Company as per the representations made by the Management;
+[Normal] With respect to Fiscal laws such as Income Tax and Goods and Service Tax we have reviewed the systems and mechanisms established by the Company for ensuring compliances under various acts and based on the information and explanation provided to us by the management and officers of the company and also on verification of compliance reports taken on record by the Board of Directors of the Company, we report that adequate systems are in place to monitor and ensure compliance of fiscal laws as mentioned above.
+[Normal] We have also examined compliance with the applicable clauses of the following:
+[Normal] i. Secretarial Standards, i.e. SS-1 and SS-2, relating to ‘Meetings of the Board of Directors’ and ‘General Meetings’ respectively, issued by The Institute of Company Secretaries of India have been generally complied with.
+[Normal] During the period under review the Company has complied with the provisions of the Act, Rules, Regulations, Guidelines, Standards, etc. mentioned above During the period under review there were no events which required specific compliance of the provisions of
+[Normal] i. The Securities and Exchange Board of India (Delisting of Equity Shares) Regulations, 2021;
+[Normal] ii. The Securities and Exchange Board of India (Buy Back of Securities) Regulations, 2018
+[Normal] iii. The Securities and Exchange Board of India (Issue and Listing of Debt Securities) Regulations, 2021 We further report that The Board of Directors of the Company is duly constituted with the proper balance of Executive Directors, Non-Executive Directors and Independent Directors except for the period during which the prescribed requirement relating to the composition of the Board and Nomination and Remuneration Committee (NRC) under Regulations 17 & 19 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015 was not complied with, consequent upon the casual vacancy arising from the demise of an Independent Director. However, the same were rectified and complied by the Company
+[Normal] w.e.f 21 April 2026. The changes in the composition of the Board of Directors that took place during the period under review were carried out in compliance with the provisions of the Act.
+[Normal] Adequate notice has been given to all directors to schedule the board meetings, agenda and detailed notes on the agenda were sent at least seven days in advance, and a system exists for seeking and obtaining further information and clarifications on the agenda items before the meeting and for meaningful participation at the meeting.
+[Normal] We have relied on the representation made by the Company, its officers and Reports of the Statutory Auditor for relating to maintaince of account as required under rule 3(1) of the Companies (Accounts) rule 2014, statutory payment due, systems and mechanism framed by the Company for the compliance under other Acts, Laws And Regulations applicable to the Company.
+[Normal] We report that there are adequate systems and processes in the company commensurate with the size and operations of the company to monitor and ensure compliance with applicable laws, rules, regulations and guidelines expect below:
+[Normal] During the period under review, the Company has not complied with the following Regulation as prescribed under SEBI (Listing Obliagtion and Disclosure Requirements) Rehulation 2015:
+[Normal] 1. Non-compliance with Regulation 17(1) & 19(1)/(2) of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015 During the financial year under review, a casual vacancy arose in the office of Independent Director due to the demise of Mr. P. S. Raghavan (DIN:07812320) on 24 November 2025. The vacancy was not filled within the prescribed period under Regulation 17(1) of the SEBI LODR Regulations, resulting in non-compliance with the Board composition requirements from 25 February 2026 to 31 March 2026. Further, the Nomination and Remuneration Committee was not reconstituted during the said period, and accordingly, its composition was not in compliance with Regulation 19 of the SEBI LODR Regulations as on 31 March 2026. However, the same were rectified and complied by the Company w.e.f 21 April 2026 by inducting Mr. Suresh Jandhyala (DIN:
+[Normal] 10664467), as Independent Director of the Company and accordingly the requirements for composition of the Board along with the re-constitution of the Nomination and Remuneration Committee were fulfilled on the said date i.e. 21 April 2026.
+[Normal] We further report that during the audit period, the following significant events have taken place:
+[Normal] 1. The Board of Directors in their meeting held on 27 May 2025 approved the allotment of 49,48,537 Equity Shares on Preferential Basis pursuant to exercise of option to convert warrants into fully paid-up equity shares.
+[Normal] 2. Demise of Mr. P S Raghavan (DIN:07812320), Independent Director on 24 November 2025.
+[Normal] 3. Re-appointment of Mrs. Nidhi Reddy (DIN:00004081) as an Independent Director of the Company for the second term of 5 (five) consecutive years with effect from 11 February 2026 till 10 February 2031.
+[Normal] For BP & Associates
+[Normal] Company Secretaries
+[Normal] Peer Review No. 7014/2025
+[Normal] Date: 01 August, 2026 K. J. Chandra Mouli
+[Normal] Place: Chennai Partner
+[Normal] M No: F11720
+[Normal] CP No: 15708
+[Normal] UDIN: F011720H000996761
+[Heading 2] Annexure A to the Secretarial Audit Report
+[Normal] To
+[Normal] The Members,
+[Normal] Indian Terrain Fashions Limited,
+[Normal] Survey No 549/2 & 232 Plot No.4, Thirukkachiyur & Sengundram Industrial Area Singaperumal Koil, Chettipunniam, Kanchipuram, Chengalpattu, 603204 Our report of even date is to be read along with this letter.
+[Normal] 1. Maintenance of secretarial record is the responsibility of the management of the company. Our responsibility is to express an opinion on these secretarial records based on our audit.
+[Normal] 2. We have followed the audit practices and processes as were appropriate to obtain reasonable assurance about the correctness of the contents of the Secretarial records. The verification was done on a test basis to ensure that correct facts are reflected in secretarial records. We believe that the processes and practices, we followed provide a reasonable basis for our opinion.
+[Normal] 3. We have not verified the correctness and appropriateness of financial records and Books of Account of the company.
+[Normal] 4. Wherever required, we have obtained the Management representation about the compliance of laws, rules and regulations and happening of events etc.
+[Normal] 5. The compliance of the provisions of Corporate and other applicable laws, rules, regulations, standards is the responsibility of the management. Our examination was limited to the verification of procedures on a test basis.
+[Normal] 6. The Secretarial Audit report is neither an assurance as to the future viability of the company nor of the efficacy or effectiveness with which the management has conducted the affairs of the company.
+[Normal] For BP & Associates
+[Normal] Company Secretaries
+[Normal] Peer Review No. 7014/2025
+[Normal] Date: 01 August, 2026 K. J. Chandra Mouli
+[Normal] Place: Chennai Partner
+[Normal] M No: F11720
+[Normal] CP No: 15708
+[HDR/FTR] INDIAN TERRAIN FASHIONS LIMITED
+[HDR/FTR] Page 1 of 1

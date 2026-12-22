@@ -1,0 +1,29 @@
+{
+  "_meta": {"source": "SYNTHETIC. Every name, number and identifier is invented. See ../SOURCES.md.", "amount_unit": "INR, whole rupees (TB.csv)"},
+  "entity": {
+    "name": {"value": "Rao Iyer Testing Laboratories LLP (SYNTHETIC)"},
+    "llpin": {"value": "AAA-0001 (SYNTHETIC)"},
+    "registered_office": {"value": "No 7, Industrial Layout, Peenya, Bengaluru 560058 (SYNTHETIC)"},
+    "financial_year_end": {"value": "31-03-2026"},
+    "business": {"value": "Materials testing and certification laboratory; fees from industrial clients"},
+    "accounting_framework": {"value": "LLP Act 2008 / ICAI guidance; Accounting Standards (LLP); standalone"},
+    "presentation_unit": {"value": "INR in crore, 2 decimals"}
+  },
+  "capital_and_size": {
+    "partners_contribution_inr": {"value": "2,00,00,000 (Mr Arvind Rao 1,20,00,000; Ms Meera Iyer 80,00,000)"},
+    "turnover_crore": {"cy": "7.90", "py": "7.08"},
+    "partners_funds_crore": {"cy": "5.68", "py": "4.10"},
+    "designated_partners": {"value": ["Mr Arvind Rao (DPIN 00000021 SYNTHETIC)", "Ms Meera Iyer (DPIN 00000022 SYNTHETIC)"]},
+    "partners_remuneration_crore": {"cy": "0.70", "py": "0.63"},
+    "interest_on_capital_rate": {"value": "12 percent per annum"},
+    "employees_permanent": {"value": {"31-03-2026": 72, "31-03-2025": 66}}
+  },
+  "auditor_and_audit_report": {
+    "statutory_auditor_firm": {"value": "Krishnan and Menon, Chartered Accountants (SYNTHETIC)"},
+    "firm_registration_no": {"value": "000000S (SYNTHETIC)"},
+    "signing_partner": {"value": "P. Menon, Membership No. 000000 (SYNTHETIC)"},
+    "audit_report_date_and_place": {"value": "15-07-2026, Bengaluru"},
+    "opinion_type": {"value": "Unmodified expected; audit required (turnover above Rs 40 lakh)"}
+  },
+  "form_8_notes": {"value": "Statement of Account and Solvency for FY 2025-26 due 30-10-2026 (SYNTHETIC scenario)"}
+}

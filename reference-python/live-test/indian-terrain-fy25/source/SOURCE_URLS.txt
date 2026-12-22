@@ -1,0 +1,16 @@
+Indian Terrain Fashions Ltd - FY 2024-25 (16th Annual Report) - PDF NOT YET DOWNLOADED (blocked, see below)
+
+Official company URL (indianterrain.com/pages/investor-information):
+https://cdn.shopify.com/s/files/1/0839/1806/1866/files/ITFL_16th_Annual_Report_final.pdf?v=1757067215
+
+BSE copy (scrip 533329), returns HTTP 403 to automated fetch:
+https://www.bseindia.com/xml-data/corpfiling/AttachHis/8762e46e-8264-4d6a-9b35-dd4e04c41b07.pdf
+
+Other FY25 docs on the company site: Notice of 16th AGM
+https://cdn.shopify.com/s/files/1/0839/1806/1866/files/Notice_of_16th_AGM.pdf?v=1757065062
+
+Note: FY 2025-26 Annual Report (17th) also exists:
+https://cdn.shopify.com/s/files/1/0839/1806/1866/files/ITFL_17th_Annual_Report_Final_1_2__compressed.pdf?v=1788245167
+
+Blocker: this session has no shell tool (no download, no python); WebFetch rejects PDFs >10 MB; browser pane PDF viewer exposes no text.
+No figures have been extracted. Nothing in this folder is data.

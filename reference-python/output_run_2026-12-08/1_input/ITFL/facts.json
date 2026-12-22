@@ -1,0 +1,675 @@
+{
+ "_meta": {
+  "source": "Indian Terrain Fashions Ltd, 17th Annual Report FY 2025-26 (standalone), ITFL_17th_Annual_Report.pdf/.txt",
+  "page_convention": "pdf_page = PDF page ('===== PAGE n =====' marker); printed_folio = page number printed on the page; text_line = line in the .txt",
+  "amount_unit": "INR crore as published unless stated"
+ },
+ "company": {
+  "name": {
+   "value": "INDIAN TERRAIN FASHIONS LIMITED (Indian Terrain Fashions Limited)",
+   "pdf_page": 8,
+   "printed_folio": "03",
+   "text_line": 189
+  },
+  "cin": {
+   "value": "L18101TN2009PLC073017",
+   "pdf_page": 6,
+   "printed_folio": "",
+   "text_line": 168
+  },
+  "registered_office": {
+   "value": "Survey No 549/2 & 232, Plot No.4, Thirukkachiyur & Sengundram Industrial Area, Singaperumal Koil Post, Chengalpattu, Tamil Nadu - 603204",
+   "pdf_page": 6,
+   "printed_folio": "",
+   "text_line": 162
+  },
+  "telephone": {
+   "value": "044-42279100",
+   "pdf_page": 6,
+   "printed_folio": "",
+   "text_line": 167
+  },
+  "website": {
+   "value": "www.indianterrain.com",
+   "pdf_page": 6,
+   "printed_folio": "",
+   "text_line": 169
+  },
+  "financial_year_end": {
+   "value": "31-03-2026",
+   "pdf_page": 16,
+   "printed_folio": "11",
+   "text_line": 908,
+   "note": "17th Annual Report; financial year ended 31st March 2026"
+  },
+  "listed": {
+   "value": true,
+   "pdf_page": 60,
+   "printed_folio": "55",
+   "text_line": 4099,
+   "note": "listed on BSE Ltd and National Stock Exchange of India Ltd"
+  },
+  "business": {
+   "value": "Retailing branded apparel through retail stores in India; single reportable segment",
+   "pdf_page": 60,
+   "printed_folio": "55",
+   "text_line": 4098
+  },
+  "accounting_framework": {
+   "value": "Ind AS (Schedule III Division II); standalone; no subsidiary, associate or JV",
+   "pdf_page": 51,
+   "printed_folio": "46",
+   "text_line": 3659
+  },
+  "presentation_unit": {
+   "value": "INR crore, rounded to nearest crore decimals as printed (2 decimals)",
+   "pdf_page": 60,
+   "printed_folio": "55",
+   "text_line": 4109
+  }
+ },
+ "capital_and_size": {
+  "paid_up_equity_capital_inr": {
+   "value": "10,13,34,734 (5,06,67,367 equity shares of INR 2 each)",
+   "pdf_page": 18,
+   "printed_folio": "13",
+   "text_line": 1252
+  },
+  "equity_share_capital_bs_crore": {
+   "cy": "10.13",
+   "py": "9.14",
+   "pdf_page": 55,
+   "printed_folio": "50",
+   "text_line": 3876
+  },
+  "authorised_capital_crore": {
+   "value": "12.00 (6,00,00,000 equity shares of INR 2)",
+   "pdf_page": 69,
+   "printed_folio": "64",
+   "text_line": 4922
+  },
+  "face_value_per_share_inr": {
+   "value": "2.00",
+   "pdf_page": 75,
+   "printed_folio": "70",
+   "text_line": 5362
+  },
+  "shares_outstanding": {
+   "value": {
+    "cy": 50667367,
+    "py": 45718830
+   },
+   "pdf_page": 69,
+   "printed_folio": "64",
+   "text_line": 4933
+  },
+  "turnover_revenue_from_operations_crore": {
+   "cy": "377.67",
+   "py": "340.60",
+   "pdf_page": 56,
+   "printed_folio": "51",
+   "text_line": 3929
+  },
+  "borrowings_crore": {
+   "non_current": {
+    "cy": "0.00",
+    "py": "1.13",
+    "text_line": 3882,
+    "pdf_page": 55
+   },
+   "current_incl_current_maturities": {
+    "cy": "83.60",
+    "py": "85.04",
+    "text_line": 3889,
+    "pdf_page": 55
+   },
+   "pdf_page": 55,
+   "printed_folio": "50",
+   "detail": {
+    "value": "Cash credit SBI 59.35 + Yes Bank 23.11 + current maturities 1.14 = 83.60",
+    "pdf_page": 71,
+    "printed_folio": "66",
+    "text_line": 5053
+   }
+  },
+  "net_worth_crore": {
+   "cy": "183.92",
+   "py": "182.82",
+   "pdf_page": 55,
+   "printed_folio": "50",
+   "text_line": 3878,
+   "note": "Report does not state 'net worth' as a figure; this is Total equity on the Balance Sheet (equity share capital + other equity). No separate Companies Act s.2(57) computation is given."
+  },
+  "employees_permanent": {
+   "value": {
+    "31-03-2026": 263,
+    "31-03-2025": 256
+   },
+   "pdf_page": 30,
+   "printed_folio": "25",
+   "text_line": 2362
+  },
+  "credit_rating": {
+   "value": "CRISIL BBB- (long term), CRISIL A3 (short term) on INR 105 crore bank facilities, re-affirmed 16-03-2026",
+   "pdf_page": 41,
+   "printed_folio": "36",
+   "text_line": 2942
+  }
+ },
+ "auditor_and_audit_report": {
+  "statutory_auditor_firm": {
+   "value": "SRSV & Associates, Chartered Accountants",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3500
+  },
+  "firm_registration_no": {
+   "value": "015041S",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3502
+  },
+  "signing_partner": {
+   "value": "V. Rajeswaran, Membership No. 020881",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3504
+  },
+  "audit_report_date_and_place": {
+   "value": "16-05-2026, Chennai",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3507
+  },
+  "udin": {
+   "value": "26020881VICNXJ1953",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3507
+  },
+  "appointment": {
+   "value": "Second and final 5-year term from 15th AGM (16-09-2024) to conclusion of 20th AGM (2029)",
+   "pdf_page": 19,
+   "printed_folio": "14",
+   "text_line": 1512
+  },
+  "opinion_type": {
+   "value": "Unmodified (true and fair view; no qualification, reservation or adverse remark)",
+   "pdf_page": 48,
+   "printed_folio": "43",
+   "text_line": 3215,
+   "note": "Board's Report (printed folio 15, PDF page 20) also states the report has no qualification, reservation or adverse remark (text line 1522)"
+  },
+  "emphasis_of_matter_or_going_concern_para": {
+   "value": "None in the report; CARO 3(xix): no material uncertainty on meeting liabilities within one year",
+   "pdf_page": 52,
+   "printed_folio": "47",
+   "text_line": 3736
+  },
+  "key_audit_matters": [
+   {
+    "value": "A) Contingent liability - assessment of provisions for taxation, litigations and claims (INR 12.18 crore; Note 40)",
+    "pdf_page": 48,
+    "printed_folio": "43",
+    "text_line": 3228
+   },
+   {
+    "value": "B) Existence and impairment of trade receivables (INR 247.51 crore good and unsecured; Note 7)",
+    "pdf_page": 48,
+    "printed_folio": "43",
+    "text_line": 3243
+   },
+   {
+    "value": "C) Inventory (carrying value, provisions for obsolete and surplus items)",
+    "pdf_page": 48,
+    "printed_folio": "43",
+    "text_line": 3268
+   },
+   {
+    "value": "D) Adoption of Ind AS 116 - Leases (Note 2A)",
+    "pdf_page": 49,
+    "printed_folio": "44",
+    "text_line": 3285
+   }
+  ],
+  "caro_2020_remarks": [
+   {
+    "value": "(i) PPE and intangibles: proper records; phased verification over three years, no discrepancies; title deeds in company name; no revaluation",
+    "pdf_page": 50,
+    "printed_folio": "45",
+    "text_line": 3512
+   },
+   {
+    "value": "(ii)(a) Inventory verified by management, no discrepancy of 10% or more",
+    "pdf_page": 50,
+    "printed_folio": "45",
+    "text_line": 3543
+   },
+   {
+    "value": "(ii)(b) Working capital limits above INR 5 crore on current assets: quarterly returns agree with unaudited books; statement for quarter ended 31-03-2026 yet to be filed with banks (Notes 15, 44(iv))",
+    "pdf_page": 50,
+    "printed_folio": "45",
+    "text_line": 3551
+   },
+   {
+    "value": "(iii)(a) Only loans to employees: INR 0.28 crore granted during year, INR 0.17 crore outstanding; no investments, guarantees or loans to companies/firms/LLPs",
+    "pdf_page": 50,
+    "printed_folio": "45",
+    "text_line": 3572
+   },
+   {
+    "value": "(iv) Sections 185 and 186 complied",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3592
+   },
+   {
+    "value": "(v) No deposits accepted",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3597
+   },
+   {
+    "value": "(vii)(a) Statutory dues regular; none undisputed outstanding over six months",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3606
+   },
+   {
+    "value": "(vii)(b) Disputed dues: excise INR 0.52 cr (Feb 2013); income tax AY 22-23 INR 7.33 cr, AY 23-24 INR 2.55 cr, AY 24-25 INR 1.78 cr, all before CIT(A)/JCIT(A) or Commissioner",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3628
+   },
+   {
+    "value": "(ix) No default in repayment of loans or interest; not wilful defaulter; no short-term funds used for long-term purposes",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3647
+   },
+   {
+    "value": "(x)(b) Preferential allotment: equity shares allotted on conversion of warrants issued in previous year; ss.42 and 62 complied; funds applied for stated purpose",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3667
+   },
+   {
+    "value": "(xi) No fraud noticed or reported; no ADT-4 filing; no whistle-blower complaints",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3676
+   },
+   {
+    "value": "(xiii) Related party transactions comply with ss.177 and 188 and are disclosed",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3694
+   },
+   {
+    "value": "(xiv) Internal audit system commensurate with size and nature",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3698
+   },
+   {
+    "value": "(xvii) No cash losses in current year; cash losses of INR 33.34 crore in the preceding year",
+    "pdf_page": 51,
+    "printed_folio": "46",
+    "text_line": 3721
+   },
+   {
+    "value": "(xx) Section 135 (CSR) not applicable; clause 3(xx) not applicable",
+    "pdf_page": 52,
+    "printed_folio": "47",
+    "text_line": 3745
+   },
+   {
+    "value": "(xxi) No subsidiary/associate/JV; no consolidated financial statements",
+    "pdf_page": 52,
+    "printed_folio": "47",
+    "text_line": 3748
+   }
+  ],
+  "internal_financial_controls_opinion": {
+   "value": "Unmodified: adequate internal financial controls system over financial reporting, operating effectively as at 31-03-2026 (Annexure B; report dated 16-05-2026)",
+   "pdf_page": 52,
+   "printed_folio": "47",
+   "text_line": 3830
+  },
+  "other_reporting_143_3_and_rule_11": {
+   "value": "Directors' remuneration complies with s.197 / Schedule V; audit trail (edit log) operated throughout the year; no IEPF transfers; no dividend declared or paid",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3497
+  },
+  "secretarial_auditor": {
+   "value": "BP & Associates, Practising Company Secretaries (Firm Reg. No. P2015TN040200); secretarial audit report has no adverse remark; first 5-year term from 16th AGM (29-09-2025)",
+   "pdf_page": 20,
+   "printed_folio": "15",
+   "text_line": 1532
+  },
+  "internal_auditor": {
+   "value": "RVKS & Associates, Chartered Accountants, Chennai",
+   "pdf_page": 20,
+   "printed_folio": "15",
+   "text_line": 1550
+  }
+ },
+ "board_report_and_meeting": {
+  "board_report_date_and_place": {
+   "value": "01-08-2026, Chennai (signed by Venkatesh Rajagopal, Chairman & WTD, DIN 00003625)",
+   "pdf_page": 20,
+   "printed_folio": "15",
+   "text_line": 1658
+  },
+  "financial_statements_approved_and_signed": {
+   "value": "16-05-2026, Chennai (balance sheet signed by Board, CFO, CS and auditor)",
+   "pdf_page": 55,
+   "printed_folio": "50",
+   "text_line": 3915
+  },
+  "agm_notice_date": {
+   "value": "01-08-2026 (signed by Sainath Sundaram, Company Secretary, M.No. F12981)",
+   "pdf_page": 8,
+   "printed_folio": "03",
+   "text_line": 255
+  },
+  "agm_number": {
+   "value": "17th Annual General Meeting",
+   "pdf_page": 8,
+   "printed_folio": "03",
+   "text_line": 186
+  },
+  "agm_date_time_mode": {
+   "value": "Wednesday 09-09-2026, 11:00 AM IST, through Video Conference / Other Audio-Visual Means (VC/OAVM)",
+   "pdf_page": 8,
+   "printed_folio": "03",
+   "text_line": 192
+  },
+  "agm_venue": {
+   "value": "No physical venue; registered office is deemed venue",
+   "pdf_page": 8,
+   "printed_folio": "03",
+   "text_line": 271
+  },
+  "book_closure": {
+   "value": "03-09-2026 to 09-09-2026 (both days inclusive)",
+   "pdf_page": 9,
+   "printed_folio": "04",
+   "text_line": 390
+  },
+  "e_voting": {
+   "value": "Remote e-voting 04-09-2026 09:00 IST to 08-09-2026 17:00 IST; cut-off date 02-09-2026; CDSL; EVSN 260807013",
+   "pdf_page": 9,
+   "printed_folio": "04",
+   "text_line": 394
+  },
+  "ordinary_business": [
+   {
+    "value": "Item 1: adopt audited standalone financial statements for FY ended 31-03-2026 with Board's and Auditors' reports",
+    "pdf_page": 8,
+    "printed_folio": "03",
+    "text_line": 196
+   },
+   {
+    "value": "Item 2: re-appointment of Mrs. Rama Rajagopal (DIN 00003565) as director retiring by rotation",
+    "pdf_page": 8,
+    "printed_folio": "03",
+    "text_line": 204
+   }
+  ],
+  "special_business": [
+   {
+    "value": "Item 3 (Special Resolution): continuation of Mrs. Rama Rajagopal (DIN 00003565) as Non-Executive Non-Independent Director, incl. Reg 17(1A) SEBI LODR (age 75+ during tenure; continuation w.e.f. 10-11-2026 per explanatory statement)",
+    "pdf_page": 8,
+    "printed_folio": "03",
+    "text_line": 215
+   }
+  ],
+  "board_meetings_held": {
+   "value": "4 meetings: 27-05-2025, 12-08-2025, 10-11-2025, 05-02-2026",
+   "pdf_page": 17,
+   "printed_folio": "12",
+   "text_line": 1095
+  }
+ },
+ "directors_and_kmp": {
+  "board_as_listed": {
+   "value": [
+    "Mr. Venkatesh Rajagopal - Chairman & Whole Time Director (DIN 00003625 per signature block)",
+    "Mrs. Rama Rajagopal - Non-Executive & Non-Independent Director (DIN 00003565)",
+    "Mr. Charath Ram Narsimhan - Managing Director & CEO (DIN 06497859)",
+    "Mr. Tarique Ansari - Independent Director",
+    "Mrs. Nidhi Reddy - Independent Director",
+    "Mr. Suresh Jandhyala - Independent Director, appointed w.e.f. 21-04-2026 (DIN 10664467)"
+   ],
+   "pdf_page": 6,
+   "printed_folio": "",
+   "text_line": 114
+  },
+  "changes_during_year": {
+   "value": "Demise of Mr. P S Raghavan (Independent Director, DIN 07812320) on 24-11-2025",
+   "pdf_page": 17,
+   "printed_folio": "12",
+   "text_line": 1067
+  },
+  "reappointments_approved_by_postal_ballot": {
+   "value": "Venkatesh Rajagopal (Executive Chairman & WTD) and Charath Ram Narsimhan (MD & CEO), each 3 years w.e.f. 08-08-2026; results 29-05-2026",
+   "pdf_page": 17,
+   "printed_folio": "12",
+   "text_line": 1079
+  },
+  "kmp": {
+   "value": [
+    "Venkatesh Rajagopal - Chairman & WTD",
+    "Charath Ram Narsimhan - MD & CEO",
+    "Sheikh Sahenawaz - CFO",
+    "Sainath Sundaram - Company Secretary & Compliance Officer"
+   ],
+   "pdf_page": 17,
+   "printed_folio": "12",
+   "text_line": 1113
+  },
+  "managerial_remuneration_ratio": {
+   "value": "Venkatesh Rajagopal 14:1; Charath Ram Narsimhan 11:1 to median employee remuneration; median remuneration up 16.08%",
+   "pdf_page": 21,
+   "printed_folio": "16",
+   "text_line": 1668
+  }
+ },
+ "csr": {
+  "applicability": {
+   "value": "Not applicable for FY 2025-26 (company does not meet s.135 thresholds); required spend nil; spent nil",
+   "pdf_page": 74,
+   "printed_folio": "69",
+   "text_line": 5280
+  },
+  "amount": {
+   "value": {
+    "required": 0,
+    "spent": 0,
+    "shortfall": 0
+   },
+   "pdf_page": 74,
+   "printed_folio": "69",
+   "text_line": 5275
+  },
+  "committee_note": {
+   "value": "A CSR Committee exists (Chairperson Mrs. Rama Rajagopal; members Nidhi Reddy, Venkatesh Rajagopal, Charath Ram Narsimhan) although note 29 says no committee is required; Annexure II says CSR spend not applicable",
+   "pdf_page": 18,
+   "printed_folio": "13",
+   "text_line": 1239
+  }
+ },
+ "dividend": {
+  "declared_or_recommended": {
+   "value": "No dividend recommended or paid for FY 2025-26; no unclaimed dividend transferred to IEPF",
+   "pdf_page": 16,
+   "printed_folio": "11",
+   "text_line": 1013
+  }
+ },
+ "related_parties_note_38": {
+  "related_parties": {
+   "value": "KMP/directors, Celebrity Fashions Ltd (enterprise under control or significant influence of KMP relatives), ITFL Employees Gratuity Fund",
+   "pdf_page": 78,
+   "printed_folio": "73",
+   "text_line": 5503
+  },
+  "transactions_crore": {
+   "value": {
+    "managerial_remuneration_short_term": {
+     "cy": "2.44",
+     "py": "2.32"
+    },
+    "sitting_fees": {
+     "cy": "0.18",
+     "py": "0.21"
+    },
+    "purchases_and_washing_charges_from_celebrity_fashions": {
+     "cy": "3.74",
+     "py": "14.54"
+    }
+   },
+   "pdf_page": 78,
+   "printed_folio": "73",
+   "text_line": 5520
+  },
+  "balances_crore": {
+   "value": {
+    "payable_managerial_remuneration": {
+     "cy": "0.25",
+     "py": "0.29"
+    },
+    "trade_payable_celebrity_fashions": {
+     "cy": "2.54",
+     "py": "4.48"
+    }
+   },
+   "pdf_page": 78,
+   "printed_folio": "73",
+   "text_line": 5527
+  },
+  "board_report_statement": {
+   "value": "All RPTs in ordinary course and at arm's length, approved by Audit Committee; none material; AOC-2 not applicable",
+   "pdf_page": 18,
+   "printed_folio": "13",
+   "text_line": 1216
+  }
+ },
+ "contingent_liabilities_note_40": {
+  "items_crore": {
+   "value": {
+    "Excise duty / service tax credit demand (Commissionerate of Central Excise)": {
+     "cy": "0.52",
+     "py": "0.52"
+    },
+    "Income tax demand AY 2022-23 (appeal before CIT(A))": {
+     "cy": "7.33",
+     "py": "7.33"
+    },
+    "Income tax demand AY 2023-24 (appeal before CIT(A))": {
+     "cy": "2.55",
+     "py": "2.55"
+    },
+    "Income tax demand AY 2024-25 (order 17-03-2026)": {
+     "cy": "1.78",
+     "py": "0.00"
+    }
+   },
+   "pdf_page": 81,
+   "printed_folio": "76",
+   "text_line": 5639
+  },
+  "total_crore": {
+   "cy": "12.18",
+   "py": "10.40",
+   "note": "Arithmetic sum of the four items; KAM A also quotes INR 12.18 crore. No provision made (Note 40)."
+  }
+ },
+ "financial_statement_facts": {
+  "eps_basic_diluted_inr": {
+   "cy": "(0.98) / (0.98)",
+   "py": "(9.48) / (9.48)",
+   "pdf_page": 56,
+   "text_line": 3959
+  },
+  "exceptional_item": {
+   "value": "INR 0.58 crore one-time additional gratuity liability on new labour codes (Note 42)",
+   "pdf_page": 81,
+   "printed_folio": "76",
+   "text_line": 5660
+  },
+  "going_concern_and_current_ratio": {
+   "value": "Current ratio 1.77 (PY 1.72); debt-equity 0.45 (PY 0.47)",
+   "pdf_page": 81,
+   "printed_folio": "76",
+   "text_line": 5669
+  },
+  "warrants": {
+   "value": "49,48,537 warrants at INR 50.52 (INR 25.00 crore) converted to equity shares 2025-26; INR 18.70 crore received in 2024-25, INR 6.30 crore balance in 2025-26",
+   "pdf_page": 69,
+   "printed_folio": "64",
+   "text_line": 4934
+  }
+ },
+ "source_inconsistencies_flagged": [
+  {
+   "value": "Board's Report names Mr. Venkatesh Rajagopal with DIN 10664467 (same DIN given for Mr. Suresh Jandhyala); his DIN is 00003625 on the signature blocks",
+   "pdf_page": 17,
+   "printed_folio": "12",
+   "text_line": 1080
+  },
+  {
+   "value": "KAM A calls the INR 12.18 crore a 'provision', while Note 40 says no provision has been made (contingent liabilities)",
+   "pdf_page": 48,
+   "printed_folio": "43",
+   "text_line": 3230
+  },
+  {
+   "value": "CARO 3(ii)(b) says the March 2026 quarter return is yet to be filed with banks; Note 44(iv) says quarterly returns have been filed",
+   "pdf_page": 50,
+   "printed_folio": "45",
+   "text_line": 3553
+  },
+  {
+   "value": "CSR: Note 29 and CARO say s.135 not applicable and no committee needed; Board's Report shows a CSR Committee in place",
+   "pdf_page": 18,
+   "printed_folio": "13",
+   "text_line": 1239
+  },
+  {
+   "value": "Note 4: DTA movement 18.60 -> 10.98 = 7.62 equals face deferred tax, while face also shows OCI tax credit 0.10; Note 4 shows 7.52 to P&L and 0.10 to OCI",
+   "pdf_page": 67,
+   "printed_folio": "62",
+   "text_line": 4800
+  },
+  {
+   "value": "Statutory auditors' report on page 48-52 is by SRSV & Associates (UDIN ...1953); the earlier page-47 certificate is the secretarial auditor's corporate governance certificate (K. J. Chandra Mouli)",
+   "pdf_page": 46,
+   "printed_folio": "41",
+   "text_line": 3200
+  }
+ ],
+ "published_highlights_py_fy2024_25": {
+  "value": {
+   "revenue_from_operations": "340.60",
+   "other_income": "4.76",
+   "total_revenue": "345.36",
+   "ebitda": "(2.11)",
+   "depreciation_and_amortisation": "17.94",
+   "finance_costs": "20.96",
+   "ebt": "(41.01)",
+   "current_tax": "---",
+   "deferred_tax": "1.65",
+   "net_loss": "(42.66)",
+   "oci_net_of_tax": "(0.10)",
+   "total_comprehensive_loss": "(42.76)",
+   "eps_basic_diluted_inr": "(9.48)"
+  },
+  "pdf_page": 16,
+  "printed_folio": "11",
+  "text_line": 920,
+  "note": "Financial summary table, 31 March 2025 column, lines 920-935. The accompanying FS (from the trial balance) differ by 0.01 on EBITDA, PBT, PAT and TCI (rounding in the published statements); the Board's report prints these published values."
+ }
+}
