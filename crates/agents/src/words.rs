@@ -21,7 +21,50 @@ pub fn words(text: &str) -> Vec<String> {
         }
         i += 1;
     }
-    raw.into_iter().filter(|w| !SKIP.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit())).map(|w| singular(&w)).collect()
+    raw.iter().flat_map(|w| full(w)).filter(|w| !SKIP.contains(&w.as_str()) && !w.chars().all(|c| c.is_ascii_digit())).map(|w| singular(&w)).collect()
+}
+
+/// Short forms that offices type in ledger names. One that can stand for two things is left as it is.
+fn full(w: &str) -> Vec<String> {
+    let words: &[&str] = match w {
+        "accum" | "acc" | "accu" => &["accumulated"],
+        "adv" => &["advance"],
+        "bldg" | "bldgs" => &["building"],
+        "cap" => &["capital"],
+        "chgs" | "chrgs" => &["charge"],
+        "contbn" | "contrib" | "contr" => &["contribution"],
+        "crs" => &["creditor"],
+        "cust" => &["customer"],
+        "depn" | "deprn" | "depre" => &["depreciation"],
+        "cwip" => &["capital", "work", "progress"],
+        "dir" => &["director"],
+        "disc" => &["discount"],
+        "div" => &["dividend"],
+        "drs" => &["debtor"],
+        "elec" => &["electrical"],
+        "equip" | "eqpt" => &["equipment"],
+        "exp" | "exps" => &["expense"],
+        "fd" | "fdr" => &["fixed", "deposit"],
+        "fg" => &["finished", "goods"],
+        "furn" => &["furniture"],
+        "ins" => &["insurance"],
+        "int" | "intt" => &["interest"],
+        "mach" | "machy" => &["machinery"],
+        "maint" => &["maintenance"],
+        "mf" => &["mutual", "fund"],
+        "mgmt" => &["management"],
+        "misc" => &["miscellaneous"],
+        "prof" => &["professional"],
+        "prov" => &["provision"],
+        "recd" => &["received"],
+        "rm" => &["raw", "material"],
+        "stationary" => &["stationery"],
+        "tel" => &["telephone"],
+        "tl" => &["term", "loan"],
+        "wip" => &["work", "progress"],
+        w => return vec![w.into()],
+    };
+    words.iter().map(|w| w.to_string()).collect()
 }
 
 fn singular(w: &str) -> String {

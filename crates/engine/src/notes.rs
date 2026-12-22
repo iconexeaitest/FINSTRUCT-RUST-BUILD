@@ -147,6 +147,7 @@ impl Make {
         Cell::Figure { line: self.line(row, col, vec![Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need: false }]), count: false, fact: Some(key) }
     }
     /// Words a person enters.
+    #[allow(dead_code)] // for the notes still to be built
     fn words(&self, b: &Books, row: &str, col: &str, need: bool) -> Cell {
         let fact = self.key(row, col);
         Cell::Words { text: b.facts.get(&fact).cloned(), fact, need }

@@ -116,3 +116,36 @@ fn a_name_that_states_the_opposite_is_never_agreed() {
         assert_eq!(run.proposals[0].code.as_deref(), Some(code), "{name}: {:?} {:?}", run.proposals[0].votes, run.proposals[0].hold);
     }
 }
+
+/// Names and groups as offices type them in Tally: short forms, missing letters, parties' names. Invented.
+/// `Expected` lists the heads that are right; `?` marks a ledger whose name does not settle it, and HOLD one that
+/// only a person can place. None of these may come out as agreed on a wrong head.
+#[test]
+fn untidy_tally_names_are_placed_or_held() {
+    let file = std::fs::read_to_string(format!("{}/../../tests/data/tally_untidy.csv", env!("CARGO_MANIFEST_DIR"))).unwrap();
+    let rows: Vec<Vec<&str>> = file.lines().skip(1).map(|l| l.split(',').collect()).collect();
+    let items: Vec<Item> = rows
+        .iter()
+        .enumerate()
+        .map(|(i, r)| Item { id: i as i64, name: r[0].into(), group: Some(r[1].into()), file_code: None, cy: r[2].parse::<i64>().unwrap() * 100, py: 0 })
+        .collect();
+    let run = map_ledgers(&items, &Knowledge::default());
+    assert_eq!(run.proposals.len(), items.len());
+    let (mut placed, mut clear, mut wrong) = (0, 0, vec![]);
+    for (r, p) in rows.iter().zip(&run.proposals) {
+        let open = r[3].ends_with('?') || r[3] == "HOLD";
+        let right = p.code.as_deref().is_some_and(|c| r[3].trim_end_matches('?').split('/').any(|x| x == c));
+        let agreed = p.hold.is_none() && p.score >= AGREED;
+        clear += usize::from(!open);
+        placed += usize::from(!open && right && p.hold.is_none());
+        let line = format!("{:<34} {:<20} want {:<24} got {:?} {} {}", r[0], r[1], r[3], p.code, p.score, p.hold.as_deref().unwrap_or(""));
+        if (agreed && (!right || open)) || (!right && p.hold.is_none()) {
+            wrong.push(line);
+        } else if !right || p.hold.is_some() {
+            println!("held   {line}");
+        }
+    }
+    println!("{placed} of {clear} clear ledgers placed");
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+    assert!(placed * 100 >= 85 * clear, "only {placed} of {clear}");
+}

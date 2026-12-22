@@ -267,7 +267,11 @@
      "s": "later"
     },
     {
-     "t": "Encrypted client files, desktop window, installer",
+     "t": "Encrypted client database and backups, with a recovery key",
+     "s": "done"
+    },
+    {
+     "t": "Desktop window, installer, signed program",
      "s": "later"
     }
    ]

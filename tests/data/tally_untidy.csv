@@ -1,0 +1,133 @@
+Ledger,Group,Dr/(Cr),Expected
+Sree Venkateswara Traders,Chennai Debtors > Sundry Debtors,4523100,IA_AS042
+M/s. Lakshmi Agencies - Mdu,Sundry Debtors,812000,IA_AS042
+A.K. Enterprises (Old Bal),Sundry Debtors,95000,IA_AS042
+Kumar & Co,Sundry Creditors,-634000,IA_EL038
+SVT Packaging Creditor,Sundry Creditors,-245000,IA_EL038
+Raja Steels (MSME),Sundry Creditors,-1450000,IA_EL037
+Sundry Crs - Unbilled,Sundry Creditors,-300000,IA_EL038
+Advance from Cust - Rajan,Sundry Debtors,-150000,IA_EL046
+Adv to Supplier - Bala Steels,Sundry Creditors,220000,IA_AS059
+HDFC Bank C/A 0021,Bank Accounts,3400000,IA_AS047
+SBI CC A/c 38811,Bank OCC A/c,-22500000,IA_EL032
+Axis OD A/c,Bank OD A/c,-4100000,IA_EL032
+ICICI FD 12 mths,Bank Accounts,5000000,IA_AS050?
+Petty Cash - HO,Cash-in-Hand,18000,IA_AS046
+Cash,Cash-in-Hand,42000,IA_AS046
+HDFC Term Loan 8891,Secured Loans,-35000000,IA_EL017
+TL - Bajaj Finance,Secured Loans,-6400000,IA_EL055
+Car Loan ICICI,Secured Loans,-900000,IA_EL017
+Loan from Director - SR,Unsecured Loans,-5000000,IA_EL020/IA_EL035
+Inter Corporate Loan - Zen,Unsecured Loans,-3000000,IA_EL021/IA_EL034/IA_EL055?
+CGST Input 9%,Duties & Taxes,512000,IA_AS061
+SGST Input 9%,Duties & Taxes,512000,IA_AS061
+IGST O/p 18%,Duties & Taxes,-944000,IA_EL045
+Output CGST @ 9%,Duties & Taxes,-388000,IA_EL045
+GST Electronic Cash Ledger,Duties & Taxes,61000,IA_AS061
+TDS u/s 194C,Duties & Taxes,-83000,IA_EL045
+TDS Payable - 194J,Duties & Taxes,-41000,IA_EL045
+TDS Receivable 25-26,Loans & Advances (Asset),210000,IA_AS032/IA_AS058
+PF Payable,Current Liabilities,-182000,IA_EL045
+ESI Payable,Current Liabilities,-24000,IA_EL045
+P.Tax Payable,Current Liabilities,-9000,IA_EL045
+Salary Payable - Mar,Provisions,-1650000,IA_EL042
+Bonus Payable,Provisions,-600000,IA_EL042
+Prov for Gratuity,Provisions,-2100000,IA_EL027/IA_EL048?
+Provision for Taxation AY 26-27,Provisions,-3400000,IA_EL050
+Audit Fees Payable,Provisions,-150000,IA_EL038/IA_EL044
+Electricity Deposit TNEB,Deposits (Asset),350000,IA_AS028/IA_AS056/IA_AS083/IA_AS089?
+Rent Advance - Godown,Loans & Advances (Asset),600000,IA_AS028/IA_AS056?
+Staff Advance,Loans & Advances (Asset),94000,IA_AS053/IA_AS027
+Prepaid Exp.,Current Assets,130000,IA_AS060
+Suspense A/c,Suspense A/c,12500,HOLD
+Round Off,Indirect Expenses,34,IA_PL040
+Diff in Opening Bal,Capital Account,-2200,HOLD
+Closing Stock,Stock-in-Hand,8800000,IA_AS035/IA_AS037/IA_AS038?
+Stock of RM,Stock-in-Hand,4100000,IA_AS035
+Stock - FG,Stock-in-Hand,3900000,IA_AS037
+WIP,Stock-in-Hand,1200000,IA_AS036
+Plant & Mach.,Fixed Assets,45000000,IA_AS003
+Factory Bldg,Fixed Assets,22000000,IA_AS002
+Comp & Accessories,Fixed Assets,1100000,IA_AS007
+Furn. & Fittings,Fixed Assets,900000,IA_AS004
+Vehicle - Innova TN09,Fixed Assets,1800000,IA_AS005
+Land at Sriperumbudur,Fixed Assets,15000000,IA_AS001
+Accum. Depn - P&M,Fixed Assets,-14000000,IA_AS008
+Tally Software,Fixed Assets,54000,IA_AS015
+Share Capital,Capital Account,-20000000,IA_EL001
+Profit & Loss A/c,Primary,-28000000,IA_EL006
+General Reserve,Reserves & Surplus,35262566,IA_EL003
+Sales - GST 18%,Sales Accounts,-96000000,IA_PL001/IA_PL002
+Interstate Sales 12%,Sales Accounts,-24000000,IA_PL001/IA_PL002
+Export Sales LUT,Sales Accounts,-8000000,IA_PL001/IA_PL002
+Job Work Recd,Direct Incomes,-1300000,IA_PL002/IA_PL003
+Scrap Sales,Indirect Incomes,-240000,IA_PL003
+Sales Return,Sales Accounts,640000,IA_PL001/IA_PL002
+Purchase RM @ 18%,Purchase Accounts,52000000,IA_PL010
+Purchase - Local,Purchase Accounts,9000000,IA_PL010/IA_PL011?
+Freight Inward,Direct Expenses,1240000,IA_PL010/IA_PL040?
+Carriage Outwards,Indirect Expenses,880000,IA_PL040
+Wages,Direct Expenses,7200000,IA_PL014
+Salary A/c,Indirect Expenses,12400000,IA_PL014
+Dir. Remuneration,Indirect Expenses,3600000,IA_PL014
+PF Employer Contbn,Indirect Expenses,1100000,IA_PL015
+Staff Welfare,Indirect Expenses,310000,IA_PL018
+EB Charges,Direct Expenses,2650000,IA_PL027
+Power & Fuel,Direct Expenses,1900000,IA_PL027
+Rent - Office,Indirect Expenses,960000,IA_PL028
+R & M - Machinery,Indirect Expenses,720000,IA_PL029
+Bank Charges,Indirect Expenses,118000,IA_PL021/IA_PL040
+Bank Intt on CC,Indirect Expenses,2100000,IA_PL019
+Int on TL,Indirect Expenses,2900000,IA_PL019
+Interest on Income Tax,Indirect Expenses,42000,IA_PL055
+Interest Received - FD,Indirect Incomes,-320000,IA_PL004
+Disc Allowed,Indirect Expenses,85000,IA_PL001/IA_PL040?
+Discount Recd.,Indirect Incomes,-64000,IA_PL009
+Audit Fee,Indirect Expenses,250000,IA_PL034
+Legal & Prof. Charges,Indirect Expenses,540000,IA_PL033
+Printing & Stationary,Indirect Expenses,92000,IA_PL040
+Tel & Internet,Indirect Expenses,131000,IA_PL040
+Travelling Exp - Sales,Indirect Expenses,470000,IA_PL032
+Insurance,Indirect Expenses,260000,IA_PL030
+CSR Exp,Indirect Expenses,200000,IA_PL035
+Bad Debts W/off,Indirect Expenses,140000,IA_PL037
+Depn,Indirect Expenses,5200000,IA_PL023
+Prior Period Exp,Indirect Expenses,75000,HOLD
+Misc. Exp,Indirect Expenses,38000,IA_PL040
+Forex Gain/Loss,Indirect Expenses,91000,IA_PL039
+Late Fee GST,Indirect Expenses,6000,IA_PL040/IA_PL031
+Mgmt Consultancy Chgs,Indirect Expenses,310000,IA_PL033
+Generator Diesel,Direct Expenses,420000,IA_PL027
+Vehicle Running & Maint.,Indirect Expenses,180000,IA_PL029/IA_PL032?
+Water Chgs,Indirect Expenses,22000,IA_PL040/IA_PL027
+Courier & Postage,Indirect Expenses,31000,IA_PL040
+Security Service Chgs,Indirect Expenses,410000,IA_PL040
+ESI Employer Share,Indirect Expenses,140000,IA_PL015
+Ex-gratia to Workers,Direct Expenses,300000,IA_PL014
+Keyman Ins. Premium,Indirect Expenses,90000,IA_PL030
+Property Tax,Indirect Expenses,85000,IA_PL031
+ROC Filing Fees,Indirect Expenses,14000,IA_PL031/IA_PL033
+Int on Unsecured Loan - SR,Indirect Expenses,450000,IA_PL019
+Loan Processing Chgs,Indirect Expenses,110000,IA_PL021
+Interest on TDS Late Pymt,Indirect Expenses,3000,IA_PL040/IA_PL021/IA_PL031
+Div. Recd - Mutual Fund,Indirect Incomes,-60000,IA_PL005
+Profit on Sale of Car,Indirect Incomes,-75000,IA_PL007
+Commission Recd,Indirect Incomes,-120000,IA_PL003/IA_PL009
+MF - HDFC Liquid,Investments,2500000,IA_AS040
+Shares in Zen Pvt Ltd,Investments,1000000,IA_AS021/IA_AS022/IA_AS023?
+Kotak Bank EEFC,Bank Accounts,640000,IA_AS047
+Unclaimed Dividend A/c - HDFC,Bank Accounts,30000,IA_AS051
+Capital Creditors - Fanuc,Sundry Creditors,-700000,IA_EL041
+Customer Security Dep,Current Liabilities,-500000,IA_EL025/IA_EL043?
+Wages Payable,Current Liabilities,-390000,IA_EL042
+Expenses Payable,Current Liabilities,-210000,IA_EL038/IA_EL044
+CWIP - Unit II,Fixed Assets,6100000,IA_AS011
+Elec. Installation,Fixed Assets,800000,IA_AS065/IA_AS003
+Solar Power Plant,Fixed Assets,5200000,IA_AS003/IA_AS065
+Patterns & Dies,Fixed Assets,640000,IA_AS003
+Goodwill,Fixed Assets,1500000,IA_AS014
+Securities Premium A/c,Reserves & Surplus,-4000000,IA_EL002
+Cap. Redemption Reserve,Reserves & Surplus,-1000000,IA_EL005
+Consumables & Stores,Stock-in-Hand,410000,IA_AS039
+Loan to Zen Industries,Loans & Advances (Asset),2000000,IA_AS026/IA_AS054/IA_AS078/IA_AS086?
+Adv. Tax 25-26,Loans & Advances (Asset),1800000,IA_AS032/IA_AS058
