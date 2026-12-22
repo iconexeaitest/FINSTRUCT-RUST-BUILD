@@ -187,6 +187,7 @@ impl<'a> Writer<'a> {
         put("PL", &pack.oci.lines, end + 2);
         put("CFS", &pack.cfs.lines, 5);
         put("PL_118", &pack.pl118.lines, 5);
+        put("PL_118_Reco", &pack.recon.lines, 5);
         let mut row = NOTES_TOP;
         for n in &pack.notes {
             row = put("Notes", &n.lines, row + 1) + 1;
@@ -353,7 +354,7 @@ impl<'a> Writer<'a> {
         for (r, l, v) in [
             (2, "Company", b.company.clone()),
             (3, "Year ended", format!("31 March {year}")),
-            (4, "Framework", "Ind AS, Schedule III Division II".into()),
+            (4, "Framework", if b.new_format_applies() { "Ind AS, with Ind AS 118 (draft). Division II for comparison" } else { "Ind AS, Schedule III Division II" }.into()),
             (5, "Amounts in", b.unit.label().into()),
             (7, "Status", if self.draft { "Draft, not signed" } else { "Signed off and locked in FinStruct" }.into()),
         ] {
@@ -367,7 +368,7 @@ impl<'a> Writer<'a> {
             "Trial_Balance and Entries hold the figures. Notes add them by Schedule III code.",
             "BS and PL read the notes. SOCE and CFS read the same sheets. Change a figure on Trial_Balance or Entries and every statement follows.",
             "Yellow cells may be typed in. Every other figure is a formula.",
-            "PL_118 is a preview of the Ind AS 118 format and is not for issue.",
+            "PL_118 is the Ind AS 118 format, not for issue. PL_118_Reco reconciles it with PL for both years.",
         ]
         .iter()
         .enumerate()
@@ -439,7 +440,11 @@ impl<'a> Writer<'a> {
 
         let mut ws = Worksheet::new();
         ws.set_name("PL_118")?;
-        self.header(&mut ws, &format!("Statement of Profit or Loss for the year ended 31 March {year}, Ind AS 118 (preview, not for issue)"), true)?;
+        self.header(
+            &mut ws,
+            &format!("Statement of Profit or Loss for the year ended 31 March {year}, Ind AS 118 ({}not for issue)", if b.new_format_applies() { "draft, " } else { "preview, " }),
+            true,
+        )?;
         self.columns(&mut ws, 4, false)?;
         self.statement(&mut ws, &p.pl118)?;
         let mut row = moved_top(p) - 2;
@@ -459,6 +464,14 @@ impl<'a> Writer<'a> {
             ws.write_with_format(row, 3, format!("{:?}", m.to).replace("IncomeTaxes", "Income taxes"), &base().set_align(FormatAlign::Right))?;
             row += 1;
         }
+        wb.push_worksheet(ws);
+
+        let mut ws = Worksheet::new();
+        ws.set_name("PL_118_Reco")?;
+        self.header(&mut ws, &format!("Division II reconciled with Ind AS 118, years ended 31 March {year} and {}", year - 1), true)?;
+        self.columns(&mut ws, 4, false)?;
+        self.statement(&mut ws, &p.recon)?;
+        ws.set_print_fit_to_pages(1, 0);
         wb.push_worksheet(ws);
 
         self.data_sheets(&mut wb)?;

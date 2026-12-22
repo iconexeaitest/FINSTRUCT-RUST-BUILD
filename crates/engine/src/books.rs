@@ -70,6 +70,10 @@ impl Books {
     }
     /// What a ledger and the posted entries on it bring, `[this year, last year]`. Where two ledgers share a
     /// name and head, the entries go with the first.
+    /// Ind AS 118 is the format in force for years beginning on or after 1 April 2027.
+    pub fn new_format_applies(&self) -> bool {
+        self.year_end >= 2028
+    }
     pub fn with_entries(&self, id: i64) -> [Paise; 2] {
         let Some(l) = self.ledgers.iter().find(|l| l.id == id) else { return [0; 2] };
         self.entry_lines(l).fold([l.cy, l.py], |a, (_, x)| [a[0] + x.cy, a[1] + x.py])

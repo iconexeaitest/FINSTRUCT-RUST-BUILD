@@ -45,6 +45,9 @@ try {
   // A new client, and a trial balance that does not balance.
   await click('.btn.pri', 'New client');
   await type('[name=name]', 'Kaveri Engineering Limited');
+  await type('[name=year_end]', '2028'); await until("document.querySelector('[name=format]').value==='IA118'", 'Ind AS 118 for FY 2027-28');
+  await shot('format-2028', 'The financial year decides the format. From FY 2027-28 an Ind AS company uses Ind AS 118.');
+  await type('[name=year_end]', '2027'); await until("document.querySelectorAll('[name=format] option').length===2", 'two choices for FY 2026-27');
   await type('[name=year_end]', '2026');
   await shot('client', 'Client master. The entity type and framework decide which statements apply.');
   await click('.btn.pri', 'Add client'); await until("S.screen==='C2'");
@@ -130,6 +133,7 @@ try {
   await tab('Category'); await shot('categories', 'Ind AS 118 category of each income and expense ledger. One needs a fact.');
   await js("document.querySelector('.susp').closest('tr').querySelector('select').dataset.test='1'"); await type('[data-test]', 'operating'); await until("!S.y.ledgers.some(l=>l.category_ask)");
   await tab('Ind AS 118'); await shot('ind-as-118', 'The Ind AS 118 preview from the same trial balance. It is marked not for issue.');
+  await tab('Reconciliation'); await shot('reconciliation', 'Each heading of Division II, split by where Ind AS 118 puts it, for both years.');
   await goTo('F3'); await shot('cash-flow', 'Cash flow statement, indirect method.');
   await tab('Class by'); await shot('cash-flow-class', 'One class for each ledger: operating, investing or financing. The cash flow follows from it.');
   const net = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy"), inv = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.b').cy");

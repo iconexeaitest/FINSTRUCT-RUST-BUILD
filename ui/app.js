@@ -93,7 +93,7 @@ function dialog(title, html, okText, ok, wide) {
 const val = (f, n) => f.elements[n]?.type === 'checkbox' ? f.elements[n].checked : (f.elements[n]?.value ?? '').trim();
 const field = (label, input, full, hint) => `<div class="f${full ? ' full' : ''}"><label>${esc(label)}${input}</label>${hint ? `<div class="hint">${esc(hint)}</div>` : ''}</div>`;
 const input = (name, value = '', more = '') => `<input name="${name}" value="${esc(value)}" ${more}>`;
-const select = (name, list, value) => `<select name="${name}">${list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+const select = (name, list, value, off) => `<select name="${name}"${off ? ' disabled' : ''}>${list.map(([v, t]) => `<option value="${esc(v)}"${String(v) === String(value) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
 const askReason = (title, text, okText, f) => dialog(title, `<p>${esc(text)}</p><div class="form">${field('Reason', '<textarea name="reason" maxlength="500" autofocus></textarea>', true)}</div>`, okText, fm => f(val(fm, 'reason')));
 const pickFile = (accept, f) => {
   const i = document.createElement('input');

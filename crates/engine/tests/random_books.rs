@@ -1,5 +1,5 @@
 //! Generated books: whatever sums to zero must balance, and the cash flow must equal the movement in cash.
-use finstruct_engine::{build, cashflow, checks, Books, Category, Entry, EntryLine, Ledger, Master, Unit};
+use finstruct_engine::{build, cashflow, checks, Books, Category, Entry, EntryLine, Ledger, Master, RowKind, Unit};
 use std::collections::{BTreeMap, HashSet};
 
 struct Rng(u64);
@@ -61,6 +61,15 @@ fn every_check_holds_on_two_thousand_generated_books() {
         for n in &p.notes {
             let sum: i64 = n.lines.iter().filter(|l| !l.key.ends_with(".total")).filter_map(|l| l.cy).sum();
             assert_eq!(sum, n.lines.last().unwrap().cy.unwrap(), "seed {seed} {}", n.title);
+        }
+        // Each Division II heading is the sum of where Ind AS 118 puts it, in both years.
+        let (mut cy, mut py) = (0, 0);
+        for l in &p.recon.lines {
+            match l.kind {
+                RowKind::Group => (cy, py) = (0, 0),
+                RowKind::Line => (cy, py) = (cy + l.cy.unwrap(), py + l.py.unwrap()),
+                _ => assert_eq!((l.cy, l.py), (Some(cy), Some(py)), "seed {seed} {}", l.key),
+            }
         }
         let keys: Vec<_> = p.sheets().flat_map(|s| &s.lines).map(|l| &l.key).collect();
         assert_eq!(keys.iter().collect::<HashSet<_>>().len(), keys.len(), "seed {seed}: a line key is used twice");

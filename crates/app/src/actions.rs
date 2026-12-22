@@ -26,13 +26,27 @@ pub enum Need {
     Reviewer,
 }
 
+/// The Ind AS 118 category a person chose for the same ledger and head in this client's nearest other year is carried over.
+fn carry_category(c: &Connection, ledger: i64) -> Res<()> {
+    c.execute(
+        "UPDATE ledgers SET category=(SELECT o.category FROM ledgers o JOIN years a ON a.id=o.year JOIN years b ON b.id=ledgers.year AND b.client=a.client \
+         WHERE a.id<>b.id AND o.name=ledgers.name AND o.code=ledgers.code AND o.category IS NOT NULL ORDER BY ABS(a.year_end-b.year_end) LIMIT 1) \
+         WHERE id=?1 AND category IS NULL",
+        [ledger],
+    )
+    .map_err(dberr)?;
+    Ok(())
+}
+
 /// Who may do what. An action that is not listed is refused.
 pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
     Some(match action {
         "client_save" | "year_new" | "sample" | "rule" | "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" => (Preparer, false),
-        "unit" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed"
-        | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" => (Preparer, true),
+        "unit" | "format" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm"
+        | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" => {
+            (Preparer, true)
+        }
         "entry_post" | "entry_reject" | "return" | "lock" => (Reviewer, true),
         "unlock" => (Reviewer, false),
         _ => return None,
@@ -253,7 +267,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let end = b["year_end"].as_i64().filter(|y| (2017..=2035).contains(y)).ok_or("Choose a financial year")?;
             let unit = b["unit"].as_str().unwrap_or("lakh");
             model::unit(unit)?;
-            c.execute("INSERT INTO years(client,year_end,unit,changed) VALUES(?1,?2,?3,?4)", params![client, end, unit, now()]).map_err(|e| {
+            let format = model::format(b, end as i32)?;
+            c.execute("INSERT INTO years(client,year_end,unit,format,changed) VALUES(?1,?2,?3,?4,?5)", params![client, end, unit, format, now()]).map_err(|e| {
                 if e.to_string().contains("UNIQUE") {
                     "This year is already open for this client".into()
                 } else {
@@ -261,7 +276,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
             })?;
             let y = c.last_insert_rowid();
-            audit(c, &u.name, Some(y), "Year opened", &format!("{}, year ended 31 March {end}, in {unit}", who.name)).map_err(dberr)?;
+            audit(c, &u.name, Some(y), "Year opened", &format!("{}, year ended 31 March {end}, in {unit}, format {format}", who.name)).map_err(dberr)?;
             Ok(json!({"year": y}))
         }
         "unit" => {
@@ -270,6 +285,13 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             c.execute("UPDATE years SET unit=?2 WHERE id=?1", params![id, unit]).map_err(dberr)?;
             touch(c, id)?;
             log("Unit of presentation", unit.into())?;
+            Ok(json!({}))
+        }
+        "format" => {
+            let format = model::format(b, load(c, id)?.year_end)?;
+            c.execute("UPDATE years SET format=?2 WHERE id=?1", params![id, format]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Format of the statements", format.into())?;
             Ok(json!({}))
         }
         "sample" => {
@@ -380,6 +402,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             for l in y.ledgers.iter().filter(|l| l.code.is_none()) {
                 if let Some(code) = l.proposal.as_ref().filter(|p| p.hold.is_none() && p.score >= agents::AGREED).and_then(|p| p.code.as_deref()) {
                     c.execute("UPDATE ledgers SET code=?2,by_whom=?3,at=?4 WHERE id=?1", params![l.id, code, u.name, now()]).map_err(dberr)?;
+                    carry_category(c, l.id)?;
                     n += 1;
                 }
             }
@@ -408,6 +431,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                     params![l.id, code, u.name, now()],
                 )
                 .map_err(dberr)?;
+                carry_category(c, l.id)?;
                 let m = Master::div2().get(&code).map(head).unwrap_or_default();
                 log(
                     "Mapping confirmed",

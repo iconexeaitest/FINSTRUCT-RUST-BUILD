@@ -5,7 +5,7 @@ use sha2::{Digest, Sha256};
 const SCHEMA: &str = "
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL CHECK(role IN('preparer','reviewer')), secret TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, cin TEXT NOT NULL DEFAULT '', entity TEXT NOT NULL, division TEXT NOT NULL DEFAULT '', lending INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0, changed TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
+CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, format TEXT NOT NULL DEFAULT 'DIV2', source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
 CREATE TABLE IF NOT EXISTS ledgers(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), pos INTEGER NOT NULL, name TEXT NOT NULL, grp TEXT, file_code TEXT, cy INTEGER NOT NULL, py INTEGER NOT NULL, code TEXT, category TEXT, flow TEXT, by_whom TEXT, at TEXT, proposal TEXT);
 CREATE INDEX IF NOT EXISTS ledgers_year ON ledgers(year);
 CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), no INTEGER NOT NULL, narration TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','posted','rejected')), maker TEXT NOT NULL, checker TEXT, reason TEXT, UNIQUE(year, no));
@@ -29,6 +29,13 @@ pub fn open(path: &std::path::Path) -> Result<Connection, String> {
 pub fn prepare(c: Connection) -> Result<Connection, String> {
     c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")
         .and_then(|_| c.execute_batch(SCHEMA))
+        .and_then(|_| {
+            // A database made before the format was kept for each year.
+            if !c.prepare("SELECT name FROM pragma_table_info('years')")?.query_map([], |r| r.get::<_, String>(0))?.any(|n| n.is_ok_and(|n| n == "format")) {
+                c.execute_batch("ALTER TABLE years ADD COLUMN format TEXT NOT NULL DEFAULT 'DIV2'; UPDATE years SET format='IA118' WHERE year_end>=2028;")?;
+            }
+            Ok(())
+        })
         .map_err(|e| format!("The database could not be prepared: {e}"))?;
     Ok(c)
 }

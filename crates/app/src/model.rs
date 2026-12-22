@@ -107,6 +107,7 @@ pub struct Year {
     pub id: i64,
     pub client: Client,
     pub year_end: i32,
+    pub format: String,
     pub unit: Unit,
     pub source: String,
     pub tb_notes: Value,
@@ -129,12 +130,33 @@ pub fn unit(name: &str) -> Res<Unit> {
     serde_json::from_value(json!(name)).map_err(|_| "Choose a unit of presentation".into())
 }
 
+/// The formats an Ind AS company may choose for a year, the usual one first.
+/// Ind AS 118 is in force from FY 2027-28. FY 2026-27 is signed under Division II and may be prepared in the new format as its comparatives.
+pub fn formats(year_end: i32) -> &'static [&'static str] {
+    match year_end {
+        ..=2026 => &["DIV2"],
+        2027 => &["DIV2", "IA118"],
+        _ => &["IA118"],
+    }
+}
+pub fn format(b: &Value, year_end: i32) -> Res<&'static str> {
+    let open = formats(year_end);
+    let Some(want) = b["format"].as_str() else { return Ok(open[0]) };
+    open.iter().find(|f| **f == want).copied().ok_or_else(|| match want {
+        "IA118" => "Ind AS 118 is for FY 2027-28 onwards. It can be prepared from FY 2026-27, as comparatives".into(),
+        "DIV2" => "From FY 2027-28 an Ind AS company uses Ind AS 118. Division II is shown for comparison".into(),
+        _ => "This version cannot prepare that format".into(),
+    })
+}
+
 pub fn load(c: &Connection, id: i64) -> Res<Year> {
-    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String);
+    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String, String);
     let h: Head = c
-        .query_row("SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed FROM years WHERE id=?1", [id], |r| {
-            Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?))
-        })
+        .query_row(
+            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format FROM years WHERE id=?1",
+            [id],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?)),
+        )
         .optional()
         .map_err(dberr)?
         .ok_or("This year does not exist")?;
@@ -172,6 +194,7 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         id,
         client,
         year_end: h.1,
+        format: h.12,
         unit: unit(&h.2)?,
         source: h.3,
         tb_notes: serde_json::from_str(&h.4).unwrap_or(Value::Null),
@@ -364,7 +387,7 @@ impl Year {
         let broken = db::audit_break(c).map_err(dberr)?;
         add("Audit trail", broken.is_none(), "Every row follows from the one before it".into(), format!("Row {} was changed after it was written", broken.unwrap_or(0)), "G2");
         if self.new_format_applies() {
-            add("Format", false, String::new(), "Ind AS 118 applies to this year. This version gives only a preview, so the year cannot be signed".into(), "F2");
+            add("Format", false, String::new(), "Ind AS 118 applies to this year. This version prepares a draft in the new format, so the year cannot be signed yet".into(), "F2");
         }
         Ok(v)
     }
@@ -405,7 +428,7 @@ impl Year {
             gate["result"] = json!(format!("{} ledgers confirmed", self.ledgers.len()));
         }
         let mut out = json!({
-            "id": self.id, "client": self.client, "year_end": self.year_end, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
+            "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
             "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),

@@ -175,10 +175,48 @@
    ]
   },
   {
+   "id": "E",
+   "name": "Formats, settings and note layouts",
+   "prototype": 1,
+   "gate": "All tests and the full walk pass again, and the independent check against a published annual report finds no open difference",
+   "steps": [
+    {
+     "t": "Format chosen by financial year",
+     "s": "done",
+     "e": "Division II up to FY 2025-26. FY 2026-27: Division II, with Ind AS 118 comparatives if wanted. FY 2027-28 onwards: Ind AS 118, as a draft. Division I is shown as not yet available"
+    },
+    {
+     "t": "Reconciliation of Division II with Ind AS 118, both years",
+     "s": "done",
+     "e": "Every heading adds up in both years on 2,000 generated books"
+    },
+    {
+     "t": "Settings: rounding, tolerance for the trial balance, office details",
+     "s": "next",
+     "e": "A difference up to ₹ 3 can be accepted. It is shown and recorded, never put into a ledger"
+    },
+    {
+     "t": "AI corner: provider, model and key",
+     "s": "next",
+     "e": "Off until the office turns it on. Key in Windows Credential Manager, names masked, suggestions only"
+    },
+    {
+     "t": "Notes in the layouts of published annual reports",
+     "s": "next",
+     "e": "Taken from annual reports on the NSE website"
+    },
+    {
+     "t": "Independent check: rebuild a published annual report and compare",
+     "s": "next",
+     "e": "Done by a separate reviewer, not the builder"
+    }
+   ]
+  },
+  {
    "id": "5",
-   "name": "Reports in Word",
+   "name": "Audit report and Board's report",
    "prototype": 2,
-   "gate": "Each report scores 4 of 5 or more from the independent check",
+   "gate": "You are satisfied with prototype 1 first; then each report scores 4 of 5 or more from the independent check",
    "steps": [
     {
      "t": "Opinion triggers, confirmed by a person",
@@ -258,6 +296,19 @@
     {
      "t": "Offline language model, optional",
      "s": "later"
+    }
+   ]
+  },
+  {
+   "id": "H",
+   "name": "Help menu",
+   "prototype": 3,
+   "gate": "Every screen has a help page with a current screenshot",
+   "steps": [
+    {
+     "t": "Help menu with screenshots of all screens",
+     "s": "later",
+     "e": "Comes last, once the full build is complete, so that the pictures match the program"
     }
    ]
   }

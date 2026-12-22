@@ -313,6 +313,31 @@ async fn the_new_format_cannot_be_signed() {
     let o = Office::new("118").await;
     let c = o.act(&o.maker, "client_save", json!({"name": "Later Co", "entity": "COMPANY", "division": "II"})).await.unwrap()["client"].clone();
     let y = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2028, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap();
+    // The year decides the format, and the server checks it.
+    let open = |end: i32, format: &str| json!({"client": c, "year_end": end, "unit": "lakh", "format": format});
+    assert!(o.act(&o.maker, "year_new", open(2029, "DIV2")).await.unwrap_err().1.contains("From FY 2027-28"));
+    assert!(o.act(&o.maker, "year_new", open(2026, "IA118")).await.unwrap_err().1.contains("FY 2026-27, as comparatives"));
+    assert!(o.act(&o.maker, "year_new", open(2026, "DIV1")).await.unwrap_err().1.contains("cannot prepare"));
+    let last = o.act(&o.maker, "year_new", open(2027, "IA118")).await.unwrap()["year"].as_i64().unwrap();
+    let v = o.year(last).await;
+    assert_eq!((v["format"].as_str(), v["new_format_applies"].as_bool()), (Some("IA118"), Some(false)), "FY 2026-27 is still signed under Division II");
+    o.act(&o.maker, "format", json!({"year": last, "format": "DIV2"})).await.unwrap();
+    assert_eq!(o.year(last).await["format"], "DIV2");
+    // A category chosen in one year comes with the ledger into the next.
+    for year in [last, y] {
+        let rows = "Ledger,Code,Closing,Last year\nCash,IA_AS045,1000,800\nCapital,IA_EL001,-900,-800\nInterest income,IA_PL004,-100,0\n";
+        let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, rows);
+        o.act(&o.maker, "tb_file", json!({"year": year, "name": "tb.csv", "data": data})).await.unwrap();
+        o.act(&o.maker, "tb_accept", json!({"year": year})).await.unwrap();
+        let find = |v: &Value| v["ledgers"].as_array().unwrap().iter().find(|l| l["name"] == "Interest income").cloned().unwrap();
+        let l = find(&o.year(year).await);
+        o.act(&o.maker, "confirm", json!({"year": year, "ids": [l["id"]], "code": "IA_PL004"})).await.unwrap();
+        if year == last {
+            o.act(&o.maker, "category", json!({"year": year, "id": l["id"], "category": "operating"})).await.unwrap();
+        } else {
+            assert_eq!(find(&o.year(year).await)["category"], "operating");
+        }
+    }
     let v = o.year(y).await;
     assert_eq!(v["new_format_applies"], true);
     assert!(v["gates"].as_array().unwrap().iter().any(|g| g["label"] == "Format" && g["ok"] == false));

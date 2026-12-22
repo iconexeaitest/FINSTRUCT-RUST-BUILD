@@ -93,6 +93,8 @@ pub struct Pack {
     pub soce: Sheet,
     pub cfs: Sheet,
     pub pl118: Sheet,
+    /// Each profit and loss heading of Division II, split by where Ind AS 118 puts it, for both years.
+    pub recon: Sheet,
     pub notes: Vec<Sheet>,
     pub moved: Vec<Moved>,
     pub eps: Eps,
@@ -108,7 +110,7 @@ impl Pack {
         self.values.get(key).and_then(|v| v[1])
     }
     pub fn sheets(&self) -> impl Iterator<Item = &Sheet> {
-        [&self.bs, &self.pl, &self.oci, &self.soce, &self.cfs, &self.pl118].into_iter().chain(&self.notes)
+        [&self.bs, &self.pl, &self.oci, &self.soce, &self.cfs, &self.pl118, &self.recon].into_iter().chain(&self.notes)
     }
 }
 
@@ -403,9 +405,9 @@ pub fn build(books: &Books) -> Pack {
 
     let soce = changes_in_equity(&by_code, &notes);
     let cfs = cashflow::build(books, &live);
-    let (pl118, moved) = ind_as_118(books, master, &pl_heads, &head_note);
+    let (pl118, recon, moved) = ind_as_118(books, master, &pl_heads, &head_note);
 
-    let mut pack = Pack { bs, pl, oci, soce, cfs, pl118, notes, moved, eps: Eps { basic: [None; 2], diluted: [None; 2] }, values: HashMap::new() };
+    let mut pack = Pack { bs, pl, oci, soce, cfs, pl118, recon, notes, moved, eps: Eps { basic: [None; 2], diluted: [None; 2] }, values: HashMap::new() };
     evaluate(&mut pack, books, &by_code);
     let shares = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).filter(|v| *v > 0);
     let per = |p: Option<Paise>, s: Option<i64>| Some(div_round(p?, s?));
@@ -495,12 +497,15 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
     s
 }
 
-fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap<String, u32>) -> (Sheet, Vec<Moved>) {
+fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap<String, u32>) -> (Sheet, Sheet, Vec<Moved>) {
     let mut s = Sheet::new("p118", "Statement of Profit or Loss, Ind AS 118");
     let mut moved = Vec::new();
+    let mut recon = Sheet::new("r118", "Reconciliation of the two profit and loss formats");
     // category -> heading -> terms, expenses negative
     let mut lines: BTreeMap<Category, Vec<(String, String, Option<u32>, Vec<Term>)>> = BTreeMap::new();
     for h in heads {
+        // where the heading goes -> terms
+        let mut parts: Vec<(String, Vec<Term>)> = Vec::new();
         for l in &h.codes {
             let rule = master.category(&l.code);
             let ledgers: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code).collect();
@@ -516,6 +521,11 @@ fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap
                     ("Tax expense", _) => "Income taxes".into(),
                     (other, _) => other.to_string(),
                 };
+                let to = format!("{}: {label}", if cat == Category::IncomeTaxes { "Income taxes".to_string() } else { format!("{cat:?}") });
+                match parts.iter_mut().find(|x| x.0 == to) {
+                    Some(x) => x.1.extend(terms.clone()),
+                    None => parts.push((to, terms.clone())),
+                }
                 let list = lines.entry(cat).or_default();
                 let note = notes.get(&h.key).copied();
                 match list.iter_mut().find(|x| x.1 == label) {
@@ -564,7 +574,18 @@ fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap
                 }
             }
         }
+        if notes.contains_key(&h.key) {
+            recon.head(RowKind::Group, &sentence(&h.first.heading));
+            for (to, terms) in parts {
+                recon.add(RowKind::Line, &format!("r118.{}.{}", h.key, slug(&to)), &to, None, terms);
+            }
+            let sign = if h.first.group == "Income" || h.first.group.starts_with("Discontinued") { 1 } else { -1 };
+            recon.add(RowKind::Subtotal, &format!("r118.{}", h.key), "As shown under Division II", None, vec![line(&h.key, sign)]);
+        }
     }
+    recon.head(RowKind::Group, "Profit / (loss) for the year");
+    recon.add(RowKind::Line, "r118.new", "Under Ind AS 118", None, vec![line("p118.pat", 1)]);
+    recon.add(RowKind::Total, "r118.old", "Under Division II", None, vec![line("pl.pat", 1)]);
     let mut block = |s: &mut Sheet, cat: Category, title: &str, carry: Option<&str>, key: &str, total: &str, kind: RowKind| {
         let mut t: Vec<Term> = carry.map(|c| line(c, 1)).into_iter().collect();
         if let Some(list) = lines.remove(&cat) {
@@ -586,7 +607,7 @@ fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap
     } else {
         block(&mut s, Category::IncomeTaxes, "Income taxes", Some("p118.pbt"), "p118.pat", "Profit / (loss) for the year", RowKind::Total);
     }
-    (s, moved)
+    (s, recon, moved)
 }
 
 /// Works out every line for both years. Lines may refer to lines that come later.
@@ -676,7 +697,7 @@ fn evaluate(pack: &mut Pack, books: &Books, by_code: &HashMap<&str, [Paise; 2]>)
         pack.values.insert(k, v);
     }
     let values = &pack.values;
-    for s in [&mut pack.bs, &mut pack.pl, &mut pack.oci, &mut pack.soce, &mut pack.cfs, &mut pack.pl118].into_iter().chain(&mut pack.notes) {
+    for s in [&mut pack.bs, &mut pack.pl, &mut pack.oci, &mut pack.soce, &mut pack.cfs, &mut pack.pl118, &mut pack.recon].into_iter().chain(&mut pack.notes) {
         for l in &mut s.lines {
             if let Some(v) = values.get(&l.key) {
                 [l.cy, l.py] = *v;
