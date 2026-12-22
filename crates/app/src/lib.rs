@@ -1,9 +1,11 @@
-//! The local FinStruct server.
+//! FinStruct behind its screens: the database, the rules on who may do what, and the routes.
 pub mod actions;
 pub mod ai;
 pub mod db;
 pub mod model;
+pub mod place;
 pub mod secrets;
 pub mod settings;
 pub mod trial;
 pub mod web;
+pub mod window;

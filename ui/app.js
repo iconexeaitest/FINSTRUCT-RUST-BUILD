@@ -242,23 +242,32 @@ function go(r) {
 }
 function tabOf(list) { const t = S.tab[S.screen]; return list.some(x => x.id === t) ? t : list[0].id; }
 
+/* A folder: typed, or chosen in a window of the system when the program has its own window. */
+const folderField = value => field('Folder', `<span class="withbtn">${input('folder', value, 'spellcheck="false"')}${S.state.window ? '<button type="button" class="btn" data-folder>Browse</button>' : ''}</span>`, true, 'Any folder or drive you trust. The client data in it is encrypted. On a network or synced folder, open FinStruct on one computer at a time.');
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-folder]'); if (b) guard(async () => { const v = await api('pick_folder', {}); if (v.folder) b.parentElement.querySelector('input').value = v.folder; }); });
+
 function signIn(root) {
   const setup = S.state.setup;
+  const place = setup ? `<h2>Where the data is kept</h2><div class="form">${folderField(S.state.folder)}</div>` : '';
   const pass = (n, l) => field(l, `<input name="${n}" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>`, true);
   root.innerHTML = `<div class="gate-in"><form><h1>FinStruct</h1>${setup
-    ? `<p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>A password has at least 10 characters. It is stored only as a one-way hash, so it cannot be recovered.</p>`
-    : `<p>Sign in to continue</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div>`}<div class="msg err" hidden></div><button class="btn pri">${setup ? 'Save both people' : 'Sign in'}</button></form></div>`;
-  const f = $('form', root);
+    ? `<p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>A password has at least 10 characters. It is stored only as a one-way hash, so it cannot be recovered.</p>${place}`
+    : `<p>Sign in to continue</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div>`}<div class="msg err" hidden></div><button class="btn pri">${setup ? 'Save and start' : 'Sign in'}</button>${setup ? '<button type="button" class="btn" data-existing>Use data already in this folder</button>' : ''}</form></div>`;
+  const f = $('form', root), wrong = e => { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; };
   $('[autofocus]', f).focus();
+  // After a new computer or a new installation: the people and their passwords are in that data.
+  $('[data-existing]', f)?.addEventListener('click', () => guard(async () => {
+    try { await api('open_data', { folder: val(f, 'folder') }); await refresh(); say('The data is open. Sign in with a name and password from that office'); } catch (e) { wrong(e); }
+  }));
   f.onsubmit = ev => {
     ev.preventDefault();
     guard(async () => {
       try {
-        if (setup) await api('setup', { preparer: { name: val(f, 'p'), password: f.elements.pp.value }, reviewer: { name: val(f, 'r'), password: f.elements.rp.value } });
+        if (setup) await api('setup', { folder: val(f, 'folder'), preparer: { name: val(f, 'p'), password: f.elements.pp.value }, reviewer: { name: val(f, 'r'), password: f.elements.rp.value } });
         else { await api('login', { name: val(f, 'p'), password: f.elements.pp.value }); S.screen = 'H1'; }
         await refresh();
         if (setup) say('Both people are saved. Sign in as the preparer to begin');
-      } catch (e) { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; }
+      } catch (e) { wrong(e); }
     });
   };
 }
@@ -351,6 +360,8 @@ const COMMON = {
 async function download(path) {
   const r = await fetch('/api/' + path);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The file could not be made');
+  // The program's own window saves the file itself and says where.
+  if (S.state.window) return say('Saved to ' + (await r.json()).saved);
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await r.blob());
   a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || 'FinStruct';

@@ -21,13 +21,13 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 getrandom = "0.3"
 anthropic = { version = "0.4.0", default-features = false, features = ["rustls", "schemars"] }
 schemars = "1"
+tower = { version = "0.5", features = ["util"] }
 ureq = { version = "2", features = ["json"] }
 
 [target.'cfg(windows)'.dependencies]
 windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Security_Credentials"] }
 
 [dev-dependencies]
-tower = { version = "0.5", features = ["util"] }
 http-body-util = "0.1"
 anthropic = { version = "0.4.0", features = ["test-util"] }
 csv = "1"

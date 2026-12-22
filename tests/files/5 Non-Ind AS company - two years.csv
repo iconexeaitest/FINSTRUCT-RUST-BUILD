@@ -1,0 +1,81 @@
+Ref code,Name as per Books,Final Closing CY,Prev Year Figure
+CO_EL001,Equity share capital,-50000000,-50000000
+CO_EL005,Securities premium,-20000000,-20000000
+CO_EL007,Profit and loss account - opening balance (deficit),81300000,80150000
+CO_EL010,Term loan - Tamilnad Bank,-60000000,-75000000
+CO_EL014,Unsecured loan - Mr K Venkatesan (promoter director),-45000000,-35000000
+CO_EL022,Current maturities of term loan,-15000000,-15000000
+CO_EL020,Cash credit - Tamilnad Bank,-77000000,-78000000
+CO_EL026,Sri Lakshmi Spinning Mills - creditor,-12000000,-10000000
+CO_EL026,Sundry creditors - others,-58000000,-70000000
+CO_EL025,Sundry creditors - micro and small enterprises,-14000000,-14000000
+CO_EL028,GST TDS and PF ESI payable,-9000000,-6500000
+CO_EL029,Salaries and wages payable,-6000000,-4500000
+CO_EL030,Interest accrued and due - term loan,-7500000,-3000000
+CO_EL018,Provision for gratuity - long term,-4000000,-3500000
+CO_EL027,Advances from customers,-5500000,-3000000
+CO_EL034,Provision for expenses,-1500000,-1200000
+CO_AS001,Freehold land,18000000,18000000
+CO_AS003,Factory building,35000000,35000000
+CO_AS004,Plant and machinery,120000000,118000000
+CO_AS005,Furniture and fixtures,4000000,4000000
+CO_AS006,Vehicles,6000000,6000000
+CO_AS008,Computers and IT equipment,3500000,3200000
+CO_AS009,Electrical installations,8000000,8000000
+CO_AS046,Accumulated depreciation - tangible assets,-92000000,-80000000
+CO_AS012,Computer software,1500000,1500000
+CO_AS047,Accumulated amortisation - software,-1200000,-1000000
+CO_AS015,Capital work in progress,2000000,3000000
+CO_AS022,Security deposits - EB and landlord,2500000,2500000
+CO_AS028,Raw materials - cotton and yarn,32000000,40000000
+CO_AS029,Work in progress,9000000,11000000
+CO_AS030,Finished goods,28000000,34000000
+CO_AS032,Stores spares and packing,3000000,3500000
+CO_AS033,Trade receivables - less than six months,62000000,70000000
+CO_AS034,Trade receivables - over six months,21000000,14000000
+CO_AS052,Allowance for doubtful debts,-6000000,-3500000
+CO_AS035,Cash on hand,150000,200000
+CO_AS036,Balance with bank - current account,1200000,2100000
+CO_AS038,Advances to suppliers,6500000,7000000
+CO_AS039,Prepaid expenses,1800000,1500000
+CO_AS040,Advance tax and TDS receivable,2400000,2200000
+CO_AS042,GST input tax credit,7000000,6000000
+CO_AS044,Other receivables,1350000,1200000
+CO_PL001,Sales - yarn and fabric,-240000000,-265000000
+CO_PL004,Scrap and waste sales,-3000000,-3500000
+CO_PL005,Interest income,-200000,-300000
+CO_PL010,Miscellaneous income,-400000,-250000
+CO_PL011,Sundry balances written back,-300000,-150000
+CO_PL103,Opening stock - raw materials,40000000,38000000
+CO_PL104,Purchases of raw materials,142000000,162000000
+CO_PL105,Less closing stock - raw materials,-32000000,-40000000
+CO_PL013,Packing materials consumed,5000000,5500000
+CO_PL015,Opening stock - finished goods,34000000,30000000
+CO_PL016,Opening stock - work in progress,11000000,10000000
+CO_PL018,Less closing stock - finished goods,-28000000,-34000000
+CO_PL019,Less closing stock - work in progress,-9000000,-11000000
+CO_PL021,Salaries and wages,30000000,31000000
+CO_PL022,Bonus and incentives,2000000,2200000
+CO_PL023,Contribution to PF and ESI,2800000,2900000
+CO_PL024,Gratuity expense,900000,800000
+CO_PL026,Staff welfare,1100000,1200000
+CO_PL027,Directors remuneration,3600000,3600000
+CO_PL028,Interest on term loan,7200000,8400000
+CO_PL029,Interest on cash credit,9800000,8600000
+CO_PL031,Bank charges,1200000,1000000
+CO_PL033,Depreciation on tangible assets,12000000,12500000
+CO_PL034,Amortisation of software,200000,200000
+CO_PL035,Power and fuel,14000000,15000000
+CO_PL036,Repairs - plant and machinery,3000000,3200000
+CO_PL039,Rent,2400000,2400000
+CO_PL040,Rates and taxes,600000,500000
+CO_PL041,Insurance,1100000,1000000
+CO_PL043,Telephone and internet,400000,450000
+CO_PL044,Travelling and conveyance,1300000,1500000
+CO_PL045,Legal and professional fees,1500000,1200000
+CO_PL046,Audit fee,500000,500000
+CO_PL049,Freight and forwarding,4500000,5200000
+CO_PL050,Bad debts written off,1000000,800000
+CO_PL051,Provision for doubtful debts,2500000,1500000
+CO_PL057,Miscellaneous expenses,1800000,1900000
+CO_PL048,Commission and brokerage,2000000,2300000

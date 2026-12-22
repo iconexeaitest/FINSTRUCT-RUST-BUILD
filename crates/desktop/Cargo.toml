@@ -1,0 +1,30 @@
+[package]
+name = "finstruct-desktop"
+description = "FinStruct"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "FinStruct"
+path = "src/main.rs"
+
+[features]
+# For the test on a build machine only: lets a test drive the window. Never in a build for users.
+driven = []
+
+[dependencies]
+finstruct = { path = "../app" }
+tauri = { version = "2.13", default-features = false, features = ["wry", "common-controls-v6"] }
+
+[target.'cfg(windows)'.dependencies]
+rfd = { version = "0.15", default-features = false, features = ["common-controls-v6"] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+tauri = { version = "2.13", default-features = false, features = ["x11"] }
+
+[build-dependencies]
+tauri-build = { version = "2", default-features = false }
+
+[lints]
+workspace = true

@@ -1,4 +1,4 @@
-// Drives a real Chrome over its debugging port. No packages needed.
+// Drives a real Chrome over its debugging port, or, with ATTACH=<port>, the program's own window. No packages needed.
 import { spawn } from 'node:child_process';
 import { mkdtempSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,10 +6,12 @@ import { join } from 'node:path';
 
 export const wait = ms => new Promise(r => setTimeout(r, ms));
 export async function open(url, { width = 1440, height = 900, port = 9333, downloads } = {}) {
+  const own = process.env.ATTACH;
+  if (own) port = own;
   const dir = mkdtempSync(join(tmpdir(), 'fs-chrome-'));
-  const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--no-first-run', '--no-proxy-server', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
+  const chrome = !own && spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--no-first-run', '--no-proxy-server', `--remote-debugging-port=${port}`, `--user-data-dir=${dir}`, `--window-size=${width},${height}`, 'about:blank'], { stdio: 'ignore' });
   let list;
-  for (let i = 0; i < 80 && !list; i++) { await wait(150); list = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).catch(() => null); }
+  for (let i = 0; i < 200 && !list; i++) { await wait(300); list = await fetch(`http://127.0.0.1:${port}/json`).then(r => r.json()).catch(() => null); }
   const ws = new WebSocket(list.find(t => t.type === 'page').webSocketDebuggerUrl);
   await new Promise(r => { ws.onopen = r; });
   let id = 0, chooser = null;
@@ -26,7 +28,7 @@ export async function open(url, { width = 1440, height = 900, port = 9333, downl
   await Promise.all(['Page', 'Runtime', 'Log', 'DOM'].map(d => send(d + '.enable')));
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: +process.env.SCALE || 1, mobile: false });
   if (downloads) await send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: downloads });
-  await send('Page.navigate', { url });
+  if (!own) await send('Page.navigate', { url });
   const js = async code => {
     const r = await send('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true });
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
@@ -67,6 +69,6 @@ export async function open(url, { width = 1440, height = 900, port = 9333, downl
     await send('DOM.setFileInputFiles', { files: [path], backendNodeId: await chosen });
     await wait(300); await idle();
   };
-  const close = async () => { ws.close(); chrome.kill(); await wait(400); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); };
+  const close = async () => { ws.close(); if (chrome) chrome.kill(); await wait(400); rmSync(dir, { recursive: true, force: true, maxRetries: 5 }); };
   return { js, until, idle, click, type, key, shot, file, send, problems, close };
 }

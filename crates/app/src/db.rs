@@ -42,6 +42,12 @@ fn unlocks(path: &std::path::Path, key: &str) -> rusqlite::Result<Connection> {
     Ok(c)
 }
 
+const OPEN_ALREADY: &str = "FinStruct is already open with this data, here or on another computer. Close it there first";
+
+fn in_use(e: &rusqlite::Error) -> bool {
+    matches!(e.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked))
+}
+
 fn is_plain(path: &std::path::Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 16];
@@ -55,8 +61,10 @@ pub fn open(path: &std::path::Path) -> Result<Connection, String> {
     let exists = path.metadata().is_ok_and(|m| m.len() > 0);
     let plain = exists && is_plain(path);
     if exists && !plain {
-        if let Some(c) = key().and_then(|k| unlocks(path, &k).ok()) {
-            return prepare(c);
+        match key().map(|k| unlocks(path, &k)) {
+            Some(Ok(c)) => return prepare(c),
+            Some(Err(e)) if in_use(&e) => return Err(OPEN_ALREADY.into()),
+            _ => {}
         }
         let note = path.with_file_name("recovery-key.txt");
         let given = std::fs::read_to_string(&note).unwrap_or_default().trim().to_lowercase();
@@ -115,8 +123,9 @@ fn encrypt(path: &std::path::Path, key: &str) -> Result<(), Box<dyn std::error::
     Ok(())
 }
 
+/// One program at a time holds the file, and no side files are kept, so the folder may be on a network drive.
 pub fn prepare(c: Connection) -> Result<Connection, String> {
-    c.execute_batch("PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")
+    c.execute_batch("PRAGMA locking_mode=EXCLUSIVE; PRAGMA journal_mode=DELETE; PRAGMA foreign_keys=ON; PRAGMA synchronous=FULL;")
         .and_then(|_| c.execute_batch(SCHEMA))
         .and_then(|_| {
             // Databases made by earlier versions.
@@ -132,7 +141,7 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
             }
             Ok(())
         })
-        .map_err(|e| format!("The database could not be prepared: {e}"))?;
+        .map_err(|e| if in_use(&e) { OPEN_ALREADY.into() } else { format!("The database could not be prepared: {e}") })?;
     Ok(c)
 }
 

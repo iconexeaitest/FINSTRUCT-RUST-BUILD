@@ -1,12 +1,14 @@
 // Takes one client of each format outside Ind AS through the screens in a real browser.
 //   node tests/e2e/formats.mjs <address> <folder for pictures>
+// DATA_TO=<folder> keeps the data there from the first screen, and moves it to a second folder at the end.
 // The program must be new (an empty data folder).
 import { open, wait } from './chrome.mjs';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const [address, folder] = process.argv.slice(2);
-const out = resolve(folder), data = new URL('../data/formats/', import.meta.url).pathname;
+const out = resolve(folder), data = fileURLToPath(new URL('../data/formats/', import.meta.url));
 mkdirSync(out, { recursive: true });
 const p = await open(address), stages = [];
 const { js, click, type, until } = p;
@@ -32,6 +34,9 @@ const ALL = [
 try {
   await until("document.querySelector('.gate-in')");
   for (const [n, v] of [['p', 'Asha Rao'], ['pp', 'prepare-2026'], ['r', 'Vikram Shah'], ['rp', 'review-2026x']]) await type(`[name=${n}]`, v);
+  const to = process.env.DATA_TO;
+  if (to) await type('[name=folder]', to);
+  await shot('first-start', 'The first start: the two people, and the folder for the data.');
   await click('.btn.pri'); await until('!S.state.setup');
   await type('[name=p]', 'Asha Rao'); await type('[name=pp]', 'prepare-2026'); await click('.gate-in .btn.pri'); await until('S.state.user');
   for (const [id, name, entity, division, format, n] of ALL) {
@@ -66,6 +71,15 @@ try {
     await js("fetch('/api/export/'+S.y.id).then(r=>{if(!r.ok)throw new Error('no Excel')})");
   }
   await goTo('H1'); await fits('H1'); await shot('home', 'The home dashboard with every category at work.');
+  if (to) {
+    await is('S.state.office.data', to, 'the folder chosen at the first start');
+    await js("api('logout',{}).then(()=>{S.y=null;return refresh()})"); await until('!S.state.user');
+    await type('[name=p]', 'Vikram Shah'); await type('[name=pp]', 'review-2026x'); await click('.gate-in .btn.pri'); await until('S.state.user');
+    await goTo('S1'); await click('.strip button', 'Office and security'); await click('[data-act=move]');
+    await type('.dlg [name=folder]', to + ' 2'); await shot('move-data', 'The reviewer moves the data to another folder.');
+    await click('.dlg .btn.pri', 'Move the data'); await until(`S.state.office.data===${JSON.stringify(to + ' 2')}`);
+    await is('[S.state.clients.length,S.state.audit_ok]', [6, true], 'everything is in the new folder');
+  }
   if (p.problems.length) throw new Error('Browser errors: ' + p.problems.join('\n'));
   writeFileSync(join(out, 'stages.json'), JSON.stringify(stages, null, 1));
   console.log(`Passed. ${stages.length} pictures in ${out}`);

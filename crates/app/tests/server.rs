@@ -371,12 +371,16 @@ async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
 async fn the_audit_trail_cannot_be_changed_unseen() {
     let o = Office::new("audit").await;
     let y = o.mapped().await;
-    let c = Connection::open(&o.file).unwrap();
+    assert!(o.get(&format!("/api/audit/{y}")).await.1.as_array().unwrap().len() > 4);
+    assert_eq!(o.get("/api/state").await.1["audit_ok"], true);
+    // While the program runs, it alone holds the file.
+    assert!(db::open(&o.file).unwrap_err().contains("already open"));
+    let file = o.file.with_extension("tampered");
+    std::fs::copy(&o.file, &file).unwrap();
+    let c = Connection::open(&file).unwrap();
     c.execute_batch(&format!("PRAGMA key = \"x'{}'\";", db::key().unwrap())).unwrap();
     assert!(c.execute("UPDATE audit SET detail='x'", []).is_err());
     assert!(c.execute("DELETE FROM audit", []).is_err());
-    assert!(o.get(&format!("/api/audit/{y}")).await.1.as_array().unwrap().len() > 4);
-    assert_eq!(o.get("/api/state").await.1["audit_ok"], true);
     // Someone with the file who takes the guards off is still seen.
     let guards: Vec<String> =
         c.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND tbl_name='audit'").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
@@ -385,7 +389,9 @@ async fn the_audit_trail_cannot_be_changed_unseen() {
         c.execute(&format!("DROP TRIGGER \"{g}\""), []).unwrap();
     }
     assert_eq!(c.execute("UPDATE audit SET detail='nothing happened' WHERE rowid=3", []).unwrap(), 1);
-    assert_eq!(o.get("/api/state").await.1["audit_ok"], false);
+    drop(c);
+    assert!(db::audit_break(&db::open(&file).unwrap()).unwrap().is_some());
+    let _ = std::fs::remove_file(file);
 }
 
 #[tokio::test]
@@ -454,9 +460,11 @@ async fn the_database_is_encrypted_on_the_disk() {
     let o = Office::new("encrypted").await;
     let key = o.act(&o.checker, "recovery_key", json!({})).await.unwrap()["key"].as_str().unwrap().to_string();
     let backup = o.act(&o.checker, "backup_now", json!({})).await.unwrap()["file"].as_str().unwrap().to_string();
-    for file in [o.file.clone(), backup.into()] {
-        // What is not written into the file yet stands in the log beside it.
-        let bytes = [std::fs::read(&file).unwrap(), std::fs::read(file.with_extension("db-wal")).unwrap_or_default()].concat();
+    // The program holds the file while it runs, so a copy is looked at.
+    let copy = o.file.with_extension("copy");
+    std::fs::copy(&o.file, &copy).unwrap();
+    for file in [copy, backup.into()] {
+        let bytes = std::fs::read(&file).unwrap();
         assert!(bytes.len() > 4096 && !bytes.starts_with(b"SQLite format 3") && !bytes.windows(4).any(|w| w == b"Asha"), "{}", file.display());
         let c = rusqlite::Connection::open(&file).unwrap();
         assert!(c.query_row("SELECT count(*) FROM users", [], |r| r.get::<_, i64>(0)).is_err(), "it does not open without the key");

@@ -1,0 +1,59 @@
+Ref code,Name as per Books,Final Closing CY,Prev Year Figure
+NC_EL001,Proprietor capital - opening balance,-3850000,-2720000
+PR_EL007,Capital introduced during the year,-500000,0
+NC_AS003,Drawings - proprietor,3000000,2800000
+PR_EL005,Term loan - Lakeview Bank (secured),-4000000,-5000000
+PR_EL127,Current maturities of term loan,-1000000,-1000000
+PR_EL009,Bank overdraft - Lakeview Bank,-4500000,-3500000
+PR_EL123,Loan from relative - Mrs Lalitha Rao,-1500000,-1500000
+NC_EL007,Sundaram Pharma Distributors - creditor,-3600000,-3500000
+NC_EL007,Sundry creditors - others,-3000000,-2800000
+PR_EL011,Sundry creditors - micro and small enterprises,-700000,-800000
+NC_EL010,GST and TDS payable,-250000,-300000
+NC_EL008,Outstanding expenses,-350000,-400000
+NC_EL009,Advances from customers,-120000,-150000
+PR_AS134,Shop premises,6000000,6000000
+PR_AS135,Refrigeration and equipment,1800000,1500000
+PR_AS136,Furniture and fixtures,1500000,1400000
+PR_AS138,Computers and billing system,700000,600000
+PR_AS137,Vehicle - delivery,800000,800000
+PR_AS005,Accumulated depreciation,-3900000,-3200000
+PR_AS141,Security deposit - drug licence and electricity,400000,400000
+NC_AS017,Stock-in-trade - medicines and surgicals,11500000,10500000
+NC_AS018,Sundry debtors - institutions,3200000,2800000
+NC_AS015,Cash on hand,120000,150000
+NC_AS016,Balance with bank - current account,1385000,1200000
+NC_AS019,Advances to suppliers,300000,250000
+NC_AS020,Prepaid expenses and GST input credit,450000,400000
+NC_IN001,Sales - medicines,-52000000,-47000000
+NC_IN001,Sales - surgical and general,-8000000,-7000000
+NC_IN002,Incentives and discount from companies,-900000,-800000
+NC_IN002,Rent income - sublet counter,-360000,-360000
+PR_PL101,Interest income,-200000,-180000
+NC_EX003,Opening stock,10500000,9000000
+NC_EX004,Purchases - medicines,43000000,38500000
+NC_EX004,Purchases - surgical and general,6000000,5500000
+NC_IN005,Less closing stock,-11500000,-10500000
+NC_EX006,Salaries - pharmacists,2700000,2400000
+NC_EX006,Salaries - sales and helpers,1650000,1500000
+NC_EX006,Staff welfare,140000,120000
+NC_EX007,Interest on term loan,600000,700000
+NC_EX007,Interest on overdraft,450000,500000
+NC_EX007,Bank charges and card fees,200000,180000
+NC_EX008,Depreciation,700000,600000
+NC_EX009,Shop rent,1020000,960000
+NC_EX009,Electricity,300000,280000
+NC_EX009,Insurance,120000,110000
+NC_EX009,Telephone and internet,95000,90000
+NC_EX009,Licence and registration fees,65000,60000
+NC_EX009,Packing materials,170000,150000
+NC_EX009,Delivery and freight,250000,220000
+NC_EX009,Repairs and maintenance,150000,140000
+NC_EX009,Audit fee,60000,60000
+NC_EX009,Professional fees,90000,80000
+NC_EX009,Advertisement,120000,110000
+NC_EX009,Printing and stationery,75000,70000
+NC_EX009,Software AMC,100000,90000
+NC_EX009,Expiry and breakage written off,330000,300000
+NC_EX009,Bad debts written off,50000,60000
+NC_EX009,Miscellaneous expenses,140000,130000

@@ -1,0 +1,77 @@
+//! The door between the program's own window and the server code. The window hands its requests over inside the
+//! program, so there is no address or port on the computer that a browser or another program could reach.
+use crate::web::{router, App};
+use axum::body::{to_bytes, Body};
+use axum::http::{header, HeaderValue, Request, Response, StatusCode};
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, PoisonError};
+use tower::ServiceExt;
+
+pub struct Door {
+    app: Arc<App>,
+    /// Where a finished file goes.
+    downloads: PathBuf,
+    /// The sign-in stays on this side; the page never holds it.
+    session: Mutex<Option<HeaderValue>>,
+}
+
+impl Door {
+    pub fn new(app: Arc<App>, downloads: PathBuf) -> Self {
+        Door { app, downloads, session: Mutex::new(None) }
+    }
+
+    pub async fn answer(&self, ask: Request<Vec<u8>>) -> Response<Vec<u8>> {
+        let (mut head, body) = ask.into_parts();
+        // The window's own address, such as finstruct.localhost, means nothing to the routes.
+        let path = head.uri.path_and_query().map_or("/", |p| p.as_str()).to_string();
+        head.uri = path.parse().unwrap_or_default();
+        head.headers.remove(header::COOKIE);
+        if let Some(s) = self.session.lock().unwrap_or_else(PoisonError::into_inner).clone() {
+            head.headers.insert(header::COOKIE, s);
+        }
+        let Ok(reply) = router(self.app.clone()).oneshot(Request::from_parts(head, Body::from(body))).await;
+        let (mut head, body) = reply.into_parts();
+        if let Some(s) = head.headers.remove(header::SET_COOKIE) {
+            let pair = s.to_str().ok().and_then(|t| t.split(';').next()).filter(|t| !t.ends_with('='));
+            *self.session.lock().unwrap_or_else(PoisonError::into_inner) = pair.and_then(|p| HeaderValue::from_str(p).ok());
+        }
+        let Ok(bytes) = to_bytes(body, usize::MAX).await else {
+            return plain(StatusCode::INTERNAL_SERVER_ERROR, "The answer could not be read");
+        };
+        let name = head.headers.get(header::CONTENT_DISPOSITION).and_then(|v| v.to_str().ok()?.split('"').nth(1).map(str::to_string));
+        if let Some(name) = name {
+            return match self.keep(&name, &bytes) {
+                Ok(file) => told(StatusCode::OK, "saved", &file.display().to_string()),
+                Err(e) => plain(StatusCode::INTERNAL_SERVER_ERROR, &format!("The file could not be saved to {}: {e}", self.downloads.display())),
+            };
+        }
+        Response::from_parts(head, bytes.into())
+    }
+
+    /// Saves under the name, or the name with a number when it is taken.
+    fn keep(&self, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
+        use std::io::Write;
+        std::fs::create_dir_all(&self.downloads)?;
+        let (stem, kind) = name.rsplit_once('.').unwrap_or((name, "txt"));
+        let mut n = 1;
+        loop {
+            let file = self.downloads.join(if n == 1 { format!("{stem}.{kind}") } else { format!("{stem} ({n}).{kind}") });
+            match std::fs::File::create_new(&file) {
+                Ok(mut f) => return f.write_all(bytes).map(|()| file),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => n += 1,
+                Err(e) => return Err(e),
+            }
+        }
+    }
+}
+
+fn told(code: StatusCode, key: &str, text: &str) -> Response<Vec<u8>> {
+    let mut r = Response::new(serde_json::json!({ key: text }).to_string().into_bytes());
+    *r.status_mut() = code;
+    r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
+    r
+}
+
+fn plain(code: StatusCode, text: &str) -> Response<Vec<u8>> {
+    told(code, "error", text)
+}

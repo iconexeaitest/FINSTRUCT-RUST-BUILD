@@ -2,6 +2,7 @@
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
+use crate::place;
 use crate::settings;
 use crate::trial;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
@@ -17,13 +18,19 @@ use finstruct_engine::{build, Master};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::HashMap;
+use std::path::PathBuf;
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
 pub struct App {
     pub db: Mutex<Connection>,
-    pub port: u16,
+    /// The port of the development server. The installed program has none.
+    port: Option<u16>,
+    /// The folder that remembers where the data is.
+    pub home: Option<PathBuf>,
+    /// Lets a person choose a folder in a window of the system.
+    pick: Option<Pick>,
     sessions: Mutex<HashMap<String, (i64, Instant)>>,
     /// Wrong passwords in a row, and when the last one was.
     misses: Mutex<(u32, Option<Instant>)>,
@@ -31,9 +38,22 @@ pub struct App {
     cache: Mutex<Cache>,
 }
 
+type Pick = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+
 impl App {
+    fn make(db: Connection, port: Option<u16>, home: Option<PathBuf>, pick: Option<Pick>) -> Arc<Self> {
+        Arc::new(App { db: Mutex::new(db), port, home, pick, sessions: Default::default(), misses: Default::default(), pending: Default::default(), cache: Default::default() })
+    }
     pub fn new(db: Connection, port: u16) -> Arc<Self> {
-        Arc::new(App { db: Mutex::new(db), port, sessions: Default::default(), misses: Default::default(), pending: Default::default(), cache: Default::default() })
+        Self::make(db, Some(port), None, None)
+    }
+    /// For development and tests: the screens in a browser.
+    pub fn served(db: Connection, home: PathBuf, port: u16) -> Arc<Self> {
+        Self::make(db, Some(port), Some(home), None)
+    }
+    /// For the installed program, which answers only its own window.
+    pub fn in_window(db: Connection, home: PathBuf, pick: Pick) -> Arc<Self> {
+        Self::make(db, None, Some(home), Some(pick))
     }
 }
 type S = State<Arc<App>>;
@@ -69,6 +89,9 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/ui/{*path}", get(|Path(p): Path<String>| async move { page(&p) }))
         .route("/api/state", get(state))
         .route("/api/setup", post(setup))
+        .route("/api/open_data", post(open_data))
+        .route("/api/pick_folder", post(pick_folder))
+        .route("/api/move_data", post(move_data))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
         .route("/api/year/{id}", get(year))
@@ -109,12 +132,15 @@ async fn only_here(State(app): S, req: Request, next: Next) -> Response {
     r
 }
 
-fn from_this_computer(port: u16, req: &Request) -> bool {
+fn from_this_computer(port: Option<u16>, req: &Request) -> bool {
+    let marked = req.method() == "GET" || req.headers().contains_key("x-finstruct");
+    // With no port there is nobody else to ask: the request came from the program's own window.
+    let Some(port) = port else { return marked };
     let text = |h: header::HeaderName| req.headers().get(h).and_then(|v| v.to_str().ok());
     let mine = |s: &str| s == format!("127.0.0.1:{port}") || s == format!("localhost:{port}");
     let host = text(header::HOST).is_some_and(mine);
     let origin = text(header::ORIGIN).is_none_or(|o| o.strip_prefix("http://").is_some_and(mine));
-    host && origin && (req.method() == "GET" || req.headers().contains_key("x-finstruct"))
+    host && origin && marked
 }
 
 fn cookie(h: &HeaderMap) -> Option<String> {
@@ -149,7 +175,10 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         let who = user(&app, &h).ok();
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let users: i64 = c.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))?;
-        let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string()});
+        let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string(), "window": app.pick.is_some()});
+        if users == 0 {
+            out["folder"] = json!(folder_of(&c));
+        }
         let Some(who) = who else { return Ok(Json(out)) };
         let clients = model::clients(&c).map_err(bad)?;
         let mut years = Vec::new();
@@ -175,7 +204,7 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         };
         out["office"] = json!({
             "settings": office, "defaults": settings::Settings::default(), "ai_key": crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
-            "data": c.path().unwrap_or(""), "last_backup": db::setting(&c, "last_backup"),
+            "data": folder_of(&c), "last_backup": db::setting(&c, "last_backup"),
             "ai_log": list("SELECT at,who,model,sent,result FROM ai_log ORDER BY id DESC LIMIT 50")?,
             "changes": list("SELECT at,who,action,detail FROM audit WHERE action LIKE 'Settings%' OR action LIKE 'AI key%' ORDER BY id DESC LIMIT 100")?,
         });
@@ -208,6 +237,12 @@ async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
         if b["preparer"]["password"] == b["reviewer"]["password"] {
             return Err(bad("The two passwords must differ"));
         }
+        if let Some(folder) = b["folder"].as_str().filter(|f| !f.trim().is_empty()) {
+            if !new_office(&app)? {
+                return Err(bad("The two people are already set up"));
+            }
+            place::move_to(&app, "Setup", folder).map_err(bad)?;
+        }
         let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let tx = c.transaction().map_err(|e| bad(dberr(e)))?;
         let n: i64 = tx.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))?;
@@ -221,6 +256,43 @@ async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
         .map_err(|e| bad(dberr(e)))?;
         tx.commit().map_err(|e| bad(dberr(e)))?;
         Ok(Json(json!({})))
+    })
+    .await
+}
+
+fn folder_of(c: &Connection) -> String {
+    c.path().and_then(|p| std::path::Path::new(p).parent()).map(|p| p.display().to_string()).unwrap_or_default()
+}
+
+/// True until the two people are set up.
+fn new_office(app: &App) -> Result<bool, Fail> {
+    app.db.lock().unwrap_or_else(PoisonError::into_inner).query_row("SELECT count(*)=0 FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))
+}
+
+/// Before the first sign-in: works with data that is already in a folder.
+async fn open_data(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || place::use_existing(&app, b["folder"].as_str().unwrap_or("")).map(|()| Json(json!({}))).map_err(bad)).await
+}
+
+async fn pick_folder(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
+    block(move || {
+        if !new_office(&app)? {
+            user(&app, &h)?;
+        }
+        let pick = app.pick.as_ref().ok_or_else(|| bad("Type the path of the folder"))?;
+        Ok(Json(json!({"folder": pick().map(|p| p.display().to_string())})))
+    })
+    .await
+}
+
+async fn move_data(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        if who.role != "reviewer" {
+            return Err(Fail(StatusCode::FORBIDDEN, "Only the reviewer can do this".into()));
+        }
+        let folder = place::move_to(&app, &who.name, b["folder"].as_str().unwrap_or("")).map_err(bad)?;
+        Ok(Json(json!({"folder": folder})))
     })
     .await
 }

@@ -295,6 +295,7 @@ td.xdiff{color:var(--open);background:color-mix(in srgb,var(--open) 9%,transpare
 .gate-in{height:100vh;display:grid;place-items:center;padding:20px}
 .gate-in form{width:min(460px,94vw);background:var(--surface);border:1px solid var(--line);border-top:3px solid var(--accent);padding:26px 28px;display:grid;gap:14px}
 .gate-in h1{margin:0;font:500 20px var(--f-head)}.gate-in p{margin:0;color:var(--ink2)}.gate-in h2{margin:8px 0 0;font:500 14px var(--f-head)}
+.withbtn{display:flex;gap:8px}.withbtn input{flex:1;min-width:0}
 .f textarea,.f input,.f select{color:var(--ink)}
 .f label{font-weight:500}
 .chk td{background:var(--sel)}

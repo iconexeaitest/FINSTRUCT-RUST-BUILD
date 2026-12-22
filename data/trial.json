@@ -2,16 +2,18 @@
  {
   "id": "A1",
   "area": "Start",
-  "title": "Start the program and add the two people",
+  "title": "Install the program, choose the data folder and add the two people",
   "who": "Both",
   "do": [
-   "Unzip the download and open finstruct.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Unzip the download and open FinStruct-0.2.0-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Open FinStruct. If you used prototype 1 on this computer, your sign-ins and clients are already there, so go to test A2.",
    "Enter a name and a password of 10 or more characters for the preparer and for the reviewer.",
-   "Choose Save both people, then sign in as the preparer."
+   "Under Where the data is kept, choose a folder. Then choose Save and start, and sign in as the preparer."
   ],
   "see": [
-   "The program opens in your browser at http://127.0.0.1:7118.",
-   "The same name or the same password for both people is refused."
+   "FinStruct opens in its own window, not in a browser, and has a shortcut on the desktop and in the Start menu.",
+   "The same name or the same password for both people is refused.",
+   "The folder you chose now holds the file finstruct.db."
   ],
   "pictures": [
    "first-run"
@@ -30,6 +32,24 @@
    "The wrong password is refused with a message. The right one opens Home."
   ],
   "pictures": []
+ },
+ {
+  "id": "A3",
+  "area": "Start",
+  "title": "Move the data to another folder",
+  "who": "Reviewer",
+  "do": [
+   "Sign in as the reviewer. Open Settings (S1), Office and security.",
+   "Beside Data folder, choose Change, pick another folder and choose Move the data."
+  ],
+  "see": [
+   "Your clients are still there, and Settings shows the new folder.",
+   "The old folder keeps the old file under a name that starts with \"finstruct moved\".",
+   "A folder that already holds FinStruct data is refused."
+  ],
+  "pictures": [
+   "move-data"
+  ]
  },
  {
   "id": "B1",
@@ -386,6 +406,62 @@
   "pictures": [
    "settings-ai",
    "settings-office"
+  ]
+ },
+ {
+  "id": "K1",
+  "area": "Other formats",
+  "title": "Take an LLP from the trial balance to its statements",
+  "who": "Preparer",
+  "do": [
+   "Add a client with the entity type LLP and year end 2026.",
+   "On C2, choose the file \"4 LLP - two years.csv\" and accept it. Confirm the heads on M1.",
+   "Open the balance sheet (F1), the profit and loss (F2) and the partners' account in Notes (N1, Placeholders)."
+  ],
+  "see": [
+   "The statements follow the LLP format: partners' funds, partners' remuneration, no earnings per share.",
+   "There is no separate Changes in equity screen."
+  ],
+  "pictures": [
+   "llp-F1",
+   "llp-F2",
+   "llp-partners"
+  ]
+ },
+ {
+  "id": "K2",
+  "area": "Other formats",
+  "title": "Leave out the cash flow statement where it is not needed",
+  "who": "Preparer",
+  "do": [
+   "In the LLP, open Cash flow (F3), choose Leave it out and give the reason.",
+   "Choose Prepare it after all."
+  ],
+  "see": [
+   "The reason is asked for, shown on the screen and kept in the audit trail.",
+   "The statement comes back complete."
+  ],
+  "pictures": [
+   "cash-flow-left-out"
+  ]
+ },
+ {
+  "id": "K3",
+  "area": "Other formats",
+  "title": "Try the other formats",
+  "who": "Preparer",
+  "do": [
+   "Add a client for each type you use, and import its file from the Test files folder: 5 Non-Ind AS company, 6 Proprietor, 7 Partnership firm, 8 AOP, 9 Trust."
+  ],
+  "see": [
+   "Each client gets its own format. A company that does not follow Ind AS gets Schedule III, Division I.",
+   "An AOP and a trust get an income and expenditure account, and a receipts and payments account to fill from the cash book."
+  ],
+  "pictures": [
+   "div1-F1",
+   "prop-F1",
+   "npo-F2",
+   "npo-receipts"
   ]
  },
  {
