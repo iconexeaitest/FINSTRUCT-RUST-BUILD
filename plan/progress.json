@@ -236,20 +236,17 @@
   },
   {
    "id": "S",
-   "name": "Study corner (proposed, not yet approved)",
+   "name": "Study corner",
    "prototype": 3,
-   "gate": "You approve the plan; every note names its source; no ICAI or IFRS standard text is stored without permission",
+   "gate": "Every entry is in our own words and links to the official full text; no ICAI or IFRS standard text is stored",
    "steps": [
     {
-     "t": "Simplified notes and search, offline",
-     "s": "later"
+     "t": "Reference library in simplified English, each entry linked to the official text",
+     "s": "later",
+     "e": "Starts after prototype 1. First entries: Schedule III Division II and Ind AS 118"
     },
     {
-     "t": "Practice questions",
-     "s": "later"
-    },
-    {
-     "t": "Offline language model, as a trial",
+     "t": "Offline language model, optional",
      "s": "later"
     }
    ]
