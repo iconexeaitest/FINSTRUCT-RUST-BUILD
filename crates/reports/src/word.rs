@@ -171,7 +171,7 @@ fn body(doc: &Doc) -> String {
             Block::Item { mark, text, level, style } => {
                 let strong = *style == Style::Bold;
                 para(
-                    &format!("{}{}", if strong { "<w:keepNext/>" } else { keep }, indent(*level, true)),
+                    &format!("{}{}{}", if strong { "<w:keepNext/>" } else { keep }, indent(*level, true), if text.contains('\n') { r#"<w:jc w:val="left"/>"# } else { "" }),
                     &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
                 )
             }

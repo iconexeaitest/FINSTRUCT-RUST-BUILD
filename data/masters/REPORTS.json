@@ -35,6 +35,20 @@
    "turnover_max": 4000000,
    "contribution_max": 2500000,
    "source": "Rule 24, Limited Liability Partnership Rules, 2009"
+  },
+  "cost_audit": {
+   "turnover_min": 1000000000,
+   "source": "Rule 4, Companies (Cost Records and Audit) Rules, 2014"
+  },
+  "committees": {
+   "capital_min": 100000000,
+   "turnover_min": 1000000000,
+   "borrowings_over": 500000000,
+   "source": "Section 178 and Rule 6, Companies (Meetings of Board and its Powers) Rules, 2014"
+  },
+  "evaluation": {
+   "capital_min": 250000000,
+   "source": "Section 134(3)(p) and Rule 8(4), Companies (Accounts) Rules, 2014"
   }
  },
  "questions": [
@@ -365,6 +379,12 @@
    "group": "AGM notice"
   },
   {
+   "key": "venue_route",
+   "kind": "text",
+   "label": "Route to the venue, with a landmark that people know",
+   "group": "AGM notice"
+  },
+  {
    "key": "previous_agm_date",
    "kind": "date",
    "label": "Date of the previous AGM",
@@ -599,7 +619,7 @@
   {
    "key": "chairman_name",
    "kind": "text",
-   "label": "Name of the director signing the Board's report",
+   "label": "Name of the chairperson or director signing the Board's report",
    "group": "Board's report"
   },
   {
@@ -612,6 +632,44 @@
    "key": "chairman_din",
    "kind": "text",
    "label": "DIN of the signing director",
+   "group": "Board's report"
+  },
+  {
+   "key": "board_signing",
+   "kind": "choice",
+   "label": "Who signs the Board's report, section 134(6)",
+   "group": "Board's report",
+   "choices": [
+    [
+     "chair",
+     "The chairperson, authorised by the Board"
+    ],
+    [
+     "two",
+     "Two directors, one of them the managing director if there is one"
+    ],
+    [
+     "only",
+     "The only director"
+    ]
+   ]
+  },
+  {
+   "key": "second_director_name",
+   "kind": "text",
+   "label": "Name of the second director signing",
+   "group": "Board's report"
+  },
+  {
+   "key": "second_director_designation",
+   "kind": "text",
+   "label": "Designation of the second director",
+   "group": "Board's report"
+  },
+  {
+   "key": "second_director_din",
+   "kind": "text",
+   "label": "DIN of the second director",
    "group": "Board's report"
   },
   {
@@ -673,13 +731,43 @@
   {
    "key": "energy_conservation",
    "kind": "text",
-   "label": "Conservation of energy: steps taken, alternate sources, capital investment",
+   "label": "Conservation of energy: steps taken and their effect",
+   "group": "Board's report"
+  },
+  {
+   "key": "energy_sources",
+   "kind": "text",
+   "label": "Conservation of energy: steps to use other sources of energy",
+   "group": "Board's report"
+  },
+  {
+   "key": "energy_investment",
+   "kind": "text",
+   "label": "Conservation of energy: capital spent on equipment that saves energy",
    "group": "Board's report"
   },
   {
    "key": "technology_absorption",
    "kind": "text",
-   "label": "Technology absorption, imports and R&D expenditure",
+   "label": "Technology absorption: efforts made",
+   "group": "Board's report"
+  },
+  {
+   "key": "technology_benefits",
+   "kind": "text",
+   "label": "Technology absorption: benefits, such as a better product or a lower cost",
+   "group": "Board's report"
+  },
+  {
+   "key": "technology_imported",
+   "kind": "text",
+   "label": "Technology imported in the last three years: what, when, and whether it is fully absorbed",
+   "group": "Board's report"
+  },
+  {
+   "key": "rnd_spending",
+   "kind": "text",
+   "label": "Expenditure on research and development",
    "group": "Board's report"
   },
   {
@@ -733,7 +821,7 @@
   {
    "key": "csr_details",
    "kind": "text",
-   "label": "Committee, web address of the policy and the annexure",
+   "label": "CSR committee, main points and web address of the policy, and the annexure with the annual report on CSR",
    "group": "Board's report"
   },
   {
@@ -775,7 +863,7 @@
   {
    "key": "statutory_auditor_appointment",
    "kind": "text",
-   "label": "Statutory auditors: firm, FRN and term of appointment",
+   "label": "Statutory auditors: firm, registration number, and the first and last year of the term",
    "group": "Board's report"
   },
   {
@@ -811,7 +899,7 @@
   {
    "key": "posh",
    "kind": "status",
-   "label": "Complaints of sexual harassment at the workplace",
+   "label": "Complaints of sexual harassment in the year: how many received, disposed of, and pending for more than ninety days",
    "group": "Board's report",
    "choices": [
     [
@@ -902,7 +990,7 @@
   {
    "key": "explanatory_statement",
    "kind": "text",
-   "label": "Explanatory statement for each item of special business, in the same order, with a line of --- between two items",
+   "label": "Explanatory statement for each item of special business, in the same order, with a line of --- between two items. Say what interest the directors, the key managerial personnel and their relatives have",
    "group": "AGM notice"
   },
   {
@@ -972,6 +1060,12 @@
    "group": "AGM notice"
   },
   {
+   "key": "evoting_process",
+   "kind": "text",
+   "label": "How a member gets the login and votes electronically, one step on each line",
+   "group": "AGM notice"
+  },
+  {
    "key": "evsn",
    "kind": "text",
    "label": "E-voting event number",
@@ -998,7 +1092,7 @@
   {
    "key": "director_reappointment_details",
    "kind": "text",
-   "label": "Directors to be appointed again: one 'Particular: detail' on each line",
+   "label": "Directors to be appointed: one 'Particular: detail' on each line, such as age, qualification, experience, terms, pay, first appointment, shareholding, relationship, meetings attended, other directorships",
    "group": "AGM notice"
   },
   {
@@ -1079,7 +1173,7 @@
   {
    "key": "audit_committee",
    "kind": "text",
-   "label": "Audit committee: composition, and any advice the Board did not accept",
+   "label": "Audit committee: names of the members, and any advice the Board did not accept",
    "group": "Board's report"
   },
   {
@@ -1241,7 +1335,7 @@
    "yes": "Not prejudicial",
    "no": "None made",
    "words_for": [],
-   "affirmative": "The terms and conditions of the grant of all loans and advances in the nature of loans are not prejudicial to the Company's interest.",
+   "affirmative": "The investments made, the guarantees provided, the security given and the terms and conditions of the grant of all loans, advances in the nature of loans and guarantees during the year, where there were any, are not prejudicial to the Company's interest.",
    "negative": "The Company has not made any investments, provided guarantees or security, or granted loans or advances in the nature of loans during the year and accordingly the reporting under clause 3(iii)(b) of the Order is not applicable."
   },
   {
@@ -1443,8 +1537,8 @@
    "words_for": [
     "negative"
    ],
-   "affirmative": "No fraud by the Company and no material fraud on the Company has been noticed or reported during the year.",
-   "negative": "The following fraud by the Company / material fraud on the Company has been noticed or reported during the year:"
+   "affirmative": "No fraud by the Company and no fraud on the Company has been noticed or reported during the year.",
+   "negative": "The following fraud by the Company or on the Company has been noticed or reported during the year:"
   },
   {
    "key": "caro_xi_b",

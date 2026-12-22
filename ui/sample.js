@@ -50,7 +50,7 @@ function sampleRecords() {
   for (const n of [0, 1]) {
     for (const [id, a, b] of [['repairs', 'plant', 'buildings'], ['auditor', 'audit', 'tax']]) if (tables[id]) { const v = cy(`t.${id}.total.${n}`), x = Math.round(v * 0.7); put(`t.${id}.${a}.${n}`, x); put(`t.${id}.${b}.${n}`, v - x); }
     if (tables.tax) { const rate = Math.round(cy(`t.tax.pbt.${n}`) * 0.25168); put(`t.tax.rate.${n}`, rate); put(`t.tax.disallowed.${n}`, cy(`t.tax.total.${n}`) - rate - cy(`t.tax.earlier.${n}`)); }
-    if (tables.csr) for (const k of ['required', 'spent']) put(`t.csr.${k}.${n}`, cy(`t.csr.charged.${n}`));
+    if (tables.csr) { put(`t.csr.required.${n}`, cy(`t.csr.charged.${n}`) / 2); put(`t.csr.spent.${n}`, cy(`t.csr.charged.${n}`)); }
   }
   ['inventories', 'repairs', 'auditor', 'tax', 'csr'].forEach(nilRest);
   if (tables.shares) {
@@ -91,7 +91,7 @@ function sampleRecords() {
   if (tables.currency) out['list.currency'] = 'US dollar, payables|USD|1500000|900000';
   if (tables.parties) {
     out['list.parties'] = 'Aarav Holdings Private Limited|Promoter group\nManaging director|Key manager';
-    out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nManaging director|Remuneration|4800000|4500000';
+    out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nManaging director|Remuneration|3000000|2400000';
     out['list.owed'] = 'Aarav Holdings Private Limited|Loan taken|30000000|30000000';
   }
   if (tables.ratios) {
@@ -105,10 +105,11 @@ function sampleRecords() {
 function sampleAnswers(questions) {
   const y = S.y.year_end, day = (m, d) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
   const yes = ['is_public', 'directors_not_disqualified', 'independent_directors_declaration', 'secretarial_standards', 'maternity_benefit', 'evoting_offered', 'csr_applicable'];
-  const amounts = { paid_up_capital: '10,00,00,000', reserves_surplus: '20,00,00,000', turnover_prev_year: '55,45,00,000', turnover_latest_audited: '55,45,00,000', total_revenue: '60,34,00,000', max_borrowings_bank_fi: '20,00,00,000', max_borrowings_any: '20,00,00,000', csr_obligation: '10,00,000', csr_spent: '10,00,000', partners_contribution: '50,00,000' };
+  const amounts = { paid_up_capital: '10,00,00,000', reserves_surplus: '20,00,00,000', turnover_prev_year: '55,45,00,000', turnover_latest_audited: '55,45,00,000', total_revenue: '60,34,00,000', max_borrowings_bank_fi: '20,00,00,000', max_borrowings_any: '20,00,00,000', csr_obligation: '10,00,000', csr_spent: '20,00,000', forex_outgo: '90,00,000', forex_outgo_py: '70,00,000', partners_contribution: '50,00,000' };
   const dates = { board_approval_date: day(5, 16), report_date: day(5, 16), board_report_date: day(8, 1), notice_date: day(8, 1), agm_date: day(9, 9), previous_agm_date: `${y - 1}-09-12`, evoting_from: day(9, 5), evoting_to: day(9, 8), cutoff_date: day(9, 2), book_closure_from: day(9, 3), book_closure_to: day(9, 9), formation_date: `${y - 1}-04-01` };
   const counts = { board_meetings: '4', agm_number: '17' };
-  const choices = { pending_litigation: 'none', dividend: 'none', audit_trail: 'operated', iepf_delay: 'none_due', agm_mode: 'physical', our_role: 'audit', caro_xii: 'not_applicable', caro_xxi: 'not_applicable' };
+  const choices = { pending_litigation: 'none', dividend: 'none', audit_trail: 'operated', iepf_delay: 'none_due', agm_mode: 'physical', board_signing: 'chair', other_information: 'not_yet_received', caro_x_a: 'negative', caro_xvi_a: 'negative', caro_xx_a: 'negative', caro_xx_b: 'negative', caro_iii_a: 'affirmative', our_role: 'audit', caro_xii: 'not_applicable', caro_xxi: 'not_applicable' };
+  const said = { caro_iii_a: 'Particulars | Given in the year, ₹ lakh | Balance at the year end, ₹ lakh\nLoans to employees | 5.00 | 12.00\nThe Company gave no loan to a subsidiary, joint venture or associate, and stood no guarantee.' };
   const words = {
     key_audit_matters: 'None', board_place: 'Chennai', place: 'Chennai', firm_name: 'Sample & Associates', firm_frn: '000000S', partner_name: 'A. Partner', membership_no: '000000', udin: '00000000SAMPLE0000', cin: 'U00000TN2009PLC000000',
     registered_office: '1 Sample Street, Chennai 600001', agm_time: '11:00 a.m.', agm_venue: 'the registered office, 1 Sample Street, Chennai 600001', annual_return_url: 'www.sample.example/annual-return',
@@ -118,15 +119,19 @@ function sampleAnswers(questions) {
     significant_orders: 'No regulator, court or tribunal passed an order that affects the going concern status or the future operations of the Company.', auditor_remarks_reply: 'The remarks of the auditors explain themselves and need no further comment.',
     related_party_aoc2: 'All contracts with related parties were at arm\'s length and in the ordinary course of business. No particulars are needed in Form AOC-2.',
     ordinary_business_extra: 'To appoint a director in place of Mr. B. Sample, who retires by rotation and offers himself for re-appointment',
-    special_business: 'Remuneration of the cost auditor\nOrdinary resolution\nRESOLVED THAT under section 148 of the Companies Act, 2013 the remuneration of the cost auditor for the next year, as approved by the Board, is ratified.',
-    explanatory_statement: 'The Board appointed the cost auditor and fixed the remuneration. The members have to ratify it. No director or key managerial person is concerned or interested in this resolution.',
+    special_business: 'Borrowing powers of the Board\nSpecial resolution\nRESOLVED THAT under section 180(1)(c) of the Companies Act, 2013 the Board of Directors may borrow money for the business of the Company up to ₹ 40 crore outstanding at any time, even if that is more than the paid-up share capital, free reserves and securities premium taken together.',
+    explanatory_statement: 'The Company plans a new plant and may need more loans than its paid-up capital, free reserves and securities premium allow without the consent of the members. The Board asks for a limit of ₹ 40 crore. No director, key managerial person or relative of theirs is concerned or interested in this resolution.',
     chairman_name: 'C. Sample', chairman_designation: 'Chairperson', chairman_din: '00000000', share_capital_note: 'There was no change in the share capital during the year.', loans_guarantees_186: 'The loans and investments are within the limits of section 186 and are given in the notes to the financial statements.',
-    subsidiaries_jv: 'The Company has no subsidiary, joint venture or associate company.', energy_conservation: 'Efficient motors were fitted on two lines. No other capital investment was made on energy conservation.', technology_absorption: 'No technology was imported in the last three years.',
-    risk_management: 'The Board reviews the main business risks twice a year. No risk is seen that threatens the existence of the Company.', csr_details: 'The committee has three members. The policy is on the website and the annual report on the activities is annexed.', kmp_details: 'There was no change in the key managerial personnel.',
-    board_meeting_dates: `16 May ${y - 1}, 9 August ${y - 1}, 8 November ${y - 1} and 7 February ${y}`, board_evaluation: 'The Board evaluated itself, its committees and each director through a questionnaire.', remuneration_policy: 'The policy sets the criteria for appointment and pay. It is on the website.',
-    statutory_auditor_appointment: 'Sample & Associates hold office for a term of five years.', internal_auditor: 'I. Sample & Co are the internal auditors.', cost_records: 'The Company maintains the cost records prescribed under section 148(1).', ifc_board_statement: 'The internal financial controls with reference to the financial statements are adequate and operated effectively.',
-    audit_committee: 'The committee has three members, of whom two are independent. The Board accepted all its advice.', vigil_mechanism: 'Employees can report concerns to the chairperson of the audit committee.', notice_signatory: 'D. Sample', notice_signatory_designation: 'Company Secretary', notice_signatory_membership: 'A00000',
-    evoting_start_time: '9:00 a.m.', evoting_agency: 'the e-voting agency', evsn: '000000', scrutinizer: 'E. Sample, Practising Company Secretary', company_email: 'investors@sample.example', company_website: 'www.sample.example',
+    subsidiaries_jv: 'The Company has no subsidiary, joint venture or associate company.', energy_conservation: 'Efficient motors were fitted on two lines, which lowered the power used for each unit made.', energy_sources: 'Solar panels on the factory roof are under study.', energy_investment: '₹ 6.00 lakh.',
+    technology_absorption: 'The design team tested two new heating elements.', technology_benefits: 'A lower cost of materials in one product.', technology_imported: 'None.', rnd_spending: '₹ 4.00 lakh, charged to the statement of profit and loss.',
+    risk_management: 'The Board reviews the main business risks twice a year. No risk is seen that threatens the existence of the Company.', csr_details: 'The CSR committee has three members: C. Sample, F. Sample and G. Sample. The policy covers schooling and health near the factory and is at www.sample.example/csr. The annual report on the activities is annexed. The Company does not carry the excess forward.', kmp_details: 'There was no change in the key managerial personnel.',
+    board_meeting_dates: `16 May ${y - 1}, 9 August ${y - 1}, 8 November ${y - 1} and 7 February ${y}`, board_evaluation: 'The Board evaluated itself, its committees and each director through a questionnaire.', remuneration_policy: 'The policy sets the skills looked for in a director, and pay that is fair for the work and the results. It is at www.sample.example/pay-policy.',
+    statutory_auditor_appointment: 'Sample & Associates, Chartered Accountants (registration number 000000S), hold office for five years, from the AGM of 2024 to the AGM of 2029.', internal_auditor: 'I. Sample & Co are the internal auditors.', cost_records: 'The Company maintains the cost records prescribed under section 148(1).', ifc_board_statement: 'The internal financial controls with reference to the financial statements are adequate and operated effectively.',
+    audit_committee: 'The members are F. Sample (independent, chairperson), G. Sample (independent) and C. Sample. The Board accepted all its advice.', vigil_mechanism: 'Employees can report concerns to the chairperson of the audit committee.', notice_signatory: 'D. Sample', notice_signatory_designation: 'Company Secretary', notice_signatory_membership: 'A00000',
+    evoting_start_time: '9:00 a.m.', evoting_agency: 'Sample e-Voting Services', evoting_process: 'Open www.vote.example and enter the user ID and password sent with this Notice.\nChoose the event number of the Company.\nVote for or against each resolution and confirm.',
+    venue_route: 'From Chennai Central station take Sample Road for 2 km. The office is opposite the Sample Clock Tower.',
+    director_reappointment_details: 'Name: Mr. B. Sample\nAge: 52 years\nQualification and experience: Engineer, 28 years in manufacturing\nTerms and pay: Liable to retire by rotation, sitting fees only\nFirst appointed: 12 September 2018\nShares held: Nil\nRelationship with other directors and key managerial personnel: None\nBoard meetings attended in the year: 4 of 4\nOther directorships and committees: None',
+    board_annexures: `Annual report on CSR activities for FY ${y - 1}-${y % 100}\nParticulars | ₹ lakh\nTwo per cent of the average net profit | 10.00\nSpent on projects other than ongoing projects | 20.00\nUnspent | Nil\nProject: books and laboratory equipment for a school near the factory, spent directly by the Company.\nThe CSR committee met twice in the year, and all its members attended.`, evsn: '000000', scrutinizer: 'E. Sample, Practising Company Secretary', company_email: 'investors@sample.example', company_website: 'www.sample.example',
   };
   const out = {};
   for (const q of questions) {
@@ -137,7 +142,7 @@ function sampleAnswers(questions) {
     else if (q.kind === 'text') { if (words[q.key]) out[q.key] = words[q.key]; }
     else {
       const c = choices[q.key] || q.choices.map(x => x[0]).find(k => !q.words_for.includes(k));
-      out[q.key] = q.kind === 'status' ? { status: c, words: '' } : c;
+      out[q.key] = q.kind === 'status' ? { status: c, words: said[q.key] || '' } : c;
     }
   }
   return out;

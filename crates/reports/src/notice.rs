@@ -70,9 +70,10 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         )],
     );
     let mut no = 1;
-    for b in business(&f.may_text("ordinary_business_extra").unwrap_or_default()) {
+    let extra = business(&f.may_text("ordinary_business_extra").unwrap_or_default());
+    for b in &extra {
         no += 1;
-        doc.bold_item(format!("{no}."), b.title);
+        doc.bold_item(format!("{no}."), b.title.clone());
         if !b.text.is_empty() {
             resolution(doc, b.kind.unwrap_or("Ordinary"), &b.text);
         }
@@ -108,9 +109,20 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         ],
     );
 
+    // Secretarial Standard 2 asks for these details whenever a director is to be appointed.
+    let appoints = [&extra, &special].into_iter().flatten().any(|b| {
+        let t = b.title.to_lowercase();
+        t.contains("director") && t.contains("appoint")
+    });
+    let directors = if appoints { Some(f.text("director_reappointment_details")) } else { f.may_text("director_reappointment_details") };
+    let resolutions: Vec<(String, &str)> = [(format!("Adoption of the {fs} for the financial year ended {close}"), "Ordinary")]
+        .into_iter()
+        .chain(extra.iter().chain(&special).map(|b| (b.title.clone(), b.kind.unwrap_or("Ordinary"))))
+        .collect();
+
     doc.heading("Notes");
     let numbers: Vec<String> = (0..special.len()).map(|i| (start + i).to_string()).collect();
-    for (i, n) in notes(f, video, listed, &numbers).into_iter().enumerate() {
+    for (i, n) in notes(f, video, listed, &numbers, directors.is_some()).into_iter().enumerate() {
         doc.item(format!("{}.", i + 1), n, 0);
     }
 
@@ -133,19 +145,63 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             }
         }
     }
-    if let Some(d) = f.may_text("director_reappointment_details") {
+    if let Some(d) = directors {
         doc.annexure("Annexure to the Notice");
         let reg = if listed { "Regulation 36(3) of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015 and " } else { "" };
         doc.styled(
             format!("Information about the Directors seeking appointment or re-appointment at the AGM, under {reg}Secretarial Standard 2 on General Meetings"),
             Style::Under,
         );
-        let rows = lines(&d).iter().map(|l| l.split_once(':').map_or(vec![l.clone(), String::new()], |(a, b)| vec![a.trim().into(), b.trim().into()])).collect();
-        doc.blocks.push(Block::Table { head: vec!["Particulars".into(), "Details".into()], rows, widths: vec![3, 5], figures: vec![], bold: vec![] });
+        if d.starts_with(GAP) {
+            doc.para(d);
+        } else {
+            let rows = lines(&d).iter().map(|l| l.split_once(':').map_or(vec![l.clone(), String::new()], |(a, b)| vec![a.trim().into(), b.trim().into()])).collect();
+            doc.blocks.push(Block::Table { head: vec!["Particulars".into(), "Details".into()], rows, widths: vec![3, 5], figures: vec![], bold: vec![] });
+        }
+    }
+    if !video {
+        papers(f, doc, &nth, &resolutions);
     }
 }
 
-fn notes(f: &Facts, video: bool, listed: bool, special: &[String]) -> Vec<String> {
+/// The papers that go with a meeting held at a place: the proxy form, the attendance slip and the route.
+fn papers(f: &Facts, doc: &mut Doc, nth: &str, resolutions: &[(String, &str)]) {
+    let company = f.company();
+    let who = |doc: &mut Doc, rows: &[&str]| {
+        let rows = rows.iter().map(|r| vec![r.to_string(), String::new()]).collect();
+        doc.blocks.push(Block::Table { head: vec!["Member".into(), "To be filled in".into()], rows, widths: vec![3, 5], figures: vec![], bold: vec![] });
+    };
+    let meeting = format!("the {nth} Annual General Meeting of the Company, to be held on {} at {} at {}", f.week_date("agm_date"), f.text("agm_time"), f.phrase("agm_venue"));
+    let line = "______________________________";
+
+    doc.annexure("Form No. MGT-11: Proxy form");
+    doc.styled("Section 105(6) of the Companies Act, 2013 and Rule 19(3) of the Companies (Management and Administration) Rules, 2014", Style::Under);
+    doc.para(format!("CIN: {}\nName of the company: {company}\nRegistered office: {}", f.text("cin"), f.text("registered_office")));
+    who(doc, &["Name of the member(s)", "Registered address", "E-mail Id", "Folio No. / Client Id", "DP Id"]);
+    doc.para("I/We, being the member(s) of ____________ shares of the above named company, hereby appoint:");
+    for (i, or) in ["or failing him/her", "or failing him/her", ""].iter().enumerate() {
+        doc.item(format!("{}.", i + 1), format!("Name: {line}\nAddress: {line}\nE-mail Id: {line}\nSignature: {line} {or}").trim_end().to_string(), 0);
+    }
+    doc.para(format!("as my/our proxy to attend and vote (on a poll) for me/us and on my/our behalf at {meeting}, and at any adjournment thereof, in respect of such resolutions as are indicated below:"));
+    let rows = resolutions.iter().enumerate().map(|(i, (t, k))| vec![(i + 1).to_string(), t.clone(), k.to_string()]).collect();
+    doc.blocks.push(Block::Table { head: vec!["Resolution No.".into(), "Resolution".into(), "Kind".into()], rows, widths: vec![2, 7, 2], figures: vec![], bold: vec![] });
+    doc.para(format!("Signed this ______ day of ______________ {}", f.g.books.year_end));
+    doc.para(format!("Signature of the member: {line} (affix revenue stamp)\nSignature of the proxy holder(s): {line}"));
+    doc.para("Note: This form of proxy, in order to be effective, should be duly completed and deposited at the registered office of the Company, not less than 48 hours before the commencement of the meeting.");
+
+    doc.annexure("Attendance slip");
+    doc.para(format!("{company}\nRegistered office: {}", f.text("registered_office")));
+    who(doc, &["Name of the member or proxy", "Folio No. / DP Id and Client Id", "Number of shares held"]);
+    doc.para(format!("I record my presence at {meeting}."));
+    doc.para(format!("Signature of the member or proxy: {line}"));
+    doc.para("Please complete this slip and hand it over at the entrance of the meeting hall.");
+
+    doc.annexure("Route to the venue");
+    doc.para(format!("Venue: {}", f.text("agm_venue")));
+    doc.words(&f.text("venue_route"), 0);
+}
+
+fn notes(f: &Facts, video: bool, listed: bool, special: &[String], directors: bool) -> Vec<String> {
     let mut n: Vec<String> = Vec::new();
     let lodr = " and Regulation 44 of the SEBI (Listing Obligations and Disclosure Requirements) Regulations, 2015";
     if video {
@@ -155,7 +211,7 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String]) -> Vec<String
     } else {
         n.push("A MEMBER ENTITLED TO ATTEND AND VOTE AT THE MEETING IS ENTITLED TO APPOINT A PROXY TO ATTEND AND VOTE INSTEAD OF THE MEMBER, AND THE PROXY NEED NOT BE A MEMBER OF THE COMPANY. The instrument appointing the proxy, in order to be effective, must be deposited at the registered office of the Company, duly completed and signed, not less than forty-eight hours before the commencement of the meeting. A person can act as proxy on behalf of Members not exceeding fifty and holding in the aggregate not more than ten per cent of the total share capital of the Company carrying voting rights.".into());
         n.push("Corporate Members intending to send their authorised representatives to attend the meeting are requested to send a certified copy of the Board resolution authorising them to attend and vote on their behalf, under section 113 of the Companies Act, 2013 (\"the Act\").".into());
-        n.push("Members, proxies and authorised representatives are requested to bring the enclosed attendance slip, duly completed and signed, to the meeting. The route map to the venue, with a prominent landmark, is annexed to this Notice.".into());
+        n.push("Members, proxies and authorised representatives are requested to bring the attendance slip, duly completed and signed, to the meeting. The proxy form, the attendance slip and the route to the venue are annexed to this Notice.".into());
     }
     if !special.is_empty() {
         n.push(format!(
@@ -164,7 +220,7 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String]) -> Vec<String
             and(special)
         ));
     }
-    if f.may("director_reappointment_details").is_some() {
+    if directors {
         n.push("The details of the Directors seeking appointment or re-appointment at this AGM are annexed to this Notice.".into());
     }
     if listed || f.may("book_closure_from").is_some() {
@@ -176,7 +232,7 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String]) -> Vec<String
     }
     let see = if video { "electronically" } else { "at the registered office of the Company during business hours" };
     let mail = f.may_text("company_email").map(|m| format!(" Members may write to {m}.")).unwrap_or_default();
-    n.push(format!("The Register of Directors and Key Managerial Personnel and their shareholding maintained under section 170 of the Act, the Register of Contracts or Arrangements in which Directors are interested maintained under section 189 of the Act, and the documents referred to in this Notice will be available for inspection by the Members {see} up to the date of the AGM.{mail}"));
+    n.push(format!("The Register of Directors and Key Managerial Personnel and their shareholding maintained under section 170 of the Act, the Register of Contracts or Arrangements in which Directors are interested maintained under section 189 of the Act, and the documents referred to in this Notice will be available for inspection by the Members {see} up to the date of the AGM. The two registers will also be open during the AGM.{mail}"));
     let site = f.may_text("company_website");
     let evote = if listed { Ok(true) } else { f.need("evoting_offered").map(|v| *v == Value::Bool(true)) };
     match evote {
@@ -185,9 +241,10 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String]) -> Vec<String
         Ok(true) => {
             let agency = f.text("evoting_agency");
             n.push(format!("In compliance with section 108 of the Act read with Rule 20 of the Companies (Management and Administration) Rules, 2014{}, the Company is providing the facility of remote e-voting to its Members through {agency}. The remote e-voting period begins on {} at {} (IST) and ends on {} at 5:00 p.m. (IST), after which the remote e-voting module shall be disabled. A person whose name is recorded in the Register of Members or in the register of beneficial owners maintained by the depositories as on the cut-off date, {}, alone shall be entitled to vote, and voting rights shall be in proportion to the shares held on that date. The e-voting event number is {}.", if listed { lodr } else { "" }, f.week_date("evoting_from"), f.text("evoting_start_time"), f.week_date("evoting_to"), f.week_date("cutoff_date"), f.phrase("evsn")));
+            n.push(format!("How to vote electronically: {}", lines(&f.text("evoting_process")).join(" ")));
             n.push(format!("Members who have cast their vote by remote e-voting may attend the AGM but shall not be entitled to vote again. Members attending the AGM who have not cast their vote by remote e-voting shall be able to vote {}.", if video { "through the e-voting system during the AGM" } else { "at the AGM" }));
             let on_site = site.as_ref().map(|s| format!(" ({s})")).unwrap_or_default();
-            n.push(format!("{} has been appointed by the Board as the Scrutinizer. Within two working days of the conclusion of the AGM the Scrutinizer shall make a consolidated report of the total votes cast in favour or against, to the Chairman or a person authorised by the Chairman in writing, who shall forthwith declare the results. The results, along with the Scrutinizer's report, shall be placed on the Company's website{on_site} and on the website of {agency}{}.", f.text("scrutinizer"), if listed { " and communicated to the stock exchanges where the shares of the Company are listed" } else { "" }));
+            n.push(format!("{} has been appointed by the Board as the Scrutinizer. Not later than three days from the conclusion of the AGM the Scrutinizer shall make a consolidated report of the total votes cast in favour or against, to the Chairman or a person authorised by the Chairman in writing, who shall forthwith declare the results. The results, along with the Scrutinizer's report, shall be placed on the Company's website{on_site} and on the website of {agency}{}.", f.text("scrutinizer"), if listed { " and communicated to the stock exchanges where the shares of the Company are listed" } else { "" }));
         }
     }
     if video {

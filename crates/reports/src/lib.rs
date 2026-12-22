@@ -270,6 +270,10 @@ impl<'a> Facts<'a> {
     pub fn yes(&self, key: &str) -> Option<bool> {
         self.g.answers.get(key).and_then(Value::as_bool)
     }
+    /// An amount a person gave, in paise. It decides something and is not printed.
+    pub fn sum(&self, key: &str) -> Option<Paise> {
+        self.g.answers.get(key).and_then(Value::as_i64)
+    }
     pub fn gap(&self, label: impl Into<String>) -> String {
         let label = label.into();
         self.gaps.borrow_mut().push(Gap { key: None, label: label.clone() });

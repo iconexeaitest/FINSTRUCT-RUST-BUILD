@@ -1,7 +1,7 @@
 //! Which reports apply to a client and why, and the answers that the figures speak against.
 //! A decision with a missing fact stays open and names the fact. It is never taken by default.
 use crate::{day_number, wording, Conflict, Facts, Given};
-use finstruct_engine::{money::show, Format, Paise, RowKind, Sheet};
+use finstruct_engine::{money::show, Format, Master, Paise, RowKind, Sheet};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -18,7 +18,7 @@ pub struct Decision {
 }
 
 /// A limit in paise, and the law it comes from.
-fn limit(group: &str, key: &str) -> Paise {
+pub(crate) fn limit(group: &str, key: &str) -> Paise {
     wording().limits[group][key].as_i64().expect("REPORTS.json is checked by the tests") * 100
 }
 fn source(group: &str) -> String {
@@ -352,6 +352,38 @@ pub fn suggestions(g: &Given) -> Vec<Suggestion> {
     out
 }
 
+/// The balance of the heads whose caption has these words, this year and last, debit positive.
+fn heads(g: &Given, words: &[&str]) -> [Paise; 2] {
+    let by = g.books.by_code();
+    let mut out = [0, 0];
+    for m in Master::of(g.books.format).lines.iter().filter(|m| m.mappable()) {
+        let label = m.sub_heading.to_lowercase();
+        if let Some(v) = by.get(m.code.as_str()).filter(|_| words.iter().any(|w| label.contains(w))) {
+            out[0] += v[0];
+            out[1] += v[1];
+        }
+    }
+    out
+}
+
+/// What was due and what was spent on CSR: the answers, or else the note to the accounts.
+fn csr_figures(g: &Given) -> Option<(Paise, Paise)> {
+    let of = |answer: &str, row: &str| g.answers.get(answer).and_then(Value::as_i64).or(g.books.amount_fact(row));
+    Some((of("csr_obligation", "t.csr.required.0")?, of("csr_spent", "t.csr.spent.0")?))
+}
+
+/// The highest pay of one key person in the related party note, with the name.
+fn highest_pay(g: &Given) -> Option<(String, Paise)> {
+    let rows = |k: &str| g.books.facts.get(k).map(|t| t.lines().map(|l| l.split('|').map(|c| c.trim().to_string()).collect::<Vec<_>>()).collect::<Vec<_>>()).unwrap_or_default();
+    let managers: Vec<String> =
+        rows("list.parties").into_iter().filter(|r| r.get(1).is_some_and(|k| k.to_lowercase().contains("key"))).filter_map(|r| r.into_iter().next()).collect();
+    rows("list.dealings")
+        .into_iter()
+        .filter(|r| r.len() > 2 && managers.contains(&r[0]) && r[1].to_lowercase().contains("remuneration"))
+        .filter_map(|r| Some((r[0].clone(), r[2].parse().ok()?)))
+        .max_by_key(|r| r.1)
+}
+
 /// Answers that the figures, or another answer, speak against. The person corrects one of them or says why both stand.
 pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
     let g = f.g;
@@ -385,6 +417,55 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 caro && said("caro_iii_c", "negative") && fig.loans != 0,
                 format!("Clause 3(iii)(c) says that no loans were given. The balance sheet has loans of {}", rs(fig.loans)),
             );
+            let [now, last] = sum_of(&g.pack.bs, &["loans"]);
+            add(
+                "caro_iii_a",
+                caro && said("caro_iii_a", "negative") && now > last,
+                format!("Clause 3(iii)(a) says that no loan was given in the year. Loans in the balance sheet rose from {} to {}", rs(last), rs(now)),
+            );
+            let [capital, before] = sum_of(&g.pack.bs, &["share capital"]);
+            let raised = heads(g, &["securities premium", "debentures and bonds", "bonds and debentures"]);
+            let none_raised = capital <= before && -raised[0] <= -raised[1];
+            for (key, what) in [("caro_x_a", "a public offer"), ("caro_x_b", "a preferential allotment or private placement")] {
+                let clause = if key == "caro_x_a" { "3(x)(a)" } else { "3(x)(b)" };
+                add(
+                    key,
+                    caro && said(key, "affirmative") && none_raised,
+                    format!("Clause {clause} reports on money raised by {what}. Share capital, premium and debentures did not rise in the year"),
+                );
+            }
+            add(
+                "caro_xvi_a",
+                caro && said("caro_xvi_a", "affirmative") && said("caro_xvi_b", "affirmative"),
+                "Clause 3(xvi)(a) says the Company is registered with the Reserve Bank as a finance company. Clause 3(xvi)(b) says it did no such business".into(),
+            );
+            if let Some((due, spent)) = csr_figures(g) {
+                for (key, clause) in [("caro_xx_a", "3(xx)(a)"), ("caro_xx_b", "3(xx)(b)")] {
+                    add(
+                        key,
+                        caro && said(key, "affirmative") && spent >= due,
+                        format!("Clause {clause} says that unspent CSR money was transferred. {} was due and {} was spent, so nothing was unspent", rs(due), rs(spent)),
+                    );
+                }
+                add(
+                    "caro_xx",
+                    caro && said("caro_xx_a", "negative") && said("caro_xx_b", "negative") && spent < due,
+                    format!("Clause 3(xx) says that no CSR money was unspent. {} was due and {} was spent", rs(due), rs(spent)),
+                );
+            }
+            add(
+                "other_information",
+                said("other_information", "nothing_to_report") && day("board_report_date").zip(day("report_date")).is_some_and(|(b, r)| b > r),
+                "The auditor has nothing to report on the Board's report, which is dated later than the auditor's report. Choose Not yet received".into(),
+            );
+            let profit = g.pack.cy("pl.pbt");
+            if let Some((who, pay)) = highest_pay(g).filter(|_| said("managerial_remuneration", "compliant")) {
+                add(
+                    "managerial_remuneration",
+                    pay > (profit + pay).max(0) / 20,
+                    format!("The remuneration of {who} is {}. That is more than about 5 per cent of the profit, which needs a special resolution (section 197)", rs(pay)),
+                );
+            }
             let loss = fig.cash_profit.iter().any(|p| *p < 0);
             add(
                 "caro_xvii",
@@ -412,6 +493,38 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             }
         }
         "board" => {
+            let charged = heads(g, &["corporate social responsibility"])[0];
+            let amount = |k: &str| g.answers.get(k).and_then(Value::as_i64);
+            let applies = f.yes("csr_applicable") == Some(true);
+            if let Some(spent) = amount("csr_spent").filter(|_| applies) {
+                add("csr_spent", charged != 0 && spent != charged, format!("The report says {} was spent on CSR. The books show {}", rs(spent), rs(charged)));
+            }
+            if let (true, Some(said), Some(note)) = (applies, amount("csr_obligation"), g.books.amount_fact("t.csr.required.0")) {
+                add("csr_obligation", said != note, format!("The report says {} was to be spent on CSR. The note to the accounts says {}", rs(said), rs(note)));
+            }
+            let full = f.decided("board_full") != Some(false);
+            let none = amount("forex_earnings") == Some(0) && amount("forex_outgo") == Some(0);
+            let traded = heads(g, &["foreign currency transactions", "foreign exchange", "exchange differences regarded"]).iter().any(|v| *v != 0)
+                || g.books.facts.get("list.currency").is_some_and(|t| !t.trim().is_empty());
+            add(
+                "forex",
+                full && none && traded,
+                "The report shows no foreign exchange earned or spent. The books have exchange differences or balances in foreign currency".into(),
+            );
+            let words = |k: &str| g.answers.get(k).and_then(Value::as_str).map(str::to_lowercase).unwrap_or_default();
+            let printed =
+                ["csr_details", "related_party_aoc2", "managerial_remuneration_ratio", "secretarial_auditor", "subsidiaries_jv", "energy_conservation", "technology_absorption"];
+            add(
+                "annexed",
+                printed.iter().any(|k| words(k).contains("annex")) && words("board_annexures").is_empty(),
+                "The report says that something is annexed, and no annexure is entered".into(),
+            );
+            let address = |t: &str| t.contains("www.") || t.contains("http") || t.contains(".com") || t.contains(".in/");
+            add(
+                "web_address",
+                ["csr_details", "remuneration_policy", "vigil_mechanism"].iter().map(|k| words(k)).any(|t| t.contains("website") && !address(&t)),
+                "The report says that a policy is on the website, without its web address".into(),
+            );
             add("board_date", day("board_report_date").is_some_and(|d| d <= close), "The Board's report is dated on or before the year end".into());
             add(
                 "board_before_audit",
@@ -420,6 +533,18 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             );
         }
         _ => {
+            let special = g.answers.get("special_business").and_then(Value::as_str).unwrap_or("").to_lowercase();
+            let turnover = g.answers.get("turnover_prev_year").and_then(Value::as_i64);
+            add(
+                "cost_audit",
+                special.contains("cost auditor") && turnover.is_some_and(|t| t < limit("cost_audit", "turnover_min")),
+                "The notice has an item on the cost auditor. A cost audit starts at a turnover of ₹ 100 crore, or ₹ 50 crore in the regulated sectors (Rule 4)".into(),
+            );
+            add(
+                "pay_unnamed",
+                crate::blocks(&special).iter().any(|b| b.contains("remuneration") && !b.chars().any(|c| c.is_ascii_digit())),
+                "An item of special business is about remuneration and gives no amount. Members cannot approve what they are not told (section 102)".into(),
+            );
             let (agm, notice) = (day("agm_date"), day("notice_date"));
             let consent = f.yes("short_notice_consent") == Some(true);
             add(

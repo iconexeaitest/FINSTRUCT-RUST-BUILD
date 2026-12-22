@@ -12,7 +12,7 @@ const OPINION: &str = "opinion";
 /// Details of the firm, offered from the last year they were given for, whoever the client is.
 const FIRM: [&str; 6] = ["firm_name", "firm_frn", "partner_name", "partner_role", "membership_no", "place"];
 /// Answers that say the same every year for one client. They are offered from its nearest other year.
-const LASTING: [&str; 32] = [
+const LASTING: [&str; 38] = [
     "our_role",
     "is_public",
     "is_listed",
@@ -30,10 +30,15 @@ const LASTING: [&str; 32] = [
     "registered_office",
     "agm_venue",
     "agm_mode",
+    "venue_route",
     "annual_return_url",
     "chairman_name",
     "chairman_designation",
     "chairman_din",
+    "board_signing",
+    "second_director_name",
+    "second_director_designation",
+    "second_director_din",
     "remuneration_policy",
     "vigil_mechanism",
     "risk_management",
@@ -45,6 +50,7 @@ const LASTING: [&str; 32] = [
     "company_website",
     "rta_name",
     "evoting_agency",
+    "evoting_process",
 ];
 
 struct Answer {

@@ -252,6 +252,14 @@ fn a_listed_company_with_every_answer_has_no_gap() {
     let t = text(&notice);
     assert!(t.contains("Wednesday, 9 September 2026") && t.contains("Item No. 4: Related party") && t.contains("Item No. 5: Borrowing powers"), "{t}");
     assert!(t.contains("as a **Special Resolution**") && t.contains("as an **Ordinary Resolution**") && t.contains("under Item Nos. 4 and 5"));
+    // A meeting held at a place comes with its papers, and with the details of the directors to be appointed.
+    let mut at_place = a.clone();
+    at_place.insert("agm_mode".into(), json!("physical"));
+    let r = build(&given(&b, &p, "COMPANY", &at_place, Some(&o)), "notice").unwrap();
+    let t = text(&r);
+    assert!(r.gaps.is_empty() && ["MGT-11", "Attendance slip", "Route to the venue", "Borrowing powers", "three days from"].iter().all(|w| t.contains(w)), "{t}");
+    at_place.remove("director_reappointment_details");
+    assert_eq!(build(&given(&b, &p, "COMPANY", &at_place, Some(&o)), "notice").unwrap().gaps.len(), 1);
     let t = text(&board);
     assert!(t.contains("17th Annual Report") && t.contains("four (4) meetings") && t.contains("does not contain any qualification"));
     // The figures come from the statements.
@@ -321,6 +329,59 @@ fn figures_and_dates_speak_against_an_answer() {
         let mut x = a.clone();
         x.insert(key.into(), json!(value));
         assert!(ids(&x, "notice").iter().any(|c| c.0 == id), "{id}");
+    }
+    // Clauses, CSR, foreign exchange and dates, each against the books or another answer.
+    let mut good = a.clone();
+    let status = |s: &str| json!({"status": s, "words": "Loans to employees"});
+    for (k, v) in [
+        ("report_date", json!("2026-05-16")),
+        ("caro_ii_a", status("affirmative")),
+        ("caro_x_a", status("negative")),
+        ("caro_x_b", status("negative")),
+        ("caro_xvi_a", status("negative")),
+        ("caro_xx_a", status("negative")),
+        ("caro_xx_b", status("negative")),
+        ("other_information", status("not_yet_received")),
+        ("managerial_remuneration", status("compliant")),
+        ("csr_applicable", json!(true)),
+        ("csr_obligation", json!(100000000)),
+        ("csr_spent", json!(200000000)),
+        ("forex_earnings", json!(0)),
+        ("forex_outgo", json!(900000000)),
+    ] {
+        good.insert(k.into(), v);
+    }
+    assert_eq!((ids(&good, "auditor"), ids(&good, "board"), ids(&good, "notice")), (vec![], vec![], vec![]));
+    for (kind, key, value, id) in [
+        ("auditor", "caro_iii_a", status("negative"), "caro_iii_a"),
+        ("auditor", "caro_x_a", status("affirmative"), "caro_x_a"),
+        ("auditor", "caro_x_b", status("affirmative"), "caro_x_b"),
+        ("auditor", "caro_xvi_a", status("affirmative"), "caro_xvi_a"),
+        ("auditor", "caro_xx_a", status("affirmative"), "caro_xx_a"),
+        ("auditor", "caro_xx_b", status("affirmative"), "caro_xx_b"),
+        ("auditor", "csr_spent", json!(90000000), "caro_xx"),
+        ("auditor", "other_information", status("nothing_to_report"), "other_information"),
+        ("board", "csr_spent", json!(100000000), "csr_spent"),
+        ("board", "forex_outgo", json!(0), "forex"),
+        ("board", "csr_details", json!("The annual report is annexed."), "annexed"),
+        ("board", "vigil_mechanism", json!("The policy is on the website."), "web_address"),
+        ("notice", "special_business", json!("Cost auditor\nOrdinary resolution\nRESOLVED THAT the remuneration is ratified."), "pay_unnamed"),
+        ("notice", "special_business", json!("Cost auditor\nOrdinary resolution\nRESOLVED THAT the pay of ₹ 1,00,000 is ratified."), "cost_audit"),
+    ] {
+        let mut x = good.clone();
+        x.insert(key.into(), value);
+        if id == "annexed" {
+            x.remove("board_annexures");
+        }
+        assert!(ids(&x, kind).iter().any(|c| c.0 == id), "{id}: {:?}", ids(&x, kind));
+    }
+    // The pay of the managing director in the related party note, against five per cent of the profit.
+    let mut paid = b.clone();
+    paid.facts.insert("list.parties".into(), "Managing director|Key manager".into());
+    for (pay, bad) in [("480000000", true), ("300000000", false)] {
+        paid.facts.insert("list.dealings".into(), format!("Managing director|Remuneration|{pay}|0"));
+        let r = build(&given(&paid, &p, "COMPANY", &good, None), "auditor").unwrap();
+        assert_eq!(r.conflicts.iter().any(|c| c.id == "managerial_remuneration"), bad, "{pay}");
     }
     // Exactly 21 clear days and exactly fifteen months are enough.
     for (key, value) in [("notice_date", "2026-08-18"), ("previous_agm_date", "2025-06-09")] {

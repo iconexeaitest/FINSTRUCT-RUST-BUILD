@@ -48,11 +48,11 @@ try {
   await js("S.given.caro_ii_a={status:'negative',words:''};S.given.caro_xx_a={status:'negative',words:''};draw()"); await save();
   await tab('Against the figures'); await shot('against', 'An answer that does not agree with the figures is shown. The person corrects it or says why both stand.');
   await click('.work .btn', 'Keep the answer'); await type('.dlg [name=reason]', 'Stock is held by a job worker'); await click('.dlg .btn.pri'); await said('Saved'); await fresh();
-  await js("S.given.caro_ii_a={status:'affirmative',words:''};draw()"); await tab('Questions'); await save(); await is("S.rep.reports[0].conflicts.length", 0, 'the answer was corrected');
+  await js("S.given.caro_ii_a={status:'affirmative',words:''};draw()"); await tab('Questions'); await save(); await is("S.rep.reports[0].conflicts.map(c=>c.id)", [], 'the answer was corrected');
   await tab('Opinion'); await shot('opinion-preparer', 'What the figures show about the opinion. The preparer can read it and cannot confirm it.');
   await tab('Report'); await shot('auditor-draft', 'The draft report. What is still open is marked in yellow.');
   await js("document.querySelector('.rp .pen').focus()"); await js("[...document.querySelectorAll('.rp')].find(x=>x.textContent.includes('We conducted our audit')).querySelector('.pen').click()"); await until("document.querySelector('.dlg [name=words]')"); await shot('own-words', 'A paragraph can be put in the firm’s own words.');
-  await js("(t=>{t.value='We carried out our audit under the Standards on Auditing. '+t.value})(document.querySelector('.dlg [name=words]'))"); await click('.dlg .btn.pri'); await said('Saved'); await fresh();
+  await js("(t=>{t.value=t.value.replace('We conducted our audit','We carried out our audit')})(document.querySelector('.dlg [name=words]'))"); await click('.dlg .btn.pri'); await said('Saved'); await fresh();
   await is("S.rep.reports[0].doc.own.length", 1, 'one paragraph in own words');
 
   for (const [r, name, text] of [['R3', 'board', "The Board's report. The financial summary comes from the statements."], ['R4', 'notice', 'The AGM notice, with the resolutions and the notes.']]) {
@@ -74,6 +74,7 @@ try {
   await signOut(); await signIn(CHECKER); await js("openYear(S.state.years[0].id,'R2')"); await fresh(); await tab('Opinion');
   await type('#opinion [name=opinion]', 'unmodified'); await shot('opinion', 'The reviewer confirms the opinion. The program only points to signs.');
   await click('.cmd .btn', 'Confirm the opinion'); await click('.dlg .btn.pri'); await said('confirmed'); await fresh();
+  await is('S.rep.reports.flatMap(r=>r.conflicts).map(c=>c.text)', [], 'the finished statements agree with the answers');
   await is('S.rep.reports.map(r=>r.open)', Array(3).fill(['The year is signed and locked first']), 'only the lock is open');
   await tab('Report'); await click('.cmd .btn.pri', 'Save a draft'); await said('DRAFT.docx');
   await go2('G2'); await click('.btn', 'Sign and lock'); await click('.dlg .btn.pri'); await said('Signed');

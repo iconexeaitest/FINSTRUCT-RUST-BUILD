@@ -19,7 +19,7 @@ const was = q => {
   return q.kind === 'yes' ? (v ? 'yes' : 'no') : q.kind === 'amount' ? (v < 0 ? '-' : '') + paise(v) : q.kind === 'status' ? { status: v.status, words: v.words || '' } : String(v);
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
-const long = q => q.kind === 'text' && !/^(firm_|partner_|membership|udin|place|cin|agm_time|board_place|chairman|evs|evoting|company_|notice_|rta|scrut|pending_litigation_note)/.test(q.key);
+const long = q => q.kind === 'text' && !/^(firm_|partner_|membership|udin|place|cin|agm_time|board_place|chairman|evs|evoting_agency|evoting_start|second_|company_|notice_|rta|scrut|pending_litigation_note)/.test(q.key);
 const offered = q => S.rep.offers.find(o => o.key === q.key);
 const offerText = (q, v) => q.kind === 'yes' ? (v ? 'Yes' : 'No') : q.kind === 'amount' ? '₹ ' + paise(v) : q.kind === 'choice' ? q.choices.find(c => c[0] === v)?.[1] : String(v);
 function questionBox(q, off, need) {

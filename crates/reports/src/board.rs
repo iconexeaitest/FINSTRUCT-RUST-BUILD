@@ -1,5 +1,6 @@
 //! The Board's report under section 134 of the Companies Act, 2013 and Rule 8 of the Companies (Accounts) Rules, 2014.
 //! A one person company and a small company get the short form of Rule 8A.
+use crate::decide::limit;
 use crate::doc::{Block, Doc, Style};
 use crate::{blocks, lines, ordinal, wording, Facts, GAP};
 use finstruct_engine::{Paise, RowKind};
@@ -36,7 +37,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         Ok(v) => format!("{} Annual Report", ordinal(v.as_u64().unwrap_or(0))),
         Err(gap) => format!("Annual Report {gap}"),
     };
-    doc.para(format!("Your Directors have pleasure in presenting the {annual} of the Company together with the audited financial statements for the financial year ended {close} and the Auditors' Report on them."));
+    doc.para(format!("Your Directors have pleasure in presenting the {annual} of the Company together with the audited financial statements for the financial year ended {close} and the Auditors' Report on them. This report is made under section 134 of the Companies Act, 2013 (\"the Act\")."));
     let mut s = Sections { doc, no: 0 };
 
     s.head("Financial summary and highlights");
@@ -101,8 +102,15 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             Err(gap) => gap,
         };
         s.put("Declaration by independent directors", said);
-        s.put("Annual evaluation of the Board, its committees and directors", f.text("board_evaluation"));
-        if let Some(t) = if f.listed() { Some(f.text("remuneration_policy")) } else { f.may_text("remuneration_policy") } {
+        // Asked from every listed company, and from a public one with the capital of Rule 8(4).
+        let large = |k: &str, group: &str, key: &str| f.sum(k).is_some_and(|v| v >= limit(group, key));
+        if let Some(t) = if f.listed() || large("paid_up_capital", "evaluation", "capital_min") { Some(f.text("board_evaluation")) } else { f.may_text("board_evaluation") } {
+            s.put("Annual evaluation of the Board, its committees and directors", t);
+        }
+        let committees = large("paid_up_capital", "committees", "capital_min")
+            || large("turnover_latest_audited", "committees", "turnover_min")
+            || f.sum("max_borrowings_any").is_some_and(|v| v > limit("committees", "borrowings_over"));
+        if let Some(t) = if f.listed() || committees { Some(f.text("remuneration_policy")) } else { f.may_text("remuneration_policy") } {
             s.put("Nomination and remuneration policy", t);
         }
     }
@@ -141,7 +149,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         if f.listed() {
             s.put("Prevention of insider trading", f.text("insider_trading_code"));
         }
-        s.put("Prevention of sexual harassment at the workplace", f.none_or("posh", "The Company has complied with the provisions relating to the constitution of the Internal Complaints Committee under the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013. No complaints were received, disposed of or pending during the year."));
+        s.put("Prevention of sexual harassment at the workplace", f.none_or("posh", "The Company has complied with the provisions relating to the constitution of the Internal Complaints Committee under the Sexual Harassment of Women at Workplace (Prevention, Prohibition and Redressal) Act, 2013. Complaints received during the year: Nil. Complaints disposed of during the year: Nil. Complaints pending for more than ninety days: Nil."));
         let said = match f.need("maternity_benefit") {
             Ok(Value::Bool(true)) => "The Company has complied with the provisions of the Maternity Benefit Act, 1961.".to_string(),
             Ok(_) => f.gap("The Company has not complied with the Maternity Benefit Act: change the answer, or word this paragraph yourself"),
@@ -191,18 +199,28 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         }
     }
     s.put("Acknowledgement", "Your Directors place on record their appreciation of the continued support of the shareholders, customers, suppliers, bankers, business associates and regulatory authorities, and of the contribution made by the employees of the Company at all levels.");
-    doc.sign(
-        vec![format!("Place: {}", f.text("board_place")), format!("Date: {}", f.date("board_report_date"))],
-        vec![
-            "**For and on behalf of the Board of Directors**".into(),
-            format!("**{}**", f.company()),
+    let mut right = vec![
+        "**For and on behalf of the Board of Directors**".into(),
+        format!("**{}**", f.company()),
+        String::new(),
+        String::new(),
+        format!("**{}**", f.text("chairman_name")),
+        f.text("chairman_designation"),
+        format!("DIN: {}", f.text("chairman_din")),
+    ];
+    let signing = f.text("board_signing");
+    if signing.starts_with(GAP) {
+        right.push(signing);
+    } else if signing == "two" {
+        right.extend([
             String::new(),
             String::new(),
-            format!("**{}**", f.text("chairman_name")),
-            f.text("chairman_designation"),
-            format!("DIN: {}", f.text("chairman_din")),
-        ],
-    );
+            format!("**{}**", f.text("second_director_name")),
+            f.text("second_director_designation"),
+            format!("DIN: {}", f.text("second_director_din")),
+        ]);
+    }
+    doc.sign(vec![format!("Place: {}", f.text("board_place")), format!("Date: {}", f.date("board_report_date"))], right);
     let own = f.may_text("board_annexures").unwrap_or_default();
     for a in blocks(&own) {
         let (title, rest) = a.split_once('\n').unwrap_or((&a, ""));
@@ -281,9 +299,26 @@ fn energy_and_exchange(f: &Facts, s: &mut Sections, fy: &str, before: &str, firs
     s.head("Conservation of energy, technology absorption, foreign exchange earnings and outgo");
     s.doc.para("The particulars required under section 134(3)(m) of the Act read with Rule 8(3) of the Companies (Accounts) Rules, 2014 are given below:");
     s.doc.sub("Conservation of energy");
-    s.doc.words(&f.text("energy_conservation"), 0);
+    parts(
+        f,
+        s.doc,
+        &[
+            ("Steps taken and their effect", "energy_conservation"),
+            ("Use of other sources of energy", "energy_sources"),
+            ("Capital spent on equipment that saves energy", "energy_investment"),
+        ],
+    );
     s.doc.sub("Technology absorption");
-    s.doc.words(&f.text("technology_absorption"), 0);
+    parts(
+        f,
+        s.doc,
+        &[
+            ("Efforts made", "technology_absorption"),
+            ("Benefits", "technology_benefits"),
+            ("Technology imported in the last three years", "technology_imported"),
+            ("Expenditure on research and development", "rnd_spending"),
+        ],
+    );
     s.doc.sub("Foreign exchange earnings and outgo");
     let show = |k: &str| match f.need(k) {
         Ok(v) => match v.as_i64().unwrap_or(0) {
@@ -303,6 +338,13 @@ fn energy_and_exchange(f: &Facts, s: &mut Sections, fy: &str, before: &str, firs
         figures.push(2);
     }
     s.doc.blocks.push(Block::Table { head, rows, widths, figures, bold: vec![] });
+}
+
+/// The parts of Rule 8(3), each with the words of its answer.
+fn parts(f: &Facts, doc: &mut Doc, list: &[(&str, &str)]) {
+    for (i, (title, key)) in list.iter().enumerate() {
+        doc.item(["(i)", "(ii)", "(iii)", "(iv)"][i], format!("{title}: {}", f.text(key)), 0);
+    }
 }
 
 fn csr(f: &Facts, s: &mut Sections, fy: &str) {
