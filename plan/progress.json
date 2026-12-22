@@ -350,23 +350,23 @@
   {
    "id": "S",
    "name": "Study corner",
-   "prototype": 3,
+   "prototype": 2,
    "gate": "Every entry is in our own words and links to the official full text; no ICAI or IFRS standard text is stored",
    "steps": [
     {
      "t": "Reference library in simplified English, each entry linked to the official text",
-     "s": "later",
-     "e": "Starts after prototype 1. First entries: Schedule III Division II and Ind AS 118"
+     "s": "done",
+     "e": "232 entries: Schedule III, Ind AS, Ind AS 118, AS and the ICAI formats. Each links to the official text"
     },
     {
      "t": "Quote a library entry in a note, as working paper evidence; the reviewer sees the quoted provision",
-     "s": "later",
-     "e": "On N1 and G2. The entry and its official link are kept with the signed year"
+     "s": "done",
+     "e": "On N1 and G2. The entry is kept as it was quoted, and can be saved as a Word working paper"
     },
     {
      "t": "Memory agent remembers the reference and suggests it when a similar disclosure comes up for any client",
-     "s": "later",
-     "e": "Proposed: only the kind of disclosure and the reference are shared between clients, never a name, figure or note text. A person decides each time"
+     "s": "done",
+     "e": "Only the kind of disclosure and the reference are shared between clients, never a name, figure or remark. A person decides each time"
     },
     {
      "t": "Offline language model, optional",

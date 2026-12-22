@@ -16,4 +16,4 @@ pub use cashflow::Flow;
 pub use master::{Category, Format, Master};
 pub use money::{Paise, Unit};
 pub use notes::Table;
-pub use statements::{behind, build, Line, Pack, RowKind, Sheet, Term};
+pub use statements::{behind, build, cash_behind, Line, Pack, RowKind, Sheet, Term};

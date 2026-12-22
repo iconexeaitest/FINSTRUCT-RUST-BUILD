@@ -12,7 +12,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 6. Receipts and Payments is for AOPs and not-for-profit clients, from the cash book, never worked out from the trial balance. An Ind AS company always gets a cash flow statement. Any other client may leave it out, only with a reason a person gives (fact `cf.omit`).
 7. The client decides the format (`own_format` in `crates/app/src/model.rs`), and for an Ind AS company the financial year does (`formats`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
 8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view. One main panel at full width; details slide over it only when opened; a name is never cut; the command bar has the main button, one more, and the rest under More. Check 900, 1,100, 1,280 and 1,440 px.
-9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. The port exists only in the development server.
+9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. An official text opens in the person's own browser, only from a link in the library. The port exists only in the development server.
 10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place.
 11. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
 12. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`); the formats outside Ind AS follow the captions in `data/masters/FORMATS.json`. A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
@@ -46,15 +46,18 @@ cargo run -p finstruct-connect --example standin    # Tally on 9000, Zoho Books 
 node tests/e2e/walk.mjs http://127.0.0.1:7118/ output_run_<date>/screens   # empty data folder
 node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format outside Ind AS, four widths
 node tests/e2e/reports.mjs http://127.0.0.1:7118/ <pictures>   # the three reports, to signed Word files
-python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats> <pictures of reports>
+node tests/e2e/library.mjs http://127.0.0.1:7118/ <pictures>   # search, quote, recall
+python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
 ## Scope now: prototype 2
 
-In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes, open points on F3 and F4. Help menu and the chart of clients by category come last, after the full build.
+In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes (built), open points on F3 and F4 (built). Help menu and the chart of clients by category come last, after the full build.
 
 A report takes every figure and note number from the statements. An unanswered question decides nothing and is marked in the draft. The program only points to signs for a modified opinion; the reviewer confirms the opinion, and it holds only for the figures it was given on. A report is signed only on a locked year, with no open answer and no unexplained difference. Unlocking takes the signatures back. Questions, wording and limits are in `data/masters/REPORTS.json`, in our own words, each with its source.
+
+A library entry (`data/masters/STUDY.json`) is a summary in our own words with a link to an official site; ids are permanent and a changed entry gets a new version. A quote keeps the entry as it was. Between clients the memory agent shares only the kind of disclosure and the entry id (`crates/app/src/study.rs`).
 
 ## Working here
 

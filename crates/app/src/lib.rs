@@ -7,6 +7,7 @@ pub mod place;
 pub mod reports;
 pub mod secrets;
 pub mod settings;
+pub mod study;
 pub mod trial;
 pub mod web;
 pub mod window;

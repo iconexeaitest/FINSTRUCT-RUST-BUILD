@@ -5,6 +5,7 @@ use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::place;
 use crate::reports;
 use crate::settings;
+use crate::study;
 use crate::trial;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
@@ -32,6 +33,8 @@ pub struct App {
     pub home: Option<PathBuf>,
     /// Lets a person choose a folder in a window of the system.
     pick: Option<Pick>,
+    /// Opens the official text of a library entry in the person's own browser.
+    show: Option<Show>,
     sessions: Mutex<HashMap<String, (i64, Instant)>>,
     /// Wrong passwords in a row, and when the last one was.
     misses: Mutex<(u32, Option<Instant>)>,
@@ -40,21 +43,32 @@ pub struct App {
 }
 
 type Pick = Box<dyn Fn() -> Option<PathBuf> + Send + Sync>;
+type Show = Box<dyn Fn(&str) -> Result<(), String> + Send + Sync>;
 
 impl App {
-    fn make(db: Connection, port: Option<u16>, home: Option<PathBuf>, pick: Option<Pick>) -> Arc<Self> {
-        Arc::new(App { db: Mutex::new(db), port, home, pick, sessions: Default::default(), misses: Default::default(), pending: Default::default(), cache: Default::default() })
+    fn make(db: Connection, port: Option<u16>, home: Option<PathBuf>, pick: Option<Pick>, show: Option<Show>) -> Arc<Self> {
+        Arc::new(App {
+            db: Mutex::new(db),
+            port,
+            home,
+            pick,
+            show,
+            sessions: Default::default(),
+            misses: Default::default(),
+            pending: Default::default(),
+            cache: Default::default(),
+        })
     }
     pub fn new(db: Connection, port: u16) -> Arc<Self> {
-        Self::make(db, Some(port), None, None)
+        Self::make(db, Some(port), None, None, None)
     }
     /// For development and tests: the screens in a browser.
     pub fn served(db: Connection, home: PathBuf, port: u16) -> Arc<Self> {
-        Self::make(db, Some(port), Some(home), None)
+        Self::make(db, Some(port), Some(home), None, None)
     }
     /// For the installed program, which answers only its own window.
-    pub fn in_window(db: Connection, home: PathBuf, pick: Pick) -> Arc<Self> {
-        Self::make(db, None, Some(home), Some(pick))
+    pub fn in_window(db: Connection, home: PathBuf, pick: Pick, show: Show) -> Arc<Self> {
+        Self::make(db, None, Some(home), Some(pick), Some(show))
     }
 }
 type S = State<Arc<App>>;
@@ -80,7 +94,7 @@ ui! {
     "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
     "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
-    "screens/R1.js" => "text/javascript", "screens/R2.js" => "text/javascript",
+    "screens/R1.js" => "text/javascript", "screens/R2.js" => "text/javascript", "screens/L1.js" => "text/javascript",
     "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "sample.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
 }
@@ -101,6 +115,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/export/{id}", get(export))
         .route("/api/reports/{id}", get(reports_of))
         .route("/api/word/{id}/{kind}", get(word))
+        .route("/api/library", get(library))
+        .route("/api/official", post(official))
         .route("/api/run/{id}", get(run_record))
         .route("/api/template", get(template))
         .route("/api/trial", get(trial_file))
@@ -405,11 +421,36 @@ async fn reports_of(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<
     .await
 }
 
+async fn library(State(app): S, h: HeaderMap) -> Result<Json<&'static [study::Entry]>, Fail> {
+    user(&app, &h)?;
+    Ok(Json(study::entries()))
+}
+
+/// The address comes from the library, never from the page, so nothing else can be opened this way.
+async fn official(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let at = b["link"].as_u64().unwrap_or(0) as usize;
+        let link = study::entry(b["entry"].as_str().unwrap_or("")).and_then(|e| e.links.get(at)).ok_or_else(|| bad("That link is not in the library"))?;
+        match &app.show {
+            Some(show) => show(&link.url).map(|()| Json(json!({}))).map_err(bad),
+            None => Ok(Json(json!({"url": link.url}))),
+        }
+    })
+    .await
+}
+
 async fn word(State(app): S, h: HeaderMap, Path((id, kind)): Path<(i64, String)>) -> Result<Response, Fail> {
     block(move || {
         let who = user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
-        let (name, signed, bytes) = reports::word(&c, id, &kind).map_err(bad)?;
+        let (name, signed, bytes) = if kind == "provisions" {
+            let y = load(&c, id).map_err(bad)?;
+            let name = format!("{} Provisions quoted FY {}-{:02}.docx", y.client.name, y.year_end - 1, y.year_end % 100);
+            (name, y.locked.is_some(), study::paper(&c, &y).map_err(bad)?)
+        } else {
+            reports::word(&c, id, &kind).map_err(bad)?
+        };
         audit(&c, &who.name, Some(id), "Word file exported", &format!("{name}{}", if signed { ", signed" } else { "" })).map_err(|e| bad(dberr(e)))?;
         Ok(download("application/vnd.openxmlformats-officedocument.wordprocessingml.document", &name, bytes))
     })

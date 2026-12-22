@@ -12,6 +12,15 @@ mod drawn {
     pub fn folder(title: &str) -> Option<PathBuf> {
         FileDialog::new().set_title(title).pick_folder()
     }
+    /// Opens a page in the person's own browser. The caller takes the address from the library.
+    pub fn show(address: &str) -> Result<(), String> {
+        let system = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
+        std::process::Command::new(Path::new(&system).join("System32").join("rundll32.exe"))
+            .args(["url.dll,FileProtocolHandler", address])
+            .spawn()
+            .map(|_| ())
+            .map_err(|_| "Your browser could not be opened. Copy the link instead".into())
+    }
     /// The data is not in its folder. Yes: look again. No: show where it is. Nothing: stop.
     pub fn look_again(place: &Path) -> Option<bool> {
         let text = format!(
@@ -41,6 +50,10 @@ mod drawn {
     }
     pub fn folder(_: &str) -> Option<PathBuf> {
         None
+    }
+    pub fn show(address: &str) -> Result<(), String> {
+        eprintln!("Open {address}");
+        Ok(())
     }
     pub fn look_again(_: &Path) -> Option<bool> {
         None

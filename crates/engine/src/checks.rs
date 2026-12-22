@@ -170,3 +170,25 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     ));
     v
 }
+
+/// A figure of the cash flow beside the same figure in another statement, this year and last year.
+#[derive(Serialize, Clone, Debug)]
+pub struct Tie {
+    pub what: String,
+    pub with: String,
+    pub here: [Option<Paise>; 2],
+    pub there: [Option<Paise>; 2],
+}
+
+pub fn ties(b: &Books, p: &Pack) -> Vec<Tie> {
+    let master = Master::of(b.format);
+    let cash = b.by_code().iter().filter(|(c, _)| master.get(c).is_some_and(|l| l.is_cash())).fold([0; 2], |a, (_, v)| [a[0] + v[0], a[1] + v[1]]);
+    let of = |key: &str| p.values.get(key).copied().unwrap_or([None; 2]);
+    let from = p.cfs.get("cf.pbt").and_then(|l| l.terms.iter().find_map(|t| if let crate::Term::Line { key, .. } = t { Some(key.clone()) } else { None })).unwrap_or_default();
+    let tie = |what: &str, with: &str, here, there| Tie { what: what.into(), with: with.into(), here, there };
+    vec![
+        tie("Profit or loss at the top", "Profit and loss (F2)", of("cf.pbt"), of(&from)),
+        tie("Cash at the beginning of the year", "Last year's cash and bank in the balance sheet (F1)", [of("cf.open")[0], None], [Some(cash[1]), None]),
+        tie("Cash at the end of the year", "Cash and bank in the balance sheet, less overdrafts repayable on demand (F1)", of("cf.close"), [Some(cash[0]), Some(cash[1])]),
+    ]
+}

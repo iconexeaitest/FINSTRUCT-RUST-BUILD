@@ -523,14 +523,24 @@ impl Year {
             steps.extend(agents::finish(&books, &pack, &x).into_iter().map(|s| json!(s)));
             out["reports"] = json!(self.reports.iter().map(|r| compare(r, self, &pack)).collect::<Vec<_>>());
             out["pack"] = json!(pack);
-            let parts: BTreeMap<&str, Vec<finstruct_engine::statements::Behind>> = [&pack.bs, &pack.pl, &pack.oci, &pack.pl118]
+            let mut parts: BTreeMap<&str, Value> = [&pack.bs, &pack.pl, &pack.oci, &pack.pl118]
                 .into_iter()
                 .flat_map(|s| &s.lines)
                 .filter(|l| l.kind == finstruct_engine::RowKind::Line)
-                .map(|l| (l.key.as_str(), finstruct_engine::behind(&books, &pack, l)))
+                .map(|l| (l.key.as_str(), json!(finstruct_engine::behind(&books, &pack, l))))
                 .collect();
+            // A movement needs the year before, so the parts of the cash flow are shown for this year only.
+            for l in pack.cfs.lines.iter().filter(|l| l.kind == finstruct_engine::RowKind::Line) {
+                let list = finstruct_engine::cash_behind(&books, &pack, l).into_iter().map(|(label, cy)| json!({"label": label, "cy": cy, "py": null}));
+                parts.insert(l.key.as_str(), list.collect());
+            }
+            out["ties"] = json!(checks::ties(&books, &pack));
             out["behind"] = json!(parts);
             out["asks"] = json!(asks);
+            let titles: Vec<&str> = pack.notes.iter().map(|n| n.title.as_str()).collect();
+            let study = crate::study::view(c, self, &titles)?;
+            steps.push(crate::study::step(&study));
+            out["study"] = study;
             out["wrong_side"] = json!(wrong);
             out["kept"] = json!(kept);
         } else {

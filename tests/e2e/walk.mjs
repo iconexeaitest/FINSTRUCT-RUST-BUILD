@@ -152,6 +152,9 @@ try {
   await tab('Ind AS 118'); await shot('ind-as-118', 'The Ind AS 118 preview from the same trial balance. It is marked not for issue.');
   await tab('Reconciliation'); await shot('reconciliation', 'Each heading of Division II, split by where Ind AS 118 puts it, for both years.');
   await goTo('F3'); await shot('cash-flow', 'Cash flow statement, indirect method.');
+  await click('[data-part="1"]'); await until("document.querySelector('.fullv.part tr.led')"); await shot('cash-flow-part', 'One part in full view, with the ledgers behind each line.');
+  await is("(()=>{const bad=[];for(const l of S.y.pack.cfs.lines.filter(l=>l.kind==='line'))if((S.y.behind[l.key]||[]).reduce((a,b)=>a+b.cy,0)!==l.cy)bad.push(l.label);return bad})()", [], 'the ledgers add up to each line'); await key('Escape');
+  await tab('Tie-outs'); await is("document.querySelectorAll('.work .dot.g').length", 5, 'every tie-out agrees'); await shot('cash-ties', 'Each figure of the cash flow beside the same figure in another statement.');
   await tab('Class by'); await shot('cash-flow-class', 'One class for each ledger: operating, investing or financing. The cash flow follows from it.');
   const net = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy"), inv = await js("S.y.pack.cfs.lines.find(l=>l.key==='cf.b').cy");
   const item = await js("(l=>[l.id,l.py-l.cy])(S.y.ledgers.find(l=>l.flow.line==='cf.wc.other-assets'&&l.cy!==l.py))");
@@ -160,6 +163,7 @@ try {
   await is("S.y.pack.cfs.lines.find(l=>l.key==='cf.close').cy", net, 'the cash flow still ends at cash');
   await type(`select[data-arg="${item[0]}"]`, 'cf.wc.other-assets'); await until("!S.y.ledgers.some(l=>l.flow.chosen)");
   await goTo('F4'); await shot('equity', 'Statement of changes in equity, with the reserves side by side as in Schedule III.'); await tab('Reserve by reserve'); await shot('equity-vertical', 'The same statement, one reserve below the other.');
+  await click('.cmd .btn', 'Record a dividend'); await shot('dividend', 'A dividend paid in the year gets its own row.'); await key('Escape');
   await goTo('G1'); await shot('agents', 'The agent run: the orchestrator, the swarm, the guardrail and the gate for a person.');
   await key('F1'); await shot('shortcuts', 'The keyboard shortcuts.'); await key('Escape');
   await key('k', { ctrl: true }); await p.send('Input.insertText', { text: 'review' }); await key('Enter'); await until("S.screen==='G2'", 'Ctrl K goes to a screen');

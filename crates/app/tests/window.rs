@@ -12,7 +12,7 @@ fn fresh(name: &str) -> PathBuf {
 }
 
 fn start(home: &Path) -> Door {
-    Door::new(App::in_window(place::open(home).unwrap(), home.into(), Box::new(|| Some("/picked".into()))), home.join("downloads"))
+    Door::new(App::in_window(place::open(home).unwrap(), home.into(), Box::new(|| Some("/picked".into())), Box::new(|_| Ok(()))), home.join("downloads"))
 }
 
 async fn ask(d: &Door, path: &str, body: Option<Value>) -> (u16, Value) {

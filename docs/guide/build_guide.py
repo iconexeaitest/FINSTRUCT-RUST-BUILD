@@ -1,9 +1,10 @@
-"""Makes the user guide from data/trial.json and the pictures of the three screen walks.
+"""Makes the user guide from data/trial.json and the pictures of the four screen walks.
 
     SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
     SCALE=2 DATA_TO=<folder> node tests/e2e/formats.mjs <address> <pictures 2>      (on a new, empty data folder)
     SCALE=2 node tests/e2e/reports.mjs <address> <pictures 3>                      (on a new, empty data folder)
-    python3 docs/guide/build_guide.py <pictures> <pictures 2> <pictures 3>
+    SCALE=2 node tests/e2e/library.mjs <address> <pictures 4>                      (on a new, empty data folder)
+    python3 docs/guide/build_guide.py <pictures> <pictures 2> <pictures 3> <pictures 4>
 """
 import glob
 import io
@@ -156,7 +157,7 @@ table([["Person", "Can do", "Cannot do"],
 table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for a person"], ["C1 Client master", "Enter the client, the year and the format"], ["C2 Trial balance import", "Read a file, TallyPrime or Zoho Books"],
        ["M1 Mapping", "Give each ledger its Schedule III head"], ["M2 Adjustments", "Correct wrong-side balances and pass entries"], ["N1 Notes", "Enter facts and fill the note tables"],
        ["F1 to F4", "Read the balance sheet, profit and loss and cash flow, and for Ind AS companies the changes in equity"], ["R1 to R4", "Answer the questions, confirm the opinion and sign the auditor's report, the Board's report and the AGM notice"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
-       ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
+       ["L1 Reference library", "Find a provision in simple words, open its official text and quote it beside a note"], ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
 para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back and **F1** lists the rest.")
 
 heading("3. One full year, step by step", 1)
@@ -187,6 +188,7 @@ for s in ["Compare every total with the signed statements of that year before yo
           "Leave the AI corner off unless you decide to use it. The built-in agents work without it and send nothing out.",
           "TallyPrime and Zoho Books were tested only against stand-ins, not against a live company. Check the totals after reading.",
           "Read each report in full before it is issued. The wording is our own summary of what the Standards on Auditing and the Companies Act ask for, and the person who signs answers for it.",
+          "The library summarises the law in simple words. Read the official text before you rely on an entry.",
           "The contents list of a Word report has no page numbers."]:
     para(s, "List Bullet")
 

@@ -81,6 +81,14 @@ fn every_check_holds_on_two_thousand_generated_books() {
             out.tolerance = 0;
             assert!(checks::run(&out, &q).iter().any(|c| !c.ok));
         }
+        // The ledgers behind each line of the cash flow add up to it.
+        for l in p.cfs.lines.iter().filter(|l| l.kind == RowKind::Line) {
+            let sum: i64 = finstruct_engine::cash_behind(&b, &p, l).iter().map(|x| x.1).sum();
+            assert_eq!(Some(sum), l.cy, "seed {seed} {}", l.key);
+        }
+        for t in checks::ties(&b, &p) {
+            assert_eq!(t.here[0], t.there[0], "seed {seed} {}", t.what);
+        }
         for n in p.notes.iter().filter(|n| n.lines.last().unwrap().kind == RowKind::Total) {
             let sum: i64 = n.lines.iter().filter(|l| l.kind == RowKind::Line).filter_map(|l| l.cy).sum();
             assert_eq!(sum, n.lines.last().unwrap().cy.unwrap(), "seed {seed} {}", n.title);

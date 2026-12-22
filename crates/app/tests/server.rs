@@ -706,3 +706,55 @@ async fn reports_need_answers_an_opinion_and_two_people() {
     let trail = o.get(&format!("/api/audit/{y}")).await.1;
     assert!(trail.as_array().unwrap().iter().any(|r| r["action"] == "Report answers" && r["detail"].as_str().unwrap().contains("From: Register")));
 }
+
+#[tokio::test]
+async fn a_quoted_provision_is_kept_and_recalled_without_the_client() {
+    let o = Office::new("library").await;
+    let y = o.mapped().await;
+    let lib = o.get("/api/library").await.1;
+    assert_eq!(lib.as_array().unwrap().len(), 232);
+    assert_eq!(call(&o.app, "GET", "/api/library", "", None, &[]).await.0, 401);
+    let v = o.year(y).await;
+    assert!(v["study"]["fits"]["Trade receivables"].as_array().unwrap().iter().any(|e| e == "SCH3-D2-011"));
+    assert!(v["study"]["recalled"].as_object().unwrap().is_empty());
+
+    let quote = |year: i64, note: &str, entry: &str| json!({"year": year, "note": note, "entry": entry, "remark": "Meridian's own ageing"});
+    assert_eq!(o.act(&o.checker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.unwrap_err().0, 403);
+    assert!(o.act(&o.maker, "quote", quote(y, "No such note", "SCH3-D2-011")).await.is_err());
+    assert!(o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-999")).await.is_err());
+    assert_eq!(o.get(&format!("/api/word/{y}/provisions")).await.0, 400);
+    o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.unwrap();
+    assert!(o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.is_err(), "twice beside one note");
+    let q = o.year(y).await["study"]["quotes"][0].clone();
+    assert!(q["entry"]["version"] == 1 && q["by"].is_string());
+    assert_eq!(o.get(&format!("/api/word/{y}/provisions")).await.0, 200);
+
+    // Another year of another client: only the kind of disclosure and the entry come across.
+    let c = o.act(&o.maker, "client_save", json!({"name": "Second Limited", "entity": "COMPANY", "division": "II"})).await.unwrap()["client"].as_i64().unwrap();
+    let z = o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap();
+    let data = base64::Engine::encode(&base64::engine::general_purpose::STANDARD, "Ledger,Closing,Last year\nCustomers,1000,800\nShares issued,-1000,-800\n");
+    o.act(&o.maker, "tb_file", json!({"year": z, "name": "tb.csv", "data": data})).await.unwrap();
+    o.act(&o.maker, "tb_accept", json!({"year": z})).await.unwrap();
+    let v = o.year(z).await;
+    let ledgers = v["ledgers"].as_array().unwrap();
+    for (l, group) in ledgers.iter().zip(["Trade receivables", "Equity share capital"]) {
+        let code = v["heads"].as_array().unwrap().iter().find(|h| h["head"].as_str().unwrap().starts_with(group)).unwrap_or_else(|| panic!("{group}"))["code"].clone();
+        o.act(&o.maker, "confirm", json!({"year": z, "ids": [l["id"]], "code": code})).await.unwrap();
+    }
+    let v = o.year(z).await;
+    let seen = v["study"]["recalled"].to_string();
+    assert_eq!(v["study"]["recalled"]["Trade receivables"][0], json!({"entry": "SCH3-D2-011", "times": 1, "same_client": false}));
+    assert!(!seen.contains("Meridian"));
+    assert!(v["steps"].to_string().contains("1 provision quoted before"));
+    o.act(&o.maker, "quote_aside", quote(z, "Trade receivables", "SCH3-D2-011")).await.unwrap();
+    let v = o.year(z).await;
+    assert!(v["study"]["recalled"].as_object().unwrap().is_empty() && v["study"]["quotes"].as_array().unwrap().is_empty());
+
+    // The official text: only an address of the library, by its place in it.
+    let link = |b: Value| call(&o.app, "POST", "/api/official", &o.maker, Some(b), &[]);
+    assert!(link(json!({"entry": "SCH3-D2-011", "link": 0})).await.1["url"].as_str().unwrap().starts_with("https://www.incometaxindia.gov.in/"));
+    assert_eq!(link(json!({"entry": "https://example.com", "link": 0})).await.0, 400);
+    let id = q["id"].clone();
+    assert!(o.act(&o.maker, "unquote", json!({"year": z, "id": id})).await.is_err(), "a quote of another year");
+    o.act(&o.maker, "unquote", json!({"year": y, "id": id})).await.unwrap();
+}

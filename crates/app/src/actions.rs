@@ -2,6 +2,7 @@
 use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
+use crate::study;
 use crate::{ai, reports, secrets};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{report, tally::Tally, two_years, zoho};
@@ -49,7 +50,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" => (Reviewer, false),
         "unit" | "format" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm"
         | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw"
-        | "ai_suggest" => (Preparer, true),
+        | "ai_suggest" | "quote" | "unquote" | "quote_aside" => (Preparer, true),
         "entry_post" | "entry_reject" | "return" | "lock" => (Reviewer, true),
         "unlock" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
@@ -805,6 +806,20 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "withdraw" => {
             touch(c, id)?;
             log("Taken back from the reviewer", String::new())?;
+            Ok(json!({}))
+        }
+        "quote" | "unquote" | "quote_aside" => {
+            let y = load(c, id)?;
+            if !y.mapped() {
+                return Err("Confirm the mapping first".into());
+            }
+            let pack = finstruct_engine::build(&y.books());
+            let notes: Vec<&str> = pack.notes.iter().map(|n| n.title.as_str()).collect();
+            let (what, detail) = study::act(c, u, action, &y, &notes, b)?;
+            if action != "quote_aside" {
+                touch(c, id)?;
+            }
+            log(what, detail)?;
             Ok(json!({}))
         }
         "return" => {

@@ -870,3 +870,43 @@ fn open_line(b: &Books, pack: &Pack, l: &Line, by: i64, out: &mut Vec<Behind>) {
         }
     }
 }
+
+/// What stands behind a line of the cash flow this year, ledger by ledger. The parts add up to the line.
+pub fn cash_behind(b: &Books, pack: &Pack, l: &Line) -> Vec<(String, Paise)> {
+    let mut out: Vec<(String, Paise)> = Vec::new();
+    let mut put = |label: String, v: Paise| match out.iter_mut().find(|x| x.0 == label) {
+        Some(x) => x.1 += v,
+        None => out.push((label, v)),
+    };
+    let label = |key: &str| pack.sheets().find_map(|s| s.get(key)).map_or_else(|| key.to_string(), |x| x.label.clone());
+    for t in &l.terms {
+        match t {
+            Term::Code { code, prev, k } => {
+                let at = |cy, py| k * if *prev { py } else { cy };
+                b.ledgers.iter().filter(|x| x.code == *code).for_each(|x| put(x.name.clone(), at(x.cy, x.py)));
+                b.entries.iter().flat_map(|e| &e.lines).filter(|x| x.code == *code).for_each(|x| put(x.name.clone(), at(x.cy, x.py)));
+            }
+            Term::Item { id, prev, k } => {
+                let name = b.ledgers.iter().find(|x| x.id == *id).map(|x| x.name.clone()).unwrap_or_default();
+                put(name, k * b.with_entries(*id)[*prev as usize]);
+            }
+            Term::Ledger { id, k } => b.ledgers.iter().filter(|x| x.id == *id).for_each(|x| put(x.name.clone(), k * x.cy)),
+            Term::Line { key, prev: false, k } => put(label(key), k * pack.cy(key)),
+            Term::Line { key, prev: true, k } => put(format!("{}, last year", label(key)), k * pack.py(key).unwrap_or(0)),
+            Term::Fact { cy, k, .. } => put("Entered by a person".into(), k * b.amount_fact(cy).unwrap_or(0)),
+            Term::Reclass => {
+                for r in &b.reclass {
+                    if r.to_line == l.key {
+                        put(format!("Moved in: {}", r.description), r.amount);
+                    } else if r.from_line == l.key {
+                        put(format!("Moved out: {}", r.description), -r.amount);
+                    }
+                }
+            }
+            Term::Fixed { amount } => put("Entered by a person".into(), *amount),
+            Term::Mean { .. } | Term::Part { .. } => {}
+        }
+    }
+    out.retain(|x| x.1 != 0);
+    out
+}

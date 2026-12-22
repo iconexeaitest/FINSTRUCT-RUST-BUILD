@@ -32,7 +32,7 @@ fn start() -> Result<(), String> {
     let home = place::usual();
     find_data(&home)?;
     let db = place::open(&home)?;
-    let app = App::in_window(db, home, Box::new(|| ask::folder("Where should FinStruct keep its data?")));
+    let app = App::in_window(db, home, Box::new(|| ask::folder("Where should FinStruct keep its data?")), Box::new(ask::show));
 
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol(SCHEME, |ctx, ask, reply| {

@@ -3,12 +3,12 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Reports', ['R1', 'R2', 'R3', 'R4']], ['Control', ['G1', 'G2']], ['Settings', ['S1']], ['Testing', ['T1']]];
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Reports', ['R1', 'R2', 'R3', 'R4']], ['Control', ['G1', 'G2']], ['Library', ['L1']], ['Settings', ['S1']], ['Testing', ['T1']]];
 /* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it.
    Only a company has a Board's report and an annual general meeting. */
 const screens = () => RAIL.flatMap(r => r[1]).filter(r => !S.y || (r === 'F4' ? S.y.kind === 'div2' : !['R3', 'R4'].includes(r) || isCompany()));
 /* Screens that need no client year. */
-const OFFICE = ['H1', 'C1', 'S1', 'T1'];
+const OFFICE = ['H1', 'C1', 'L1', 'S1', 'T1'];
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (q, el = document) => el.querySelector(q);
@@ -194,7 +194,7 @@ function rail() {
 }
 function signBox() {
   const y = S.y, u = S.state.user;
-  if (!y || S.screen === 'H1' || S.screen === 'S1' || S.screen === 'T1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
+  if (!y || ['H1', 'L1', 'S1'].includes(S.screen) || S.screen === 'T1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
   return `Prepared by <b>${y.submitted ? esc(y.submitted[0]) : 'not sent yet'}</b><br>Signed by <b>${y.locked ? esc(y.locked[0]) + ' · ' + esc(y.locked[1].slice(0, 10)) : 'not yet'}</b>`;
 }
 function foot() {

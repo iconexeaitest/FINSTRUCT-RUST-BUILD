@@ -282,14 +282,18 @@
   "title": "Check the cash flow and move one ledger",
   "who": "Preparer",
   "do": [
-   "Open Cash flow (F3), then the tab that lists the class of each ledger.",
+   "Open Cash flow (F3). Choose the arrow beside a heading to see the ledgers behind each line, then open Tie-outs.",
+   "Open Class by ledger.",
    "Change one ledger from operating to investing, look at the statement, and change it back."
   ],
   "see": [
+   "The ledgers add up to each line, and every tie-out shows Nil as its difference.",
    "The amount moves between the headings. Closing cash stays equal to cash and bank in the trial balance."
   ],
   "pictures": [
    "cash-flow",
+   "cash-flow-part",
+   "cash-ties",
    "cash-flow-class"
   ]
  },
@@ -299,13 +303,16 @@
   "title": "Check the changes in equity",
   "who": "Preparer",
   "do": [
-   "Open Changes in equity (F4) and look at both tabs."
+   "Open Changes in equity (F4) and look at both tabs.",
+   "If a dividend was paid, choose Record a dividend and enter the amount."
   ],
   "see": [
-   "Each reserve runs from opening to closing. The closing figures agree with the balance sheet."
+   "Each reserve runs from opening to closing. The closing figures agree with the balance sheet.",
+   "The dividend gets its own row. The closing balances do not change."
   ],
   "pictures": [
-   "equity"
+   "equity",
+   "dividend"
   ]
  },
  {
@@ -557,6 +564,59 @@
   "pictures": [
    "sign",
    "signed"
+  ]
+ },
+ {
+  "id": "M1",
+  "area": "Reference library",
+  "title": "Find a provision and open its official text",
+  "who": "Both",
+  "do": [
+   "Open Reference library (L1) and search, for example for ageing.",
+   "Choose an entry, then Open beside the official text."
+  ],
+  "see": [
+   "Each entry is a summary in simple words, with the provision, when it applies and a link.",
+   "The official text opens in your own browser. Only links of the library can open."
+  ],
+  "pictures": [
+   "library"
+  ]
+ },
+ {
+  "id": "M2",
+  "area": "Reference library",
+  "title": "Quote a provision beside a note",
+  "who": "Preparer",
+  "do": [
+   "In Notes (N1), choose a note and then Quote a provision.",
+   "Choose one of the proposed provisions or search, add a remark and save."
+  ],
+  "see": [
+   "The quote stands beside the note as working paper evidence. It is not printed with the note.",
+   "The reviewer sees every quote in Review and lock (G2), Provisions quoted, and can save them as a Word working paper."
+  ],
+  "pictures": [
+   "quote",
+   "quoted",
+   "reviewer"
+  ]
+ },
+ {
+  "id": "M3",
+  "area": "Reference library",
+  "title": "See the memory agent recall a provision",
+  "who": "Preparer",
+  "do": [
+   "Open another year or another client that has the same note.",
+   "Choose Quote it or Not here."
+  ],
+  "see": [
+   "The memory agent recalls what was quoted before for the same disclosure. A person decides each time.",
+   "No client name, figure or remark comes across."
+  ],
+  "pictures": [
+   "recalled"
   ]
  },
  {

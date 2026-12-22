@@ -22,6 +22,8 @@ window (crates/desktop)
 
 - **Reports.** `crates/reports` takes the books, the statements and the answers, and returns the questions, which reports apply, signs for a modified opinion, differences from the figures and the document. The same document is shown on screen and written to Word. The server code keeps the answers with their person, time and source (`answers`), offers figures and earlier answers without taking them, and keeps each signed document as it was signed (`signed`). The opinion carries the fingerprint of the books, so a changed figure asks for it again. Which reports apply is compared with the Python app on 400 random clients.
 
+- **Library.** The entries are data in the program. A quote (`quotes`) keeps a copy of the entry, the note, the person and a remark. `study::view` gives the quotes, the entries that fit each note by its caption, and what was quoted before for the same kind of note. The official text opens by entry and link number, so the page cannot name an address.
+
 ## Decisions
 | Decision | Reason |
 |---|---|

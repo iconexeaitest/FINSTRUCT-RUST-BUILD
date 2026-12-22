@@ -4,9 +4,10 @@ SCREENS.F3 = {
   draw() {
     const y = S.y, c = closed();
     if (c) return { body: c };
-    const tabs = [{ id: 'cf', t: 'Cash flow statement' }, { id: 'class', t: 'Class by ledger', n: y.ledgers.length }, { id: 'moves', t: 'Moves between lines', n: y.reclass.length }], tab = tabOf(tabs), off = noEdit();
+    const tabs = [{ id: 'cf', t: 'Cash flow statement' }, { id: 'ties', t: 'Tie-outs' }, { id: 'class', t: 'Class by ledger', n: y.ledgers.length }, { id: 'moves', t: 'Moves between lines', n: y.reclass.length }], tab = tabOf(tabs), off = noEdit();
     if (y.cash_flow_left_out) return { body: empty('The cash flow statement is left out', y.cash_flow_left_out, off ? '' : btn('Prepare it after all', 'keep')) };
-    if (tab === 'cf') return { tabs, tab, cmd: exportCmd() + (y.kind === 'div2' || off ? '' : btn('Leave it out', 'omit')) + why('Lines that are nil in both years are in full view'), body: statement([y.pack.cfs], 'Cash flow statement', `Cash flow statement, year ended 31 March ${y.year_end}`, { dates: yearCols(), nil: true }) };
+    if (tab === 'cf') return { tabs, tab, cmd: exportCmd() + (y.kind === 'div2' || off ? '' : btn('Leave it out', 'omit')) + why('Lines that are nil in both years are in full view'), body: statement([y.pack.cfs], 'Cash flow statement', `Cash flow statement, year ended 31 March ${y.year_end}`, { dates: yearCols(), nil: true, parts: true }) };
+    if (tab === 'ties') return { tabs, tab, cmd: btn('View the statement', 'show', { main: true }), body: tieOuts(y) };
     if (tab === 'class') return { tabs, tab, cmd: btn('View the statement', 'show', { main: true }) + (off ? why(off) : why('Each ledger has one class, and the statement follows at once. The cash flow always ties to cash')), body: classes(y, off) };
     const name = k => y.pack.cfs.lines.find(l => l.key === k)?.label || k;
     return { tabs, tab, cmd: btn('Move an amount', 'add', { main: true, off }) + why('For items that did not use cash, such as a new lease. Net cash never changes'), body: gridWrap('Moves between lines', table([['What', 260], ['From', 220], ['To', 220], ['Amount ₹', 150, 'num'], ['Reason'], ['', 90]], y.reclass.map(r => `<tr><td>${esc(r.description)}</td><td>${esc(name(r.from_line))}</td><td>${esc(name(r.to_line))}</td><td class="num">${paise(r.amount)}</td><td>${esc(r.reason)}</td><td>${off ? '' : `<button class="tb" data-act="remove" data-arg="${r.id}">Remove</button>`}</td></tr>`)), '', 'wrap') };
@@ -23,6 +24,12 @@ SCREENS.F3 = {
     remove: id => act('reclass_drop', { id: +id }, 'Removed'),
   },
 };
+/* Each figure of the cash flow beside the same figure in another statement. The server works out both. */
+function tieOuts(y) {
+  const [cy, py] = yearCols(), gap = (t, i) => t.here[i] === null || t.there[i] === null ? null : t.here[i] - t.there[i];
+  const rows = y.ties.flatMap(t => [0, 1].filter(i => gap(t, i) !== null).map(i => `<tr><td>${dot(gap(t, i) ? 'r' : 'g')}</td><td><b>${esc(t.what)}</b><br><small class="nay">${esc(t.with)}</small></td><td>${[cy, py][i]}</td><td class="num">${paise(t.here[i])}</td><td class="num">${paise(t.there[i])}</td><td class="num">${gap(t, i) ? paise(gap(t, i)) : 'Nil'}</td></tr>`));
+  return gridWrap('Tie-outs', table([['', 30], ['Figure'], ['Year', 90], ['Cash flow ₹', 170, 'num'], ['Other statement ₹', 170, 'num'], ['Difference ₹', 130, 'num']], rows), 'A difference stops the year from being signed', 'wrap');
+}
 const CLASS = { operating: 'Operating', investing: 'Investing', financing: 'Financing', non_cash: 'Non-cash', cash: 'Cash' };
 function classes(y, off) {
   const lines = l => S.y.flow_lines[S.y.heads.find(h => h.code === l.code).statement === 'PL' ? 'PL' : 'BS'];

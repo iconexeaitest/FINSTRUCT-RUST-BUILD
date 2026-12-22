@@ -6,7 +6,13 @@ SCREENS.F4 = {
     if (c) return { body: c };
     const parts = equityParts(), wide = parts.filter(p => !p.share).length > 5;
     const tabs = [...(wide ? [] : [{ id: 'grid', t: 'As in Schedule III' }]), { id: 'down', t: 'Reserve by reserve' }], tab = tabOf(tabs), sub = `Statement of changes in equity, year ended 31 March ${S.y.year_end}`;
-    return { tabs, tab, cmd: exportCmd() + why('Rows that are nil are in full view, and always in the print and Excel'), body: tab === 'grid' ? equityGrid(parts, sub) : statement([S.y.pack.soce], 'Changes in equity', sub, { dates: yearCols(), nil: true }) };
+    return { tabs, tab, cmd: exportCmd() + (noEdit() ? '' : btn('Record a dividend', 'dividend')) + why('Rows that are nil are in full view, and always in the print and Excel'), body: tab === 'grid' ? equityGrid(parts, sub) : statement([S.y.pack.soce], 'Changes in equity', sub, { dates: yearCols(), nil: true }) };
+  },
+  on: {
+    dividend() {
+      const now = k => S.y.asks.find(a => a.key === k)?.value, box = k => input(k, now(k) ? paise(now(k)) : '', `inputmode="decimal"${k === 'dividend.cy' ? ' autofocus' : ''}`), [cy, py] = yearCols();
+      dialog('Record a dividend', `<p>For a dividend paid in the year out of retained earnings. It gets its own row in this statement. The trial balance does not change, and reserves close as before.</p><div class="form">${field(`Paid in ${cy}, ₹ in full`, box('dividend.cy'))}${field(`Paid in ${py}, ₹ in full`, box('dividend.py'))}</div>`, 'Save', f => act('fact', { cells: { 'dividend.cy': val(f, 'dividend.cy') || null, 'dividend.py': val(f, 'dividend.py') || null } }, 'Saved'));
+    },
   },
 };
 /* The equity statement's lines, one part for each kind of capital and reserve. */
