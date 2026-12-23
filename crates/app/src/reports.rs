@@ -175,7 +175,7 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
     asked.sort();
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
-        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "caro_heads": reports::wording().caro_heads,
+        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g),
     }))
 }
 

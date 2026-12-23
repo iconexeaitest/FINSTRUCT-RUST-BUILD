@@ -149,8 +149,6 @@ pub struct Year {
     pub ledgers: Vec<LedgerRow>,
     pub entries: Vec<EntryRow>,
     pub reclass: Vec<ReclassRow>,
-    /// The year this one was rolled over from.
-    pub rolled: Option<i64>,
     /// Rolled over, and the trial balance of the year has not come in yet.
     pub awaiting: bool,
     /// How branches are brought together: combine, separate or both. Empty without branches.
@@ -219,17 +217,16 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         String,
         String,
         Option<String>,
-        Option<i64>,
         bool,
         String,
     );
     let h: Head = c
         .query_row(
-            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format,kept,rolled,awaiting,branch FROM years WHERE id=?1",
+            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format,kept,awaiting,branch FROM years WHERE id=?1",
             [id],
             |r| {
                 Ok((
-                    r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?, r.get(16)?,
+                    r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?,
                 ))
             },
         )
@@ -304,9 +301,8 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         ledgers,
         entries,
         reclass,
-        rolled: h.14,
-        awaiting: h.15,
-        branch: h.16,
+        awaiting: h.14,
+        branch: h.15,
         facts,
         reports,
         settings: h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c)),
@@ -658,8 +654,8 @@ impl Year {
         }
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
-            "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
-            "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "rolled": self.rolled, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
+            "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
+            "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,
         });

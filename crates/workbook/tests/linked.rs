@@ -78,7 +78,7 @@ fn every_statement_cell_equals_the_engine() {
     }
     for b in [meridian(), books("indian_terrain_fy26.csv", Unit::Crore, &[]), full] {
         let p = build(&b);
-        let x = finstruct_workbook::export(&b, &p, true).unwrap();
+        let x = finstruct_workbook::export_with(&b, &p, true, &[]).unwrap();
         assert!(x.differences.is_empty(), "{:#?}", x.differences);
         assert!(x.compared > 300, "{}", x.compared);
         println!("{} cells compared, {} KB", x.compared, x.bytes.len() / 1024);
@@ -102,7 +102,7 @@ fn every_format_outside_ind_as_equals_the_engine() {
             }
             let p = build(&b);
             assert_eq!(p.cfs.lines.is_empty(), omit);
-            let x = finstruct_workbook::export(&b, &p, true).unwrap();
+            let x = finstruct_workbook::export_with(&b, &p, true, &[]).unwrap();
             assert!(x.differences.is_empty(), "{id}: {:#?}", x.differences);
             assert!(x.compared > 150, "{id}: {}", x.compared);
             let mut w: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(&x.bytes)).unwrap();
@@ -123,7 +123,7 @@ fn libreoffice_agrees() {
     let dir = std::env::temp_dir().join(format!("finstruct-lo-{}", std::process::id()));
     std::fs::create_dir_all(dir.join("out")).unwrap();
     let b = meridian();
-    let x = finstruct_workbook::export(&b, &build(&b), true).unwrap();
+    let x = finstruct_workbook::export_with(&b, &build(&b), true, &[]).unwrap();
     std::fs::write(dir.join("book.xlsx"), &x.bytes).unwrap();
     // CSV would keep stored results, so ask for a hard recalculation through a fresh xlsx.
     let ok = std::process::Command::new(office)
@@ -283,7 +283,7 @@ fn a_working_in_the_workbook_equals_the_engine() {
         })
         .collect();
     let p = build(&b);
-    let plain = finstruct_workbook::export(&b, &p, true).unwrap().compared;
+    let plain = finstruct_workbook::export_with(&b, &p, true, &[]).unwrap().compared;
     let x = finstruct_workbook::export_with(&b, &p, true, &papers).unwrap();
     assert!(x.differences.is_empty(), "{:#?}", x.differences);
     assert!(x.compared > plain + 60, "{} {plain}", x.compared);

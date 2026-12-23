@@ -92,6 +92,21 @@ fn words(choices: &[(String, String)], parts: &Parts) -> String {
     out
 }
 
+/// Where a signed year keeps the office's ratios, beside its settings.
+pub const KEPT: &str = "own_ratios";
+type Own = (i64, String, String, String, bool);
+
+/// The ratios the office defined for this client. A signed year has the ones it was signed with.
+pub fn own(c: &Connection, y: &Year) -> Res<Vec<Own>> {
+    let kept: Option<String> = c.query_row("SELECT kept FROM years WHERE id=?1", [y.id], |r| r.get(0)).map_err(dberr)?;
+    if let Some(l) = kept.and_then(|k| serde_json::from_str::<Value>(&k).ok()).and_then(|k| serde_json::from_value(k[KEPT].clone()).ok()) {
+        return Ok(l);
+    }
+    c.prepare("SELECT id,name,over,under,percent FROM ratios WHERE client=?1 ORDER BY id")
+        .and_then(|mut q| q.query_map([y.client.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?.collect())
+        .map_err(dberr)
+}
+
 pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Ratio>> {
     let books = all(books);
     let pack = build(&books);
@@ -120,11 +135,7 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Ratio>> {
         out.extend(usual(&books, &pack));
     }
     let list = choices(&pack);
-    let own: Vec<(i64, String, String, String, bool)> = c
-        .prepare("SELECT id,name,over,under,percent FROM ratios WHERE client=?1 ORDER BY id")
-        .and_then(|mut q| q.query_map([y.client.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?)))?.collect())
-        .map_err(dberr)?;
-    for (id, name, over, under, percent) in own {
+    for (id, name, over, under, percent) in own(c, y)? {
         let read = |t: &str| serde_json::from_str::<Parts>(t).unwrap_or_default();
         let (over, under) = (read(&over), read(&under));
         let [cy, py] = [0, 1].map(|n| show(sum(&pack, &over, n), sum(&pack, &under, n), percent));

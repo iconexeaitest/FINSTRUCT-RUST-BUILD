@@ -13,8 +13,5 @@ ureq = { version = "2", features = ["json"] }
 calamine = "0.40"
 csv = "1"
 
-[dev-dependencies]
-serde_json.workspace = true
-
 [lints]
 workspace = true

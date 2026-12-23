@@ -29,16 +29,10 @@ fn rows_of(b: &Books, unit: Unit, lines: &[Line], rows: &mut Vec<Vec<String>>, b
         });
     }
     // A heading with nothing below it says nothing.
-    let mut i = 0;
-    while i < rows.len() {
-        let empty = |r: &Vec<String>| r[1..].iter().all(String::is_empty);
-        if empty(&rows[i]) && rows.get(i + 1).is_none_or(empty) && !b.look.zero && rows.get(i + 1).is_none() {
-            rows.remove(i);
-            bold.retain(|x| *x != i);
-            continue;
-        }
-        i += 1;
+    while !b.look.zero && rows.last().is_some_and(|r| r[1..].iter().all(String::is_empty)) {
+        rows.pop();
     }
+    bold.retain(|x| *x < rows.len());
 }
 
 fn statement(doc: &mut Doc, b: &Books, unit: Unit, title: &str, sheets: &[&Sheet], cols: [String; 2]) {
@@ -147,7 +141,6 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
             let (mut rows, mut bold) = (Vec::new(), Vec::new());
             rows_of(b, *unit, &s.lines, &mut rows, &mut bold);
             if !rows.is_empty() {
-                bold.retain(|i| *i < rows.len());
                 let rows: Vec<Vec<String>> = rows
                     .into_iter()
                     .map(|mut r| {

@@ -16,7 +16,6 @@ pub mod workings;
 pub mod wtb;
 
 pub use books::{Books, Entry, EntryLine, Ledger, Look, Moves, Reclass};
-pub use cashflow::Flow;
 pub use master::{Category, Format, Master};
 pub use money::{Paise, Unit};
 pub use notes::Table;

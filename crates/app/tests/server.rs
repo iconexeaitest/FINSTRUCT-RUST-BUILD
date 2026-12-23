@@ -284,6 +284,11 @@ async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
     }
     let client = o.year(y).await["client"]["id"].clone();
     assert!(o.act(&o.maker, "client_save", json!({"id": client, "name": "Other", "entity": "COMPANY", "division": "II"})).await.unwrap_err().1.contains("locked"));
+    // A ratio defined later, through the next year, does not reach the signed one.
+    let n = o.act(&o.maker, "year_next", json!({"from": y})).await.unwrap()["year"].clone();
+    o.act(&o.checker, "ratio_save", json!({"year": n, "name": "Assets to equity", "over": [["bs.assets", 1]], "under": [["bs.equity", 1]]})).await.unwrap();
+    let own = |v: &Value| v["ratios"].as_array().unwrap().iter().filter(|r| r["set"] == "own").count();
+    assert_eq!((own(&o.year(n.as_i64().unwrap()).await), own(&o.year(y).await)), (1, 0));
     assert_eq!(o.year(y).await["pack"], signed);
     assert_eq!(o.get(&format!("/api/out/{y}/statements/xlsx")).await.0, 200);
     assert!(o.act(&o.checker, "unlock", json!({"year": y})).await.unwrap_err().1.to_lowercase().contains("reason"));

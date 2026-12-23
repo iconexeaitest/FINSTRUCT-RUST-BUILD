@@ -150,7 +150,7 @@ pub fn view(c: &Connection, y: &Year, done: &[Done]) -> Res<Value> {
             let w = &d.working;
             let (state, says) = d.state(y);
             json!({"id": w.id, "spec": w.spec, "title": w.title, "data": w.data, "by": w.by, "at": w.at, "asks": d.worked.asks, "tables": d.worked.tables, "figures": d.worked.figures,
-                "problems": d.worked.problems, "differences": d.worked.differences, "steps": d.steps.as_ref().ok(), "why": d.steps.as_ref().err(), "state": state, "says": says,
+                "problems": d.worked.problems, "steps": d.steps.as_ref().ok(), "why": d.steps.as_ref().err(), "state": state, "says": says,
                 "papers": papers.iter().filter(|p| p["of"] == format!("w{}", w.id)).collect::<Vec<_>>()})
         })
         .collect();
@@ -428,6 +428,10 @@ pub fn types(c: &Connection) -> Res<Vec<Value>> {
 pub fn act_type(c: &Connection, u: &str, action: &str, b: &Value) -> Res<(String, String, Value)> {
     if action == "type_save" {
         let mut spec: Spec = serde_json::from_value(b["spec"].clone()).map_err(|e| format!("The type could not be read: {e}"))?;
+        if let Some(given) = b["code"].as_str().filter(|c| !c.is_empty()) {
+            // The code names the figures other workings read, so a person cannot pick one.
+            c.query_row("SELECT 1 FROM adj_types WHERE code=?1 LIMIT 1", [given], |_| Ok(())).optional().map_err(dberr)?.ok_or("That type does not exist")?;
+        }
         let code = match b["code"].as_str().filter(|c| !c.is_empty()) {
             Some(c) => c.to_string(),
             None => {

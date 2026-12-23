@@ -3,7 +3,7 @@
 pub type Paise = i64;
 
 /// Largest amount accepted from a file: ₹9,00,000 crore. Leaves room to add ten thousand of them.
-const LIMIT: i128 = 9_000_000_000_000_000 / 10;
+pub(crate) const LIMIT: i128 = 9_000_000_000_000_000 / 10;
 
 /// Reads an amount as Indian books write it: `1,23,456.50`, `(500)`, `-500`, `500 Cr`, `₹ 500`, `-` or blank for nil.
 pub fn parse_amount(text: &str) -> Result<Paise, String> {

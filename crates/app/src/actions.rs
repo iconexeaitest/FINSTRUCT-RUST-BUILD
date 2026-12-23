@@ -41,6 +41,9 @@ fn carry_category(c: &Connection, ledger: i64) -> Res<()> {
     Ok(())
 }
 
+/// The largest amount of an entry line in paise, the same as in a trial balance.
+const MOST: u64 = 900_000_000_000_000;
+
 /// Who may do what. An action that is not listed is refused.
 pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
@@ -318,6 +321,14 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let folder = b["folder"].as_str().unwrap_or("").trim();
             if !folder.is_empty() && !std::path::Path::new(folder).is_absolute() {
                 return Err("Enter the full path of the client's folder, or leave it empty".into());
+            }
+            // Two clients never share a folder, or their files would lie side by side.
+            let at = |folder: &str, name: &str| {
+                if folder.is_empty() { files::usual(c, name) } else { Some(folder.into()) }.map(|p: std::path::PathBuf| p.display().to_string().to_lowercase())
+            };
+            let own = at(folder, &name);
+            if let Some(x) = model::clients(c)?.into_iter().find(|x| Some(x.id) != b["id"].as_i64() && own.is_some() && at(&x.folder, &x.name) == own) {
+                return Err(format!("The folder of this client is already used for {}. Choose another folder", x.name));
             }
             let lending = b["lending"].as_bool().unwrap_or(false);
             let twin = |e: rusqlite::Error| if e.to_string().contains("UNIQUE") { "A client with this name is already here".into() } else { dberr(e) };
@@ -763,6 +774,10 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             for (key, value) in given {
                 let ask = asks.iter().find(|a| a.key == key);
                 let cell = facts::table_fact(&pack, key);
+                // Words typed here would replace policies that the reviewer has accepted.
+                if key == policies::NOTE && policies::any(c, id)? {
+                    return Err("Change the policies on N2, where the reviewer accepts each one. Note 2 follows them".into());
+                }
                 // A small entity may leave out the cash flow. An Ind AS company may not.
                 if key == "cf.omit" && y.kind() != Format::Div2 {
                     labels.push("Cash flow statement left out".into());
@@ -816,7 +831,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             for l in b["lines"].as_array().into_iter().flatten() {
                 let amount = |k: &str| match &l[k] {
                     Value::String(s) => parse_amount(s),
-                    Value::Number(n) => n.as_i64().ok_or_else(|| "An amount is not whole paise".to_string()),
+                    Value::Number(n) => n.as_i64().filter(|v| v.unsigned_abs() <= MOST).ok_or_else(|| "An amount is not whole paise, or it is too large".to_string()),
                     _ => Ok(0),
                 };
                 let line = EntryLine { name: text(l, "name", "A ledger name", 200)?, code: code_of(y.kind(), l, "code")?, cy: amount("cy")?, py: amount("py")? };
@@ -992,7 +1007,10 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let blank = facts::blank_tables(&build(&books));
             // Only reached with blanks when the settings allow it. The reviewer says why.
             let reason = if blank > 0 { text(b, "reason", "A reason for signing with blank placeholders", 500)? } else { String::new() };
-            c.execute("UPDATE years SET locked_by=?2,locked_at=?3,fingerprint=?4,kept=?5,changed=?3 WHERE id=?1", params![id, u.name, now(), print, json!(y.settings).to_string()])
+            // The office's own ratios are kept too: a later change must not reach a signed year.
+            let mut kept = json!(y.settings);
+            kept[ratios::KEPT] = json!(ratios::own(c, &y)?);
+            c.execute("UPDATE years SET locked_by=?2,locked_at=?3,fingerprint=?4,kept=?5,changed=?3 WHERE id=?1", params![id, u.name, now(), print, kept.to_string()])
                 .map_err(dberr)?;
             log(
                 "Year signed and locked",
@@ -1123,7 +1141,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
 fn keep_file(c: &Connection, year: i64, name: &str, data: &[u8]) -> Res<()> {
     let y = load(c, year)?;
     let Some(folder) = files::year(c, &y.client, y.year_end, files::Kind::TrialBalance) else { return Ok(()) };
-    files::keep(&folder, &files::safe(name), data).map(|_| ()).map_err(|e| format!("The file could not be copied to {}: {e}", folder.display()))
+    files::keep(&folder, &files::safe_file(name), data).map(|_| ()).map_err(|e| format!("The file could not be copied to {}: {e}", folder.display()))
 }
 
 /// The checked trial balance as it crosses from the connector to the database step.

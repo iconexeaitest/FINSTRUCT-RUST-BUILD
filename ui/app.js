@@ -63,7 +63,7 @@ async function refresh() {
 }
 async function openYear(id, screen) {
   S.y = await api('year/' + id);
-  S.sel = {}; S.tick.clear(); S.tab = {}; S.find = ''; S.file = S.tbErrors = S.wk = S.full = null; S.full = undefined;
+  S.sel = {}; S.tick.clear(); S.tab = {}; S.find = ''; S.file = S.tbErrors = S.wk = null; S.full = undefined;
   go(screen || S.y.stage.screen);
 }
 let busy = false;
@@ -165,7 +165,7 @@ function statement(sheets, title, sub, o = {}) {
       const nil = o.nil && l.kind === 'line' && l.cy === 0 && l.py === 0 ? ' fo' : '';
       const cls = l.kind === 'total' ? 't gt dbl' : l.kind === 'subtotal' ? 't' : '';
       const py = l.py === null && l.py_fact ? '<td class="ask">Asked for</td>' : `<td class="num">${fig(l.py)}</td>`;
-      rows += `<tr class="${cls}${nil}" data-s="${n}" data-line="${esc(l.key)}"><td>${esc(l.label)}</td><td class="num nn">${l.note ?? ''}</td><td class="num">${fig(l.cy)}</td>${py}</tr>`;
+      rows += `<tr class="${cls}${nil}" data-s="${n}"><td>${esc(l.label)}</td><td class="num nn">${l.note ?? ''}</td><td class="num">${fig(l.cy)}</td>${py}</tr>`;
       if (o.parts) for (const b of S.y.behind[l.key] || []) rows += `<tr class="led" data-s="${n}"><td>${esc(b.label)}</td><td></td><td class="num">${fig(b.cy)}</td><td class="num">${fig(b.py)}</td></tr>`;
     }
   }
@@ -458,7 +458,7 @@ document.addEventListener('keydown', ev => {
   if (c && k.toLowerCase() === 'f') { ev.preventDefault(); return find(); }
   if (ev.altKey && k === 'Enter') { ev.preventDefault(); if ($('.fullv')) return unfull(); const p = $('.work .fp'); return p && full(p); }
   if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); const all = screens(), i = all.indexOf(S.screen) + (k === 'ArrowDown' ? 1 : -1); return all[i] && go(all[i]); }
-  if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b && !b.hasAttribute('data-nokey')) { ev.preventDefault(); b.click(); } return; }
+  if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b) { ev.preventDefault(); b.click(); } return; }
   if (ev.target.closest('input,select,textarea') && !ev.target.closest('.findbar')) return;
   if (ev.target.matches('.ri') && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return go(ev.target.dataset.go); }
   const rows = rowsNow(), at = rows.findIndex(r => r.dataset.row === S.sel[S.screen]);

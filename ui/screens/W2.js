@@ -115,7 +115,7 @@ const TYPE_ROWS = {
   lines: l => `<tr>${box('label', l.label, 'What')}${box('ledger', l.ledger, 'Short name of the ledger', 130)}<td style="width:190px">${select('basis', [['to', 'Bring the balance to'], ['add', 'Add'], ['rest', 'The other side']], l.basis || 'to')}</td>${box('amount', l.amount, 'Amount, debit positive')}</tr>`,
 };
 function typesPage(tabs) {
-  const l = S.y.types, st = { sent: ['o', 'With the reviewer'], approved: ['g', 'Approved'], rejected: ['r', 'Sent back'], draft: ['', 'Draft'], retired: ['', 'Retired'] };
+  const l = S.y.types, st = { sent: ['o', 'With the reviewer'], approved: ['g', 'Approved'], rejected: ['r', 'Sent back'] };
   const newest = {};
   l.forEach(t => { newest[t.code] = Math.max(newest[t.code] || 0, t.version); });
   const rows = l.map(t => `<tr><td><b>${esc(t.spec.name)}</b><br><span class="nay">${esc(t.spec.what)}</span></td><td class="num">${t.version}</td><td>${dot(st[t.status][0])} ${st[t.status][1]}${t.reason ? `<br><span class="nay">${esc(t.reason)}</span>` : ''}</td><td>${esc(t.maker)}${t.checker ? `<br><span class="nay">${esc(t.checker)}</span>` : ''}</td><td class="num">${preparer() ? (newest[t.code] === t.version ? btn('Change', 'type_edit', { arg: t.id }) : '') : t.status === 'sent' ? btn('Look', 'type_edit', { arg: t.id }) + ' ' + btn('Approve', 'type_yes', { arg: t.id }) + ' ' + btn('Send back', 'type_no', { arg: t.id }) : btn('Look', 'type_edit', { arg: t.id })}</td></tr>`);

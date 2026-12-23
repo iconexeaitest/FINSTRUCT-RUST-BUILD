@@ -8,7 +8,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::sync::OnceLock;
 
-const NOTE: &str = "note.policies";
+pub const NOTE: &str = "note.policies";
 
 #[derive(Deserialize)]
 struct Policy {
@@ -86,6 +86,11 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
         live: true,
     }));
     Ok(out)
+}
+
+/// Whether note 2 is made from policies in this year. Otherwise a person words it on N1.
+pub fn any(c: &Connection, year: i64) -> Res<bool> {
+    c.query_row("SELECT EXISTS(SELECT 1 FROM policies WHERE year=?1)", [year], |r| r.get(0)).map_err(dberr)
 }
 
 /// Policies that wait for the reviewer, and those that came back to the preparer.

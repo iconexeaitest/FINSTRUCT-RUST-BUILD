@@ -1551,8 +1551,6 @@ dependencies = [
  "finstruct-engine",
  "formualizer",
  "rust_xlsxwriter",
- "serde",
- "serde_json",
 ]
 
 [[package]]

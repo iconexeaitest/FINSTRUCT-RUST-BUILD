@@ -1,11 +1,19 @@
 //! The small formula language of the workings. A formula is data, so an office can write its own, and the same text
 //! gives the figure here and the live formula in Excel. Numbers are whole billionths; there is no floating point.
-use crate::money::Paise;
+use crate::money::{Paise, LIMIT};
 use std::collections::BTreeMap;
 
 /// One rupee, one day or 100 per cent.
 pub const ONE: i128 = 1_000_000_000;
 const PAISA: i128 = ONE / 100;
+/// No result of a formula may go beyond this, so that a sum of them always fits.
+const MOST: i128 = 1_000_000_000_000 * ONE * ONE;
+/// 31 December 9999, the last day Excel knows.
+const LAST_DAY: i128 = 2_958_465;
+/// Longer than any built-in formula by far, and short enough to be worked out in one go.
+const LONGEST: usize = 2_000;
+/// Excel takes a formula of 8,192 characters.
+const EXCEL: usize = 8_000;
 
 #[derive(Clone, Debug, PartialEq)]
 pub enum Expr {
@@ -40,6 +48,13 @@ impl Val {
     pub fn paise(&self) -> Paise {
         (half_away(self.num(), PAISA) / PAISA) as Paise
     }
+    /// The same amount, or an error when no trial balance could hold it.
+    pub fn amount(&self) -> Result<Paise, String> {
+        if self.num().abs() > LIMIT * PAISA {
+            return Err(LARGE.into());
+        }
+        Ok(self.paise())
+    }
 }
 
 pub fn from_paise(p: Paise) -> Val {
@@ -54,15 +69,19 @@ pub fn to_paise(v: i128) -> i128 {
     half_away(v, PAISA)
 }
 
+const LARGE: &str = "A figure is too large to work out";
+fn within(v: Option<i128>) -> Result<i128, String> {
+    v.filter(|v| (-MOST..=MOST).contains(v)).ok_or_else(|| LARGE.to_string())
+}
 fn mul(a: i128, b: i128) -> Result<i128, String> {
-    a.checked_mul(b).map(|p| half_away(p, ONE) / ONE).ok_or_else(|| "A figure is too large to work out".to_string())
+    within(a.checked_mul(b).filter(|p| p.abs() < i128::MAX - ONE).map(|p| half_away(p, ONE) / ONE))
 }
 fn div(a: i128, b: i128) -> Result<i128, String> {
     if b == 0 {
         return Ok(0);
     }
-    let n = a.checked_mul(ONE).ok_or("A figure is too large to work out")?;
-    Ok((n.abs() + b.abs() / 2) / b.abs() * n.signum() * b.signum())
+    let n = a.checked_mul(ONE).ok_or(LARGE)?;
+    within(n.abs().checked_add(b.abs() / 2).map(|x| x / b.abs() * n.signum() * b.signum()))
 }
 
 /// Functions a formula may use, with the number of arguments: least and most.
@@ -86,7 +105,10 @@ pub const FUNCTIONS: [(&str, usize, usize, &str); 16] = [
 ];
 
 pub fn parse(text: &str) -> Result<Expr, String> {
-    let t: Vec<char> = text.chars().collect();
+    let t: Vec<char> = text.chars().take(LONGEST + 1).collect();
+    if t.len() > LONGEST {
+        return Err(format!("A formula has at most {LONGEST} characters"));
+    }
     let mut p = Parser { t, at: 0, depth: 0 };
     let e = p.compare()?;
     p.space();
@@ -171,7 +193,13 @@ impl Parser {
     }
     fn one(&mut self) -> Result<Expr, String> {
         if self.eat('-') {
-            return Ok(Expr::Neg(Box::new(self.one()?)));
+            // Two signs in a row cancel, however many there are.
+            let mut turned = true;
+            while self.eat('-') {
+                turned = !turned;
+            }
+            let e = self.one()?;
+            return Ok(if turned { Expr::Neg(Box::new(e)) } else { e });
         }
         if self.eat('(') {
             let e = self.compare()?;
@@ -277,8 +305,9 @@ pub fn date_of(n: i64) -> (i64, i64, i64) {
     }
     (y, m, n - serial(y, m, 1) + 1)
 }
+/// Day numbers beyond the calendar of Excel stop at its edge.
 pub fn show_day(n: i64) -> String {
-    let (y, m, d) = date_of(n);
+    let (y, m, d) = date_of(n.clamp(0, LAST_DAY as i64));
     format!("{d:02}-{m:02}-{y}")
 }
 
@@ -311,8 +340,8 @@ pub fn eval(e: &Expr, n: &dyn Names) -> Result<Val, String> {
             }
             let (x, y) = (x.num(), y.num());
             match op {
-                '+' => Val::Num(x + y),
-                '-' => Val::Num(x - y),
+                '+' => Val::Num(within(x.checked_add(y))?),
+                '-' => Val::Num(within(x.checked_sub(y))?),
                 '*' => Val::Num(mul(x, y)?),
                 '/' => Val::Num(div(x, y)?),
                 '>' => yes(x > y),
@@ -356,7 +385,7 @@ pub fn eval(e: &Expr, n: &dyn Names) -> Result<Val, String> {
                     Val::Num(if x == 0 || y < x { 0 } else { y - x + ONE })
                 }
                 "months" => {
-                    let (x, y) = (num(&a[0])? / ONE, num(&a[1])? / ONE);
+                    let (x, y) = ((num(&a[0])? / ONE).clamp(0, LAST_DAY), (num(&a[1])? / ONE).clamp(0, LAST_DAY));
                     if x == 0 || y < x {
                         return Ok(Val::Num(0));
                     }
@@ -414,7 +443,8 @@ fn wdv(residual: i128, years: i128) -> Result<i128, String> {
 
 /// The same formula for Excel. `at` gives the address of a name; what has no address is written as its value.
 pub fn excel(e: &Expr, at: &dyn Fn(&str) -> Option<String>, value: &dyn Fn(&Expr) -> String) -> String {
-    let go = |e: &Expr| excel(e, at, value);
+    // Some functions name an argument more than once, so brackets in brackets grow fast. What Excel cannot take becomes its value.
+    let go = |e: &Expr| Some(excel(e, at, value)).filter(|t| t.len() <= EXCEL / 8).unwrap_or_else(|| value(e));
     match e {
         Expr::Num(_) => value(e),
         Expr::Text(t) => format!("\"{}\"", t.replace('"', "\"\"")),
@@ -503,6 +533,21 @@ mod tests {
         assert_eq!(at("-a + 5"), 0);
         assert!(parse("1 +").is_err() && parse("foo(1)").is_err() && parse("(1").is_err() && parse("min(1)").is_err());
         assert!(eval(&parse("b").unwrap(), &No).is_err());
+    }
+
+    #[test]
+    fn no_formula_can_stop_the_program() {
+        let long = |a: &str, n: usize, z: &str| format!("{}{z}", a.repeat(n));
+        assert!(parse(&long("-", 1_000_000, "1")).is_err() && parse(&long("1+", 100_000, "1")).is_err());
+        assert_eq!((at(&long("-", 1_501, "1")), at(&long("1+", 999, "1"))), (-ONE, 1_000 * ONE));
+        // Dates far beyond the calendar, and figures that no trial balance could hold.
+        assert_eq!(at("months(1, 999999999999999)"), at("months(1, 2958465)"));
+        assert!(eval(&parse("999999999999999 * 999999999999999 * 999").unwrap(), &No).is_err());
+        assert!(eval(&parse("999999999999999 / 0.000000001 / 0.000000001").unwrap(), &No).is_err());
+        assert!(Val::Num(at("999999999999999 * 10")).amount().is_err() && Val::Num(5 * ONE).amount() == Ok(500));
+        // Each division names its divisor twice in Excel.
+        let deep = parse(&format!("{}a{}", "1/(".repeat(35), ")".repeat(35))).unwrap();
+        assert!(excel(&deep, &|_| Some("B2".into()), &|_| "1".into()).len() < EXCEL);
     }
 
     #[test]

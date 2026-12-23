@@ -42,10 +42,6 @@ const TB_TOP: u32 = 4;
 /// Where note 3 starts: notes 1 and 2 are words, two rows each and a gap.
 const NOTES_TOP: u32 = 11;
 
-pub fn export(books: &Books, pack: &Pack, draft: bool) -> Result<Export, String> {
-    export_with(books, pack, draft, &[])
-}
-
 /// The statements in rounded figures and once more in rupees, with the workings behind the entries.
 pub fn export_with(books: &Books, pack: &Pack, draft: bool, papers: &[Paper]) -> Result<Export, String> {
     // A year kept in rupees shows lakhs as its rounded set.

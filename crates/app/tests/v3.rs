@@ -260,6 +260,11 @@ async fn an_own_type_needs_the_reviewer_and_drafts_an_entry() {
     let mut wrong = spec.clone();
     wrong["figures"][0]["formula"] = json!("base * rat");
     assert_eq!(o.act(&o.maker, "type_save", json!({"spec": wrong})).await.unwrap_err().0, 400);
+    // Only a type that exists can be changed. The code of a new one is given by the program.
+    assert_eq!(o.act(&o.maker, "type_save", json!({"spec": spec, "code": "books"})).await.unwrap_err().0, 400);
+    let mut endless = spec.clone();
+    endless["figures"][0]["formula"] = json!(format!("{}base", "-".repeat(500_000)));
+    assert_eq!(o.act(&o.maker, "type_save", json!({"spec": endless})).await.unwrap_err().0, 400);
     o.act(&o.maker, "type_save", json!({"spec": spec})).await.unwrap();
     let t = o.year(y).await["types"][0].clone();
     assert_eq!(t["status"], "sent");
@@ -380,6 +385,8 @@ async fn a_client_gets_its_folders_and_the_file_is_kept_there() {
     o.bring_in(y, "TB.csv", b64(b"Ledger,Closing\nCash,500\nPartner A capital,-500\n")).await;
     assert!(home.join("FY 2025-26/Trial balance/TB.csv").is_file());
     assert_eq!(o.act(&o.maker, "client_save", json!({"name": "X", "entity": "LLP", "year_end": 2026, "unit": "lakh", "folder": "relative"})).await.unwrap_err().0, 400);
+    let same = json!({"name": "Another", "entity": "LLP", "folder": home.display().to_string()});
+    assert!(o.act(&o.maker, "client_save", same).await.unwrap_err().1.contains("already used"));
     std::fs::remove_dir_all(home).unwrap();
 }
 
@@ -394,4 +401,30 @@ async fn only_the_reviewer_sets_the_tolerance() {
     let y = o.client("COMPANY", "I", 2026, json!({})).await;
     let r = o.act(&o.maker, "tb_file", json!({"year": y, "name": "a.csv", "data": b64(b"Ledger,Closing\nCash,500\nShares,-400\n")})).await.unwrap();
     assert!(r["errors"].is_null(), "₹ 100 is inside ₹ 125.50: {r}");
+}
+
+#[tokio::test]
+async fn an_entry_amount_that_would_overflow_is_refused() {
+    let o = Office::new("v3-large").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    // Four of these come to nil in 64 bits, so the entry looked balanced.
+    let code = o.ledger(y, "Office rent").await["code"].clone();
+    let lines: Vec<Value> = (0..4).map(|i| json!({"name": format!("Large {i}"), "code": code, "cy": 1i64 << 62})).collect();
+    let e = o.act(&o.maker, "entry_save", json!({"year": y, "narration": "Too large", "kind": "books", "lines": lines})).await.unwrap_err();
+    assert_eq!(e.0, 400);
+    assert!(o.year(y).await["entries"].as_array().unwrap().is_empty());
+}
+
+#[tokio::test]
+async fn an_accepted_policy_cannot_be_worded_over_on_n1() {
+    let o = Office::new("v3-policy-fact").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let fact = |t: &str| json!({"year": y, "key": "note.policies", "value": t});
+    o.act(&o.maker, "fact", fact("Typed before any policy was chosen")).await.unwrap();
+    let p = o.year(y).await["policies"].as_array().unwrap().iter().find(|p| p["live"] == true).unwrap().clone();
+    o.act(&o.maker, "policy_save", json!({"year": y, "subject": p["subject"], "title": p["title"], "text": p["offered"]})).await.unwrap();
+    o.act(&o.checker, "policy_accept", json!({"year": y, "subject": p["subject"], "accept": true})).await.unwrap();
+    assert_eq!(o.act(&o.maker, "fact", fact("Something else")).await.unwrap_err().0, 400);
 }

@@ -19,7 +19,7 @@ const KINDS: [(Kind, &str); 4] =
 pub fn safe(name: &str) -> String {
     let t: String = name.chars().map(|c| if c.is_control() || "<>:\"/\\|?*".contains(c) { ' ' } else { c }).collect();
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
-    let t = t.trim_end_matches(['.', ' ']).chars().take(100).collect::<String>();
+    let t = t.chars().take(100).collect::<String>().trim_end_matches(['.', ' ']).to_string();
     let first = t.split('.').next().unwrap_or("").to_uppercase();
     let taken = ["CON", "PRN", "AUX", "NUL"].contains(&first.as_str())
         || (first.len() == 4 && (first.starts_with("COM") || first.starts_with("LPT")) && first.ends_with(|c: char| c.is_ascii_digit()));
@@ -27,6 +27,14 @@ pub fn safe(name: &str) -> String {
         format!("Client {t}").trim().to_string()
     } else {
         t
+    }
+}
+
+/// The same for a file. A long name is cut before its ending, so that it still opens in its program.
+pub fn safe_file(name: &str) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, ext)) if (1..=5).contains(&ext.len()) && ext.chars().all(|c| c.is_ascii_alphanumeric()) => format!("{}.{ext}", safe(stem)),
+        _ => safe(name),
     }
 }
 
@@ -85,12 +93,15 @@ pub fn keep(folder: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf>
 
 #[cfg(test)]
 mod tests {
-    use super::safe;
+    use super::{safe, safe_file};
 
     #[test]
     fn a_client_name_becomes_a_folder_that_windows_takes() {
         assert_eq!(safe("M/s. A & B: \"Traders\" "), "M s. A & B Traders");
         assert_eq!(safe("Rao & Co."), "Rao & Co");
         assert_eq!((safe("con"), safe("../..")), ("Client con".into(), "Client".into()));
+        assert_eq!(safe(&format!("{} b", "a".repeat(99))), "a".repeat(99));
+        assert_eq!(safe_file(&format!("{}/x.xlsx", "a".repeat(150))), format!("{}.xlsx", "a".repeat(100)));
+        assert_eq!((safe_file("TB.csv"), safe_file("con.csv"), safe_file("../..")), ("TB.csv".into(), "Client con.csv".into(), "Client".into()));
     }
 }

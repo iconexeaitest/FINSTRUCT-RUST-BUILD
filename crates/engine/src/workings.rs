@@ -82,9 +82,6 @@ pub struct Rule {
     pub when: String,
     #[serde(skip_serializing_if = "String::is_empty")]
     pub group: String,
-    /// Words that find the usual head for a new ledger, by format.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub heads: BTreeMap<String, String>,
 }
 
 /// Something that should come to nil, such as the register against the books.
@@ -388,7 +385,7 @@ fn cell(f: &Field, given: Option<&String>, scope: &Scope, problems: &mut Vec<Str
     let mut problem = None;
     let val = if !f.formula.is_empty() || typed.is_some_and(|t| t.starts_with('=')) {
         let text = if f.formula.is_empty() { &typed.unwrap_or("")[1..] } else { &f.formula };
-        parse(text).and_then(|e| eval(&e, scope))
+        parse(text).and_then(|e| eval(&e, scope)).and_then(|v| if f.kind == Kind::Money { v.amount().map(|_| v) } else { Ok(v) })
     } else {
         read(f.kind, typed.unwrap_or(&f.start))
     };
@@ -464,7 +461,7 @@ pub fn work(spec: &Spec, data: &Data, env: &Env) -> Worked {
             if !l.when.is_empty() && run(&l.when).is_ok_and(|v| v.num() == 0) {
                 continue;
             }
-            let amount = if l.amount.is_empty() { Ok(0) } else { run(&l.amount).map(|v| v.paise()) };
+            let amount = if l.amount.is_empty() { Ok(0) } else { run(&l.amount).and_then(|v| v.amount()) };
             let text = scope.get(&l.ledger).map(|v| v.text().to_string()).unwrap_or_default();
             let (name, code) = ledger_name(&text);
             match amount {
@@ -485,10 +482,10 @@ pub fn work(spec: &Spec, data: &Data, env: &Env) -> Worked {
     for t in &spec.tests {
         for row in rows(&t.each) {
             let scope = Scope { env, asks: &w.asks, figures: &w.figures, tables: &w.tables, row };
-            match parse(&t.formula).and_then(|e| eval(&e, &scope)) {
-                Ok(v) if v.paise() != 0 => {
+            match parse(&t.formula).and_then(|e| eval(&e, &scope)).and_then(|v| v.amount()) {
+                Ok(v) if v != 0 => {
                     let of = row.and_then(|r| r.get("name")).map(|s| format!(", {}", s.text)).unwrap_or_default();
-                    differences.push((format!("{}{of}", t.label), v.paise()));
+                    differences.push((format!("{}{of}", t.label), v));
                 }
                 Ok(_) => {}
                 Err(e) => problems.push(format!("{}: {e}", t.label)),

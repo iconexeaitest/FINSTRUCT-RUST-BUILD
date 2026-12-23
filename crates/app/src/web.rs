@@ -276,7 +276,7 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
             "ai_log": list("SELECT at,who,model,sent,result FROM ai_log ORDER BY id DESC LIMIT 50")?,
             "changes": list("SELECT at,who,action,detail FROM audit WHERE action LIKE 'Settings%' OR action LIKE 'AI key%' ORDER BY id DESC LIMIT 100")?,
         });
-        out["zoho"] = json!({"connected": !practice && crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS, "stand_in": std::env::var_os("FINSTRUCT_ZOHO_STANDIN").is_some()});
+        out["zoho"] = json!({"connected": !practice && crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS});
         Ok(Json(out))
     })
     .await

@@ -4,9 +4,8 @@
 use crate::calc::{day, number, serial, show_day, ONE};
 use crate::money::{parse_amount, show, Paise};
 use crate::tb::{sheets, Cells};
-use serde::{Deserialize, Serialize};
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::sync::OnceLock;
 
 type Row = BTreeMap<String, String>;
 
@@ -18,31 +17,6 @@ pub struct Register {
     pub blocks: Vec<Row>,
     /// What was left out or needs a look.
     pub notes: Vec<String>,
-}
-
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Life {
-    pub name: String,
-    pub group: String,
-    pub years: u32,
-}
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Block {
-    pub name: String,
-    pub what: String,
-    pub rate: String,
-}
-/// Useful lives and tax blocks to choose from.
-#[derive(Debug, Serialize, Deserialize)]
-pub struct Lists {
-    pub source: String,
-    pub lives: Vec<Life>,
-    pub blocks: Vec<Block>,
-}
-
-pub fn lists() -> &'static Lists {
-    static LISTS: OnceLock<Lists> = OnceLock::new();
-    LISTS.get_or_init(|| serde_json::from_str(include_str!("../../../data/masters/ASSETS.json")).expect("ASSETS.json"))
 }
 
 /// Column, and the headings it goes by. The first list that matches wins, and a heading is used once.
