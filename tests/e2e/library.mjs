@@ -50,7 +50,7 @@ try {
   await js("(S.sel.N1=String(S.y.pack.notes.find(n=>n.title==='Inventories').note),draw())"); await click('.recall .tb', 'Not here'); await said('Put aside'); await is("!!document.querySelector('.recall')", false, 'an entry put aside does not come back');
   await goTo('G1'); await until("document.querySelector('.work').textContent.includes('Recall provisions')");
   await signOut(); await signIn(CHECKER); await js("openYear(S.state.years.find(y=>y.year_end===2026).id,'G2')"); await until("S.screen==='G2'"); await tab('Provisions quoted'); await shot('reviewer', 'The reviewer sees every quote with its note, remark and person, and can save them as a working paper.');
-  await is("document.querySelectorAll('.work tbody tr').length", 2, 'both quotes'); await click('.work .tb', 'Read'); await key('Escape'); await click('.cmd .btn', 'Save as a Word'); await said('Provisions quoted');
+  await is("document.querySelectorAll('.work tbody tr').length", 2, 'both quotes'); await click('.work .tb', 'Read'); await key('Escape'); await click('.cmd .btn', 'Save as a Word'); await said('_Provisions_FY2025-26_V1');
   await goTo('N1'); await is("!!document.querySelector('[data-act=unquote],[data-act=quote]')", false, 'the reviewer cannot change a quote');
   for (const width of [900, 1100, 1440]) for (const r of ['L1', 'G2']) {
     await p.send('Emulation.setDeviceMetricsOverride', { width, height: 900, deviceScaleFactor: 1, mobile: false });
