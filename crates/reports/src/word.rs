@@ -87,20 +87,20 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
     t.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>"#);
     w.iter().for_each(|x| t.push_str(&format!(r#"<w:gridCol w:w="{x}"/>"#)));
     t.push_str("</w:tblGrid>");
-    // Many columns need smaller figures.
-    let small = match head.len() {
-        0..=5 => String::new(),
-        n => format!(
-            r#"<w:rPr><w:sz w:val="{0}"/><w:szCs w:val="{0}"/></w:rPr>"#,
-            if n <= 8 {
-                18
-            } else if n <= 11 {
-                16
-            } else {
-                13
-            }
-        ),
+    // Many columns need smaller letters, and a figure is never broken over two lines.
+    let usual = match head.len() {
+        0..=5 => 22,
+        6..=8 => 18,
+        9..=11 => 16,
+        _ => 13,
     };
+    let em = |t: &str| t.chars().map(|c| if c.is_ascii_digit() || !c.is_ascii() { 0.556 } else { 0.333 }).sum::<f64>();
+    let fits = |i: &usize| {
+        let widest = rows.iter().filter_map(|r| r.get(*i)).filter(|t| !t.contains(' ')).map(|t| em(t)).fold(0.0, f64::max);
+        (f64::from(w.get(*i).copied().unwrap_or(0).saturating_sub(180)) / 10.0 / widest.max(0.1)) as u32
+    };
+    let size = figures.iter().map(fits).min().unwrap_or(usual).clamp(10, usual);
+    let small = if size == 22 { String::new() } else { format!(r#"<w:rPr><w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr>"#) };
     let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
         let keep = if keep { "<w:keepNext/>" } else { "" };
         t.push_str(if top { "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
@@ -167,7 +167,7 @@ fn contents(doc: &Doc) -> String {
             ));
         }
     }
-    out + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#)
+    out
 }
 
 fn body(doc: &Doc) -> String {
@@ -200,7 +200,9 @@ fn body(doc: &Doc) -> String {
             }
             Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }),
             Block::Sign { left, right } => sign(left, right),
-            Block::Contents => contents(doc),
+            // The part after it begins on a new page by itself, or is sent to one here.
+            Block::Contents if matches!(doc.blocks.get(i + 1), Some(Block::Break)) => contents(doc),
+            Block::Contents => contents(doc) + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
             Block::Break => para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
         });
     }
