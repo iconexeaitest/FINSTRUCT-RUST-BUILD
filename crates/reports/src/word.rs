@@ -75,7 +75,8 @@ fn cell(width: u32, props: &str, inner: &str) -> String {
     format!(r#"<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{props}</w:tcPr>{inner}</w:tc>"#)
 }
 
-fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32) -> String {
+fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32, one_page: Option<f32>) -> String {
+    let (scale, keep_all) = (one_page.unwrap_or(1.0), one_page.is_some());
     let whole: u32 = widths.iter().sum::<u32>().max(1);
     let w: Vec<u32> = widths.iter().map(|x| x * width / whole).collect();
     let line = r#"w:val="single" w:sz="4" w:space="0" w:color="808080""#;
@@ -99,26 +100,39 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
         let widest = rows.iter().filter_map(|r| r.get(*i)).filter(|t| !t.contains(' ')).map(|t| em(t)).fold(0.0, f64::max);
         (f64::from(w.get(*i).copied().unwrap_or(0).saturating_sub(180)) / 10.0 / widest.max(0.1)) as u32
     };
-    let size = figures.iter().map(fits).min().unwrap_or(usual).clamp(10, usual);
-    let small = if size == 22 { String::new() } else { format!(r#"<w:rPr><w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr>"#) };
+    // Nor is a word of a heading.
+    let words = |(t, w): (&String, &u32)| {
+        let widest = t.split(' ').map(|x| x.chars().count()).max().unwrap_or(0) as f64 * 0.58;
+        (f64::from(w.saturating_sub(180)) / 10.0 / widest.max(0.1)) as u32
+    };
+    let size = figures.iter().map(fits).chain(head.iter().zip(&w).map(words)).min().unwrap_or(usual).clamp(10, usual);
+    let size = ((size as f32 * scale) as u32).max(10);
+    let small = if size == 22 { String::new() } else { letters(size) };
+    let gap = (30.0 * scale.powi(3)) as u32;
+    let tight = if keep_all { format!(r#"<w:spacing w:before="{gap}" w:after="{gap}"/>"#) } else { String::new() };
     let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
         let keep = if keep { "<w:keepNext/>" } else { "" };
         t.push_str(if top { "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
         for (i, c) in cells.iter().enumerate() {
             let side = if figures.contains(&i) { "right" } else { "left" };
             let fill = if top { r#"<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>"# } else { "" };
-            let p = para(&format!(r#"<w:pStyle w:val="Cell"/>{keep}<w:jc w:val="{side}"/>"#), &sized(runs(c, top || strong, false), &small));
+            let p = para(&format!(r#"<w:pStyle w:val="Cell"/>{keep}{tight}<w:jc w:val="{side}"/>{small}"#), &sized(runs(c, top || strong, false), &small));
             t.push_str(&cell(w[i], fill, &p));
         }
         t.push_str("</w:tr>");
     };
-    // The heading stays with the first row, and a short table on one page.
+    // The heading stays with the first row, a short table on one page, and the last rows with the signatures.
     row(head, true, true, true);
     for (i, r) in rows.iter().enumerate() {
-        row(r, false, bold.contains(&i), rows.len() <= 6 && i + 1 < rows.len());
+        row(r, false, bold.contains(&i), (keep_all && i + 3 >= rows.len()) || (rows.len() <= 6 && i + 1 < rows.len()));
     }
     t.push_str("</w:tbl>");
-    t + &para(r#"<w:spacing w:after="60"/>"#, "")
+    t + &para(if keep_all { r#"<w:keepNext/><w:spacing w:after="0"/>"# } else { r#"<w:spacing w:after="60"/>"# }, "")
+}
+
+/// Letters of a size, in half points.
+fn letters(size: u32) -> String {
+    format!(r#"<w:rPr><w:sz w:val="{size}"/><w:szCs w:val="{size}"/></w:rPr>"#)
 }
 
 /// The runs of a cell in a smaller size.
@@ -129,19 +143,21 @@ fn sized(runs: String, size: &str) -> String {
     runs.replace("</w:rPr>", &size.replace("<w:rPr>", ""))
 }
 
-fn sign(left: &[String], right: &[String]) -> String {
+fn sign(left: &[String], right: &[String], scale: f32) -> String {
+    let small = letters((24.0 * scale) as u32);
     let side = |l: &[String]| -> String {
-        let keep = r#"<w:keepNext/><w:spacing w:after="0"/><w:jc w:val="left"/>"#;
-        l.iter().map(|t| para(keep, &runs(t, false, false))).collect::<String>()
+        let keep = format!(r#"<w:keepNext/><w:spacing w:after="0"/><w:jc w:val="left"/>{small}"#);
+        l.iter().map(|t| para(&keep, &sized(runs(t, false, false), &small))).collect::<String>()
     };
     let (l, r) = (4200, WIDTH - 4200);
     let bottom = r#"<w:vAlign w:val="bottom"/>"#;
+    let row = |a: &[String], b: &[String]| format!("<w:tr><w:trPr><w:cantSplit/></w:trPr>{}{}</w:tr>", cell(l, bottom, &side(a)), cell(r, "", &side(b)));
+    // Two sides of the same length stand level, row by row.
+    let rows = if left.len() == right.len() { left.chunks(1).zip(right.chunks(1)).map(|(a, b)| row(a, b)).collect() } else { row(left, right) };
     format!(
-        r#"{}<w:tbl><w:tblPr><w:tblW w:w="{WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="{l}"/><w:gridCol w:w="{r}"/></w:tblGrid><w:tr><w:trPr><w:cantSplit/></w:trPr>{}{}</w:tr></w:tbl>{}"#,
-        para("<w:keepNext/>", ""),
-        cell(l, bottom, &side(left)),
-        cell(r, "", &side(right)),
-        para("", "")
+        r#"{}<w:tbl><w:tblPr><w:tblW w:w="{WIDTH}" w:type="dxa"/><w:tblLayout w:type="fixed"/></w:tblPr><w:tblGrid><w:gridCol w:w="{l}"/><w:gridCol w:w="{r}"/></w:tblGrid>{rows}</w:tbl>{}"#,
+        para(r#"<w:keepNext/><w:spacing w:after="0"/>"#, ""),
+        para(r#"<w:spacing w:after="0"/>"#, "")
     )
 }
 
@@ -172,7 +188,9 @@ fn contents(doc: &Doc) -> String {
 
 fn body(doc: &Doc) -> String {
     let mut out = String::new();
+    let small = crate::pdf::Faces::load().map(|f| crate::pdf::scales(doc, &f)).unwrap_or_default();
     for (i, b) in doc.blocks.iter().enumerate() {
+        let scale = small.get(&i).copied().unwrap_or(1.0);
         let mark = |inner: String| format!(r#"<w:bookmarkStart w:id="{i}" w:name="part{i}"/>{inner}<w:bookmarkEnd w:id="{i}"/>"#);
         // A signature never stands on a page of its own.
         let keep = if matches!(doc.blocks.get(i + 1), Some(Block::Sign { .. })) { "<w:keepNext/>" } else { "" };
@@ -198,8 +216,8 @@ fn body(doc: &Doc) -> String {
                     &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
                 )
             }
-            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }),
-            Block::Sign { left, right } => sign(left, right),
+            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }, small.get(&i).copied()),
+            Block::Sign { left, right } => sign(left, right, scale),
             // The part after it begins on a new page by itself, or is sent to one here.
             Block::Contents if matches!(doc.blocks.get(i + 1), Some(Block::Break)) => contents(doc),
             Block::Contents => contents(doc) + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#),

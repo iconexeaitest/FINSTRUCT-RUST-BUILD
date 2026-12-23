@@ -198,6 +198,27 @@ impl Books {
     pub fn amount_fact(&self, key: &str) -> Option<Paise> {
         self.facts.get(key)?.parse().ok()
     }
+    /// The signature block below every statement, the auditor on the left and the entity on the right, row by row.
+    /// The files all take it from here, so that Excel, Word and PDF carry the same words.
+    pub fn signatures(&self) -> Vec<[String; 2]> {
+        let look = &self.look;
+        let firm = if look.firm.is_empty() { String::new() } else { format!("For {}", look.firm) };
+        let place = if look.place.is_empty() { "Place and date:".into() } else { format!("Place: {}   Date:", look.place) };
+        let (signer, id) = self.format.signs();
+        let second = if self.format == Format::Prop { "" } else { signer };
+        let own = if self.format.is_company() { "For and on behalf of the Board".into() } else { format!("For {}", self.company) };
+        let row = |a: &str, b: &str| [a.to_string(), b.to_string()];
+        vec![
+            row("As per our report of even date", &own),
+            row(&firm, ""),
+            row("", ""),
+            row("Chartered Accountants", signer),
+            row(format!("Firm registration number: {}", look.firm_no).trim_end(), id),
+            row("", ""),
+            row("Partner, membership number:", second),
+            row(&place, id),
+        ]
+    }
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
     /// an entry made is among them, with nothing from the trial balance and an id of its own.
     pub fn wrong_side(&self) -> Vec<Ledger> {

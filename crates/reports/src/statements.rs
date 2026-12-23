@@ -49,6 +49,18 @@ fn statement(doc: &mut Doc, b: &Books, unit: Unit, title: &str, sheets: &[&Sheet
     }
 }
 
+/// The place to sign, the same as below each statement in the workbook, with room for a signature.
+fn sign(doc: &mut Doc, b: &Books) {
+    let (mut left, mut right) = (Vec::new(), Vec::new());
+    for [a, c] in b.signatures() {
+        for _ in 0..if a.is_empty() && c.is_empty() { 2 } else { 1 } {
+            left.push(a.clone());
+            right.push(c.clone());
+        }
+    }
+    doc.sign(left, right);
+}
+
 /// One table of a note, as the screen shows it.
 pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     let look = finstruct_engine::Look { decimals: 0, ..b.look.clone() };
@@ -108,6 +120,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
     for (n, unit) in units.iter().enumerate() {
         let tail = if n > 0 { format!(", in {}", if *unit == Unit::Rupee { "full rupees" } else { unit.label() }) } else { String::new() };
         statement(&mut doc, b, *unit, &format!("Balance sheet as at 31 March {y}{tail}"), &[&pack.bs], at.clone());
+        sign(&mut doc, b);
         let new = b.format == Format::Div2 && y >= 2028;
         let title = format!("{} for the year ended 31 March {y}{tail}", b.format.result_title());
         if new {
@@ -126,11 +139,14 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                 bold: vec![],
             });
         }
+        sign(&mut doc, b);
         if b.format == Format::Div2 {
             statement(&mut doc, b, *unit, &format!("Statement of changes in equity for the year ended 31 March {y}{tail}"), &[&pack.soce], of.clone());
+            sign(&mut doc, b);
         }
         if b.cash_flow_left_out().is_none() && !pack.cfs.lines.is_empty() {
             statement(&mut doc, b, *unit, &format!("Cash flow statement for the year ended 31 March {y}{tail}"), &[&pack.cfs], of.clone());
+            sign(&mut doc, b);
         }
         doc.annexure(format!("Notes to the financial statements{tail}"));
         doc.styled(format!("Amounts in {}", unit.label()), Style::Under);
@@ -166,17 +182,6 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
         }
         note_words(&mut doc, b, "Contingent liabilities and commitments", "note.contingent");
     }
-    let l = &b.look;
-    let mut left = vec!["As per our report of even date".to_string()];
-    if !l.firm.is_empty() {
-        left.push(format!("For {}", l.firm));
-        left.push("Chartered Accountants".into());
-    }
-    if !l.firm_no.is_empty() {
-        left.push(format!("Firm Registration No. {}", l.firm_no));
-    }
-    left.extend(["".into(), "".into(), "Partner".into(), format!("Place: {}", l.place), "Date:".into()]);
-    let who = if b.format.is_company() { "For and on behalf of the Board of Directors" } else { "For and on behalf of the entity" };
-    doc.sign(left, vec![who.into(), b.company.clone(), "".into(), "".into(), "".into(), "Name and designation".into()]);
+    sign(&mut doc, b);
     doc
 }

@@ -116,6 +116,19 @@ impl Doc {
     pub fn bold_item(&mut self, mark: impl Into<String>, text: impl Into<String>) {
         self.blocks.push(Block::Item { mark: mark.into(), text: text.into(), level: 0, style: Style::Bold });
     }
+    /// A statement with its signatures, first and last block: a listed title, then only text and tables up to the
+    /// place to sign. It belongs on one page.
+    pub fn signed_pages(&self) -> Vec<(usize, usize)> {
+        let mut out = Vec::new();
+        for (i, _) in self.blocks.iter().enumerate().filter(|(_, b)| matches!(b, Block::Title { listed: true, .. })) {
+            let inside = self.blocks[i + 1..].iter().take_while(|b| matches!(b, Block::Para { .. } | Block::Table { .. })).count();
+            let table = self.blocks[i..=i + inside].iter().any(|b| matches!(b, Block::Table { .. }));
+            if table && matches!(self.blocks.get(i + inside + 1), Some(Block::Sign { .. })) {
+                out.push((i, i + inside + 1));
+            }
+        }
+        out
+    }
     pub fn sign(&mut self, left: Vec<String>, right: Vec<String>) {
         self.blocks.push(Block::Sign { left, right });
     }

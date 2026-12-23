@@ -32,6 +32,7 @@ windows-sys = { version = "0.60", features = ["Win32_Foundation", "Win32_Securit
 http-body-util = "0.1"
 anthropic = { version = "0.4.0", features = ["test-util"] }
 csv = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true

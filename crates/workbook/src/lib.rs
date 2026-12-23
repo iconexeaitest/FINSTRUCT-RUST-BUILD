@@ -511,26 +511,13 @@ impl<'a> Writer<'a> {
             row += 1;
         }
         row += u32::from(!self.books.footnotes().is_empty());
-        let look = &self.books.look;
-        let firm = if look.firm.is_empty() { String::new() } else { format!("For {}", look.firm) };
-        let number = format!("Firm registration number: {}", look.firm_no);
-        let place = if look.place.is_empty() { "Place and date:".into() } else { format!("Place: {}   Date:", look.place) };
-        let (signer, id) = self.books.format.signs();
-        let second = if self.books.format == finstruct_engine::Format::Prop { "" } else { signer };
-        let own = if self.books.format.is_company() { "For and on behalf of the Board".into() } else { format!("For {}", self.books.company) };
-        for (r, a, b) in [
-            (0, "As per our report of even date", own.as_str()),
-            (1, firm.as_str(), ""),
-            (3, "Chartered Accountants", signer),
-            (4, number.trim_end(), id),
-            (6, "Partner, membership number:", second),
-            (7, place.as_str(), id),
-        ] {
-            for (col, text) in [(0, a), (2, b)] {
+        for texts in self.books.signatures() {
+            for (col, text) in [0, 2].into_iter().zip(texts) {
                 if !text.is_empty() {
-                    ws.write_with_format(row + r, col, text, &self.st.sub)?;
+                    ws.write_with_format(row, col, text, &self.st.sub)?;
                 }
             }
+            row += 1;
         }
         Ok(())
     }

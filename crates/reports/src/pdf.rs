@@ -29,7 +29,7 @@ const BLACK: [u8; 3] = [0, 0, 0];
 const GREY: [u8; 3] = [64, 64, 64];
 const RULE: [u8; 3] = [128, 128, 128];
 
-struct Faces(Vec<ttf_parser::Face<'static>>);
+pub(crate) struct Faces(Vec<ttf_parser::Face<'static>>);
 
 impl Faces {
     fn width(&self, face: usize, size: f32, text: &str) -> f32 {
@@ -80,6 +80,14 @@ struct Paper<'a> {
     pages: Vec<Vec<Op>>,
     y: f32,
     starts: HashMap<usize, usize>,
+    /// Smaller letters for a statement that has to stand on one page with its signatures.
+    scale: f32,
+}
+
+impl Faces {
+    pub(crate) fn load() -> Result<Faces, String> {
+        Ok(Faces(FILES.iter().map(|f| ttf_parser::Face::parse(f, 0).map_err(|e| e.to_string())).collect::<Result<_, _>>()?))
+    }
 }
 
 /// Text with **bold** parts and marked gaps, cut into lines of a width.
@@ -144,6 +152,10 @@ enum Side {
 }
 
 impl Paper<'_> {
+    /// Space above and below the text of a row. It gives way before the letters do.
+    fn pad(&self) -> f32 {
+        PAD * self.scale.powi(3)
+    }
     fn wide(&self) -> f32 {
         self.size.0 - 2.0 * SIDE
     }
@@ -196,7 +208,7 @@ impl Paper<'_> {
         self.y += after;
     }
 
-    fn table(&mut self, head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize]) {
+    fn table(&mut self, head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], below: f32) {
         let mut size: f32 = match head.len() {
             0..=5 => 11.0,
             6..=8 => 9.0,
@@ -205,28 +217,30 @@ impl Paper<'_> {
         };
         let whole = widths.iter().sum::<u32>().max(1) as f32;
         let w: Vec<f32> = widths.iter().map(|x| *x as f32 * self.wide() / whole).collect();
-        let faces = self.faces;
+        let (faces, pad) = (self.faces, self.pad());
         // A figure is never broken over two lines. The whole table gets smaller letters instead.
         let tight = rows.iter().flat_map(|r| figures.iter().filter_map(|i| Some((r.get(*i)?, w.get(*i)?)))).filter(|(t, _)| !t.contains(' '));
         // Nor is a word of a heading.
         let words = head.iter().zip(&w).flat_map(|(t, w)| t.split(' ').map(move |t| (t, w)));
         let need = tight.map(|(t, w)| (t.as_str(), w)).chain(words).map(|(t, w)| faces.width(1, size, t) / (w - 2.0 * PAD - 0.5)).fold(1.0, f32::max);
-        size = (size / need).max(5.0);
+        size = (size * self.scale / need).max(5.0);
         let cells = |r: &[String], strong: bool| -> Vec<Lines> { r.iter().zip(&w).map(|(t, w)| wrap(faces, t, size, w - 2.0 * PAD, strong, false)).collect() };
-        let tall = |c: &[Lines]| c.iter().map(Vec::len).max().unwrap_or(1) as f32 * size * LEADING + PAD;
+        let tall = |c: &[Lines]| c.iter().map(Vec::len).max().unwrap_or(1) as f32 * size * LEADING + pad;
         let top = cells(head, true);
         let first = rows.first().map_or(0.0, |r| tall(&cells(r, false)));
         self.room(tall(&top) + first);
         self.row(&top, &w, size, figures, true);
         for (i, r) in rows.iter().enumerate() {
             let mut c = cells(r, bold.contains(&i));
-            if self.left() < tall(&c).min(self.size.1 - TOP - BOTTOM - tall(&top)) {
+            // The last rows go with the signatures, which never stand on a page alone.
+            let last = below > 0.0 && i + 3 == rows.len().max(3) && self.left() < below + 3.0 * tall(&c);
+            if last || self.left() < tall(&c).min(self.size.1 - TOP - BOTTOM - tall(&top)) {
                 self.turn();
                 self.row(&top, &w, size, figures, true);
             }
             // A row longer than a page goes on over the next ones.
             while tall(&c) > self.left() {
-                let fit = (((self.left() - PAD) / (size * LEADING)) as usize).max(1);
+                let fit = (((self.left() - pad) / (size * LEADING)) as usize).max(1);
                 let rest: Vec<Lines> = c.iter_mut().map(|l| if l.len() > fit { l.split_off(fit) } else { vec![] }).collect();
                 self.row(&c, &w, size, figures, false);
                 self.turn();
@@ -238,7 +252,7 @@ impl Paper<'_> {
         self.y += 10.0;
     }
     fn row(&mut self, cells: &[Lines], w: &[f32], size: f32, figures: &[usize], top: bool) {
-        let height = cells.iter().map(Vec::len).max().unwrap_or(1).max(1) as f32 * size * LEADING + PAD;
+        let height = cells.iter().map(Vec::len).max().unwrap_or(1).max(1) as f32 * size * LEADING + self.pad();
         let y = self.y;
         let full: f32 = w.iter().sum();
         if top {
@@ -248,7 +262,7 @@ impl Paper<'_> {
         for (i, c) in cells.iter().enumerate() {
             for (n, l) in c.iter().enumerate() {
                 let side = if figures.contains(&i) { Side::Right } else { Side::Left };
-                self.line(l, x + PAD, y + PAD / 2.0 + (n + 1) as f32 * size * LEADING - size * 0.28, w[i] - 2.0 * PAD, size, side);
+                self.line(l, x + PAD, y + self.pad() / 2.0 + (n + 1) as f32 * size * LEADING - size * 0.28, w[i] - 2.0 * PAD, size, side);
             }
             x += w[i];
         }
@@ -264,10 +278,34 @@ impl Paper<'_> {
     }
 }
 
-fn lay(doc: &Doc, p: &mut Paper) {
+impl<'a> Paper<'a> {
+    fn new(faces: &'a Faces, wide: bool, scale: f32) -> Paper<'a> {
+        Paper { faces, size: if wide { (841.9, 595.3) } else { (595.3, 841.9) }, pages: vec![vec![]], y: TOP, starts: HashMap::new(), scale }
+    }
+}
+
+/// How much smaller each block has to be set, so that a statement stands on one page with its signatures. One that
+/// is too long even so keeps its size and goes over to a second page. Word uses the same answer.
+pub(crate) fn scales(doc: &Doc, faces: &Faces) -> HashMap<usize, f32> {
+    let mut out = HashMap::new();
+    for (a, z) in doc.signed_pages() {
+        let fits = |s: &f32| {
+            let mut p = Paper::new(faces, doc.wide, *s);
+            (a..=z).for_each(|i| lay(doc, i, &mut p));
+            p.pages.len() == 1
+        };
+        if let Some(s) = (0..=8).map(|n| 1.0 - n as f32 * 0.04).find(fits) {
+            out.extend((a..=z).map(|i| (i, s)));
+        }
+    }
+    out
+}
+
+fn lay(doc: &Doc, i: usize, p: &mut Paper) {
     let faces = p.faces;
     let full = p.wide();
-    for (i, b) in doc.blocks.iter().enumerate() {
+    let body = BODY * p.scale;
+    if let Some(b) = doc.blocks.get(i) {
         match b {
             Block::Title { text, .. } => {
                 let l = wrap(faces, text, HEAD, full, true, false);
@@ -291,15 +329,15 @@ fn lay(doc: &Doc, p: &mut Paper) {
             Block::Para { text, level, style } => {
                 let x = f32::from(*level) * 31.0;
                 let (bold, italic) = (matches!(style, Style::Bold | Style::Centre), matches!(style, Style::Italic | Style::Under));
-                let l = wrap(faces, text, BODY, full - x, bold, italic);
+                let l = wrap(faces, text, body, full - x, bold, italic);
                 let side = if matches!(style, Style::Centre | Style::Under) { Side::Centre } else { Side::Left };
-                let own = l.len() as f32 * BODY * LEADING;
+                let own = l.len() as f32 * body * LEADING;
                 // A signature never stands on a page of its own.
                 p.room(match doc.blocks.get(i + 1) {
-                    Some(Block::Sign { left, right }) => own + 40.0 + left.len().max(right.len()) as f32 * BODY * LEADING,
-                    _ => own.min(2.0 * BODY * LEADING),
+                    Some(Block::Sign { left, right }) => own + 40.0 + left.len().max(right.len()) as f32 * body * LEADING,
+                    _ => own.min(2.0 * body * LEADING),
                 });
-                p.para(&l, SIDE + x, full - x, BODY, side, 7.0);
+                p.para(&l, SIDE + x, full - x, body, side, 7.0);
             }
             Block::Item { mark, text, level, style } => {
                 let x = SIDE + f32::from(*level) * 31.0;
@@ -310,20 +348,38 @@ fn lay(doc: &Doc, p: &mut Paper) {
                 p.line(&m[0], x, p.y + BODY * LEADING - BODY * 0.28, 60.0, BODY, Side::Left);
                 p.para(&l, x + 31.0, full - (x - SIDE) - 31.0, BODY, Side::Left, 6.0);
             }
-            Block::Table { head, rows, widths, figures, bold } => p.table(head, rows, widths, figures, bold),
+            Block::Table { head, rows, widths, figures, bold } => {
+                let below = match doc.blocks.get(i + 1) {
+                    Some(Block::Sign { left, right }) => 36.0 + left.len().max(right.len()) as f32 * body * LEADING,
+                    _ => 0.0,
+                };
+                p.table(head, rows, widths, figures, bold, below);
+            }
             Block::Sign { left, right } => {
                 p.y += 12.0;
                 let half = full / 2.0 - 10.0;
-                let side = |t: &[String]| -> Lines { t.iter().flat_map(|t| wrap(faces, t, BODY, half, false, false)).collect() };
+                let side = |t: &[String]| -> Lines { t.iter().flat_map(|t| wrap(faces, t, body, half, false, false)).collect() };
                 let (l, r) = (side(left), side(right));
-                let tall = l.len().max(r.len()) as f32 * BODY * LEADING;
+                let tall = l.len().max(r.len()) as f32 * body * LEADING;
                 p.room(tall);
                 let y = p.y;
+                if left.len() == right.len() {
+                    // Both sides row by row, so that each line stands level with its neighbour.
+                    for (a, b) in left.iter().zip(right) {
+                        let top = p.y;
+                        p.para(&side(std::slice::from_ref(a)), SIDE, half, body, Side::Left, 0.0);
+                        let low = std::mem::replace(&mut p.y, top);
+                        p.para(&side(std::slice::from_ref(b)), SIDE + full / 2.0 + 10.0, half, body, Side::Left, 0.0);
+                        p.y = p.y.max(low);
+                    }
+                    p.y += 14.0;
+                    return;
+                }
                 // The place and the date stand level with the last line of the signature.
-                p.y = y + (r.len().saturating_sub(l.len())) as f32 * BODY * LEADING;
-                p.para(&l, SIDE, half, BODY, Side::Left, 0.0);
+                p.y = y + (r.len().saturating_sub(l.len())) as f32 * body * LEADING;
+                p.para(&l, SIDE, half, body, Side::Left, 0.0);
                 p.y = y;
-                p.para(&r, SIDE + full / 2.0 + 10.0, half, BODY, Side::Left, 0.0);
+                p.para(&r, SIDE + full / 2.0 + 10.0, half, body, Side::Left, 0.0);
                 p.y = y + tall + 14.0;
             }
             Block::Contents => {
@@ -348,11 +404,14 @@ fn lay(doc: &Doc, p: &mut Paper) {
 
 /// The PDF. `draft` is printed at the top of every page until the paper is signed.
 pub fn pdf(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result<Vec<u8>, String> {
-    let faces = Faces(FILES.iter().map(|f| ttf_parser::Face::parse(f, 0).map_err(|e| e.to_string())).collect::<Result<_, _>>()?);
+    let faces = Faces::load()?;
     let fonts: Vec<Font> = FILES.iter().map(|f| Font::new((*f).into(), 0).ok_or("A font could not be read")).collect::<Result<_, _>>()?;
-    let size = if doc.wide { (841.9, 595.3) } else { (595.3, 841.9) };
-    let mut p = Paper { faces: &faces, size, pages: vec![vec![]], y: TOP, starts: HashMap::new() };
-    lay(doc, &mut p);
+    let scale = scales(doc, &faces);
+    let mut p = Paper::new(&faces, doc.wide, 1.0);
+    for i in 0..doc.blocks.len() {
+        p.scale = scale.get(&i).copied().unwrap_or(1.0);
+        lay(doc, i, &mut p);
+    }
     let count = p.pages.len();
     let mut out = krilla::Document::new();
     out.set_metadata(Metadata::new().title(format!("{title}, {company}")).creator("FinStruct".into()));
@@ -393,4 +452,36 @@ pub fn pdf(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result
         page.finish();
     }
     out.finish().map_err(|e| format!("The PDF could not be written: {e:?}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_statement_stands_on_one_page_with_its_signatures() {
+        let faces = Faces::load().unwrap();
+        // Pages the statement takes, and whether the last one has rows of the table beside the signatures.
+        let laid = |rows: usize| {
+            let mut d = Doc::default();
+            d.annexure("Balance sheet");
+            let line = |i: usize| vec![format!("Line {i}"), "1".into(), "1,00,000.00".into(), "1,00,000.00".into()];
+            let head = ["Particulars", "Note", "This year", "Last year"].map(String::from).to_vec();
+            d.blocks.push(Block::Table { head, rows: (0..rows).map(line).collect(), widths: vec![52, 8, 20, 20], figures: vec![2, 3], bold: vec![] });
+            d.sign(vec!["As per our report".into(); 10], vec!["Director".into(); 10]);
+            let (scale, mut p) = (scales(&d, &faces), Paper::new(&faces, false, 1.0));
+            for i in 0..d.blocks.len() {
+                p.scale = scale.get(&i).copied().unwrap_or(1.0);
+                lay(&d, i, &mut p);
+            }
+            let has = |t: &str| p.pages.last().unwrap().iter().any(|o| matches!(o, Op::Text { text, .. } if text.starts_with(t)));
+            (p.pages.len(), has("Line") && has("Director"), scale.get(&1).copied())
+        };
+        assert_eq!(laid(10), (1, true, Some(1.0)));
+        let (pages, together, scale) = laid(38);
+        assert!(pages == 1 && together && scale.unwrap() < 1.0, "{scale:?}");
+        assert_eq!(laid(90), (3, true, None));
+        // No length leaves the signatures alone on a page.
+        assert!((55..75).all(|n| laid(n).1));
+    }
 }

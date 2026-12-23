@@ -364,6 +364,15 @@ async fn every_file_is_made_in_every_form() {
                 assert_eq!(s, 200, "{what} {f}: {}", String::from_utf8_lossy(&body));
                 assert!(body.starts_with(if f == "pdf" { b"%PDF" } else { b"PK\x03\x04" }), "{what} {f}");
                 assert!(name.contains(&format!(".{f}")), "{name}");
+                if (what, f) == ("statements", "docx") {
+                    // Below the balance sheet, profit and loss, changes in equity and cash flow of each set, and at the end.
+                    let mut xml = String::new();
+                    std::io::Read::read_to_string(&mut zip::ZipArchive::new(std::io::Cursor::new(&body)).unwrap().by_name("word/document.xml").unwrap(), &mut xml).unwrap();
+                    let sets = if set == "both" { 2 } else { 1 };
+                    for words in ["As per our report of even date", "For and on behalf of the Board", "Partner, membership number:"] {
+                        assert_eq!(xml.matches(words).count(), 4 * sets + 1, "{set}: {words}");
+                    }
+                }
                 if let Some(d) = dir.as_ref().filter(|_| set == "both") {
                     std::fs::create_dir_all(d).unwrap();
                     std::fs::write(format!("{d}/{what}.{f}"), &body).unwrap();
