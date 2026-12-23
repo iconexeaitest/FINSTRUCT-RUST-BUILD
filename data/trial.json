@@ -110,7 +110,7 @@
   ],
   "see": [
    "The file is allowed because the office limit is ₹ 3. The difference is shown and no ledger is changed.",
-   "With the limit set to nil in Settings (S1, Checks), the same file is refused."
+   "With the limit set to nil in Settings (S1, Tolerance), the same file is refused."
   ],
   "pictures": [
    "within-tolerance"
@@ -382,17 +382,19 @@
  {
   "id": "H1",
   "area": "Output",
-  "title": "Export to Excel and print",
+  "title": "Save the statements as Excel, Word and PDF",
   "who": "Both",
   "do": [
-   "On any statement, choose Save linked Excel and open the file in Excel. Change one amount in its trial balance sheet.",
-   "Use Print or save as PDF on a statement."
+   "On Files (O1), choose the figures you want, then Excel, Word and PDF beside Financial statements.",
+   "Open the Excel file and change one amount in its trial balance sheet."
   ],
   "see": [
-   "The Excel figures equal the screen, and the statements recalculate from the trial balance sheet.",
-   "The printout is readable and nothing is cut off."
+   "The program asks where to save, and offers the client's own folder.",
+   "Word and PDF hold the statements rounded and in full rupees. The Excel figures equal the screen, and its statements recalculate from the trial balance sheet."
   ],
-  "pictures": []
+  "pictures": [
+   "files"
+  ]
  },
  {
   "id": "I1",
@@ -400,7 +402,7 @@
   "title": "Change the rounding and the trial balance limit",
   "who": "Reviewer",
   "do": [
-   "As the reviewer, open Settings (S1). Change the unit or rounding and save, then look at F1.",
+   "As the reviewer, open Settings (S1). Change the unit or rounding and save, then look at F1. On the tab Tolerance, type another amount and save.",
    "As the preparer, open S1."
   ],
   "see": [
@@ -408,7 +410,7 @@
   ],
   "pictures": [
    "settings",
-   "settings-tolerance"
+   "tolerance"
   ]
  },
  {
@@ -633,6 +635,164 @@
   ],
   "pictures": [
    "recalled"
+  ]
+ },
+ {
+  "id": "N1",
+  "area": "New in version 3",
+  "title": "Read your own trial balance as it is",
+  "who": "Preparer",
+  "do": [
+   "Add a company under Ind AS for year end 2026. On C1, look at Folder for this client and at Do you want to print ratios?",
+   "On C2, choose the file \"TB.xlsx\" or \"Deccan_Precision_IndAS_TB_and_FS_FY25-26.xlsx\" from the Test files folder, without any change to it.",
+   "Choose Match the columns to see which column holds what, then Read it this way and Accept trial balance."
+  ],
+  "see": [
+   "The title lines are skipped and 91 ledgers are read. Total debits and credits are ₹ 22,72,27,500 each.",
+   "The client's folder holds a folder for the year, with Trial balance, Working papers, Financial statements and Reports."
+  ],
+  "pictures": [
+   "client",
+   "trial-balance",
+   "match-columns"
+  ]
+ },
+ {
+  "id": "N2",
+  "area": "New in version 3",
+  "title": "See the working trial balance",
+  "who": "Preparer",
+  "do": [
+   "Confirm the heads on M1, then open W1. Choose Full view.",
+   "Choose Save as Excel, change one mapping from the list in the file, and read the file back on C2."
+  ],
+  "see": [
+   "All sixteen columns are there. Final closing is closing in the books plus adjustment debit less adjustment credit.",
+   "Columns A to E follow the mapping."
+  ],
+  "pictures": [
+   "working-tb",
+   "working-tb-full"
+  ]
+ },
+ {
+  "id": "N3",
+  "area": "New in version 3",
+  "title": "Work out depreciation from an asset register",
+  "who": "Both",
+  "do": [
+   "On W2, choose Open a working, then Fixed assets and depreciation. Under More, choose Read an asset register and take \"asset register.xlsx\".",
+   "Choose the ledgers, then Save and work out, then Draft the entry. The reviewer posts it on M2."
+  ],
+  "see": [
+   "Depreciation under Schedule II and the income tax blocks are both filled.",
+   "The page shows the books, the entry and the balance after it. Once posted, it says that they agree."
+  ],
+  "pictures": [
+   "assets",
+   "tax-depreciation"
+  ]
+ },
+ {
+  "id": "N4",
+  "area": "New in version 3",
+  "title": "Make your own type of adjustment",
+  "who": "Both",
+  "do": [
+   "On W2, tab Own types, make a type. The reviewer approves it.",
+   "Open a working of that type, fill it in and draft its entry."
+  ],
+  "see": [
+   "It cannot be used before the reviewer approves it.",
+   "A formula with a mistake is refused with the reason."
+  ],
+  "pictures": [
+   "own-type",
+   "own-type-review",
+   "own-working"
+  ]
+ },
+ {
+  "id": "N5",
+  "area": "New in version 3",
+  "title": "Handle entries the client did or did not pass",
+  "who": "Both",
+  "do": [
+   "With a posted entry in the year, read a new trial balance on C2.",
+   "On M2, answer on the tab Did the client pass them? Then print the list for the client."
+  ],
+  "see": [
+   "The year cannot be signed before each entry has an answer. An entry that the client passed counts once.",
+   "A draft can be left unadjusted by the reviewer, with a reason, and stays on the list."
+  ],
+  "pictures": [
+   "entries"
+  ]
+ },
+ {
+  "id": "N6",
+  "area": "New in version 3",
+  "title": "Word the accounting policies",
+  "who": "Both",
+  "do": [
+   "On N2, read a policy, change it, and send it. The reviewer accepts it."
+  ],
+  "see": [
+   "Only subjects with a balance are offered. Note 2 prints the accepted words."
+  ],
+  "pictures": [
+   "policies"
+  ]
+ },
+ {
+  "id": "N7",
+  "area": "New in version 3",
+  "title": "Look at the ratios and decide on printing",
+  "who": "Both",
+  "do": [
+   "Open F5. Then answer No to Do you want to print ratios? on C1, and save the statements."
+  ],
+  "see": [
+   "The ratios stay on the screen and are left out of the Excel, Word and PDF files."
+  ],
+  "pictures": [
+   "ratios"
+  ]
+ },
+ {
+  "id": "N8",
+  "area": "New in version 3",
+  "title": "Bring branches together",
+  "who": "Preparer",
+  "do": [
+   "On C3, add the trial balance of two branches and choose Both. On Between branches, pair the accounts and explain what differs.",
+   "Choose Add them together, accept, and open Side by side."
+  ],
+  "see": [
+   "A branch that does not tally is refused.",
+   "A transfer on its way is listed as a difference, never written off. Side by side shows each branch, what is taken out and the total."
+  ],
+  "pictures": [
+   "branch-list",
+   "branch-pairs",
+   "branch-sides"
+  ]
+ },
+ {
+  "id": "N9",
+  "area": "New in version 3",
+  "title": "Start the next year",
+  "who": "Preparer",
+  "do": [
+   "On C1, choose Start FY 2026-27. Then read that year's trial balance on C2, if you have one with opening balances."
+  ],
+  "see": [
+   "Heads, last year's figures and workings are in place. Opening balances that differ from last year's closing are listed."
+  ],
+  "pictures": [
+   "next-year-ask",
+   "next-year",
+   "last-year"
   ]
  },
  {

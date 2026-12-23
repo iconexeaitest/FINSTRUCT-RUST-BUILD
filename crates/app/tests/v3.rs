@@ -428,3 +428,36 @@ async fn an_accepted_policy_cannot_be_worded_over_on_n1() {
     o.act(&o.checker, "policy_accept", json!({"year": y, "subject": p["subject"], "accept": true})).await.unwrap();
     assert_eq!(o.act(&o.maker, "fact", fact("Something else")).await.unwrap_err().0, 400);
 }
+
+#[tokio::test]
+async fn the_template_comes_back_as_it_went() {
+    let o = Office::new("v3-round").await;
+    for (name, entity, division) in [("5 Non-Ind AS company - two years.csv", "COMPANY", "I"), ("4 LLP - two years.csv", "LLP", ""), ("9 Trust - two years.csv", "TRUST", "")] {
+        let file = std::fs::read(format!("{}/../../tests/files/{name}", env!("CARGO_MANIFEST_DIR"))).unwrap();
+        let y = o.client(entity, division, 2026, json!({})).await;
+        o.bring_in(y, name, b64(&file)).await;
+        for l in o.year(y).await["ledgers"].as_array().unwrap() {
+            let code = l["proposal"]["code"].as_str().unwrap_or_else(|| panic!("{} has no proposal", l["name"]));
+            o.act(&o.maker, "confirm", json!({"year": y, "ids": [l["id"]], "code": code})).await.unwrap();
+        }
+        let before = o.year(y).await;
+        let (s, book, _) = o.raw(&format!("/api/out/{y}/tb/xlsx")).await;
+        assert_eq!(s, 200);
+        let n = o.client(entity, division, 2026, json!({"name": format!("{entity} again")})).await;
+        o.bring_in(n, "back.xlsx", b64(&book)).await;
+        o.act(&o.maker, "confirm_agreed", json!({"year": n})).await.unwrap();
+        let after = o.year(n).await;
+        let key = |v: &Value| {
+            let mut l: Vec<_> = v["ledgers"].as_array().unwrap().iter().map(|l| (l["name"].to_string(), l["cy"].as_i64(), l["py"].as_i64())).collect();
+            l.sort();
+            l
+        };
+        assert_eq!(key(&before), key(&after), "{name}");
+        // The mapping in the file is offered as the head of every ledger. A person still confirms it.
+        for l in after["ledgers"].as_array().unwrap() {
+            let was = before["ledgers"].as_array().unwrap().iter().find(|b| b["name"] == l["name"]).unwrap();
+            let now = if l["code"].is_null() { &l["proposal"]["code"] } else { &l["code"] };
+            assert_eq!(now, &was["code"], "{name}: {}", l["name"]);
+        }
+    }
+}

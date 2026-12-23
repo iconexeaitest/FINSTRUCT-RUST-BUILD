@@ -23,6 +23,10 @@ window (crates/desktop)
 
 - **Reports.** `crates/reports` takes the books, the statements and the answers, and returns the questions, which reports apply, signs for a modified opinion, differences from the figures and the document. The same document is shown on screen and written to Word. The server code keeps the answers with their person, time and source (`answers`), offers figures and earlier answers without taking them, and keeps each signed document as it was signed (`signed`). The opinion carries the fingerprint of the books, so a changed figure asks for it again. Which reports apply is compared with the Python app on 400 random clients.
 
+- **Import.** `tb::look` reads any sheet, finds the heading row and suggests what each column holds. A person corrects it (C2). The choice is kept per client with the headings, and is used again only when they are the same. `intake.rs` accepts the figures, compares openings with last year and rolls a year over.
+- **Workings.** A page is data: what is asked, tables, figures with formulas, and the lines of an entry. `calc.rs` works in whole numbers with nine places, with limits on length and size. `work.rs` keeps the pages, drafts entries and says whether the books still agree.
+- **Files.** `out::make` is the one way out. Statements, workings and lists are one `Doc`, written by `word.rs` and `pdf.rs` (Arimo, embedded). The window opens the system's Save As in the client's folder.
+
 - **Library.** The entries are data in the program. A quote (`quotes`) keeps a copy of the entry, the note, the person and a remark. `study::view` gives the quotes, the entries that fit each note by its caption, and what was quoted before for the same kind of note. The official text opens by entry and link number, so the page cannot name an address.
 
 ## Decisions

@@ -128,7 +128,7 @@ try {
   await goTo('C3'); await tab('Side by side'); await shot('branch-sides', 'A column for each branch, what is taken out, and the total.');
   await as(CHECKER); await goTo('S1'); await tab('Tolerance'); await shot('tolerance', 'The reviewer sets how far a trial balance may be out.');
   await tab('Office'); await shot('saving', 'Whether each file asks where to be saved.');
-  writeFileSync(join(out, 'stages.json'), JSON.stringify({ stages, problems: p.problems }, null, 1));
+  writeFileSync(join(out, 'stages.json'), JSON.stringify(stages, null, 1));
   const bad = p.problems.filter(x => !/status of (400|401|403)/.test(x));
   if (bad.length) throw new Error('The page reported: ' + bad.join('\n'));
   console.log(`${stages.length} stages, no error on the page`);

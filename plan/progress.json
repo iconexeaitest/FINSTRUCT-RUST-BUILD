@@ -351,23 +351,23 @@
    "steps": [
     {
      "t": "Pick the sheet, the heading row and what each column holds; the choice is remembered for the client",
-     "s": "now"
+     "s": "done"
     },
     {
      "t": "Your 15 columns plus cash flow class, with your REF CODES, for every entity type",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Excel template with formulas and lists, saved and read back without a change",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Last year from the same file, a separate file or typing",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Tolerance typed by the reviewer in its own settings tab",
-     "s": "next"
+     "s": "done"
     }
    ]
   },
@@ -379,7 +379,7 @@
    "steps": [
     {
      "t": "Account class, mapping key, reference, statement and REF CODE read as hints",
-     "s": "next"
+     "s": "done"
     }
    ]
   },
@@ -391,11 +391,13 @@
    "steps": [
     {
      "t": "Start next year",
-     "s": "next"
+     "s": "done",
+     "e": "C1. Heads, closing and workings go over; openings are compared. Test next_year_starts_from_this_one"
     },
     {
      "t": "Folder for each client and year; Save As for every file",
-     "s": "next"
+     "s": "done",
+     "e": "C1, S1, O1. Test a_client_gets_its_folders"
     }
    ]
   },
@@ -407,23 +409,25 @@
    "steps": [
     {
      "t": "Fixed assets with Schedule II and income-tax depreciation",
-     "s": "next"
+     "s": "done",
+     "e": "W2. Agrees with the FAME CA workbook of the owner"
     },
     {
      "t": "Leases under Ind AS 116",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Current and deferred tax",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Partners' interest and remuneration under section 40(b)",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "One common working, and adjustment types the office makes itself",
-     "s": "next"
+     "s": "done",
+     "e": "W2, tab Own types. Reviewer approves"
     }
    ]
   },
@@ -435,7 +439,8 @@
    "steps": [
     {
      "t": "Seven adjustment cases, and the list for the client",
-     "s": "next"
+     "s": "done",
+     "e": "M2"
     }
    ]
   },
@@ -447,7 +452,8 @@
    "steps": [
     {
      "t": "Combine, branch by branch then combined, or both",
-     "s": "next"
+     "s": "done",
+     "e": "C3. Two branches with a transfer on its way"
     }
    ]
   },
@@ -459,15 +465,17 @@
    "steps": [
     {
      "t": "Ratios by applicability: Schedule III, CARO and own ratios",
-     "s": "next"
+     "s": "done",
+     "e": "F5, and the client's own answer on printing"
     },
     {
      "t": "Accounting policies by subject",
-     "s": "next"
+     "s": "done",
+     "e": "N2"
     },
     {
      "t": "Auditor's report, Board's report and AGM notice on the new trial balance",
-     "s": "next"
+     "s": "done"
     }
    ]
   },
@@ -479,11 +487,11 @@
    "steps": [
     {
      "t": "Statements in full rupees and rounded, on screen and in each file",
-     "s": "next"
+     "s": "done"
     },
     {
      "t": "Statements and workings as Word and PDF; reports as PDF",
-     "s": "next"
+     "s": "done"
     }
    ]
   },

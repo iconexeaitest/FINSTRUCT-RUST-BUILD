@@ -4,7 +4,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 
 ## Rules that decide everything
 
-1. The trial balance is the only source of figures. It must sum to zero in both years, or be out by no more than the office's limit (nil to ₹ 3, set on S1). An accepted difference is shown and recorded, never put into a ledger. A figure changes only through a mapping, a posted entry or a new trial balance.
+1. The trial balance is the only source of figures. It must sum to zero in both years, or be out by no more than the office's limit (₹ 3 as it comes; the reviewer types any amount on S1, tab Tolerance). An accepted difference is shown and recorded, never put into a ledger. A figure changes only through a mapping, a posted entry or a new trial balance.
 2. Never invent a fact. A fact that the trial balance cannot hold is asked for, and shown as missing until a person answers.
 3. Agents read and propose. Only a signed-in person confirms a mapping, posts an entry, answers a fact, signs or locks. The server enforces this in `guard` in `crates/app/src/actions.rs`; no screen check replaces it.
 4. The preparer cannot sign and the reviewer cannot edit. A locked year refuses every write. A file outside the limit is never accepted, so such a year can never be sent, signed or locked.
@@ -16,7 +16,12 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place.
 11. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
 12. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`); the formats outside Ind AS follow the captions in `data/masters/FORMATS.json`. A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
-13. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
+13. Every adjustment can have a working (`crates/engine/src/workings.rs`, `data/masters/WORKINGS.json`). A working proposes an entry; the preparer drafts it and the reviewer posts it. Tax and deferred tax come last. One that is out of date stops signing. A type made by the office needs the reviewer's approval before its first use.
+14. A new trial balance after posted entries asks, entry by entry, whether the client passed them. Openings are compared with last year's closing. Neither is ever decided by the program.
+15. Ratios are always worked out and shown on F5. The client's answer to "Do you want to print ratios?" decides whether the files carry them.
+16. Branches belong to one legal entity. What does not agree between two branches becomes a ledger that says so; it is never written off. Consolidation of several entities is not built.
+17. Files go where a person chooses. The client's folder is offered: client, year, then Trial balance, Working papers, Financial statements or Reports (`crates/app/src/files.rs`). Every file leaves through `out::make`.
+18. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
 
 ## Where things are
 
@@ -47,14 +52,17 @@ node tests/e2e/walk.mjs http://127.0.0.1:7118/ output_run_<date>/screens   # emp
 node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format outside Ind AS, four widths
 node tests/e2e/reports.mjs http://127.0.0.1:7118/ <pictures>   # the three reports, to signed Word files
 node tests/e2e/library.mjs http://127.0.0.1:7118/ <pictures>   # search, quote, recall
+node tests/e2e/v3.mjs http://127.0.0.1:7118/ <pictures>        # version 3, with the owner's own files
 node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
-python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library>
+python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
-## Scope now: prototype 2
+## Scope: version 3, on top of prototype 2
 
-In this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes (built), open points on F3 and F4 (built). Help menu and the chart of clients by category come last, after the full build.
+Version 3 adds: any layout of trial balance with columns matched by a person (C2), the sixteen-column working trial balance (W1), workings and own types (W2), seven adjustment cases (M2), policies (N2), ratios (F5), branches (C3), roll-over (C1), files as Excel, Word and PDF (O1). Next: consolidation, and physical verification sheets for the asset register.
+
+Prototype 2, in this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes (built), open points on F3 and F4 (built). Help menu and the chart of clients by category come last, after the full build.
 
 A report takes every figure and note number from the statements. An unanswered question decides nothing and is marked in the draft. The program only points to signs for a modified opinion; the reviewer confirms the opinion, and it holds only for the figures it was given on. A report is signed only on a locked year, with no open answer and no unexplained difference. Unlocking takes the signatures back. An answer is tested against the books, the notes and the other answers in `decide::conflicts`; when a clause can be false for a client, add a test there, not only a better sample. Questions, wording and limits are in `data/masters/REPORTS.json`, in our own words, each with its source.
 
@@ -68,6 +76,7 @@ A library entry (`data/masters/STUDY.json`) is a summary in our own words with a
 - Update `plan/progress.json` when a step is finished, with the evidence, then rebuild the plan page.
 - The practice office (`crates/app/src/people.rs`) has printed sign-ins. A new action that uses a key, a connector or an outside service goes on its `refused_in_practice` list.
 - A connector secret never enters the repository, the database, a log or the audit trail.
+- Test an import with the owner's own files in `tests/files/users`, unedited, before any handover.
 - Push to a prototype branch, never to `main`. A push builds and tests the installer on Windows.
 - F4 is only for Ind AS companies; other formats show movements in their notes.
 - After changing a screen or `data/trial.json`, walk the screens and rebuild the guide.
