@@ -111,8 +111,17 @@ pub const ROLES: [(&str, &str); 26] = [
     ("flow", "Cash flow class"),
 ];
 
+/// The heading of a column without spaces and signs.
 fn title(rows: &[Vec<String>], head: usize, col: usize) -> String {
-    rows.get(head).and_then(|r| r.get(col)).map(|t| t.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase).collect()).unwrap_or_default()
+    rows.get(head).and_then(|r| r.get(col)).map(|t| plain(t)).unwrap_or_default()
+}
+fn plain(t: &str) -> String {
+    t.chars().filter(|c| c.is_alphanumeric()).flat_map(char::to_lowercase).collect()
+}
+/// The same heading a year later: only the year in it differs, and no other column could be meant.
+fn same_but_year(rows: &[Vec<String>], head: usize, kept: &str, now: &str) -> bool {
+    let words = |t: &str| plain(t).chars().filter(|c| !c.is_ascii_digit()).collect::<String>();
+    words(kept) == words(now) && rows.get(head).is_some_and(|r| r.iter().filter(|t| words(t) == words(now)).count() == 1)
 }
 
 /// How a file is to be read. Rows and columns count from 0.
@@ -137,7 +146,11 @@ impl Layout {
         self
     }
     pub fn fits(&self, rows: &[Vec<String>]) -> bool {
-        self.usable() && self.cols.values().all(|i| self.titles.get(i).is_some_and(|t| !t.is_empty() && *t == title(rows, self.head, *i)))
+        let same = |i: &usize| {
+            let now = title(rows, self.head, *i);
+            self.titles.get(i).is_some_and(|t| !now.is_empty() && (*t == now || same_but_year(rows, self.head, t, &now)))
+        };
+        self.usable() && self.cols.values().all(same)
     }
     fn at(&self, role: &str) -> Option<usize> {
         self.cols.get(role).copied()

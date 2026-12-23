@@ -461,3 +461,48 @@ async fn the_template_comes_back_as_it_went() {
         }
     }
 }
+
+#[tokio::test]
+async fn our_own_working_trial_balance_read_back_asks_about_every_entry() {
+    let o = Office::new("v3-back").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let e = o.entry(y, json!({"narration": "Shown net", "kind": "present", "lines": [{"name": "Office rent", "cy": -5000000}, {"name": "Sales", "cy": 5000000}]})).await;
+    o.act(&o.checker, "entry_post", json!({"year": y, "id": e})).await.unwrap();
+    let (_, book, _) = o.raw(&format!("/api/out/{y}/tb/xlsx")).await;
+    assert_eq!(o.bring_in(y, "back.xlsx", b64(&book)).await["asked"], 1);
+    o.act(&o.maker, "entry_passed", json!({"year": y, "id": e, "passed": true})).await.unwrap();
+    assert_eq!(figure(&o.year(y).await, "pl", "pl.income-revenue-from-operations", "cy"), 95_000_000);
+    // A new trial balance that does not touch its ledgers leaves a presentation entry as it is.
+    let o = Office::new("v3-back2").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let e = o.entry(y, json!({"narration": "Shown net", "kind": "present", "lines": [{"name": "Office rent", "cy": -5000000}, {"name": "Sales", "cy": 5000000}]})).await;
+    o.act(&o.checker, "entry_post", json!({"year": y, "id": e})).await.unwrap();
+    assert_eq!(o.bring_in(y, "small.csv", csv(SMALL)).await["asked"], 0);
+}
+
+#[tokio::test]
+async fn swapped_years_are_never_read_the_old_way() {
+    let o = Office::new("v3-swap").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    let look = |t: &str| json!({"year": y, "name": "x.csv", "data": b64(t.as_bytes())});
+    let first = "What,FY26 bal (+Dr),FY25 bal (+Dr)\nCash,100,90\nShares,-100,-90\n";
+    let mut given = look(first);
+    given["layout"] = json!({"sheet": "", "head": 0, "cols": {"name": 0, "cy": 1, "py": 2}});
+    o.act(&o.maker, "tb_file", given).await.unwrap();
+    assert_eq!(o.act(&o.maker, "tb_look", look(first)).await.unwrap()["layout"]["cols"]["cy"], 1);
+    let swapped = o.act(&o.maker, "tb_look", look("What,FY25 bal (+Dr),FY26 bal (+Dr)\nCash,90,100\nShares,-90,-100\n")).await.unwrap();
+    assert!(swapped["sure"] == false || swapped["layout"]["cols"]["cy"] == 2, "{swapped}");
+}
+
+#[tokio::test]
+async fn a_wrong_side_made_by_an_entry_shows_its_balance() {
+    let o = Office::new("v3-side").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let e = o.entry(y, json!({"narration": "Too much", "kind": "books", "lines": [{"name": "Customers", "cy": -63000000}, {"name": "Sales", "cy": 63000000}]})).await;
+    o.act(&o.checker, "entry_post", json!({"year": y, "id": e})).await.unwrap();
+    let w = o.year(y).await["wrong_side"].clone();
+    assert_eq!((w[0]["name"].clone(), w[0]["cy"].clone()), (json!("Customers"), json!(-3_000_000)), "{w}");
+}

@@ -14,7 +14,7 @@ SCREENS.C3 = {
     if (tab === 'list') {
       const how = seg('mode', MODES, b.mode, !!off).replaceAll('type="radio"', 'type="radio" data-change="mode"');
       const rows = b.list.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>${esc(x.state)}</td><td class="num">${x.ledgers.length}</td><td class="num">${rs(x.ledgers.reduce((a, l) => a + Math.max(0, l[1]), 0))}</td><td>${esc(x.source)}</td><td class="num">${off ? '' : btn('New file', 'again', { arg: x.id }) + ' ' + btn('Remove', 'drop', { arg: x.id })}</td></tr>`);
-      return { tabs, tab, cmd: btn('Add a branch', 'add', { off }) + combine, body: `<div class="stack"><div class="bar"><span class="nt">What to prepare</span> ${how}</div>${gridWrap('Branches', table([['Branch', 190], ['State', 150], ['Ledgers', 80, 'num'], ['Total debits ₹', 150, 'num'], ['File'], ['', 190, 'num']], rows), 'Each file tallies on its own, within the limit of the office')}</div>` };
+      return { tabs, tab, cmd: btn('Add a branch', 'add', { off }) + combine, body: `<div class="stack"><div class="bar"><span class="nt">What to prepare</span> ${how}</div>${gridWrap('Branches', table([['Branch', 140], ['State', 110], ['Ledgers', 80, 'num'], ['Total debits ₹', 130, 'num'], ['File'], ['', 200, 'num']], rows), 'Each file tallies on its own, within the limit of the office')}</div>` };
     }
     if (tab === 'pairs') {
       const side1 = (id, l, v) => `<b>${esc(l)}</b><br><span class="nay">${esc(name(id))}, ${side(v)}</span>`;

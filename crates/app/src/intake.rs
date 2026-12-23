@@ -135,7 +135,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
     // A ledger that is still there keeps its row, and so its confirmed head, unless its balance changed side.
     let mut free: Vec<Option<&model::LedgerRow>> = old.ledgers.iter().map(Some).collect();
     let mut done = Accepted { kept: 0, added: 0, gone: 0, asked: 0 };
-    let mut moved: HashMap<&str, Paise> = HashMap::new();
+    let mut moved: HashMap<&str, [Paise; 2]> = HashMap::new();
     for (pos, r) in t.rows.iter().enumerate() {
         // A rolled-over year has no groups of its own yet, so there the name is enough.
         let same = free.iter_mut().find(|l| l.is_some_and(|l| l.name == r.name && (l.group == r.group || old.awaiting || l.group.is_none()))).and_then(Option::take);
@@ -147,7 +147,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
             Some(l) => {
                 let new = agents::Item { cy: r.cy, py: r.py, ..l.item() };
                 let turned = !old.awaiting && new.debit() != l.item().debit();
-                moved.insert(&l.name, r.cy - l.cy);
+                moved.insert(&l.name, [r.cy - l.cy, r.py - l.py]);
                 c.execute(
                     "UPDATE ledgers SET pos=?2,cy=?3,py=?4,file_code=?5,grp=COALESCE(?6,grp) WHERE id=?1",
                     params![l.id, pos as i64, r.cy, r.py, code.or_else(|| l.file_code.clone()), r.group],
@@ -163,6 +163,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
             }
             None => {
                 done.added += 1;
+                moved.insert(&r.name, [r.cy, r.py]);
                 c.execute("INSERT INTO ledgers(year,pos,name,grp,file_code,cy,py) VALUES(?1,?2,?3,?4,?5,?6,?7)", params![id, pos as i64, r.name, r.group, code, r.cy, r.py])
                     .map_err(dberr)?;
                 c.last_insert_rowid()
@@ -176,7 +177,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
     }
     for l in free.into_iter().flatten() {
         done.gone += 1;
-        moved.insert(&l.name, -l.cy);
+        moved.insert(&l.name, [-l.cy, -l.py]);
         c.execute("DELETE FROM ledgers WHERE id=?1", [l.id]).map_err(dberr)?;
         c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{}", l.id)]).map_err(dberr)?;
     }
@@ -185,11 +186,18 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
         params![id, source, json!({"columns": t.columns, "left_out": t.left_out, "notes": t.notes}).to_string()],
     )
     .map_err(dberr)?;
-    // Entries meant for the client's books may now be inside the new balances. Only a person can say.
+    // An entry may now be inside the new balances. Only a person can say. One that was never meant for the client's
+    // books is asked about when its ledgers moved, as they do when our own working trial balance is read back.
     if !old.ledgers.is_empty() {
-        for e in old.entries.iter().filter(|e| e.status == "posted" && e.kind == "books") {
-            let same = e.lines.iter().filter(|l| l.cy != 0).all(|l| moved.get(l.name.as_str()) == Some(&l.cy));
-            let some = e.lines.iter().any(|l| l.cy != 0 && moved.get(l.name.as_str()).is_some_and(|m| *m != 0));
+        for e in old.entries.iter().filter(|e| e.status == "posted") {
+            let year = usize::from(e.kind == "py");
+            let lines: Vec<(&str, Paise)> = e.lines.iter().map(|l| (l.name.as_str(), [l.cy, l.py][year])).filter(|l| l.1 != 0).collect();
+            let by = |n: &str| moved.get(n).map_or(0, |m| m[year]);
+            let same = lines.iter().all(|l| by(l.0) == l.1);
+            let some = lines.iter().any(|l| by(l.0) != 0);
+            if e.kind != "books" && !some {
+                continue;
+            }
             let says = if same {
                 "Every ledger of this entry moved by its amount, so the client seems to have passed it"
             } else if some {

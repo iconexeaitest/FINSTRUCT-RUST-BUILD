@@ -12,13 +12,16 @@ mkdirSync(join(out, 'files'), { recursive: true });
 const p = await open(address, { downloads: join(out, 'files') });
 const { js, click, type, until } = p;
 const stages = [];
+// A name in a table, or in a box of a table, is never cut.
+const CUT = "[...document.querySelectorAll('td:not(.num),td input:not(.num)')].filter(e=>e.offsetParent&&!e.closest('.match')&&e.scrollWidth>e.clientWidth+1&&!e.querySelector('input,select,button')).map(e=>(e.value||e.textContent).trim()).filter(Boolean).slice(0,5)";
 const shot = async (name, text) => {
   const file = `${String(stages.length + 1).padStart(2, '0')}-${name}.png`;
   await js("document.querySelectorAll('.toast').forEach(t=>t.remove())"); await p.shot(join(out, file));
   // Nothing may be wider than the window, at any of the four widths.
-  const wide = [];
-  for (const w of [900, 1100, 1280, 1440]) { await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: +process.env.SCALE || 1, mobile: false }); await wait(40); if (await js('document.documentElement.scrollWidth>innerWidth+1')) wide.push(w); if (w === 900 && process.env.NARROW) await p.shot(join(out, file.replace('.png', '-900.png'))); }
+  const wide = [], cut = new Set();
+  for (const w of [900, 1100, 1280, 1440]) { await p.send('Emulation.setDeviceMetricsOverride', { width: w, height: 900, deviceScaleFactor: +process.env.SCALE || 1, mobile: false }); await wait(40); if (await js('document.documentElement.scrollWidth>innerWidth+1')) wide.push(w); for (const t of await js(CUT)) cut.add(`${w} ${t}`); if (w === 900 && process.env.NARROW) await p.shot(join(out, file.replace('.png', '-900.png'))); }
   if (wide.length) throw new Error(`${name} is wider than the window at ${wide}`);
+  if (cut.size) { console.log(`${name}: cut ${[...cut].slice(0, 6).join(' | ')}`); process.exitCode = 1; }
   stages.push({ file, text });
 };
 const is = async (code, want, what) => { const got = await js(code); if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error(`${what}: wanted ${JSON.stringify(want)}, got ${JSON.stringify(got)}`); };

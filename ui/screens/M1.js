@@ -17,7 +17,7 @@ SCREENS.M1 = {
     const agreed = by(['agreed']).length, held = by(['held']).length, cur = all.find(l => String(l.id) === S.sel.M1), n = S.tick.size;
     const one = cur && (n < 2) && !cur.code && cur.proposal?.code && cur.status !== 'held';
     const cmd = btn(n > 1 ? `Confirm ${n} ticked` : 'Confirm this ledger', 'confirm', { main: true, off: off || (n > 1 || one ? '' : cur?.code ? 'Already confirmed' : 'Choose its head first') }) + (off ? '' : btn('Choose head', 'head') + more(agreed && btn(`Confirm ${agreed} agreed`, 'agreed'), btn('Run the agents again', 'rerun'), y.client.ai && S.state.office.settings.ai.mode !== 'off' && btn('Ask the AI adviser', 'ask'), cur?.code && btn('Reopen this ledger', 'undo'))) + (held > 1 && !off ? why(`The ${held} that need you are never confirmed together`) : '');
-    return { tabs, tab, cmd, body: gridWrap('Mapping', table([['#', 40, 'num'], ['Ledger'], ['Group in the books', 230, '', true], ['Balance ₹', 165, 'num'], ['Schedule III head', 300], ['Ind AS 118', 110, '', true], ['Votes', 152, '', true], ['Score', 60, 'num', true], ['Status', 112]], rows), 'Ind AS 118, votes and scores are in full view', 'wrap'), side: cur ? detail(cur, off) : '' };
+    return { tabs, tab, cmd, body: gridWrap('Mapping', table([['#', 40, 'num'], ['Ledger'], ['Group in the books', 230, '', true], ['Balance ₹', 165, 'num'], ['Schedule III head', 340], ['Ind AS 118', 110, '', true], ['Votes', 152, '', true], ['Score', 60, 'num', true], ['Status', 112]], rows), 'Ind AS 118, votes and scores are in full view', 'wrap'), side: cur ? detail(cur, off) : '' };
   },
   open: id => SCREENS.M1.edit(id),
   edit(id) { if (canEdit()) chooseHead([+id]); },

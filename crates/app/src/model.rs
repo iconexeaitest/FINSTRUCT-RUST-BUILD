@@ -667,7 +667,9 @@ impl Year {
                 .iter()
                 .map(|l| {
                     let to = agents::opposite(self.kind(), &l.code);
-                    json!({"id": l.id, "name": l.name, "code": l.code, "head": label(&l.code), "cy": l.cy, "py": l.py, "to": to, "to_head": to.map(label)})
+                    // As the posted entries leave it, which is what makes it wrong.
+                    let posted = |year: fn(&EntryLine) -> i64| books.entries.iter().flat_map(|e| &e.lines).filter(|x| x.code == l.code && x.name == l.name).map(year).sum::<i64>();
+                    json!({"id": l.id, "name": l.name, "code": l.code, "head": label(&l.code), "cy": l.cy + posted(|x| x.cy), "py": l.py + posted(|x| x.py), "to": to, "to_head": to.map(label)})
                 })
                 .collect();
             let kept: Vec<Value> = self

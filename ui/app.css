@@ -103,7 +103,7 @@ kbd{font:400 11px var(--f-num);color:var(--ink3);margin-left:6px}
 .grid{overflow:auto;min-width:0;min-height:0}
 table{border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:12px}
 th{position:sticky;top:0;z-index:3;background:var(--surface);text-align:left;font:500 11px var(--f-head);letter-spacing:.5px;text-transform:uppercase;color:var(--ink2);padding:8px 8px;border-bottom:2px solid var(--accent);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-td{height:var(--row);padding:0 8px;border-bottom:1px solid var(--line2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--surface)}
+td{height:var(--row);padding:0 8px;border-bottom:1px solid var(--line2);white-space:normal;line-height:1.3;overflow:hidden;background:var(--surface)}td.num,td.mono,.match td{white-space:nowrap;text-overflow:ellipsis}
 .num{text-align:right}
 td.num{font:400 13px var(--f-num)}
 td.rn{color:var(--ink3);font:400 11px var(--f-num);text-align:right;background:var(--sunk)}
@@ -319,3 +319,6 @@ td.files{overflow:visible}.files .btn{padding:3px 10px}
 @media (max-width:1000px){.n2{grid-template-columns:260px minmax(0,1fr)}.asks{grid-template-columns:1fr}}
 .fo-in,.fullv .fo-out{display:none}.fullv .fo-in{display:inline}
 td .btn{font-family:var(--f-body)}
+.n2.two{grid-template-columns:330px minmax(0,1fr)}
+.wk td input:not([type=checkbox]){field-sizing:content}
+@media (max-width:1240px){.n2.two{grid-template-columns:270px minmax(0,1fr)}}

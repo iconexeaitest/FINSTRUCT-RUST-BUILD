@@ -208,7 +208,9 @@ impl Paper<'_> {
         let faces = self.faces;
         // A figure is never broken over two lines. The whole table gets smaller letters instead.
         let tight = rows.iter().flat_map(|r| figures.iter().filter_map(|i| Some((r.get(*i)?, w.get(*i)?)))).filter(|(t, _)| !t.contains(' '));
-        let need = tight.map(|(t, w)| faces.width(1, size, t) / (w - 2.0 * PAD - 0.5)).fold(1.0, f32::max);
+        // Nor is a word of a heading.
+        let words = head.iter().zip(&w).flat_map(|(t, w)| t.split(' ').map(move |t| (t, w)));
+        let need = tight.map(|(t, w)| (t.as_str(), w)).chain(words).map(|(t, w)| faces.width(1, size, t) / (w - 2.0 * PAD - 0.5)).fold(1.0, f32::max);
         size = (size / need).max(5.0);
         let cells = |r: &[String], strong: bool| -> Vec<Lines> { r.iter().zip(&w).map(|(t, w)| wrap(faces, t, size, w - 2.0 * PAD, strong, false)).collect() };
         let tall = |c: &[Lines]| c.iter().map(Vec::len).max().unwrap_or(1) as f32 * size * LEADING + PAD;
@@ -277,7 +279,9 @@ fn lay(doc: &Doc, p: &mut Paper) {
             Block::Heading { level, text } => {
                 let size = if *level == 1 { HEAD } else { BODY };
                 let l = wrap(faces, text, size, full, true, false);
-                p.room(size * LEADING * l.len() as f32 + 60.0);
+                // It stays with what follows: another heading, or the first rows of a table.
+                let next = doc.blocks[i + 1..].iter().take_while(|b| matches!(b, Block::Heading { .. })).count() as f32;
+                p.room(size * LEADING * (l.len() as f32 + 1.5 * next) + 80.0);
                 p.starts.insert(i, p.pages.len());
                 if p.y > TOP {
                     p.y += 8.0;

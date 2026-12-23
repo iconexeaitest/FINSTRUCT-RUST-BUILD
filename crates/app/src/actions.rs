@@ -433,12 +433,13 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let name = text(b, "name", "The file name", 260)?;
             let data = intake::whole(bytes(b)?, &name);
             let (layout, _) = intake::layout(c, y.client.id, &data, &name, b)?;
-            let t = tb::read_as(&data, &name, &layout, y.settings.tolerance).map_err(|e| e.join(". "))?;
+            let t = tb::read_as(&data, &name, &layout, y.settings.tolerance).map_err(|e| e.join(". ").replace("This year does not", "The file of last year does not"))?;
             let (found, new) = intake::previous(c, &y, t.rows.into_iter().map(|r| (r.name, r.cy)).collect(), false)?;
             touch(c, id)?;
             log("Last year's figures read", format!("File: {name}. {found} ledgers found, {new} only in last year"))?;
             run_agents(c, u, id)?;
-            Ok(json!({"found": found, "new": new}))
+            let copy = keep_file(c, id, &format!("Last year - {name}"), &bytes(b)?).err();
+            Ok(json!({"found": found, "new": new, "copy_problem": copy}))
         }
         "py_typed" => {
             let y = load(c, id)?;

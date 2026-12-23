@@ -14,7 +14,7 @@ SCREENS.N2 = {
     const cmd = preparer()
       ? btn(p?.status === 'accepted' ? 'Save the change' : 'Send to the reviewer', 'save', { main: true, off: off || (p ? '' : ' ') }) + (left.length && !off ? btn(`Send all ${left.length} as offered`, 'all') : '') + (off ? '' : more(btn('Add a subject', 'add'), p && p.status !== 'new' && btn('Take this one out', 'drop')))
       : btn('Accept', 'accept', { main: true, off: y.locked ? 'The year is locked' : p?.status === 'draft' ? '' : 'This one is not waiting for you' }) + (p?.status === 'draft' ? btn('Send back', 'back') : '') + (sent.length > 1 ? btn(`Accept all ${sent.length}`, 'acceptall') : '');
-    return { cmd, body: `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['Subject'], ['Status', 140]], rows)}</div><div id="note" class="pagebody">${page}</div></div>` };
+    return { cmd, body: `<div class="n2 two"><div class="grid" style="border-right:1px solid var(--line)">${table([['Subject'], ['Status', 140]], rows)}</div><div id="note" class="pagebody">${page}</div></div>` };
   },
   on: {
     save: () => { const f = $('#policy'); return act('policy_save', { subject: S.sel.N2, title: val(f, 'title'), text: val(f, 'text') }, 'Sent to the reviewer'); },

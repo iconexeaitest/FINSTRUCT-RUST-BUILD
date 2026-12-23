@@ -15,7 +15,7 @@ SCREENS.M2 = {
     if (tab === 'side') {
       const rows = y.wrong_side.map(w => `<tr><td>${esc(w.name)}</td><td class="num">${side(w.cy)}</td><td>${esc(w.head)}</td><td>${drafted(w) ? 'Drafted. The reviewer posts it' : off ? 'Waiting for the preparer' : btn('Draft an entry', 'fix', { arg: w.id }) + ' ' + btn('Keep it, with a reason', 'keep', { arg: w.id })}</td></tr>`);
       const kept = y.kept.map(k => `<tr><td>${esc(k.name)}</td><td class="num">${side(k.cy)}</td><td colspan="1">Kept: ${esc(k.reason)}</td><td>${off ? '' : btn('Reopen', 'reopen', { arg: k.id })}</td></tr>`);
-      return { tabs, tab, cmd: btn('New entry', 'new', { main: true, off }), body: gridWrap('Balances on the wrong side', table([['Ledger'], ['Balance ₹', 170, 'num'], ['Head', 300], ['What to do', 350]], [...rows, ...kept]), 'A credit in receivables or a debit in payables is shown gross unless the law allows setting it off', 'wrap') };
+      return { tabs, tab, cmd: btn('New entry', 'new', { main: true, off }), body: gridWrap('Balances on the wrong side', table([['Ledger'], ['Balance ₹', 130, 'num'], ['Head', 200], ['What to do', 310]], [...rows, ...kept]), 'A credit in receivables or a debit in payables is shown gross unless the law allows setting it off', 'wrap') };
     }
     if (!y.entries.some(e => String(e.id) === S.sel.M2)) S.sel.M2 = y.entries.length ? String((y.entries.find(e => e.status === 'draft') || y.entries[0]).id) : undefined;
     const cur = y.entries.find(e => String(e.id) === S.sel.M2);

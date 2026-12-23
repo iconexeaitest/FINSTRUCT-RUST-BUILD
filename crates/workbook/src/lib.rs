@@ -657,6 +657,9 @@ impl<'a> Writer<'a> {
             wb.push_worksheet(self.notes()?);
         }
         self.full = false;
+        if let Some(ws) = self.policies()? {
+            wb.push_worksheet(ws);
+        }
         if !p.pl118.lines.is_empty() {
             self.new_format(&mut wb)?;
         }
@@ -849,12 +852,31 @@ impl<'a> Writer<'a> {
     }
 
     /// A note that a person gave in words or amounts. Returns the row after it.
+    /// The accounting policies by subject, one below the other. A single cell could not show them all.
+    fn policies(&self) -> Result<Option<Worksheet>, XlsxError> {
+        let Some(text) = self.books.facts.get("note.policies").filter(|t| t.contains("**")) else { return Ok(None) };
+        let mut ws = Worksheet::new();
+        ws.set_name("Policies")?.set_column_width(0, 110)?;
+        ws.write_with_format(0, 0, &self.books.company, &self.st.bold)?;
+        ws.write_with_format(1, 0, "Accounting policies", &self.st.bold)?;
+        for (i, l) in text.lines().enumerate() {
+            let row = i as u32 + 3;
+            match l.strip_prefix("**").and_then(|l| l.strip_suffix("**")) {
+                Some(title) => ws.write_with_format(row, 0, title, &self.st.group)?,
+                None => ws.write_with_format(row, 0, l, &self.st.wrap)?.set_row_height(row, (l.chars().count() / 105 + 1) as f64 * 16.0)?,
+            };
+        }
+        Ok(Some(ws))
+    }
     fn fact_note(&self, ws: &mut Worksheet, mut last: u32, key: &str, title: &str) -> Result<u32, XlsxError> {
         ws.write_with_format(last, 0, title, &self.st.group)?;
         last += 1;
         match self.books.facts.get(key) {
             None => {
                 ws.write_with_format(last, 0, "Not given", &base().set_italic().set_font_color("A86400"))?;
+            }
+            Some(v) if v.contains("**") => {
+                ws.write_with_format(last, 0, "On the sheet Policies", &base().set_italic())?;
             }
             Some(v) => {
                 let lines: usize = v.lines().map(|l| l.chars().count() / 95 + 1).sum();
