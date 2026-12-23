@@ -1,0 +1,2049 @@
+[
+ {
+  "id": "fa",
+  "name": "Fixed assets and depreciation",
+  "standard": "Ind AS 16 and 38, AS 10 and 26, Schedule II",
+  "what": "One row for each class or asset. The charge follows from the life or from a rate you give, and from the days of use.",
+  "asks": [
+   {
+    "key": "expense",
+    "label": "Depreciation expense ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "amort",
+    "label": "Amortisation expense ledger",
+    "kind": "ledger",
+    "optional": true,
+    "help": "Only when a row is intangible"
+   },
+   {
+    "key": "gain",
+    "label": "Profit or loss on sale ledger",
+    "kind": "ledger",
+    "optional": true,
+    "help": "Only when an asset was sold"
+   }
+  ],
+  "tables": [
+   {
+    "key": "register",
+    "title": "Register",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Asset or class",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "kind",
+      "label": "Kind",
+      "kind": "choice",
+      "options": [
+       "Tangible",
+       "Intangible"
+      ],
+      "start": "Tangible",
+      "keep": true,
+      "optional": true
+     },
+     {
+      "key": "cost_ledger",
+      "label": "Cost ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "dep_ledger",
+      "label": "Accumulated depreciation ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "open_cost",
+      "label": "Opening cost",
+      "kind": "money",
+      "next": "close_cost"
+     },
+     {
+      "key": "open_dep",
+      "label": "Opening depreciation",
+      "kind": "money",
+      "next": "close_dep"
+     },
+     {
+      "key": "add",
+      "label": "Additions",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "add_date",
+      "label": "Put to use on",
+      "kind": "date",
+      "optional": true
+     },
+     {
+      "key": "sale",
+      "label": "Cost of assets sold",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "sale_dep",
+      "label": "Opening depreciation on them",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "sale_date",
+      "label": "Sold on",
+      "kind": "date",
+      "optional": true
+     },
+     {
+      "key": "price",
+      "label": "Sale price",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "method",
+      "label": "Method",
+      "kind": "choice",
+      "options": [
+       "SLM",
+       "WDV"
+      ],
+      "start": "SLM",
+      "keep": true,
+      "optional": true
+     },
+     {
+      "key": "life",
+      "label": "Life in years",
+      "kind": "number",
+      "keep": true,
+      "optional": true
+     },
+     {
+      "key": "residual",
+      "label": "Residual value",
+      "kind": "percent",
+      "start": "5",
+      "keep": true,
+      "optional": true
+     },
+     {
+      "key": "own_rate",
+      "label": "Own rate a year",
+      "kind": "percent",
+      "keep": true,
+      "optional": true,
+      "help": "Used in place of the life"
+     },
+     {
+      "key": "rate",
+      "label": "Rate used",
+      "kind": "percent",
+      "formula": "if(own_rate > 0, own_rate, if(method = \"WDV\", wdv(residual, life), (1 - residual) / life))"
+     },
+     {
+      "key": "charge_old",
+      "label": "Charge on opening assets",
+      "kind": "money",
+      "formula": "round(max(0, min(if(method = \"WDV\", open_cost - sale - open_dep + sale_dep, open_cost - sale) * rate, (open_cost - sale) * (1 - residual) - open_dep + sale_dep)), 0)"
+     },
+     {
+      "key": "charge_new",
+      "label": "Charge on additions",
+      "kind": "money",
+      "formula": "round(add * rate * days(max(add_date, if(add_date > 0, fy_start, 0)), fy_end) / fy_days, 0)"
+     },
+     {
+      "key": "charge_sold",
+      "label": "Charge on assets sold",
+      "kind": "money",
+      "formula": "round(max(0, min(if(method = \"WDV\", sale - sale_dep, sale) * rate * days(if(sale_date > 0, fy_start, 0), sale_date) / fy_days, sale * (1 - residual) - sale_dep)), 0)"
+     },
+     {
+      "key": "charge",
+      "label": "Charge for the year",
+      "kind": "money",
+      "formula": "charge_old + charge_new + charge_sold"
+     },
+     {
+      "key": "close_cost",
+      "label": "Closing cost",
+      "kind": "money",
+      "formula": "open_cost + add - sale"
+     },
+     {
+      "key": "close_dep",
+      "label": "Closing depreciation",
+      "kind": "money",
+      "formula": "open_dep + charge - sale_dep - charge_sold"
+     },
+     {
+      "key": "close_net",
+      "label": "Net carrying amount",
+      "kind": "money",
+      "formula": "close_cost - close_dep"
+     },
+     {
+      "key": "loss",
+      "label": "Loss (profit) on sale",
+      "kind": "money",
+      "formula": "sale - sale_dep - charge_sold - price"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "charge",
+    "label": "Depreciation and amortisation for the year",
+    "kind": "money",
+    "formula": "sum(register.charge)"
+   },
+   {
+    "key": "net",
+    "label": "Net carrying amount",
+    "kind": "money",
+    "formula": "sum(register.close_net)"
+   },
+   {
+    "key": "loss",
+    "label": "Loss (profit) on sale",
+    "kind": "money",
+    "formula": "sum(register.loss)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Accumulated depreciation",
+    "ledger": "dep_ledger",
+    "basis": "to",
+    "amount": "-close_dep",
+    "each": "register"
+   },
+   {
+    "label": "Cost of assets sold",
+    "ledger": "cost_ledger",
+    "basis": "to",
+    "amount": "close_cost",
+    "each": "register",
+    "when": "sale > 0"
+   },
+   {
+    "label": "Depreciation",
+    "ledger": "expense",
+    "basis": "to",
+    "amount": "sumif(register.charge, register.kind, \"Tangible\")"
+   },
+   {
+    "label": "Amortisation",
+    "ledger": "amort",
+    "basis": "to",
+    "amount": "sumif(register.charge, register.kind, \"Intangible\")"
+   },
+   {
+    "label": "Profit or loss on sale",
+    "ledger": "gain",
+    "basis": "to",
+    "amount": "loss",
+    "when": "sum(register.sale) > 0"
+   }
+  ],
+  "tests": [
+   {
+    "label": "Cost in the books less cost in the register",
+    "each": "register",
+    "formula": "if(sale > 0, 0, bal(cost_ledger) - close_cost)"
+   },
+   {
+    "label": "An addition without the date it was put to use",
+    "each": "register",
+    "formula": "if(and(add > 0, add_date = 0), add, 0)"
+   }
+  ],
+  "narration": "Depreciation and amortisation for the year, as worked out in the fixed asset register",
+  "source": "Companies Act, 2013, Schedule II: useful lives, residual value of not more than 5 per cent, charge in proportion to the days of use"
+ },
+ {
+  "id": "itdep",
+  "name": "Depreciation for income tax",
+  "standard": "Income-tax Act, section 32 of 1961 and section 33 of 2025",
+  "what": "One row for each block. It gives the deduction for the tax working and no entry.",
+  "asks": [],
+  "tables": [
+   {
+    "key": "blocks",
+    "title": "Blocks of assets",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Block",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "rate",
+      "label": "Rate",
+      "kind": "percent",
+      "keep": true
+     },
+     {
+      "key": "open",
+      "label": "Opening written down value",
+      "kind": "money",
+      "next": "close"
+     },
+     {
+      "key": "add_full",
+      "label": "Added, used 180 days or more",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "add_half",
+      "label": "Added, used less than 180 days",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "sale",
+      "label": "Sale value of assets sold",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "extra",
+      "label": "Additional depreciation",
+      "kind": "money",
+      "optional": true,
+      "help": "New plant of a manufacturer, where the law allows it"
+     },
+     {
+      "key": "left",
+      "label": "Value before depreciation",
+      "kind": "money",
+      "formula": "max(0, open + add_full + add_half - sale)"
+     },
+     {
+      "key": "half",
+      "label": "Part at half the rate",
+      "kind": "money",
+      "formula": "min(add_half, left)"
+     },
+     {
+      "key": "dep",
+      "label": "Depreciation",
+      "kind": "money",
+      "formula": "round((left - half) * rate + half * rate / 2 + min(extra, left), 0)"
+     },
+     {
+      "key": "close",
+      "label": "Closing written down value",
+      "kind": "money",
+      "formula": "left - dep"
+     },
+     {
+      "key": "gain",
+      "label": "Short-term capital gain",
+      "kind": "money",
+      "formula": "max(0, sale - open - add_full - add_half)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "charge",
+    "label": "Depreciation allowed",
+    "kind": "money",
+    "formula": "sum(blocks.dep)"
+   },
+   {
+    "key": "wdv",
+    "label": "Closing written down value",
+    "kind": "money",
+    "formula": "sum(blocks.close)"
+   },
+   {
+    "key": "gain",
+    "label": "Short-term capital gain",
+    "kind": "money",
+    "formula": "sum(blocks.gain)"
+   }
+  ],
+  "lines": [],
+  "tests": [],
+  "narration": "",
+  "source": "Income-tax Act, 1961, sections 32, 43(6) and 50, to FY 2025-26; Income-tax Act, 2025, sections 33 and 41, from FY 2026-27. Rates from the Income-tax Rules"
+ },
+ {
+  "id": "lease",
+  "name": "Leases",
+  "standard": "Ind AS 116",
+  "formats": [
+   "div2"
+  ],
+  "what": "One row for each lease. The liability is the present value of the payments still to come.",
+  "asks": [
+   {
+    "key": "rou",
+    "label": "Right-of-use asset ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "rou_dep",
+    "label": "Accumulated depreciation on it",
+    "kind": "ledger"
+   },
+   {
+    "key": "long",
+    "label": "Lease liability, non-current",
+    "kind": "ledger"
+   },
+   {
+    "key": "short",
+    "label": "Lease liability, current",
+    "kind": "ledger"
+   },
+   {
+    "key": "interest",
+    "label": "Interest on lease liabilities",
+    "kind": "ledger"
+   },
+   {
+    "key": "dep",
+    "label": "Depreciation on right-of-use assets",
+    "kind": "ledger"
+   },
+   {
+    "key": "rent",
+    "label": "Ledger where the payments were booked",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "leases",
+    "title": "Leases",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Lease",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "start",
+      "label": "Starts on",
+      "kind": "date",
+      "keep": true
+     },
+     {
+      "key": "term",
+      "label": "Term in months",
+      "kind": "number",
+      "keep": true
+     },
+     {
+      "key": "pay",
+      "label": "Each payment",
+      "kind": "money",
+      "keep": true
+     },
+     {
+      "key": "often",
+      "label": "Payments a year",
+      "kind": "number",
+      "start": "12",
+      "keep": true
+     },
+     {
+      "key": "when",
+      "label": "Paid",
+      "kind": "choice",
+      "options": [
+       "At the end",
+       "In advance"
+      ],
+      "start": "At the end",
+      "keep": true
+     },
+     {
+      "key": "rate",
+      "label": "Borrowing rate a year",
+      "kind": "percent",
+      "keep": true
+     },
+     {
+      "key": "direct",
+      "label": "Direct costs at the start",
+      "kind": "money",
+      "optional": true,
+      "keep": true
+     },
+     {
+      "key": "periods",
+      "label": "Payments in all",
+      "kind": "number",
+      "formula": "term * often / 12"
+     },
+     {
+      "key": "each",
+      "label": "Rate for each period",
+      "kind": "percent",
+      "formula": "rate / often"
+     },
+     {
+      "key": "adv",
+      "label": "Advance",
+      "kind": "number",
+      "formula": "if(when = \"In advance\", 1, 0)"
+     },
+     {
+      "key": "before",
+      "label": "Payments before this year",
+      "kind": "number",
+      "formula": "if(start < fy_start, min(periods, months(start, fy_start - 1) * often / 12), 0)"
+     },
+     {
+      "key": "done",
+      "label": "Payments to the year end",
+      "kind": "number",
+      "formula": "min(periods, months(start, fy_end) * often / 12)"
+     },
+     {
+      "key": "first",
+      "label": "Liability at the start",
+      "kind": "money",
+      "formula": "round(if(periods > 0, pv(each, periods - 0 - adv, pay) + adv * pay, 0), 0)"
+     },
+     {
+      "key": "open",
+      "label": "Opening liability",
+      "kind": "money",
+      "formula": "if(start < fy_start, round(if(periods > before, pv(each, periods - before - adv, pay) + adv * pay, 0), 0), 0)"
+     },
+     {
+      "key": "new",
+      "label": "New leases",
+      "kind": "money",
+      "formula": "if(and(start >= fy_start, start <= fy_end), first, 0)"
+     },
+     {
+      "key": "paid",
+      "label": "Paid in the year",
+      "kind": "money",
+      "formula": "pay * (done - before)"
+     },
+     {
+      "key": "close",
+      "label": "Closing liability",
+      "kind": "money",
+      "formula": "if(start > fy_end, 0, round(if(periods > done, pv(each, periods - done - adv, pay) + adv * pay, 0), 0))"
+     },
+     {
+      "key": "interest_y",
+      "label": "Interest",
+      "kind": "money",
+      "formula": "close + paid - open - new"
+     },
+     {
+      "key": "later",
+      "label": "Due after one year",
+      "kind": "money",
+      "formula": "if(start > fy_end, 0, round(if(periods > (done + often), pv(each, periods - (done + often) - adv, pay) + adv * pay, 0), 0))"
+     },
+     {
+      "key": "soon",
+      "label": "Due within one year",
+      "kind": "money",
+      "formula": "close - later"
+     },
+     {
+      "key": "cost",
+      "label": "Right-of-use asset",
+      "kind": "money",
+      "formula": "if(or(start > fy_end, done >= periods), 0, first + direct)"
+     },
+     {
+      "key": "dep_y",
+      "label": "Depreciation",
+      "kind": "money",
+      "formula": "round((first + direct) * (months(max(start, fy_start), min(fy_end, start + term * 365.25 / 12 - 1))) / term, 0)"
+     },
+     {
+      "key": "dep_all",
+      "label": "Depreciation to date",
+      "kind": "money",
+      "formula": "if(cost = 0, 0, round((first + direct) * min(term, months(start, fy_end)) / term, 0))"
+     },
+     {
+      "key": "due1",
+      "label": "Payments due within one year",
+      "kind": "money",
+      "formula": "pay * min(often, periods - done)"
+     },
+     {
+      "key": "due5",
+      "label": "Payments due in one to five years",
+      "kind": "money",
+      "formula": "pay * min(4 * often, max(0, periods - done - often))"
+     },
+     {
+      "key": "due9",
+      "label": "Payments due after five years",
+      "kind": "money",
+      "formula": "pay * max(0, periods - done - 5 * often)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "interest_y",
+    "label": "Interest on lease liabilities",
+    "kind": "money",
+    "formula": "sum(leases.interest_y)"
+   },
+   {
+    "key": "dep_y",
+    "label": "Depreciation on right-of-use assets",
+    "kind": "money",
+    "formula": "sum(leases.dep_y)"
+   },
+   {
+    "key": "paid",
+    "label": "Lease payments",
+    "kind": "money",
+    "formula": "sum(leases.paid)"
+   },
+   {
+    "key": "close",
+    "label": "Lease liability",
+    "kind": "money",
+    "formula": "sum(leases.close)"
+   },
+   {
+    "key": "net",
+    "label": "Right-of-use assets, net",
+    "kind": "money",
+    "formula": "sum(leases.cost) - sum(leases.dep_all)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Right-of-use assets",
+    "ledger": "rou",
+    "basis": "to",
+    "amount": "sum(leases.cost)"
+   },
+   {
+    "label": "Accumulated depreciation",
+    "ledger": "rou_dep",
+    "basis": "to",
+    "amount": "-sum(leases.dep_all)"
+   },
+   {
+    "label": "Lease liability, non-current",
+    "ledger": "long",
+    "basis": "to",
+    "amount": "-sum(leases.later)"
+   },
+   {
+    "label": "Lease liability, current",
+    "ledger": "short",
+    "basis": "to",
+    "amount": "-sum(leases.soon)"
+   },
+   {
+    "label": "Interest",
+    "ledger": "interest",
+    "basis": "to",
+    "amount": "interest_y"
+   },
+   {
+    "label": "Depreciation",
+    "ledger": "dep",
+    "basis": "to",
+    "amount": "dep_y"
+   },
+   {
+    "label": "Payments moved out of rent",
+    "ledger": "rent",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Leases: right-of-use asset, liability, interest and depreciation in place of the rent booked",
+  "source": "Ind AS 116, paragraphs 22 to 38 and 58. Short-term and low-value leases stay in rent"
+ },
+ {
+  "id": "benefits",
+  "name": "Employee benefits and other provisions",
+  "standard": "Ind AS 19 and 37, AS 15 and 29",
+  "what": "One row for each obligation, from the actuary's report or your own estimate.",
+  "asks": [],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Obligations",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Obligation",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "long",
+      "label": "Provision ledger, non-current",
+      "kind": "ledger"
+     },
+     {
+      "key": "short",
+      "label": "Provision ledger, current",
+      "kind": "ledger",
+      "optional": true
+     },
+     {
+      "key": "expense",
+      "label": "Expense ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "oci",
+      "label": "Other comprehensive income ledger",
+      "kind": "ledger",
+      "optional": true,
+      "formats": [
+       "div2"
+      ]
+     },
+     {
+      "key": "open",
+      "label": "Opening obligation",
+      "kind": "money",
+      "next": "close"
+     },
+     {
+      "key": "service",
+      "label": "Service cost or new provision",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "interest",
+      "label": "Interest cost",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "actuarial",
+      "label": "Actuarial loss (gain)",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "paid",
+      "label": "Paid or used",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "soon",
+      "label": "Of the closing balance, current",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "paid_from",
+      "label": "Payments were booked to",
+      "kind": "choice",
+      "options": [
+       "The provision",
+       "The expense"
+      ],
+      "start": "The provision",
+      "optional": true,
+      "keep": true
+     },
+     {
+      "key": "close",
+      "label": "Closing obligation",
+      "kind": "money",
+      "formula": "open + service + interest + actuarial - paid"
+     },
+     {
+      "key": "to_oci",
+      "label": "To other comprehensive income",
+      "kind": "money",
+      "formula": "if(ind_as = 1, actuarial, 0)"
+     },
+     {
+      "key": "charge",
+      "label": "Charge for the year",
+      "kind": "money",
+      "formula": "service + interest + actuarial - to_oci"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "charge",
+    "label": "Charge for the year",
+    "kind": "money",
+    "formula": "sum(rows.charge)"
+   },
+   {
+    "key": "close",
+    "label": "Closing obligations",
+    "kind": "money",
+    "formula": "sum(rows.close)"
+   },
+   {
+    "key": "to_oci",
+    "label": "To other comprehensive income",
+    "kind": "money",
+    "formula": "sum(rows.to_oci)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Provision, non-current",
+    "ledger": "long",
+    "basis": "to",
+    "amount": "-(close - soon)",
+    "each": "rows",
+    "group": "row"
+   },
+   {
+    "label": "Provision, current",
+    "ledger": "short",
+    "basis": "to",
+    "amount": "-soon",
+    "each": "rows",
+    "group": "row"
+   },
+   {
+    "label": "Other comprehensive income",
+    "ledger": "oci",
+    "basis": "to",
+    "amount": "to_oci",
+    "each": "rows",
+    "group": "row",
+    "when": "ind_as = 1"
+   },
+   {
+    "label": "Expense",
+    "ledger": "expense",
+    "basis": "rest",
+    "each": "rows",
+    "group": "row"
+   }
+  ],
+  "tests": [],
+  "narration": "Provisions brought to the obligation at the year end",
+  "source": "Ind AS 19, paragraphs 63 to 130; AS 15; Ind AS 37 and AS 29 for other provisions"
+ },
+ {
+  "id": "ecl",
+  "name": "Expected credit loss or doubtful debts",
+  "standard": "Ind AS 109, AS 4 and Schedule III",
+  "what": "One row for each age or customer. The allowance is the balance at the loss rate.",
+  "asks": [
+   {
+    "key": "allowance",
+    "label": "Allowance ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "expense",
+    "label": "Expense ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "debtors",
+    "label": "Receivable ledgers",
+    "kind": "ledgers",
+    "optional": true,
+    "help": "To compare the ageing with the books"
+   }
+  ],
+  "tables": [
+   {
+    "key": "ages",
+    "title": "Receivables",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Age or customer",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "gross",
+      "label": "Outstanding",
+      "kind": "money"
+     },
+     {
+      "key": "rate",
+      "label": "Loss rate",
+      "kind": "percent",
+      "keep": true
+     },
+     {
+      "key": "own",
+      "label": "Own estimate",
+      "kind": "money",
+      "optional": true,
+      "help": "Used in place of the rate"
+     },
+     {
+      "key": "loss",
+      "label": "Allowance",
+      "kind": "money",
+      "formula": "if(own > 0, own, round(gross * rate, 0))"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "gross",
+    "label": "Receivables",
+    "kind": "money",
+    "formula": "sum(ages.gross)"
+   },
+   {
+    "key": "loss",
+    "label": "Allowance",
+    "kind": "money",
+    "formula": "sum(ages.loss)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Allowance",
+    "ledger": "allowance",
+    "basis": "to",
+    "amount": "-loss"
+   },
+   {
+    "label": "Expense",
+    "ledger": "expense",
+    "basis": "rest"
+   }
+  ],
+  "tests": [
+   {
+    "label": "Receivables in the books less the ageing",
+    "formula": "if(bal(debtors) = 0, 0, bal(debtors) - gross)"
+   }
+  ],
+  "narration": "Allowance for expected credit loss brought to the amount worked out",
+  "source": "Ind AS 109, paragraphs 5.5.15 and B5.5.35"
+ },
+ {
+  "id": "nrv",
+  "name": "Inventories at net realisable value",
+  "standard": "Ind AS 2, AS 2",
+  "what": "One row for each item whose selling price may be below cost.",
+  "asks": [
+   {
+    "key": "allowance",
+    "label": "Inventory or write-down ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "expense",
+    "label": "Expense ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "stock_at",
+    "label": "The ledger holds",
+    "kind": "choice",
+    "options": [
+     "Only the write-down",
+     "The stock itself"
+    ],
+    "start": "Only the write-down",
+    "keep": true
+   }
+  ],
+  "tables": [
+   {
+    "key": "items",
+    "title": "Items",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Item",
+      "kind": "text"
+     },
+     {
+      "key": "cost",
+      "label": "Cost",
+      "kind": "money"
+     },
+     {
+      "key": "price",
+      "label": "Expected selling price",
+      "kind": "money"
+     },
+     {
+      "key": "sell",
+      "label": "Cost to complete and sell",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "nrv",
+      "label": "Net realisable value",
+      "kind": "money",
+      "formula": "price - sell"
+     },
+     {
+      "key": "down",
+      "label": "Write-down",
+      "kind": "money",
+      "formula": "max(0, cost - nrv)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "cost",
+    "label": "Cost",
+    "kind": "money",
+    "formula": "sum(items.cost)"
+   },
+   {
+    "key": "down",
+    "label": "Write-down",
+    "kind": "money",
+    "formula": "sum(items.down)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Inventories",
+    "ledger": "allowance",
+    "basis": "to",
+    "amount": "if(stock_at = \"The stock itself\", cost - down, -down)"
+   },
+   {
+    "label": "Expense",
+    "ledger": "expense",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Inventories written down to net realisable value",
+  "source": "Ind AS 2, paragraphs 9 and 28 to 33; AS 2, paragraphs 5 and 20 to 25"
+ },
+ {
+  "id": "fx",
+  "name": "Foreign currency balances",
+  "standard": "Ind AS 21, AS 11",
+  "what": "One row for each balance in foreign currency, restated at the closing rate.",
+  "asks": [
+   {
+    "key": "result",
+    "label": "Exchange gain or loss ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Balances",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Party or account",
+      "kind": "text"
+     },
+     {
+      "key": "ledger",
+      "label": "Ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "side",
+      "label": "It is",
+      "kind": "choice",
+      "options": [
+       "A receivable or bank",
+       "A payable or loan"
+      ],
+      "start": "A receivable or bank"
+     },
+     {
+      "key": "fc",
+      "label": "Amount in foreign currency",
+      "kind": "number"
+     },
+     {
+      "key": "book_rate",
+      "label": "Rate in the books",
+      "kind": "number"
+     },
+     {
+      "key": "close_rate",
+      "label": "Closing rate",
+      "kind": "number"
+     },
+     {
+      "key": "booked",
+      "label": "In the books",
+      "kind": "money",
+      "formula": "fc * book_rate"
+     },
+     {
+      "key": "now",
+      "label": "At the closing rate",
+      "kind": "money",
+      "formula": "fc * close_rate"
+     },
+     {
+      "key": "gain",
+      "label": "Gain (loss)",
+      "kind": "money",
+      "formula": "if(side = \"A payable or loan\", booked - now, now - booked)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "gain",
+    "label": "Net exchange gain (loss)",
+    "kind": "money",
+    "formula": "sum(rows.gain)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Balance restated",
+    "ledger": "ledger",
+    "basis": "add",
+    "amount": "gain",
+    "each": "rows"
+   },
+   {
+    "label": "Exchange gain or loss",
+    "ledger": "result",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Foreign currency balances restated at the closing rate",
+  "source": "Ind AS 21, paragraphs 23 and 28; AS 11, paragraphs 11 and 13"
+ },
+ {
+  "id": "grants",
+  "name": "Government grants",
+  "standard": "Ind AS 20, AS 12",
+  "what": "One row for each grant kept as deferred income and released over the years left.",
+  "asks": [
+   {
+    "key": "long",
+    "label": "Deferred grant, non-current",
+    "kind": "ledger"
+   },
+   {
+    "key": "short",
+    "label": "Deferred grant, current",
+    "kind": "ledger",
+    "optional": true
+   },
+   {
+    "key": "income",
+    "label": "Income ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Grants",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Grant",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "open",
+      "label": "Opening deferred grant",
+      "kind": "money",
+      "next": "close"
+     },
+     {
+      "key": "new",
+      "label": "Received in the year",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "years",
+      "label": "Years left at the start",
+      "kind": "number",
+      "next": "years_left"
+     },
+     {
+      "key": "release",
+      "label": "Released",
+      "kind": "money",
+      "formula": "round((open + new) / years, 0)"
+     },
+     {
+      "key": "close",
+      "label": "Closing deferred grant",
+      "kind": "money",
+      "formula": "open + new - release"
+     },
+     {
+      "key": "years_left",
+      "label": "Years left at the end",
+      "kind": "number",
+      "formula": "max(0, years - 1)"
+     },
+     {
+      "key": "soon",
+      "label": "Of it, current",
+      "kind": "money",
+      "formula": "if(years > 1, min(release, close), 0)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "release",
+    "label": "Released to income",
+    "kind": "money",
+    "formula": "sum(rows.release)"
+   },
+   {
+    "key": "close",
+    "label": "Closing deferred grant",
+    "kind": "money",
+    "formula": "sum(rows.close)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Deferred grant, non-current",
+    "ledger": "long",
+    "basis": "to",
+    "amount": "-(close - sum(rows.soon))"
+   },
+   {
+    "label": "Deferred grant, current",
+    "ledger": "short",
+    "basis": "to",
+    "amount": "-sum(rows.soon)"
+   },
+   {
+    "label": "Income",
+    "ledger": "income",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Government grants released to income over the life of the asset",
+  "source": "Ind AS 20, paragraphs 12 and 26; AS 12, paragraph 14"
+ },
+ {
+  "id": "esop",
+  "name": "Share-based payments",
+  "standard": "Ind AS 102, Guidance Note",
+  "formats": [
+   "div2",
+   "div1"
+  ],
+  "what": "One row for each grant of options, spread over the vesting period.",
+  "asks": [
+   {
+    "key": "reserve",
+    "label": "Share options outstanding ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "expense",
+    "label": "Expense ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Grants",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Grant",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "options",
+      "label": "Options",
+      "kind": "number",
+      "keep": true
+     },
+     {
+      "key": "value",
+      "label": "Value of one option at grant",
+      "kind": "money",
+      "keep": true
+     },
+     {
+      "key": "lapse",
+      "label": "Expected to lapse",
+      "kind": "percent",
+      "start": "0",
+      "keep": true
+     },
+     {
+      "key": "years",
+      "label": "Vesting period in years",
+      "kind": "number",
+      "keep": true
+     },
+     {
+      "key": "gone",
+      "label": "Years completed at the year end",
+      "kind": "number"
+     },
+     {
+      "key": "settled",
+      "label": "Exercised or lapsed to date, at value",
+      "kind": "money",
+      "optional": true,
+      "keep": true
+     },
+     {
+      "key": "cost",
+      "label": "Cost to date",
+      "kind": "money",
+      "formula": "round(options * (1 - lapse) * value * min(gone, years) / years, 0)"
+     },
+     {
+      "key": "left",
+      "label": "Reserve",
+      "kind": "money",
+      "formula": "cost - settled"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "cost",
+    "label": "Cost to date",
+    "kind": "money",
+    "formula": "sum(rows.cost)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Share options outstanding",
+    "ledger": "reserve",
+    "basis": "to",
+    "amount": "-sum(rows.left)"
+   },
+   {
+    "label": "Expense",
+    "ledger": "expense",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Employee share options: cost of the year over the vesting period",
+  "source": "Ind AS 102, paragraphs 10 to 21"
+ },
+ {
+  "id": "fees",
+  "name": "Loan fees at amortised cost",
+  "standard": "Ind AS 109",
+  "formats": [
+   "div2"
+  ],
+  "what": "One row for each loan. The fee not yet charged is taken off the loan.",
+  "asks": [
+   {
+    "key": "interest",
+    "label": "Interest or fee ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Loans",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Loan",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "ledger",
+      "label": "Loan ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "owed",
+      "label": "Principal still owed in that ledger",
+      "kind": "money"
+     },
+     {
+      "key": "fee",
+      "label": "Fee not yet charged at the start",
+      "kind": "money",
+      "next": "left"
+     },
+     {
+      "key": "new",
+      "label": "Fee paid in the year",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "charge",
+      "label": "Charged this year, at the effective rate",
+      "kind": "money"
+     },
+     {
+      "key": "left",
+      "label": "Fee not yet charged at the end",
+      "kind": "money",
+      "formula": "fee + new - charge"
+     },
+     {
+      "key": "carry",
+      "label": "Loan at amortised cost",
+      "kind": "money",
+      "formula": "owed - left"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "charge",
+    "label": "Fee charged this year",
+    "kind": "money",
+    "formula": "sum(rows.charge)"
+   },
+   {
+    "key": "left",
+    "label": "Fee not yet charged",
+    "kind": "money",
+    "formula": "sum(rows.left)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Loan",
+    "ledger": "ledger",
+    "basis": "to",
+    "amount": "-carry",
+    "each": "rows"
+   },
+   {
+    "label": "Interest or fee",
+    "ledger": "interest",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Loans carried at amortised cost, with the fee spread at the effective rate",
+  "source": "Ind AS 109, paragraphs 4.2.1 and B5.4.1"
+ },
+ {
+  "id": "msme",
+  "name": "Interest on late payments to micro and small enterprises",
+  "standard": "MSMED Act, 2006, sections 15 and 16",
+  "what": "One row for each bill paid late or still unpaid. Interest is compounded monthly at three times the bank rate.",
+  "asks": [
+   {
+    "key": "expense",
+    "label": "Interest expense ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "payable",
+    "label": "Interest payable ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "bank_rate",
+    "label": "Bank rate of the Reserve Bank",
+    "kind": "percent",
+    "help": "Look it up for the period. It is not filled in for you"
+   }
+  ],
+  "tables": [
+   {
+    "key": "bills",
+    "title": "Bills",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Supplier and bill",
+      "kind": "text"
+     },
+     {
+      "key": "amount",
+      "label": "Amount",
+      "kind": "money"
+     },
+     {
+      "key": "due",
+      "label": "Last day to pay",
+      "kind": "date",
+      "help": "The agreed day, and never more than 45 days after acceptance"
+     },
+     {
+      "key": "paid",
+      "label": "Paid on",
+      "kind": "date",
+      "optional": true
+     },
+     {
+      "key": "till",
+      "label": "Counted to",
+      "kind": "date",
+      "formula": "if(paid > 0, paid, fy_end)"
+     },
+     {
+      "key": "whole",
+      "label": "Whole months late",
+      "kind": "number",
+      "formula": "if(till > due, months(due + 1, till), 0)"
+     },
+     {
+      "key": "late",
+      "label": "Days late",
+      "kind": "number",
+      "formula": "if(till > due, till - due, 0)"
+     },
+     {
+      "key": "interest",
+      "label": "Interest",
+      "kind": "money",
+      "formula": "round(amount * (grow(3 * bank_rate / 12, whole) * (1 + 3 * bank_rate * max(0, late - whole * 365 / 12) / 365) - 1), 0)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "interest",
+    "label": "Interest due",
+    "kind": "money",
+    "formula": "sum(bills.interest)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Interest expense",
+    "ledger": "expense",
+    "basis": "add",
+    "amount": "interest"
+   },
+   {
+    "label": "Interest payable",
+    "ledger": "payable",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Interest under section 16 of the MSMED Act, 2006 on payments made late",
+  "source": "MSMED Act, 2006, sections 15, 16 and 23. The interest is not allowed as a deduction for income tax"
+ },
+ {
+  "id": "partners",
+  "name": "Remuneration and interest of partners",
+  "standard": "Section 40(b) of 1961, section 35(e) of 2025",
+  "formats": [
+   "part",
+   "llp"
+  ],
+  "what": "What the law allows, and what is added back for tax. It gives no entry.",
+  "last": true,
+  "asks": [
+   {
+    "key": "other",
+    "label": "Other changes to book profit",
+    "kind": "money",
+    "optional": true,
+    "help": "Depreciation and disallowances for tax, less is negative"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Partners",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Partner",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "working",
+      "label": "Working partner",
+      "kind": "choice",
+      "options": [
+       "Yes",
+       "No"
+      ],
+      "start": "Yes",
+      "keep": true
+     },
+     {
+      "key": "pay",
+      "label": "Remuneration in the books",
+      "kind": "money"
+     },
+     {
+      "key": "capital",
+      "label": "Average capital",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "interest",
+      "label": "Interest in the books",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "rate",
+      "label": "Interest rate of the deed",
+      "kind": "percent",
+      "optional": true,
+      "keep": true
+     },
+     {
+      "key": "interest_ok",
+      "label": "Interest allowed",
+      "kind": "money",
+      "formula": "min(interest, round(capital * min(rate, 12%), 0))"
+     },
+     {
+      "key": "pay_ok",
+      "label": "Counts for the limit",
+      "kind": "money",
+      "formula": "if(working = \"Yes\", pay, 0)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "book_profit",
+    "label": "Book profit",
+    "kind": "money",
+    "formula": "books.pbt + sum(rows.pay) + sum(rows.interest) - sum(rows.interest_ok) + other"
+   },
+   {
+    "key": "limit",
+    "label": "Limit of remuneration",
+    "kind": "money",
+    "formula": "round(max(300000, 90% * min(max(book_profit, 0), 600000)) + 60% * max(0, book_profit - 600000), 0)"
+   },
+   {
+    "key": "allowed",
+    "label": "Remuneration allowed",
+    "kind": "money",
+    "formula": "min(limit, sum(rows.pay_ok))"
+   },
+   {
+    "key": "back",
+    "label": "Added back for tax",
+    "kind": "money",
+    "formula": "sum(rows.pay) - allowed + sum(rows.interest) - sum(rows.interest_ok)"
+   }
+  ],
+  "lines": [],
+  "tests": [],
+  "narration": "",
+  "source": "Income-tax Act, 1961, section 40(b), limits from FY 2024-25; Income-tax Act, 2025, section 35(e) from FY 2026-27. The deed must allow it"
+ },
+ {
+  "id": "tax",
+  "name": "Current tax",
+  "standard": "Ind AS 12, AS 22",
+  "last": true,
+  "what": "Starts from the profit before tax in the statements. Other workings are read by formulas such as =fa.charge and =itdep.charge.",
+  "asks": [
+   {
+    "key": "rate",
+    "label": "Tax rate, with surcharge and cess",
+    "kind": "percent",
+    "keep": true,
+    "help": "For example 25.168% under section 115BAA"
+   },
+   {
+    "key": "losses",
+    "label": "Losses brought forward",
+    "kind": "money",
+    "optional": true
+   },
+   {
+    "key": "minimum",
+    "label": "Minimum tax, if higher",
+    "kind": "money",
+    "optional": true
+   },
+   {
+    "key": "expense",
+    "label": "Current tax expense ledger",
+    "kind": "ledger"
+   },
+   {
+    "key": "provision",
+    "label": "Provision for tax ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Changes to the profit",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Item",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "side",
+      "label": "",
+      "kind": "choice",
+      "options": [
+       "Add",
+       "Less"
+      ],
+      "start": "Add",
+      "keep": true
+     },
+     {
+      "key": "amount",
+      "label": "Amount",
+      "kind": "money"
+     },
+     {
+      "key": "add",
+      "label": "Added",
+      "kind": "money",
+      "formula": "if(side = \"Less\", 0, amount)"
+     },
+     {
+      "key": "less",
+      "label": "Taken off",
+      "kind": "money",
+      "formula": "if(side = \"Less\", amount, 0)"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "pbt",
+    "label": "Profit before tax",
+    "kind": "money",
+    "formula": "books.pbt"
+   },
+   {
+    "key": "taxable",
+    "label": "Taxable income",
+    "kind": "money",
+    "formula": "pbt + sum(rows.add) - sum(rows.less) - losses"
+   },
+   {
+    "key": "tax",
+    "label": "Tax for the year",
+    "kind": "money",
+    "formula": "max(round(max(0, taxable) * rate, 0), minimum)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Current tax",
+    "ledger": "expense",
+    "basis": "to",
+    "amount": "tax"
+   },
+   {
+    "label": "Provision for tax",
+    "ledger": "provision",
+    "basis": "rest"
+   }
+  ],
+  "tests": [],
+  "narration": "Current tax for the year",
+  "source": "The rate and the changes are entered by a person. Tax follows the law of the year"
+ },
+ {
+  "id": "dtax",
+  "name": "Deferred tax",
+  "standard": "Ind AS 12, AS 22",
+  "last": true,
+  "what": "One row for each difference between the books and the tax base. Assets are positive and liabilities negative.",
+  "asks": [
+   {
+    "key": "rate",
+    "label": "Tax rate at which it reverses",
+    "kind": "percent",
+    "keep": true
+   },
+   {
+    "key": "liability",
+    "label": "Deferred tax ledger in the balance sheet",
+    "kind": "ledger"
+   },
+   {
+    "key": "expense",
+    "label": "Deferred tax expense ledger",
+    "kind": "ledger"
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Differences",
+    "cols": [
+     {
+      "key": "name",
+      "label": "Item",
+      "kind": "text",
+      "keep": true
+     },
+     {
+      "key": "items",
+      "label": "Ledgers",
+      "kind": "ledgers",
+      "optional": true,
+      "keep": true
+     },
+     {
+      "key": "other",
+      "label": "Or an amount",
+      "kind": "money",
+      "optional": true,
+      "help": "Debit positive, credit negative"
+     },
+     {
+      "key": "base",
+      "label": "Tax base",
+      "kind": "money"
+     },
+     {
+      "key": "open_dt",
+      "label": "Opening liability (asset)",
+      "kind": "money",
+      "next": "dt"
+     },
+     {
+      "key": "oci",
+      "label": "Of the change, to other comprehensive income",
+      "kind": "money",
+      "optional": true,
+      "formats": [
+       "div2"
+      ]
+     },
+     {
+      "key": "oci_ledger",
+      "label": "Tax ledger in other comprehensive income",
+      "kind": "ledger",
+      "optional": true,
+      "formats": [
+       "div2"
+      ]
+     },
+     {
+      "key": "book",
+      "label": "In the books",
+      "kind": "money",
+      "formula": "bal(items) + other"
+     },
+     {
+      "key": "diff",
+      "label": "Difference",
+      "kind": "money",
+      "formula": "book - base"
+     },
+     {
+      "key": "dt",
+      "label": "Closing liability (asset)",
+      "kind": "money",
+      "formula": "round(diff * rate, 2)"
+     },
+     {
+      "key": "move",
+      "label": "Change",
+      "kind": "money",
+      "formula": "dt - open_dt"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "dt",
+    "label": "Closing deferred tax liability (asset)",
+    "kind": "money",
+    "formula": "sum(rows.dt)"
+   },
+   {
+    "key": "move",
+    "label": "Change in the year",
+    "kind": "money",
+    "formula": "sum(rows.move)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Deferred tax in the balance sheet",
+    "ledger": "liability",
+    "basis": "to",
+    "amount": "-dt"
+   },
+   {
+    "label": "Tax in other comprehensive income",
+    "ledger": "oci_ledger",
+    "basis": "to",
+    "amount": "oci",
+    "each": "rows",
+    "when": "ind_as = 1"
+   },
+   {
+    "label": "Deferred tax expense",
+    "ledger": "expense",
+    "basis": "rest"
+   }
+  ],
+  "tests": [
+   {
+    "label": "Opening deferred tax in the books and in the working",
+    "formula": "if(open(liability) = 0, 0, open(liability) + sum(rows.open_dt))"
+   }
+  ],
+  "narration": "Deferred tax on the differences between the books and the tax base",
+  "source": "Ind AS 12, paragraphs 15 to 47 and 58 to 62; AS 22, paragraphs 13 to 18. A deferred tax asset needs evidence of future profit"
+ },
+ {
+  "id": "common",
+  "name": "Any other adjustment",
+  "standard": "",
+  "what": "For anything else: write the ledgers and the amounts, and attach the paper behind it.",
+  "asks": [
+   {
+    "key": "why",
+    "label": "What it is and how it was worked out",
+    "kind": "text"
+   },
+   {
+    "key": "support",
+    "label": "Paper it rests on",
+    "kind": "text",
+    "optional": true
+   }
+  ],
+  "tables": [
+   {
+    "key": "rows",
+    "title": "Lines",
+    "cols": [
+     {
+      "key": "ledger",
+      "label": "Ledger",
+      "kind": "ledger"
+     },
+     {
+      "key": "basis",
+      "label": "",
+      "kind": "choice",
+      "options": [
+       "Add",
+       "Bring the balance to"
+      ],
+      "start": "Add"
+     },
+     {
+      "key": "dr",
+      "label": "Debit",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "cr",
+      "label": "Credit",
+      "kind": "money",
+      "optional": true
+     },
+     {
+      "key": "net",
+      "label": "Debit (credit)",
+      "kind": "money",
+      "formula": "dr - cr"
+     }
+    ]
+   }
+  ],
+  "figures": [
+   {
+    "key": "dr",
+    "label": "Debit",
+    "kind": "money",
+    "formula": "sum(rows.dr)"
+   },
+   {
+    "key": "cr",
+    "label": "Credit",
+    "kind": "money",
+    "formula": "sum(rows.cr)"
+   }
+  ],
+  "lines": [
+   {
+    "label": "Added",
+    "ledger": "ledger",
+    "basis": "add",
+    "amount": "net",
+    "each": "rows",
+    "when": "basis = \"Add\""
+   },
+   {
+    "label": "Brought to",
+    "ledger": "ledger",
+    "basis": "to",
+    "amount": "net",
+    "each": "rows",
+    "when": "basis <> \"Add\""
+   }
+  ],
+  "tests": [],
+  "narration": "",
+  "source": ""
+ }
+]

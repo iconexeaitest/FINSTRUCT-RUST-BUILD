@@ -11,6 +11,7 @@ pub mod notes;
 mod plain;
 pub mod statements;
 pub mod tb;
+pub mod workings;
 
 pub use books::{Books, Entry, EntryLine, Ledger, Look, Reclass};
 pub use cashflow::Flow;
