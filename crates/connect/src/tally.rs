@@ -145,7 +145,8 @@ impl Tally {
     pub fn trial_balance(&self, company: &str, year_end: i32) -> Result<Vec<Balance>, String> {
         let (from, to) = crate::year_dates(year_end);
         let groups = self.groups(company)?;
-        let text = self.ask(&request("FSLedgers", "Ledger", "NAME,PARENT,CLOSINGBALANCE,TBALCLOSING", Some(company), Some((&from, &to))), 180)?;
+        let text =
+            self.ask(&request("FSLedgers", "Ledger", "NAME,PARENT,CLOSINGBALANCE,TBALCLOSING,TBALOPENING,TBALDEBITS,TBALCREDITS", Some(company), Some((&from, &to))), 180)?;
         balances(&text, &groups)
     }
 }
@@ -201,6 +202,9 @@ fn balances(text: &str, groups: &HashMap<String, String>) -> Result<Vec<Balance>
         let read = |t: &str| tag(&body, t).map(|v| amount(&v).map_err(|e| format!("Ledger \"{name}\": {e}"))).transpose();
         let (tb, closing) = (read("TBALCLOSING")?, read("CLOSINGBALANCE")?);
         saw_tb |= tb.is_some();
+        // Kept only when they lead to the closing balance, because releases differ in what they send.
+        let moves = [read("TBALOPENING")?, read("TBALDEBITS")?, read("TBALCREDITS")?];
+        let moves = moves.iter().any(Option::is_some).then(|| [moves[0].unwrap_or(0), moves[1].unwrap_or(0).abs(), moves[2].unwrap_or(0).abs()]);
         let mut chain = Vec::new();
         let mut at = tag(&body, "PARENT").unwrap_or_default();
         while !at.is_empty() && at != "Primary" && chain.len() < 12 && !chain.contains(&at) {
@@ -209,15 +213,19 @@ fn balances(text: &str, groups: &HashMap<String, String>) -> Result<Vec<Balance>
             at = up;
         }
         let group = Some(chain.join(" > ")).filter(|g| !g.is_empty());
-        by_tb.push(Balance { name: name.clone(), group: group.clone(), amount: tb.unwrap_or(0) });
-        by_closing.push(Balance { name, group, amount: closing.unwrap_or(0) });
+        by_tb.push(Balance { name: name.clone(), group: group.clone(), amount: tb.unwrap_or(0), moves });
+        by_closing.push(Balance { name, group, amount: closing.unwrap_or(0), moves });
     }
     if by_closing.is_empty() {
         return Err("Tally sent no ledgers. Check that the company is open in Tally".into());
     }
     // The trial balance figure is the one wanted. Releases that do not send it send the closing balance.
     let sum = |v: &[Balance]| v.iter().map(|b| b.amount).sum::<Paise>();
-    Ok(if saw_tb && (sum(&by_tb) == 0 || sum(&by_closing) != 0) { by_tb } else { by_closing })
+    let mut out = if saw_tb && (sum(&by_tb) == 0 || sum(&by_closing) != 0) { by_tb } else { by_closing };
+    if !out.iter().all(|b| b.moves.map_or(b.amount == 0, |m| m[0] + m[1] - m[2] == b.amount)) {
+        out.iter_mut().for_each(|b| b.moves = None);
+    }
+    Ok(out)
 }
 
 #[cfg(test)]
@@ -250,8 +258,8 @@ mod tests {
         ]);
         let x = r#"<ENVELOPE><LEDGER NAME="Raman &amp; Co" RESERVEDNAME=""><PARENT TYPE="String">Chennai debtors</PARENT><CLOSINGBALANCE TYPE="Amount">-10.00</CLOSINGBALANCE></LEDGER><LEDGER NAME="Profit &amp; Loss A/c" RESERVEDNAME="Profit &amp; Loss A/c"><PARENT TYPE="String">&#4; Primary</PARENT><CLOSINGBALANCE TYPE="Amount">10.00</CLOSINGBALANCE></LEDGER></ENVELOPE>"#;
         let v = balances(x, &groups).unwrap();
-        assert_eq!(v[0], Balance { name: "Raman & Co".into(), group: Some("Chennai debtors > Sundry Debtors > Current Assets".into()), amount: 1000 });
-        assert_eq!(v[1], Balance { name: "Profit & Loss A/c".into(), group: None, amount: -1000 });
+        assert_eq!(v[0], Balance { name: "Raman & Co".into(), group: Some("Chennai debtors > Sundry Debtors > Current Assets".into()), amount: 1000, moves: None });
+        assert_eq!(v[1], Balance { name: "Profit & Loss A/c".into(), group: None, amount: -1000, moves: None });
     }
     #[test]
     fn dates_and_encodings() {

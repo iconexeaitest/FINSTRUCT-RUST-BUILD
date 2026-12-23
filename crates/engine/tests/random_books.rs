@@ -69,6 +69,7 @@ fn random(seed: u64, share: u64) -> Books {
         tolerance: 0,
         look: Default::default(),
         signer: Default::default(),
+        moves_note: String::new(),
     }
 }
 
@@ -132,6 +133,7 @@ fn an_empty_year_builds() {
         tolerance: 0,
         look: Default::default(),
         signer: Default::default(),
+        moves_note: String::new(),
     };
     assert_eq!(build(&b).cy("bs.assets"), 0);
 }

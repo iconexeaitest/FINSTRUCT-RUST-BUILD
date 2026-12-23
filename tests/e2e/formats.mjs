@@ -53,6 +53,8 @@ try {
     await until('S.y.pack', 'the statements open');
     await is("S.y.gates.filter(g=>!g.ok).map(g=>g.label).filter(l=>!['Notes and facts','Balances on the wrong side'].includes(l))", [], `${id}: open checks`);
     await is("!!document.querySelector('.rail [data-go=F4]')", false, 'no separate changes in equity');
+    // Opening, transactions, adjustments and closing stand on the screen, and every control agrees.
+    await goTo('W1'); await fits(`${id} W1`); await is("[document.querySelectorAll('.fitnote .ok').length,document.querySelectorAll('.fitnote .bad').length]", [6, 0], 'controls of the working trial balance');
     for (const [r, what] of [['F1', 'Balance sheet'], ['F2', id === 'aop' || id === 'npo' ? 'Income and expenditure' : 'Profit and loss'], ['F3', 'Cash flow']]) {
       await goTo(r); await until(`document.querySelector('.head h1').textContent===${JSON.stringify(what)}`); await fits(`${id} ${r}`); await shot(`${id}-${r}`, `${format}: ${what.toLowerCase()}.`);
     }

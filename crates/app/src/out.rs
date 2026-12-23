@@ -75,8 +75,11 @@ fn table(head: &[&str], rows: Vec<Vec<String>>, widths: Vec<u32>, figures: Vec<u
 fn tb(y: &Year, books: &Books) -> Doc {
     let mut d = front(y, "Working trial balance");
     d.wide = true;
-    d.styled("In rupees. Debit positive, credit in brackets. Final closing = closing in the books + adjustment debit − adjustment credit", Style::Under);
+    d.styled("In rupees, credits in brackets. Opening + debit − credit = closing in the books; + adjustment debit − adjustment credit = final closing", Style::Under);
     let rows = wtb::rows(books);
+    if let Some(t) = Some(books.moves_note.as_str()).filter(|t| !t.is_empty()).or(wtb::lacks_text(&rows)) {
+        d.styled(t, Style::Under);
+    }
     let some = |v: Option<i64>| v.map(show).unwrap_or_default();
     let mut out: Vec<Vec<String>> = rows
         .iter()
@@ -101,7 +104,19 @@ fn tb(y: &Year, books: &Books) -> Doc {
     total.push(String::new());
     out.push(total);
     let last = out.len() - 1;
-    let head = ["Name as per books", "Mapping", "Opening", "Debit", "Credit", "Closing in the books", "Adj debit", "Adj credit", "Final closing", "Last year", "Cash flow class"];
+    let head = [
+        "Name as per Books (TB)",
+        "Sub-Heading (MAPPING)",
+        "Opening Balance",
+        "Debit Transactions",
+        "Credit Transactions",
+        "Closing Bal (Book)",
+        "Adj Debit",
+        "Adj Credit",
+        "FINAL CLOSING (CY)",
+        "Prev Year Figure",
+        "CFS classification",
+    ];
     d.blocks.push(table(&head, out, vec![14, 14, 9, 9, 9, 10, 9, 9, 10, 10, 7], (2..10).collect(), vec![last]));
     d
 }

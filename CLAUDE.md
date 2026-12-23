@@ -23,6 +23,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 17. Files go where a person chooses. The client's folder is offered: client, year, then Trial balance, Working papers, Financial statements or Reports (`crates/app/src/files.rs`). Every file leaves through `out::make`.
 18. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
 19. The signing CA comes from S1, or from the answers of that client's year; the UDIN is per client year, entered on G2 by the reviewer, also after the lock (`udin` in `crates/reports/src/lib.rs`, `Books::signatures`). What is missing is printed blank, never invented. Files are named Company_FS_FY2025-26_V1 (`version` in `crates/app/src/out.rs`).
+20. The template is the office's own Mapped_TB: headings in row 1, ledgers from row 2, the same columns in the same order, plus CFS classification (`crates/engine/src/wtb.rs`). W1 and every file of it show opening, transactions, closing in the books, adjustments and final closing. What a file did not hold is asked for; net movement is filled in only at a person's word, and says so (`fill_moves` in `crates/app/src/intake.rs`).
 
 ## Where things are
 

@@ -510,6 +510,11 @@
      "t": "Independent check, at most two rounds",
      "s": "done",
      "e": "Two rounds: 19 pass, 3 in part, none fail; every area 4 of 5 or higher. The 3 parts were corrected afterwards and covered by automated tests"
+    },
+    {
+     "t": "Trial balance in the office's own pattern",
+     "s": "done",
+     "e": "Template laid out as Mapped_TB; W1, Excel, Word and PDF show opening, transactions, closing in the books, adjustments and final closing. Checked on every format at 900, 1,100, 1,280 and 1,440 px; test `the_working_trial_balance_runs_from_opening_to_final_closing`"
     }
    ]
   },

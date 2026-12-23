@@ -136,6 +136,11 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
     let mut free: Vec<Option<&model::LedgerRow>> = old.ledgers.iter().map(Some).collect();
     let mut done = Accepted { kept: 0, added: 0, gone: 0, asked: 0 };
     let mut moved: HashMap<&str, [Paise; 2]> = HashMap::new();
+    // A file with closing balances only does not wipe out the openings that came from last year.
+    let keeps = t.rows.iter().all(|r| r.open.is_none()) && old.ledgers.iter().any(|l| l.moves.open.is_some());
+    if keeps {
+        t.notes.push("The opening balances already in this year are kept, because the file holds none".into());
+    }
     for (pos, r) in t.rows.iter().enumerate() {
         // A rolled-over year has no groups of its own yet, so there the name is enough.
         let same = free.iter_mut().find(|l| l.is_some_and(|l| l.name == r.name && (l.group == r.group || old.awaiting || l.group.is_none()))).and_then(Option::take);
@@ -143,6 +148,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
         let ours = || old.entries.iter().flat_map(|e| &e.lines).find(|l| l.name == r.name).map(|l| l.code.clone());
         let code = head_in_file(format, r).or_else(ours);
         let hint = json!(r.hint).to_string();
+        let open = if keeps { Some(same.as_ref().and_then(|l| l.moves.open).unwrap_or(0)) } else { r.open };
         let row = match same {
             Some(l) => {
                 let new = agents::Item { cy: r.cy, py: r.py, ..l.item() };
@@ -171,7 +177,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
         };
         c.execute(
             "UPDATE ledgers SET open=?2,dr=?3,cr=?4,adj_dr=?5,adj_cr=?6,hint=CASE WHEN ?7='{}' THEN hint ELSE ?7 END,file_flow=?8 WHERE id=?1",
-            params![row, r.open, r.dr, r.cr, r.adj_dr, r.adj_cr, hint, r.flow],
+            params![row, open, r.dr, r.cr, r.adj_dr, r.adj_cr, hint, r.flow],
         )
         .map_err(dberr)?;
     }
@@ -263,6 +269,73 @@ fn surplus(format: Format) -> &'static str {
     }
 }
 
+/// The head that last year's profit goes to: the surplus, or without a ledger for it the largest balance of the
+/// owners' funds.
+fn profit_to<'a>(format: Format, held: impl Iterator<Item = (&'a str, Paise)> + Clone) -> String {
+    let (master, usual) = (Master::of(format), surplus(format).to_string());
+    if held.clone().any(|r| r.0 == usual) || master.get(&usual).is_some_and(|m| m.heading == "Other equity") {
+        return usual;
+    }
+    held.filter(|r| master.get(r.0).is_some_and(|m| m.is_fund())).min_by_key(|r| r.1).map_or(usual, |r| r.0.to_string())
+}
+
+/// Opening balances and net movements for a trial balance that came without them, at a person's word. Openings are last
+/// year's closing: from the year before in this program, else from the last year column. What was brought in stays.
+pub fn fill_moves(c: &Connection, u: &str, y: &Year) -> Res<String> {
+    if y.awaiting || !y.mapped() {
+        return Err("Bring in the trial balance and confirm the mapping first".into());
+    }
+    let [no_open, no_moves] = wtb::lacks(&wtb::rows(&y.books()));
+    if !no_open && !no_moves {
+        return Err("The trial balance already holds opening balances and transactions".into());
+    }
+    let mut opens: Vec<Paise> = y.ledgers.iter().map(|l| l.moves.open.unwrap_or(0)).collect();
+    if no_open {
+        if let Some(before) = year_before(c, y)? {
+            let mut last: Vec<(String, Paise)> = carried(&before).into_iter().map(|r| (r.name, r.open)).collect();
+            for (l, open) in y.ledgers.iter().zip(&mut opens) {
+                *open = last.iter().position(|x| x.0 == l.name).map_or(0, |i| last.swap_remove(i).1);
+            }
+        } else if y.ledgers.iter().any(|l| l.py != 0) {
+            let code = |l: &model::LedgerRow| l.code.clone().unwrap_or_default();
+            for (l, open) in y.ledgers.iter().zip(&mut opens) {
+                *open = if on_balance_sheet(&code(l)) { l.py } else { 0 };
+            }
+            let left: Paise = y.ledgers.iter().map(|l| l.py).sum::<Paise>() - opens.iter().sum::<Paise>();
+            let codes: Vec<String> = y.ledgers.iter().map(code).collect();
+            let to = profit_to(y.kind(), codes.iter().zip(&y.ledgers).map(|(c, l)| (c.as_str(), l.py)));
+            if left != 0 {
+                let at = (0..codes.len())
+                    .filter(|i| codes[*i] == to)
+                    .min_by_key(|i| y.ledgers[*i].py)
+                    .ok_or("No ledger takes last year's profit. Bring in a trial balance with its opening balances")?;
+                opens[at] += left;
+            }
+        } else {
+            return Err("There are no figures of last year to take the openings from. Bring in a trial balance with its opening balances, or read last year on C2".into());
+        }
+    }
+    for (l, open) in y.ledgers.iter().zip(&opens) {
+        let net = l.cy - l.moves.adj_dr + l.moves.adj_cr - open;
+        let (dr, cr) = if no_moves { (Some(net.max(0)), Some((-net).max(0))) } else { (l.moves.dr, l.moves.cr) };
+        c.execute("UPDATE ledgers SET open=?2,dr=?3,cr=?4 WHERE id=?1", params![l.id, open, dr, cr]).map_err(dberr)?;
+    }
+    let what = match (no_open, no_moves) {
+        (true, true) => "Opening balances are last year's closing, and debit and credit show the net movement of the year",
+        (true, false) => "Opening balances are last year's closing",
+        _ => "Debit and credit show the net movement of the year",
+    };
+    let day = now();
+    let note = format!("{what}. Filled in by {u} on {}-{}-{}, because the trial balance brought in did not hold them", &day[8..10], &day[5..7], &day[..4]);
+    let mut notes = y.tb_notes.clone();
+    if !notes.is_object() {
+        notes = json!({});
+    }
+    notes["filled"] = json!(note);
+    c.execute("UPDATE years SET tb_notes=?2 WHERE id=?1", params![y.id, notes.to_string()]).map_err(dberr)?;
+    Ok(note)
+}
+
 /// Opening balances that follow from a finished year. Balance sheet ledgers carry their closing; income and expense
 /// open at nil, and their result is added to the reserves in the way the statements of the year show it.
 fn carried(y: &Year) -> Vec<Carried> {
@@ -283,14 +356,7 @@ fn carried(y: &Year) -> Vec<Carried> {
             }
         }
     }
-    // Without a ledger for the surplus, the profit goes with the largest balance of the owners' funds.
-    let usual = surplus(y.kind()).to_string();
-    let own = if out.iter().any(|r| r.code == usual) || master.get(&usual).is_some_and(|m| m.heading == "Other equity") {
-        usual
-    } else {
-        out.iter().filter(|r| master.get(&r.code).is_some_and(|m| m.is_fund())).min_by_key(|r| r.fin).map_or(usual, |r| r.code.clone())
-    };
-    to.push((own, left));
+    to.push((profit_to(y.kind(), out.iter().map(|r| (r.code.as_str(), r.fin))), left));
     for (code, step) in to.into_iter().filter(|x| x.1 != 0) {
         match out.iter_mut().filter(|r| r.code == code).min_by_key(|r| r.fin) {
             Some(r) => r.open += step,

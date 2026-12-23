@@ -8,12 +8,13 @@ struct L {
     name: String,
     code: String,
     v: [i64; 2],
+    m: [i64; 3],
 }
 
 fn ledgers() -> Vec<L> {
     let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../tests/data/meridian.csv");
     let t = finstruct_engine::tb::read(&std::fs::read(path).unwrap(), "a.csv").unwrap();
-    t.rows.into_iter().map(|r| L { name: r.name, code: r.code.unwrap(), v: [r.cy, r.py] }).collect()
+    t.rows.into_iter().map(|r| L { name: r.name, code: r.code.unwrap(), v: [r.cy, r.py], m: [r.open.unwrap(), r.dr.unwrap(), r.cr.unwrap()] }).collect()
 }
 
 /// Tally's group for a Schedule III code, the way a bookkeeper would have set it.
@@ -124,10 +125,16 @@ pub fn tally(port: u16) -> u16 {
                 .iter()
                 .map(|l| {
                     format!(
-                        r#"<LEDGER NAME="{}" RESERVEDNAME=""><PARENT TYPE="String">{}</PARENT><CLOSINGBALANCE TYPE="Amount">{}</CLOSINGBALANCE></LEDGER>"#,
+                        r#"<LEDGER NAME="{}" RESERVEDNAME=""><PARENT TYPE="String">{}</PARENT><CLOSINGBALANCE TYPE="Amount">{}</CLOSINGBALANCE>{}</LEDGER>"#,
                         xml(&l.name),
                         xml(group(&l.code)),
-                        rupees(-l.v[y])
+                        rupees(-l.v[y]),
+                        // The older year is sent without its movement.
+                        if y == 0 {
+                            format!("<TBALOPENING>{}</TBALOPENING><TBALDEBITS>{}</TBALDEBITS><TBALCREDITS>{}</TBALCREDITS>", rupees(-l.m[0]), rupees(-l.m[1]), rupees(l.m[2]))
+                        } else {
+                            String::new()
+                        }
                     )
                 })
                 .collect()

@@ -470,6 +470,7 @@ impl Year {
             facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).collect(),
             tolerance: self.settings.tolerance,
             look: self.settings.look.clone(),
+            moves_note: self.tb_notes["filled"].as_str().unwrap_or_default().to_string(),
             signer: self.signer.clone(),
         }
     }
@@ -713,7 +714,7 @@ impl Year {
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
             "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "udin": self.udin(), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
-            "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
+            "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_lacks": wtb::lacks(&wtb::rows(&books)), "wtb_note": books.moves_note, "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,
         });

@@ -13,6 +13,8 @@ pub struct Balance {
     /// Group, nearest first: "Chennai debtors > Sundry Debtors".
     pub group: Option<String>,
     pub amount: Paise,
+    /// Opening balance, debits and credits of the year, where the books give them.
+    pub moves: Option<[Paise; 3]>,
 }
 
 /// Joins two years into one trial balance. A ledger is matched by name and group, in order where both repeat.
@@ -31,10 +33,10 @@ pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str, t
         |b: &Balance| waiting.iter_mut().find(|w| w.as_ref().is_some_and(|w| w.name == b.name && w.group == b.group)).and_then(Option::take).map(|w| w.amount).unwrap_or(0);
     let mut nil = 0;
     let mut push = |out: &mut TbFile, b: Balance, cy: Paise, py: Paise| {
-        if cy == 0 && py == 0 {
+        if cy == 0 && py == 0 && b.moves.is_none_or(|m| m == [0; 3]) {
             nil += 1;
         } else {
-            out.rows.push(TbRow { name: b.name, cy, py, group: b.group, ..Default::default() });
+            out.rows.push(TbRow { name: b.name, cy, py, group: b.group, open: b.moves.map(|m| m[0]), dr: b.moves.map(|m| m[1]), cr: b.moves.map(|m| m[2]), ..Default::default() });
         }
     };
     for b in this {
@@ -45,7 +47,7 @@ pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str, t
     // In last year's books only.
     for b in waiting.into_iter().flatten() {
         let py = b.amount;
-        push(&mut out, b, 0, py);
+        push(&mut out, Balance { moves: None, ..b }, 0, py);
     }
     if nil > 0 {
         out.left_out.push(format!("{nil} ledgers with no balance in either year"));
@@ -62,7 +64,7 @@ pub fn year_dates(year_end: i32) -> (String, String) {
 mod tests {
     use super::*;
     fn b(name: &str, amount: i64) -> Balance {
-        Balance { name: name.into(), group: None, amount }
+        Balance { name: name.into(), group: None, amount, moves: None }
     }
     #[test]
     fn years_join_by_ledger() {

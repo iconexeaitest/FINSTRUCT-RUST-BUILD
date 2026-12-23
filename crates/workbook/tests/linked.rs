@@ -25,6 +25,7 @@ fn books(file: &str, unit: Unit, facts: &[(&str, &str)]) -> Books {
         tolerance: 0,
         look: Default::default(),
         signer: Default::default(),
+        moves_note: String::new(),
     }
 }
 

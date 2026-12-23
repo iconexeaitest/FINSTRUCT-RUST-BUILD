@@ -19,6 +19,7 @@ fn tally_gives_the_same_trial_balance_as_the_file() {
     assert_eq!((c[0].name.as_str(), c[0].books_from.as_deref()), ("Meridian Home Appliances Limited", Some("2024-04-01")));
     let got = two_years(t.trial_balance(&c[0].name, 2026).unwrap(), Some(t.trial_balance(&c[0].name, 2025).unwrap()), "Tally", 0).unwrap();
     same_as_file(&got);
+    assert!(got.rows.iter().all(|r| r.open.unwrap() + r.dr.unwrap() - r.cr.unwrap() == r.cy));
     assert!(got.rows.iter().any(|r| r.group.as_deref() == Some("MSME suppliers > Sundry Creditors > Current Liabilities")));
     assert!(t.trial_balance("Another company", 2026).unwrap_err().contains("Could not find Company"));
 }

@@ -682,6 +682,15 @@ pub fn accept(mut out: TbFile, mut errors: Vec<String>, tolerance: Paise) -> Res
     for r in twice {
         out.notes.push(format!("\"{}\" appears more than once", r.name));
     }
+    let none = [out.rows.iter().all(|r| r.open.is_none()), out.rows.iter().all(|r| r.dr.is_none() && r.cr.is_none())];
+    if none != [false; 2] {
+        let what = match none {
+            [true, true] => "No opening balances and no debit and credit transactions",
+            [true, false] => "No opening balances",
+            _ => "No debit and credit transactions",
+        };
+        out.notes.push(format!("{what} in this trial balance. W1 asks for them"));
+    }
     if !out.has_py {
         out.notes.push("No last year column. Comparatives will show as nil".into());
     }

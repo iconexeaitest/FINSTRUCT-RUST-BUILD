@@ -123,7 +123,34 @@ pub fn rows(b: &Books) -> Vec<WtbRow> {
         r.fin += x.cy;
         r.py += x.py;
     }
+    // A ledger that only an entry of ours carries stood at nil in the books.
+    let [no_open, no_moves] = lacks(&out);
+    for r in out.iter_mut().filter(|r| r.id.is_none()) {
+        (r.open, r.dr, r.cr) = ((!no_open).then_some(0), (!no_moves).then_some(0), (!no_moves).then_some(0));
+    }
     out
+}
+
+/// What the client's trial balance did not hold: opening balances, movements of the year.
+pub fn lacks(rows: &[WtbRow]) -> [bool; 2] {
+    let any = !rows.is_empty();
+    [any && rows.iter().all(|r| r.open.is_none()), any && rows.iter().all(|r| r.dr.is_none() && r.cr.is_none())]
+}
+
+/// The same in words, for the screen and the files.
+pub fn lacks_text(rows: &[WtbRow]) -> Option<&'static str> {
+    match lacks(rows) {
+        [true, true] => Some("The trial balance brought in holds no opening balances and no transactions, so those columns are blank"),
+        [true, false] => Some("The trial balance brought in holds no opening balances, so that column is blank"),
+        [false, true] => Some("The trial balance brought in holds no debit and credit transactions, so those columns are blank"),
+        _ => None,
+    }
+}
+
+/// Whether opening balance and transactions lead to the closing balance in the books. Nothing is said where the file
+/// gave neither.
+pub fn leads(r: &WtbRow) -> bool {
+    (r.open.is_none() && r.dr.is_none() && r.cr.is_none()) || r.open.unwrap_or(0) + r.dr.unwrap_or(0) - r.cr.unwrap_or(0) == r.book
 }
 
 /// Totals of the money columns H to O.

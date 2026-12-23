@@ -63,8 +63,9 @@ try {
   await js(`(async()=>{for(const l of S.y.ledgers.filter(l=>!l.code)){await api('do/confirm',{year:S.y.id,ids:[l.id],code:l.proposal.code||'IA_PL041'})}await refresh()})()`);
   await until('S.y.ledgers.every(l=>l.code)');
 
-  await goTo('W1'); await shot('working-tb', 'The working trial balance with the columns of the office\'s own template.');
-  await js("document.querySelector('[data-full-btn]')?.click()"); await shot('working-tb-full', 'All sixteen columns in full view.'); await p.key('Escape');
+  // This file holds closing balances only, so W1 asks for the opening balances and the transactions.
+  await goTo('W1'); await is('S.y.wtb_lacks.join()', 'true,true', 'the file has no openings'); await shot('working-tb-ask', 'The file holds no opening balances and no transactions, and W1 says so.');
+  await is("document.querySelector('.msg .btn').disabled", true, 'nothing is filled in without last year');
 
   // A working, its entry, and the reviewer.
   await goTo('W2'); await shot('workings-empty', 'No working is open yet.');
@@ -108,6 +109,13 @@ try {
   await goTo('C1'); await click('.cmd .btn', 'Start 2026-27').catch(() => click('.cmd .btn', 'Start')); await shot('next-year-ask', 'What goes over into the next year.'); await ok();
   await until("S.y.year_end===2027"); await shot('next-year', 'The next year is open with last year\'s figures and heads.');
   await tab('Last year'); await shot('last-year', 'Last year\'s figures, from the year before.');
+
+  // The sample company: a trial balance in the office's own pattern, with an adjustment.
+  await js("(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1');await act('confirm_agreed');for(const l of S.y.ledgers.filter(l=>!l.code)){await api('do/confirm',{year:S.y.id,ids:[l.id],code:l.proposal.code||'IA_PL041'})}const at=n=>{const l=S.y.ledgers.find(l=>l.name===n);return{name:n,code:l.code||l.proposal.code}};await act('entry_save',{narration:'Bonus not provided for in the books',kind:'books',lines:[{...at('Salaries wages and bonus'),cy:25000000},{...at('Salaries and bonus payable'),cy:-25000000}]});await refresh()})()");
+  await until("S.y.mapped!==false&&S.y.entries.length===1&&S.y.ledgers.every(l=>l.code)");
+  await goTo('W1'); await is('S.y.wtb_lacks.join()', 'false,false', 'openings and transactions'); await is("[document.querySelectorAll('.fitnote .ok').length,document.querySelectorAll('.fitnote .bad').length].join()", '6,0', 'every control agrees');
+  await shot('working-tb', 'The working trial balance: opening, debit, credit, closing in the books, adjustments and final closing.');
+  await js("document.querySelector('[data-full-btn]').click()"); await shot('working-tb-full', 'Full view adds the columns that the mapping fills.'); await p.key('Escape');
 
   // A client with books at two places. One transfer is still on its way.
   await goTo('H1'); await click('.btn.pri', 'New client'); await type('[name=name]', 'Two Places Private Limited'); await type('[name=folder]', join(out, 'client-2'));

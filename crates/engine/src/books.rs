@@ -83,6 +83,9 @@ pub struct Books {
     /// Who signs as auditor. It is no figure, so it stays out of the fingerprint of the books.
     #[serde(skip)]
     pub signer: Signer,
+    /// How opening balances and movements came in when the client's file did not hold them. No figure either.
+    #[serde(skip)]
+    pub moves_note: String,
 }
 
 /// The member of ICAI who signs one client year. What is not known stays empty and is printed as a blank to fill in.

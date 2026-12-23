@@ -1,74 +1,74 @@
-Ref code,Name as per Books,Final Closing CY,Prev Year Figure
-PT_EL001,Fixed capital - Mr Rajesh Gupta,-10000000,-10000000
-PT_EL001,Fixed capital - Mrs Sunita Gupta,-6000000,-6000000
-PT_EL001,Fixed capital - Mr Vikas Gupta,-4000000,-4000000
-PT_EL002,Current account opening - Mr Rajesh Gupta,-8200000,-2500000
-PT_EL002,Current account opening - Mrs Sunita Gupta,-4300000,-900000
-PT_EL002,Current account opening - Mr Vikas Gupta,-2900000,-600000
-NC_EL002,Interest and remuneration credited to partners for the year,-7600000,-7200000
-NC_AS003,Drawings - Mr Rajesh Gupta,2500000,2200000
-NC_AS003,Drawings - Mrs Sunita Gupta,1000000,800000
-NC_AS003,Drawings - Mr Vikas Gupta,700000,500000
-NC_EL004,General reserve,-2000000,-2000000
-PT_EL008,Term loan - Peninsula Co-operative Bank (secured),-8000000,-10000000
-PT_EL127,Current maturities of term loan,-2000000,-2500000
-PT_EL123,Loan from relative of partner - Mr Hari Gupta,-3000000,-3000000
-PT_EL011,Cash credit - Peninsula Co-operative Bank,-11000000,-10000000
-NC_EL007,Bharat Cables Traders - creditor,-9000000,-8000000
-NC_EL007,Sundry creditors - others,-11000000,-10000000
-PT_EL013,Sundry creditors - micro and small enterprises,-3000000,-2500000
-NC_EL010,GST and TDS payable,-1400000,-1200000
-NC_EL008,Outstanding expenses,-1200000,-1100000
-NC_EL009,Advances from customers,-2000000,-1800000
-NC_EL011,Provision for income tax,-3550000,-3300000
-PT_AS134,Godown building,12000000,12000000
-PT_AS135,Plant and equipment - forklift and racks,2500000,2200000
-PT_AS136,Furniture and fixtures,1800000,1700000
-PT_AS137,Vehicles - delivery vans,4500000,4000000
-PT_AS138,Office equipment and computers,1500000,1300000
-PT_AS001,Accumulated depreciation,-11600000,-9500000
-PT_AS141,Security deposits - rent and electricity,1500000,1400000
-NC_AS014,Long-term investments - LIC and bonds,1000000,1000000
-NC_AS017,Stock-in-trade,38000000,34000000
-NC_AS018,Sundry debtors - less than six months,31000000,28000000
-PT_AS005,Sundry debtors - over six months,3000000,2500000
-NC_AS015,Cash on hand,90000,80000
-NC_AS016,Balance with bank - current account,11730000,5620000
-PT_AS109,Fixed deposit - bank (three to twelve months),1500000,1500000
-NC_AS019,Advances to suppliers,1800000,1600000
-NC_AS020,Prepaid expenses and GST input credit,1700000,1500000
-PT_AS110,Advance tax and TDS,2200000,1900000
-NC_IN001,Sales - cables and wires,-155000000,-140000000
-NC_IN001,Sales - switchgear and lighting,-100000000,-90000000
-NC_IN002,Discount received,-1200000,-1000000
-NC_IN002,Commission received,-600000,-500000
-PT_PL101,Interest income,-400000,-350000
-NC_EX003,Opening stock,34000000,30000000
-NC_EX004,Purchases - cables and wires,132000000,120000000
-NC_EX004,Purchases - switchgear and lighting,80000000,70000000
-NC_IN005,Less closing stock,-38000000,-34000000
-NC_EX006,Salaries and wages,9800000,9000000
-NC_EX006,Staff welfare and bonus,900000,800000
-NC_EX007,Interest on term loan,1000000,1200000
-NC_EX007,Interest on cash credit,1100000,1000000
-NC_EX007,Bank charges,320000,300000
-PT_EX005,Interest on partners capital at 12 percent,2400000,2400000
-NC_EX008,Depreciation,2100000,1900000
-NC_EX009,Godown rent,2500000,2400000
-NC_EX009,Electricity,650000,600000
-NC_EX009,Freight and cartage,4600000,4200000
-NC_EX009,Insurance,480000,450000
-NC_EX009,Telephone and internet,310000,300000
-NC_EX009,Travelling and conveyance,1000000,900000
-NC_EX009,Professional fees,550000,500000
-NC_EX009,Audit fee,200000,200000
-NC_EX009,Printing and stationery,260000,250000
-NC_EX009,Cash discount and commission,1700000,1500000
-NC_EX009,Bad debts written off,250000,300000
-NC_EX009,Repairs and maintenance,450000,400000
-NC_EX009,Miscellaneous expenses,650000,600000
-NC_EX009,Advertisement,800000,700000
-NC_EX009,GST late fee and penalties,160000,150000
-PT_EX004,Remuneration to working partner - Mr Rajesh Gupta,3200000,3000000
-PT_EX004,Remuneration to working partner - Mrs Sunita Gupta,2000000,1800000
-PT_EX007,Current tax,3550000,3300000
+REF CODE,Name as per Books (TB),Opening Balance,Debit Transactions,Credit Transactions,Closing Bal (Book),Adj Debit,Adj Credit,FINAL CLOSING (CY),Prev Year Figure
+PT_EL001,Fixed capital - Mr Rajesh Gupta,-10000000,0,0,-10000000,0,0,-10000000,-10000000
+PT_EL001,Fixed capital - Mrs Sunita Gupta,-6000000,0,0,-6000000,0,0,-6000000,-6000000
+PT_EL001,Fixed capital - Mr Vikas Gupta,-4000000,0,0,-4000000,0,0,-4000000,-4000000
+PT_EL002,Current account opening - Mr Rajesh Gupta,-8200000,98400000,98400000,-8200000,0,0,-8200000,-2500000
+PT_EL002,Current account opening - Mrs Sunita Gupta,-4300000,51600000,51600000,-4300000,0,0,-4300000,-900000
+PT_EL002,Current account opening - Mr Vikas Gupta,-2900000,34800000,34800000,-2900000,0,0,-2900000,-600000
+NC_EL002,Interest and remuneration credited to partners for the year,0,0,7600000,-7600000,0,0,-7600000,-7200000
+NC_AS003,Drawings - Mr Rajesh Gupta,0,2500000,0,2500000,0,0,2500000,2200000
+NC_AS003,Drawings - Mrs Sunita Gupta,0,1000000,0,1000000,0,0,1000000,800000
+NC_AS003,Drawings - Mr Vikas Gupta,0,700000,0,700000,0,0,700000,500000
+NC_EL004,General reserve,-2000000,0,0,-2000000,0,0,-2000000,-2000000
+PT_EL008,Term loan - Peninsula Co-operative Bank (secured),-10000000,2000000,0,-8000000,0,0,-8000000,-10000000
+PT_EL127,Current maturities of term loan,-2500000,500000,0,-2000000,0,0,-2000000,-2500000
+PT_EL123,Loan from relative of partner - Mr Hari Gupta,-3000000,0,0,-3000000,0,0,-3000000,-3000000
+PT_EL011,Cash credit - Peninsula Co-operative Bank,-10000000,55000000,56000000,-11000000,0,0,-11000000,-10000000
+NC_EL007,Bharat Cables Traders - creditor,-8000000,45000000,46000000,-9000000,0,0,-9000000,-8000000
+NC_EL007,Sundry creditors - others,-10000000,55000000,56000000,-11000000,0,0,-11000000,-10000000
+PT_EL013,Sundry creditors - micro and small enterprises,-2500000,15000000,15500000,-3000000,0,0,-3000000,-2500000
+NC_EL010,GST and TDS payable,-1200000,7000000,7200000,-1400000,0,0,-1400000,-1200000
+NC_EL008,Outstanding expenses,-1100000,0,100000,-1200000,0,0,-1200000,-1100000
+NC_EL009,Advances from customers,-1800000,0,200000,-2000000,0,0,-2000000,-1800000
+NC_EL011,Provision for income tax,-3300000,0,250000,-3550000,0,0,-3550000,-3300000
+PT_AS134,Godown building,12000000,0,0,12000000,0,0,12000000,12000000
+PT_AS135,Plant and equipment - forklift and racks,2200000,300000,0,2500000,0,0,2500000,2200000
+PT_AS136,Furniture and fixtures,1700000,100000,0,1800000,0,0,1800000,1700000
+PT_AS137,Vehicles - delivery vans,4000000,500000,0,4500000,0,0,4500000,4000000
+PT_AS138,Office equipment and computers,1300000,200000,0,1500000,0,0,1500000,1300000
+PT_AS001,Accumulated depreciation,-9500000,0,2100000,-11600000,0,0,-11600000,-9500000
+PT_AS141,Security deposits - rent and electricity,1400000,100000,0,1500000,0,0,1500000,1400000
+NC_AS014,Long-term investments - LIC and bonds,1000000,0,0,1000000,0,0,1000000,1000000
+NC_AS017,Stock-in-trade,34000000,4000000,0,38000000,0,0,38000000,34000000
+NC_AS018,Sundry debtors - less than six months,28000000,158000000,155000000,31000000,0,0,31000000,28000000
+PT_AS005,Sundry debtors - over six months,2500000,15500000,15000000,3000000,0,0,3000000,2500000
+NC_AS015,Cash on hand,80000,1090000,1080000,90000,0,0,90000,80000
+NC_AS016,Balance with bank - current account,5620000,146870000,140760000,11730000,0,0,11730000,5620000
+PT_AS109,Fixed deposit - bank (three to twelve months),1500000,0,0,1500000,0,0,1500000,1500000
+NC_AS019,Advances to suppliers,1600000,200000,0,1800000,0,0,1800000,1600000
+NC_AS020,Prepaid expenses and GST input credit,1500000,200000,0,1700000,0,0,1700000,1500000
+PT_AS110,Advance tax and TDS,1900000,300000,0,2200000,0,0,2200000,1900000
+NC_IN001,Sales - cables and wires,0,0,155000000,-155000000,0,0,-155000000,-140000000
+NC_IN001,Sales - switchgear and lighting,0,0,100000000,-100000000,0,0,-100000000,-90000000
+NC_IN002,Discount received,0,0,1200000,-1200000,0,0,-1200000,-1000000
+NC_IN002,Commission received,0,0,600000,-600000,0,0,-600000,-500000
+PT_PL101,Interest income,0,0,400000,-400000,0,0,-400000,-350000
+NC_EX003,Opening stock,0,34000000,0,34000000,0,0,34000000,30000000
+NC_EX004,Purchases - cables and wires,0,132000000,0,132000000,0,0,132000000,120000000
+NC_EX004,Purchases - switchgear and lighting,0,80000000,0,80000000,0,0,80000000,70000000
+NC_IN005,Less closing stock,0,0,38000000,-38000000,0,0,-38000000,-34000000
+NC_EX006,Salaries and wages,0,9800000,0,9800000,0,0,9800000,9000000
+NC_EX006,Staff welfare and bonus,0,900000,0,900000,0,0,900000,800000
+NC_EX007,Interest on term loan,0,1000000,0,1000000,0,0,1000000,1200000
+NC_EX007,Interest on cash credit,0,6600000,5500000,1100000,0,0,1100000,1000000
+NC_EX007,Bank charges,0,320000,0,320000,0,0,320000,300000
+PT_EX005,Interest on partners capital at 12 percent,0,2400000,0,2400000,0,0,2400000,2400000
+NC_EX008,Depreciation,0,2100000,0,2100000,0,0,2100000,1900000
+NC_EX009,Godown rent,0,2500000,0,2500000,0,0,2500000,2400000
+NC_EX009,Electricity,0,650000,0,650000,0,0,650000,600000
+NC_EX009,Freight and cartage,0,4600000,0,4600000,0,0,4600000,4200000
+NC_EX009,Insurance,0,480000,0,480000,0,0,480000,450000
+NC_EX009,Telephone and internet,0,310000,0,310000,0,0,310000,300000
+NC_EX009,Travelling and conveyance,0,1000000,0,1000000,0,0,1000000,900000
+NC_EX009,Professional fees,0,550000,0,550000,0,0,550000,500000
+NC_EX009,Audit fee,0,200000,0,200000,0,0,200000,200000
+NC_EX009,Printing and stationery,0,260000,0,260000,0,0,260000,250000
+NC_EX009,Cash discount and commission,0,1700000,0,1700000,0,0,1700000,1500000
+NC_EX009,Bad debts written off,0,250000,0,250000,0,0,250000,300000
+NC_EX009,Repairs and maintenance,0,450000,0,450000,0,0,450000,400000
+NC_EX009,Miscellaneous expenses,0,650000,0,650000,0,0,650000,600000
+NC_EX009,Advertisement,0,800000,0,800000,0,0,800000,700000
+NC_EX009,GST late fee and penalties,0,160000,0,160000,0,0,160000,150000
+PT_EX004,Remuneration to working partner - Mr Rajesh Gupta,0,3200000,0,3200000,0,0,3200000,3000000
+PT_EX004,Remuneration to working partner - Mrs Sunita Gupta,0,2000000,0,2000000,0,0,2000000,1800000
+PT_EX007,Current tax,0,3550000,0,3550000,0,0,3550000,3300000

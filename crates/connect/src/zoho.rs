@@ -161,7 +161,7 @@ fn balances(v: &Value, types: &HashMap<String, String>) -> Result<Vec<Balance>, 
                     let (dr, cr): (Option<Paise>, Option<Paise>) = (pick(&DEBIT)?, pick(&CREDIT)?);
                     if dr.is_some() || cr.is_some() {
                         let group = types.get(&name).map(|t| t.replace('_', " "));
-                        out.push(Balance { name, group, amount: dr.unwrap_or(0) - cr.unwrap_or(0) });
+                        out.push(Balance { name, group, amount: dr.unwrap_or(0) - cr.unwrap_or(0), moves: None });
                     } else if kids.is_empty() && seen.len() < 12 {
                         seen.extend(o.keys().cloned());
                     }
@@ -204,8 +204,8 @@ mod tests {
         assert_eq!(
             b,
             [
-                Balance { name: "Accounts Receivable".into(), group: Some("accounts receivable".into()), amount: 1050 },
-                Balance { name: "Capital".into(), group: None, amount: -1050 }
+                Balance { name: "Accounts Receivable".into(), group: Some("accounts receivable".into()), amount: 1050, moves: None },
+                Balance { name: "Capital".into(), group: None, amount: -1050, moves: None }
             ]
         );
         let e = balances(&json!({"trialbalance": [{"account_name": "Cash", "worth": 5}]}), &types).unwrap_err();

@@ -1,93 +1,93 @@
-﻿Ledger,Final closing,Last year
-Equity share capital,-100000000,-100000000
-Securities premium,-50000000,-50000000
-General reserve,-20000000,-20000000
-Retained earnings - opening balance,-59350000,-21600000
-Term loan - State Commerce Bank,-80000000,-90000000
-Loan from Aarav Holdings Pvt Ltd (promoter group),-30000000,-30000000
-Lease liabilities - non current,-25000000,-28000000
-Provision for gratuity - non current,-9000000,-8000000
-Deferred tax liability (net),-13600000,-12000000
-Cash credit - State Commerce Bank,-35000000,-40000000
-Current maturities of term loan,-20000000,-20000000
-Lease liabilities - current,-6000000,-5500000
-Trade payables - micro and small enterprises,-22000000,-18000000
-Kalyani Packaging Co - creditor,-15000000,-12000000
-Trade payables - others,-50000000,-48000000
-Payables for capital goods,-5000000,-3000000
-Salaries and bonus payable,-8000000,-7000000
-Security deposits received from dealers,-2500000,-2500000
-Interest accrued on borrowings,-1500000,-1800000
-GST TDS and PF payable,-7500000,-6500000
-Advances from customers (contract liabilities),-4000000,-3500000
-Provision for leave encashment - current,-3000000,-2800000
-Provision for warranty,-2000000,-1500000
-Provision for income tax (net of advance tax),-5500000,-4000000
-Freehold land,40000000,40000000
-Factory buildings,90000000,88000000
-Plant and machinery,260000000,245000000
-Furniture and fixtures,12000000,11500000
-Vehicles,9000000,8500000
-Office equipment,7000000,6500000
-Computers,14000000,12000000
-Accumulated depreciation - PPE,-150000000,-128000000
-Right-of-use assets - leased premises,45000000,45000000
-Accumulated depreciation - ROU,-9000000,-5500000
-Capital work in progress,12000000,9000000
-Computer software - ERP,8000000,7000000
-Accumulated amortisation - software,-5000000,-4200000
-Investment in government bonds - amortised cost,10000000,10000000
-Security deposits - non current,4000000,3800000
-Capital advances,6000000,4000000
-Raw materials,38000000,35000000
-Work in progress,14000000,12000000
-Finished goods,46000000,40000000
-Stores and spares,4000000,3500000
-Trade receivables - considered good,112000000,101500000
-Debtors with credit balances (advances received),-2000000,-1500000
-Allowance for expected credit loss,-3000000,-2500000
-Cash on hand,120000,100000
-Balance with banks - current accounts,27780000,6000000
-Fixed deposits up to three months,5000000,4000000
-Fixed deposits three to twelve months,6000000,5000000
-Loans to employees,1200000,1000000
-Interest accrued on deposits,300000,250000
-Advances to suppliers,7000000,6000000
-Prepaid expenses,3000000,2500000
-GST input tax credit,9500000,8000000
-Sale of products,-560000000,-520000000
-Sale of services - installation and AMC,-35000000,-30000000
-Scrap sales,-5000000,-4500000
-Interest income - bank deposits,-1200000,-1100000
-Miscellaneous non-operating income,-1500000,-1300000
-Dividend income,-300000,-200000
-Foreign exchange gain,-400000,-300000
-Cost of materials consumed,355000000,330000000
-Inventories at the beginning of the year - FG and WIP,52000000,48000000
-Less inventories at the end of the year - FG and WIP,-60000000,-52000000
-Salaries wages and bonus,72000000,67000000
-Contribution to PF and ESI,4800000,4500000
-Gratuity,1800000,1600000
-Staff welfare,2700000,2500000
-Interest on term loan and cash credit,15500000,17000000
-Interest on lease liabilities,2600000,2800000
-Other borrowing costs,800000,900000
-Depreciation on PPE,22000000,21000000
-Depreciation on right-of-use assets,3500000,3500000
-Amortisation of software,800000,800000
-Allowance for expected credit loss,500000,300000
-Power and fuel,27000000,25000000
-Rent - short term,3200000,3000000
-Repairs and maintenance,9800000,9000000
-Insurance,2600000,2400000
-Rates and taxes,1900000,1800000
-Travelling and conveyance,5000000,4500000
-Legal and professional fees,3500000,3200000
-Payments to auditor,850000,800000
-CSR expenditure,2000000,1800000
-Bad debts written off,300000,400000
-Miscellaneous expenses,8200000,7500000
-Current tax,14000000,10500000
-Deferred tax,2000000,1200000
-Remeasurement of defined benefit plans - OCI,1500000,900000
-Income tax on remeasurement - OCI,-400000,-250000
+Name as per Books (TB),Opening Balance,Debit Transactions,Credit Transactions,Closing Bal (Book),Adj Debit,Adj Credit,FINAL CLOSING (CY),Prev Year Figure
+Equity share capital,-100000000,0,0,-100000000,0,0,-100000000,-100000000
+Securities premium,-50000000,0,0,-50000000,0,0,-50000000,-50000000
+General reserve,-20000000,0,0,-20000000,0,0,-20000000,-20000000
+Retained earnings - opening balance,-59350000,0,0,-59350000,0,0,-59350000,-21600000
+Term loan - State Commerce Bank,-90000000,10000000,0,-80000000,0,0,-80000000,-90000000
+Loan from Aarav Holdings Pvt Ltd (promoter group),-30000000,0,0,-30000000,0,0,-30000000,-30000000
+Lease liabilities - non current,-28000000,3000000,0,-25000000,0,0,-25000000,-28000000
+Provision for gratuity - non current,-8000000,0,1000000,-9000000,0,0,-9000000,-8000000
+Deferred tax liability (net),-12000000,0,1600000,-13600000,0,0,-13600000,-12000000
+Cash credit - State Commerce Bank,-40000000,205000000,200000000,-35000000,0,0,-35000000,-40000000
+Current maturities of term loan,-20000000,0,0,-20000000,0,0,-20000000,-20000000
+Lease liabilities - current,-5500000,0,500000,-6000000,0,0,-6000000,-5500000
+Trade payables - micro and small enterprises,-18000000,110000000,114000000,-22000000,0,0,-22000000,-18000000
+Kalyani Packaging Co - creditor,-12000000,75000000,78000000,-15000000,0,0,-15000000,-12000000
+Trade payables - others,-48000000,250000000,252000000,-50000000,0,0,-50000000,-48000000
+Payables for capital goods,-3000000,0,2000000,-5000000,0,0,-5000000,-3000000
+Salaries and bonus payable,-7000000,40000000,41000000,-8000000,0,0,-8000000,-7000000
+Security deposits received from dealers,-2500000,0,0,-2500000,0,0,-2500000,-2500000
+Interest accrued on borrowings,-1800000,300000,0,-1500000,0,0,-1500000,-1800000
+GST TDS and PF payable,-6500000,37500000,38500000,-7500000,0,0,-7500000,-6500000
+Advances from customers (contract liabilities),-3500000,0,500000,-4000000,0,0,-4000000,-3500000
+Provision for leave encashment - current,-2800000,0,200000,-3000000,0,0,-3000000,-2800000
+Provision for warranty,-1500000,0,500000,-2000000,0,0,-2000000,-1500000
+Provision for income tax (net of advance tax),-4000000,0,1500000,-5500000,0,0,-5500000,-4000000
+Freehold land,40000000,0,0,40000000,0,0,40000000,40000000
+Factory buildings,88000000,2000000,0,90000000,0,0,90000000,88000000
+Plant and machinery,245000000,15000000,0,260000000,0,0,260000000,245000000
+Furniture and fixtures,11500000,500000,0,12000000,0,0,12000000,11500000
+Vehicles,8500000,500000,0,9000000,0,0,9000000,8500000
+Office equipment,6500000,500000,0,7000000,0,0,7000000,6500000
+Computers,12000000,2000000,0,14000000,0,0,14000000,12000000
+Accumulated depreciation - PPE,-128000000,0,22000000,-150000000,0,0,-150000000,-128000000
+Right-of-use assets - leased premises,45000000,0,0,45000000,0,0,45000000,45000000
+Accumulated depreciation - ROU,-5500000,0,3500000,-9000000,0,0,-9000000,-5500000
+Capital work in progress,9000000,3000000,0,12000000,0,0,12000000,9000000
+Computer software - ERP,7000000,1000000,0,8000000,0,0,8000000,7000000
+Accumulated amortisation - software,-4200000,0,800000,-5000000,0,0,-5000000,-4200000
+Investment in government bonds - amortised cost,10000000,0,0,10000000,0,0,10000000,10000000
+Security deposits - non current,3800000,200000,0,4000000,0,0,4000000,3800000
+Capital advances,4000000,2000000,0,6000000,0,0,6000000,4000000
+Raw materials,35000000,3000000,0,38000000,0,0,38000000,35000000
+Work in progress,12000000,2000000,0,14000000,0,0,14000000,12000000
+Finished goods,40000000,6000000,0,46000000,0,0,46000000,40000000
+Stores and spares,3500000,500000,0,4000000,0,0,4000000,3500000
+Trade receivables - considered good,101500000,570500000,560000000,112000000,0,0,112000000,101500000
+Debtors with credit balances (advances received),-1500000,10000000,10500000,-2000000,0,0,-2000000,-1500000
+Allowance for expected credit loss,-2500000,0,500000,-3000000,0,0,-3000000,-2500000
+Cash on hand,100000,1460000,1440000,120000,0,0,120000,100000
+Balance with banks - current accounts,6000000,355140000,333360000,27780000,0,0,27780000,6000000
+Fixed deposits up to three months,4000000,1000000,0,5000000,0,0,5000000,4000000
+Fixed deposits three to twelve months,5000000,1000000,0,6000000,0,0,6000000,5000000
+Loans to employees,1000000,200000,0,1200000,0,0,1200000,1000000
+Interest accrued on deposits,250000,50000,0,300000,0,0,300000,250000
+Advances to suppliers,6000000,1000000,0,7000000,0,0,7000000,6000000
+Prepaid expenses,2500000,500000,0,3000000,0,0,3000000,2500000
+GST input tax credit,8000000,1500000,0,9500000,0,0,9500000,8000000
+Sale of products,0,0,560000000,-560000000,0,0,-560000000,-520000000
+Sale of services - installation and AMC,0,0,35000000,-35000000,0,0,-35000000,-30000000
+Scrap sales,0,0,5000000,-5000000,0,0,-5000000,-4500000
+Interest income - bank deposits,0,0,1200000,-1200000,0,0,-1200000,-1100000
+Miscellaneous non-operating income,0,0,1500000,-1500000,0,0,-1500000,-1300000
+Dividend income,0,0,300000,-300000,0,0,-300000,-200000
+Foreign exchange gain,0,0,400000,-400000,0,0,-400000,-300000
+Cost of materials consumed,0,355000000,0,355000000,0,0,355000000,330000000
+Inventories at the beginning of the year - FG and WIP,0,52000000,0,52000000,0,0,52000000,48000000
+Less inventories at the end of the year - FG and WIP,0,0,60000000,-60000000,0,0,-60000000,-52000000
+Salaries wages and bonus,0,72000000,0,72000000,0,0,72000000,67000000
+Contribution to PF and ESI,0,4800000,0,4800000,0,0,4800000,4500000
+Gratuity,0,1800000,0,1800000,0,0,1800000,1600000
+Staff welfare,0,2700000,0,2700000,0,0,2700000,2500000
+Interest on term loan and cash credit,0,15500000,0,15500000,0,0,15500000,17000000
+Interest on lease liabilities,0,2600000,0,2600000,0,0,2600000,2800000
+Other borrowing costs,0,800000,0,800000,0,0,800000,900000
+Depreciation on PPE,0,22000000,0,22000000,0,0,22000000,21000000
+Depreciation on right-of-use assets,0,3500000,0,3500000,0,0,3500000,3500000
+Amortisation of software,0,800000,0,800000,0,0,800000,800000
+Allowance for expected credit loss,0,500000,0,500000,0,0,500000,300000
+Power and fuel,0,27000000,0,27000000,0,0,27000000,25000000
+Rent - short term,0,3200000,0,3200000,0,0,3200000,3000000
+Repairs and maintenance,0,9800000,0,9800000,0,0,9800000,9000000
+Insurance,0,2600000,0,2600000,0,0,2600000,2400000
+Rates and taxes,0,1900000,0,1900000,0,0,1900000,1800000
+Travelling and conveyance,0,5000000,0,5000000,0,0,5000000,4500000
+Legal and professional fees,0,3500000,0,3500000,0,0,3500000,3200000
+Payments to auditor,0,850000,0,850000,0,0,850000,800000
+CSR expenditure,0,2000000,0,2000000,0,0,2000000,1800000
+Bad debts written off,0,300000,0,300000,0,0,300000,400000
+Miscellaneous expenses,0,8200000,0,8200000,0,0,8200000,7500000
+Current tax,0,14000000,0,14000000,0,0,14000000,10500000
+Deferred tax,0,2000000,0,2000000,0,0,2000000,1200000
+Remeasurement of defined benefit plans - OCI,0,1500000,0,1500000,0,0,1500000,900000
+Income tax on remeasurement - OCI,0,0,400000,-400000,0,0,-400000,-250000

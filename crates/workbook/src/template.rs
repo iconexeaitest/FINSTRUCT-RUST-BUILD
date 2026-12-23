@@ -62,7 +62,8 @@ pub(crate) fn dropdowns(ws: &mut Worksheet, kind: Kind, from: u32, to: u32) -> R
 
 /// Heads and widths of the sixteen columns.
 pub(crate) fn heads(ws: &mut Worksheet, row: u32, left: &Format, right: &Format) -> Result<(), XlsxError> {
-    let widths = [11, 8, 24, 30, 34, 58, 44, 19, 19, 19, 20, 18, 18, 21, 20, 15];
+    // The widths of the office's own Mapped_TB, wider where eleven crore with paise would not fit.
+    let widths = [11, 7, 23, 19, 26, 40, 37, 19, 19, 19, 19, 17, 17, 20, 19, 15];
     for (c, h) in wtb::COLUMNS.iter().enumerate() {
         ws.write_with_format(row, c as u16, *h, if (7..15).contains(&c) { right } else { left })?;
         ws.set_column_width(c as u16, widths[c])?;
@@ -77,17 +78,17 @@ pub fn template(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Resu
 }
 
 fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<u8>, XlsxError> {
-    const TOP: u32 = 4;
+    // Laid out as the office's own Mapped_TB: headings in row 1, ledgers from row 2. The totals are on the sheet Checks.
+    const TOP: u32 = 1;
     let mut wb = Workbook::new();
     let mut ws = Worksheet::new();
     ws.set_name("Mapped_TB")?;
-    let title_style = base().set_font_size(14).set_bold();
-    ws.write_with_format(0, 0, title, &title_style)?;
-    ws.write_with_format(1, 0, format!("Trial balance for the year ended 31 March {year_end}, in rupees. Debit positive, credit negative or in brackets"), &base())?;
-    let head = base().set_bold().set_text_wrap().set_border_bottom(FormatBorder::Medium);
+    let head = base().set_bold().set_text_wrap().set_background_color("1A237E").set_font_color("FFFFFF").set_align(FormatAlign::VerticalCenter);
     heads(&mut ws, TOP - 1, &head, &head.clone().set_align(FormatAlign::Right))?;
     let num = base().set_num_format("#,##0.00;(#,##0.00);\"-\"");
     let input = num.clone().set_background_color("FFFAE8");
+    // A figure that is there is grouped the Indian way. What is typed later follows the settings of the computer.
+    let grouped = |v: Paise| base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
     let words = base().set_background_color("FFFAE8");
     let last = TOP + (rows.len() + 100).max(500) as u32 - 1;
     let master = Master::of(kind);
@@ -100,7 +101,12 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         }
         let x = r + 1;
         let fin = row.map_or(0, |w| w.fin);
-        ws.write_formula_with_format(r, 13, Formula::new(format!("=ROUND(N(K{x})+N(L{x})-N(M{x}),2)")).set_result((fin as f64 / 100.0).to_string()), &num)?;
+        ws.write_formula_with_format(
+            r,
+            13,
+            Formula::new(format!("=ROUND(N(K{x})+N(L{x})-N(M{x}),2)")).set_result((fin as f64 / 100.0).to_string()),
+            &if row.is_some() { grouped(fin) } else { num.clone() },
+        )?;
         let Some(w) = row else {
             for c in [5, 6, 15] {
                 ws.write_blank(r, c, &words)?;
@@ -115,23 +121,11 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         for (c, v) in [(7, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book)), (11, Some(w.file_adj[0] + w.our_adj[0])), (12, Some(w.file_adj[1] + w.our_adj[1])), (14, Some(w.py))]
         {
             match v {
-                Some(v) => ws.write_with_format(r, c, v as f64 / 100.0, &input)?,
+                Some(v) => ws.write_with_format(r, c, v as f64 / 100.0, &grouped(v).set_background_color("FFFAE8"))?,
                 None => ws.write_blank(r, c, &input)?,
             };
         }
         ws.write_string_with_format(r, 15, &w.flow, &words)?;
-    }
-    // The totals stand above the headings, so that reading the file back passes over them.
-    ws.write_with_format(TOP - 2, 6, "Total. Final closing must be nil", &base().set_bold())?;
-    let t = wtb::totals(rows);
-    for (i, c) in (7u16..15).enumerate() {
-        let n = col_name(c);
-        ws.write_formula_with_format(
-            TOP - 2,
-            c,
-            Formula::new(format!("=ROUND(SUM({n}{}:{n}{}),2)", TOP + 1, last + 1)).set_result((t[i] as f64 / 100.0).to_string()),
-            &num.clone().set_bold(),
-        )?;
     }
     dropdowns(&mut ws, kind, TOP, last)?;
     // A balance without a mapping stands out, as in the office's own tool.
@@ -139,11 +133,58 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         .set_rule(format!("=AND($F{0}=\"\",N($K{0})<>0)", TOP + 1).as_str())
         .set_format(Format::new().set_background_color("F8D7DA"));
     ws.add_conditional_format(TOP, 5, last, 6, &red)?;
-    ws.set_freeze_panes(TOP, 7)?;
-    ws.set_landscape();
+    ws.set_freeze_panes(TOP, 6)?;
+    ws.set_repeat_rows(0, 0)?;
+    ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0);
     wb.push_worksheet(ws);
+    wb.push_worksheet(checks(title, year_end, rows, TOP + 1, last + 1)?);
     wb.push_worksheet(master_sheet(kind)?);
     wb.save_to_buffer()
+}
+
+/// The controls of the trial balance, worked out as it is filled in.
+fn checks(title: &str, year_end: i32, rows: &[WtbRow], from: u32, to: u32) -> Result<Worksheet, XlsxError> {
+    let mut ws = Worksheet::new();
+    ws.set_name("Checks")?;
+    let (bold, num) = (base().set_bold(), base().set_num_format("#,##0.00;(#,##0.00);\"-\""));
+    ws.write_with_format(0, 0, title, &base().set_font_size(14).set_bold())?;
+    ws.write_with_format(1, 0, format!("Trial balance for the year ended 31 March {year_end}, in rupees. Debit positive, credit negative"), &base())?;
+    for (c, h) in ["Control", "Amount", "Must be"].iter().enumerate() {
+        ws.write_with_format(3, c as u16, *h, &bold.clone().set_border_bottom(FormatBorder::Medium))?;
+    }
+    let t = wtb::totals(rows);
+    let sum = |c: &str| format!("SUM(Mapped_TB!{c}{from}:{c}{to})");
+    let away = rows.iter().filter(|r| !wtb::leads(r)).count() as i64 * 100;
+    let col = |c: &str| format!("Mapped_TB!{c}{from}:{c}{to}");
+    let unmapped = rows.iter().filter(|r| r.code.is_empty() && r.book != 0).count() as i64 * 100;
+    let list = [
+        ("Opening Balance, total", format!("=ROUND({},2)", sum("H")), t[0], "Nil"),
+        ("Debit Transactions less Credit Transactions", format!("=ROUND({}-{},2)", sum("I"), sum("J")), t[1] - t[2], "Nil"),
+        ("Closing Bal (Book), total", format!("=ROUND({},2)", sum("K")), t[3], "Nil"),
+        ("Adj Debit less Adj Credit", format!("=ROUND({}-{},2)", sum("L"), sum("M")), t[4] - t[5], "Nil"),
+        ("FINAL CLOSING (CY), total", format!("=ROUND({},2)", sum("N")), t[6], "Nil"),
+        ("Prev Year Figure, total", format!("=ROUND({},2)", sum("O")), t[7], "Nil"),
+        (
+            "Ledgers where opening + debit \u{2212} credit is not the closing in the books",
+            format!("=SUMPRODUCT((({h}<>\"\")+({i}<>\"\")+({j}<>\"\")>0)*(ABS({h}+{i}-{j}-{k})>0.004))", h = col("H"), i = col("I"), j = col("J"), k = col("K")),
+            away,
+            "Nil",
+        ),
+        ("Ledgers with a balance and no mapping", format!("=SUMPRODUCT(({}=\"\")*({}<>0))", col("F"), col("K")), unmapped, "Nil"),
+    ];
+    for (i, (what, f, v, must)) in list.iter().enumerate() {
+        let r = 4 + i as u32;
+        ws.write_with_format(r, 0, *what, &base())?;
+        ws.write_formula_with_format(r, 1, Formula::new(f).set_result((*v as f64 / 100.0).to_string()), &if i < 6 { num.clone() } else { base().set_num_format("0;-0;\"-\"") })?;
+        ws.write_with_format(r, 2, *must, &base())?;
+    }
+    if let Some(t) = wtb::lacks_text(rows) {
+        ws.write_with_format(13, 0, format!("{t}. Fill them in on Mapped_TB, columns H, I and J, and bring the file back on C2"), &base())?;
+    }
+    ws.set_column_width(0, 70)?;
+    ws.set_column_width(1, 20)?;
+    ws.set_column_width(2, 10)?;
+    Ok(ws)
 }
 
 /// Fills in the results of formulas that a workbook was saved without. Other files come back as they are.
@@ -179,6 +220,9 @@ impl Writer<'_> {
         let mut ws = Worksheet::new();
         ws.set_name("Trial_Balance")?;
         self.header(&mut ws, "Mapped trial balance, in rupees (debit positive, credit in brackets)", false)?;
+        if let Some(t) = Some(self.books.moves_note.as_str()).filter(|t| !t.is_empty()).or(wtb::lacks_text(&self.tb)) {
+            ws.write_with_format(2, 0, t, &self.st.sub)?;
+        }
         heads(&mut ws, 3, &self.st.head, &self.st.head_num)?;
         let end = TB_TOP + (self.tb.len() + SPARE) as u32;
         for r in TB_TOP..end {
@@ -207,6 +251,11 @@ impl Writer<'_> {
             // Names come from client files. Written as text, so a name that starts with "=" stays a name.
             ws.write_string_with_format(r, 6, &w.name, &base())?;
             for (c, v) in [(7u16, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book))] {
+                // Closing follows from opening and transactions, as long as they lead to it.
+                if c == 10 && wtb::leads(w) && w.dr.or(w.cr).or(w.open).is_some() {
+                    ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &format!("=ROUND(N(H{x})+N(I{x})-N(J{x}),2)")), &num(w.book, false))?;
+                    continue;
+                }
                 match v {
                     Some(v) => ws.write_with_format(r, c, v as f64 / 100.0, &num(v, true))?,
                     None => ws.write_blank(r, c, &self.st.input)?,
@@ -234,7 +283,7 @@ impl Writer<'_> {
                 &num(v, false).set_bold().set_border_top(FormatBorder::Thin),
             )?;
         }
-        ws.set_freeze_panes(4, 7)?;
+        ws.set_freeze_panes(4, 6)?;
         ws.set_repeat_rows(0, 3)?;
         ws.set_landscape();
         wb.push_worksheet(ws);

@@ -572,3 +572,33 @@ async fn the_udin_and_the_ca_stand_below_every_statement() {
     small(&o, z, SMALL).await;
     assert!(o.act(&o.checker, "udin", json!({"year": z, "udin": "26012345ABCDEF1234"})).await.unwrap_err().1.contains("already used"));
 }
+
+#[tokio::test]
+async fn the_working_trial_balance_runs_from_opening_to_final_closing() {
+    let o = Office::new("v3-moves").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let row = |v: &Value, n: &str| v["wtb"].as_array().unwrap().iter().find(|r| r["name"] == n).unwrap().clone();
+    let before = o.year(y).await;
+    assert_eq!(before["wtb_lacks"], json!([true, true]));
+    assert!(o.act(&o.checker, "fill_moves", json!({"year": y})).await.is_err(), "only the preparer fills in");
+    o.act(&o.maker, "fill_moves", json!({"year": y})).await.unwrap();
+    let v = o.year(y).await;
+    // Last year's profit of 2,00,000 goes to the retained earnings, so that the openings come to nil.
+    assert_eq!(row(&v, "Retained earnings")["open"], -300_000_00);
+    assert_eq!((row(&v, "Sales")["open"].clone(), row(&v, "Sales")["cr"].clone()), (json!(0), json!(1_000_000_00)));
+    assert_eq!((row(&v, "Customers")["open"].clone(), row(&v, "Customers")["dr"].clone()), (json!(500_000_00), json!(100_000_00)));
+    let t: Vec<i64> = v["wtb_totals"].as_array().unwrap().iter().map(|x| x.as_i64().unwrap()).collect();
+    assert_eq!((t[0], t[1] - t[2], t[3], t[6]), (0, 0, 0, 0));
+    for r in v["wtb"].as_array().unwrap() {
+        let n = |k: &str| r[k].as_i64().unwrap();
+        assert_eq!(n("open") + n("dr") - n("cr"), n("book"), "{r}");
+        assert_eq!(n("fin"), row(&before, r["name"].as_str().unwrap())["fin"].as_i64().unwrap(), "no figure moves");
+    }
+    assert!(v["wtb_note"].as_str().unwrap().contains("net movement"));
+    assert!(o.act(&o.maker, "fill_moves", json!({"year": y})).await.is_err(), "nothing left to fill in");
+    // A later file with closing balances only keeps the openings and asks for the transactions again.
+    o.bring_in(y, "small.csv", csv(SMALL)).await;
+    let v = o.year(y).await;
+    assert_eq!((v["wtb_lacks"].clone(), row(&v, "Customers")["open"].clone()), (json!([false, true]), json!(500_000_00)));
+}

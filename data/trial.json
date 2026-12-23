@@ -663,11 +663,13 @@
   "title": "See the working trial balance",
   "who": "Preparer",
   "do": [
-   "Confirm the heads on M1, then open W1. Choose Full view.",
+   "On H1, open the sample company, accept its trial balance and confirm the heads on M1. Open W1, then choose Full view.",
    "Choose Save as Excel, change one mapping from the list in the file, and read the file back on C2."
   ],
   "see": [
-   "All sixteen columns are there. Final closing is closing in the books plus adjustment debit less adjustment credit.",
+   "Every ledger runs from opening balance through debit and credit transactions to closing in the books, then through the adjustments to final closing. The controls below the table are all ticked.",
+   "Full view adds the columns that the mapping fills: sixteen in all.",
+   "For a trial balance with closing balances only, W1 says what is missing and offers to fill it in from last year.",
    "Columns A to E follow the mapping."
   ],
   "pictures": [

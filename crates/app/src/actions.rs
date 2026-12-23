@@ -51,7 +51,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "client_save" | "year_new" | "year_next" | "sample" | "rule" | "type_save" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" | "type_approve" => (Reviewer, false),
-        "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "tally_tb" | "zoho_tb" | "zoho_reports"
+        "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "fill_moves" | "tally_tb" | "zoho_tb" | "zoho_reports"
         | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "entry_passed"
         | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" | "openings_why" | "work_open"
         | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save" | "policy_drop" | "branch_mode" | "branch_add"
@@ -460,6 +460,12 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             touch(c, id)?;
             log("Entry drafted", format!("E-{no:02}, last year's entry that the client did not pass"))?;
             Ok(json!({"no": no}))
+        }
+        "fill_moves" => {
+            let note = intake::fill_moves(c, &u.name, &load(c, id)?)?;
+            touch(c, id)?;
+            log("Opening balances and movements filled in", note)?;
+            Ok(json!({}))
         }
         "openings_why" => {
             let y = load(c, id)?;
