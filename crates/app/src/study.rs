@@ -244,7 +244,7 @@ pub fn paper(c: &Connection, y: &Year) -> Res<Vec<u8>> {
         }
         blocks.push(say(format!("Quoted by {}, {}", text("by"), text("at")), Style::Italic));
     }
-    let doc = Doc { blocks, own: Vec::new() };
+    let doc = Doc { blocks, ..Default::default() };
     finstruct_reports::docx(&doc, "Provisions quoted", &y.client.name, y.locked.is_none().then_some("DRAFT, year not signed"))
 }
 

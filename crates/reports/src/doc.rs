@@ -71,6 +71,9 @@ pub struct Own {
 pub struct Doc {
     pub blocks: Vec<Block>,
     pub own: Vec<Own>,
+    /// Printed across the page, for tables with many columns.
+    #[serde(default)]
+    pub wide: bool,
 }
 
 /// The key a paragraph's own wording is kept under. It follows the standard text, so when a figure or an answer changes
@@ -81,43 +84,43 @@ pub fn own_key(kind: &str, standard: &str) -> String {
 }
 
 impl Doc {
-    pub(crate) fn title(&mut self, text: impl Into<String>) {
+    pub fn title(&mut self, text: impl Into<String>) {
         self.blocks.push(Block::Title { text: text.into(), listed: false });
     }
     /// The title of an annexure, on a page of its own.
-    pub(crate) fn annexure(&mut self, text: impl Into<String>) {
+    pub fn annexure(&mut self, text: impl Into<String>) {
         self.blocks.push(Block::Break);
         self.blocks.push(Block::Title { text: text.into(), listed: true });
     }
-    pub(crate) fn heading(&mut self, text: impl Into<String>) {
+    pub fn heading(&mut self, text: impl Into<String>) {
         self.blocks.push(Block::Heading { level: 1, text: text.into() });
     }
-    pub(crate) fn sub(&mut self, text: impl Into<String>) {
+    pub fn sub(&mut self, text: impl Into<String>) {
         self.blocks.push(Block::Heading { level: 2, text: text.into() });
     }
-    pub(crate) fn para(&mut self, text: impl Into<String>) {
+    pub fn para(&mut self, text: impl Into<String>) {
         self.styled(text, Style::Plain);
     }
-    pub(crate) fn styled(&mut self, text: impl Into<String>, style: Style) {
+    pub fn styled(&mut self, text: impl Into<String>, style: Style) {
         let text = text.into();
         if !text.is_empty() {
             self.blocks.push(Block::Para { text, level: 0, style });
         }
     }
-    pub(crate) fn inner(&mut self, text: impl Into<String>, level: u8) {
+    pub fn inner(&mut self, text: impl Into<String>, level: u8) {
         self.blocks.push(Block::Para { text: text.into(), level, style: Style::Plain });
     }
-    pub(crate) fn item(&mut self, mark: impl Into<String>, text: impl Into<String>, level: u8) {
+    pub fn item(&mut self, mark: impl Into<String>, text: impl Into<String>, level: u8) {
         self.blocks.push(Block::Item { mark: mark.into(), text: text.into(), level, style: Style::Plain });
     }
-    pub(crate) fn bold_item(&mut self, mark: impl Into<String>, text: impl Into<String>) {
+    pub fn bold_item(&mut self, mark: impl Into<String>, text: impl Into<String>) {
         self.blocks.push(Block::Item { mark: mark.into(), text: text.into(), level: 0, style: Style::Bold });
     }
-    pub(crate) fn sign(&mut self, left: Vec<String>, right: Vec<String>) {
+    pub fn sign(&mut self, left: Vec<String>, right: Vec<String>) {
         self.blocks.push(Block::Sign { left, right });
     }
     /// A person's words: each line a paragraph, and lines with " | " a table whose first row is the heading.
-    pub(crate) fn words(&mut self, text: &str, level: u8) {
+    pub fn words(&mut self, text: &str, level: u8) {
         let mut rows: Vec<Vec<String>> = Vec::new();
         for l in crate::lines(text).into_iter().map(Some).chain([None]) {
             if let Some(l) = l.as_ref().filter(|l| l.contains(" | ")) {

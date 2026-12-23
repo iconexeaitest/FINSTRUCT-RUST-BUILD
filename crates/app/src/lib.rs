@@ -1,11 +1,15 @@
 //! FinStruct behind its screens: the database, the rules on who may do what, and the routes.
 pub mod actions;
 pub mod ai;
+pub mod branches;
 pub mod db;
+pub mod files;
 pub mod intake;
 pub mod model;
 pub mod people;
 pub mod place;
+pub mod policies;
+pub mod ratios;
 pub mod reports;
 pub mod secrets;
 pub mod settings;

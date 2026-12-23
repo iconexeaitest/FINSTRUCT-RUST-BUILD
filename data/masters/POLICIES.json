@@ -1,0 +1,301 @@
+[
+ {
+  "id": "basis",
+  "title": "Basis of preparation",
+  "when": [],
+  "ind": "These statements are prepared under the Indian Accounting Standards (Ind AS) notified under section 133 of the Companies Act, 2013 and follow Division II of Schedule III. They are on the accrual basis and at historical cost, except for items that a standard requires at fair value. The accounts are kept on the footing that the business will continue.",
+  "other": "These statements are prepared at historical cost, on the accrual basis and as a going concern, and follow the Accounting Standards that apply to the entity. The policies are the same as last year unless a note says otherwise.",
+  "source_ind": "Ind AS 1; Ind AS 8",
+  "source_other": "AS 1"
+ },
+ {
+  "id": "estimates",
+  "title": "Judgements and estimates",
+  "when": [],
+  "ind": "Some amounts rest on judgement: useful lives, expected credit losses, employee obligations, lease terms, and whether deferred tax can be recovered. They are reviewed at each reporting date. A change in an estimate is recognised in the period of the change and in later periods.",
+  "other": "Some amounts are estimates made on the facts known when the accounts were finalised. A difference between an estimate and the result is recognised in the period in which the result is known.",
+  "source_ind": "Ind AS 1; Ind AS 8",
+  "source_other": "AS 1; AS 5"
+ },
+ {
+  "id": "current",
+  "title": "Current and non-current items",
+  "when": [],
+  "ind": "An asset or a liability is current when it is expected to be realised or settled within twelve months of the reporting date or in the normal operating cycle, which is taken as twelve months. Deferred tax is always non-current.",
+  "other": "An asset or a liability is current when it is expected to be realised or settled within twelve months of the balance sheet date or in the normal operating cycle, which is taken as twelve months.",
+  "source_ind": "Ind AS 1; Schedule III, Division II",
+  "source_other": "Schedule III, Division I"
+ },
+ {
+  "id": "revenue",
+  "title": "Revenue",
+  "when": [
+   "revenue from operations",
+   "sale of",
+   "fees",
+   "income from operations"
+  ],
+  "ind": "Revenue from contracts with customers is recognised when control of the goods or services passes to the customer, at the price the entity expects to receive, less discounts, rebates and returns. Goods and services tax collected is not part of revenue.",
+  "other": "Revenue from goods is recognised when their significant risks and rewards pass to the buyer, and revenue from services as the service is performed, provided there is no major doubt about collection. Goods and services tax collected is not part of revenue.",
+  "source_ind": "Ind AS 115",
+  "source_other": "AS 9"
+ },
+ {
+  "id": "otherincome",
+  "title": "Interest, dividend and other income",
+  "when": [
+   "other income",
+   "interest income",
+   "dividend"
+  ],
+  "ind": "Interest is recognised by the effective interest method. A dividend is recognised when the right to receive it is established.",
+  "other": "Interest is recognised on a time basis, on the amount outstanding and the rate that applies. A dividend is recognised when the right to receive it is established.",
+  "source_ind": "Ind AS 109",
+  "source_other": "AS 9; AS 13"
+ },
+ {
+  "id": "ppe",
+  "title": "Property, plant and equipment, and depreciation",
+  "when": [
+   "property, plant",
+   "fixed assets",
+   "tangible assets",
+   "plant and machinery",
+   "furniture"
+  ],
+  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over the useful lives in Schedule II to the Companies Act, 2013 or, where the management's technical estimate differs, over the lives given in the note. Residual value does not exceed five per cent of cost.",
+  "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the method and at the lives or rates given in the note.",
+  "source_ind": "Ind AS 16; Schedule II",
+  "source_other": "AS 10; Schedule II for companies"
+ },
+ {
+  "id": "cwip",
+  "title": "Capital work in progress",
+  "when": [
+   "capital work"
+  ],
+  "ind": "Assets that are not ready for their intended use are carried at cost as capital work in progress and are not depreciated.",
+  "other": "Assets that are not ready for their intended use are carried at cost as capital work in progress and are not depreciated.",
+  "source_ind": "Ind AS 16",
+  "source_other": "AS 10"
+ },
+ {
+  "id": "intangible",
+  "title": "Intangible assets",
+  "when": [
+   "intangible",
+   "goodwill",
+   "software"
+  ],
+  "ind": "Intangible assets with a finite life are carried at cost less amortisation and impairment, and are amortised on a straight-line basis over their useful lives. Goodwill is not amortised; it is tested for impairment every year.",
+  "other": "Intangible assets are carried at cost less amortisation and impairment, and are amortised on a systematic basis over the best estimate of their useful lives.",
+  "source_ind": "Ind AS 38; Ind AS 36",
+  "source_other": "AS 26"
+ },
+ {
+  "id": "investmentproperty",
+  "title": "Investment property",
+  "when": [
+   "investment property"
+  ],
+  "ind": "Investment property is carried at cost less accumulated depreciation and impairment. Its fair value is given in the note.",
+  "other": "Investment property is carried at cost less depreciation and impairment.",
+  "source_ind": "Ind AS 40",
+  "source_other": "AS 13"
+ },
+ {
+  "id": "lease",
+  "title": "Leases",
+  "when": [
+   "right-of-use",
+   "right of use",
+   "lease liabilit",
+   "rent"
+  ],
+  "ind": "As a lessee, the entity recognises a right-of-use asset and a lease liability at the start of a lease. The liability is the present value of the payments still to be made, at the rate implicit in the lease or, where that is not known, the incremental borrowing rate. The asset is depreciated over the lease term. Payments on short-term leases and on assets of low value are an expense on a straight-line basis.",
+  "other": "Payments under an operating lease are an expense on a straight-line basis over the lease term. An asset taken on finance lease is recognised at the lower of its fair value and the present value of the minimum payments.",
+  "source_ind": "Ind AS 116",
+  "source_other": "AS 19"
+ },
+ {
+  "id": "impairment",
+  "title": "Impairment of assets other than financial assets",
+  "when": [
+   "impairment"
+  ],
+  "ind": "At each reporting date the entity looks for signs that an asset may be impaired. Where there is one, the asset is written down to its recoverable amount, which is the higher of value in use and fair value less costs of disposal. A loss, other than on goodwill, is reversed when the estimate improves.",
+  "other": "At each balance sheet date the entity looks for signs that an asset may be impaired. Where there is one, the asset is written down to its recoverable amount. The loss is reversed when the estimate improves.",
+  "source_ind": "Ind AS 36",
+  "source_other": "AS 28"
+ },
+ {
+  "id": "inventory",
+  "title": "Inventories",
+  "when": [
+   "inventor",
+   "stock-in-trade",
+   "stock in trade",
+   "raw material"
+  ],
+  "ind": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. The formula used, FIFO or weighted average, is the one stated in the note.",
+  "other": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. The formula used, FIFO or weighted average, is the one stated in the note.",
+  "source_ind": "Ind AS 2",
+  "source_other": "AS 2"
+ },
+ {
+  "id": "financial",
+  "title": "Financial instruments",
+  "when": [
+   "investments",
+   "trade receivables",
+   "financial assets",
+   "loans",
+   "borrowings"
+  ],
+  "ind": "Financial assets are classified by the business model in which they are held and by their cash flows: at amortised cost, at fair value through other comprehensive income, or at fair value through profit or loss. Financial liabilities are at amortised cost by the effective interest method, with transaction costs spread over the term. An asset is derecognised when the right to its cash flows ends or is transferred with substantially all risks and rewards.",
+  "other": "",
+  "source_ind": "Ind AS 32; Ind AS 109; Ind AS 113",
+  "source_other": ""
+ },
+ {
+  "id": "ecl",
+  "title": "Trade receivables and expected credit loss",
+  "when": [
+   "trade receivable",
+   "debtor"
+  ],
+  "ind": "Trade receivables are recognised at the transaction price. The loss allowance is measured at lifetime expected credit losses with a provision matrix based on past defaults, adjusted for what is known about the future.",
+  "other": "Trade receivables are carried at their original amount less a provision for debts that are considered doubtful. A debt is written off when there is no prospect of recovery.",
+  "source_ind": "Ind AS 109, section 5.5",
+  "source_other": "AS 4; AS 29"
+ },
+ {
+  "id": "investments",
+  "title": "Investments",
+  "when": [
+   "investment"
+  ],
+  "ind": "Investments in subsidiaries, associates and joint ventures are carried at cost less impairment in these separate statements.",
+  "other": "Long-term investments are carried at cost less any decline that is not temporary. Current investments are carried at the lower of cost and fair value, item by item or by category.",
+  "source_ind": "Ind AS 27",
+  "source_other": "AS 13"
+ },
+ {
+  "id": "borrowcost",
+  "title": "Borrowings and borrowing costs",
+  "when": [
+   "borrowing",
+   "finance cost",
+   "interest expense",
+   "loan"
+  ],
+  "ind": "Borrowings are recognised at fair value less transaction costs and then at amortised cost. Borrowing costs that belong to an asset which takes a substantial time to get ready are part of its cost. Others are an expense when they are incurred.",
+  "other": "Borrowing costs that belong to an asset which takes a substantial time to get ready are part of its cost. Others are an expense when they are incurred.",
+  "source_ind": "Ind AS 23; Ind AS 109",
+  "source_other": "AS 16"
+ },
+ {
+  "id": "employee",
+  "title": "Employee benefits",
+  "when": [
+   "employee",
+   "gratuity",
+   "salaries",
+   "leave encashment",
+   "provident"
+  ],
+  "ind": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity is a defined benefit: the obligation is valued by an actuary by the projected unit credit method, service and interest cost go to profit and loss, and remeasurements to other comprehensive income. Other long-term benefits are valued in the same way, with remeasurements in profit and loss.",
+  "other": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity and other long-term benefits are provided on the basis stated in the note, and actuarial gains and losses go to profit and loss.",
+  "source_ind": "Ind AS 19",
+  "source_other": "AS 15"
+ },
+ {
+  "id": "sharepay",
+  "title": "Share-based payments",
+  "when": [
+   "share options",
+   "share based",
+   "share-based",
+   "employee stock"
+  ],
+  "ind": "Options given to employees are measured at fair value on the grant date. The cost is recognised over the vesting period, with a matching credit in equity, for the number of options expected to vest.",
+  "other": "The cost of options given to employees is recognised over the vesting period by the method stated in the note.",
+  "source_ind": "Ind AS 102",
+  "source_other": "ICAI Guidance Note on share-based payments"
+ },
+ {
+  "id": "fx",
+  "title": "Foreign currency",
+  "when": [
+   "foreign exchange",
+   "exchange difference",
+   "exchange gain",
+   "foreign currency"
+  ],
+  "ind": "A transaction in foreign currency is recorded at the rate on its date. Monetary items are restated at the closing rate. The differences go to profit and loss, except those a standard takes to other comprehensive income.",
+  "other": "A transaction in foreign currency is recorded at the rate on its date. Monetary items are restated at the closing rate and the differences go to profit and loss.",
+  "source_ind": "Ind AS 21",
+  "source_other": "AS 11"
+ },
+ {
+  "id": "grant",
+  "title": "Government grants",
+  "when": [
+   "government grant",
+   "deferred income",
+   "subsid"
+  ],
+  "ind": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is deferred income, taken to profit and loss over the life of the asset. A grant for expenses is income in the period of those expenses.",
+  "other": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is deferred income, or is deducted from the cost of the asset, as stated in the note.",
+  "source_ind": "Ind AS 20",
+  "source_other": "AS 12"
+ },
+ {
+  "id": "tax",
+  "title": "Income tax",
+  "when": [
+   "tax"
+  ],
+  "ind": "Tax expense is current and deferred tax. Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on temporary differences between the carrying amounts and the tax bases, at the rates enacted by the reporting date. A deferred tax asset is recognised only to the extent that taxable profit to use it is probable. Tax on an item of other comprehensive income goes with the item.",
+  "other": "Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on timing differences at the rates enacted by the balance sheet date. A deferred tax asset is recognised only with reasonable certainty, and with virtual certainty where there are unabsorbed losses or depreciation.",
+  "source_ind": "Ind AS 12",
+  "source_other": "AS 22"
+ },
+ {
+  "id": "provision",
+  "title": "Provisions and contingent liabilities",
+  "when": [
+   "provision",
+   "contingent"
+  ],
+  "ind": "A provision is recognised when there is a present obligation from a past event, an outflow is probable and the amount can be estimated reliably. It is discounted where the effect is material. A contingent liability is disclosed and not recognised, unless an outflow is remote.",
+  "other": "A provision is recognised when there is a present obligation from a past event, an outflow is probable and the amount can be estimated reliably. It is not discounted. A contingent liability is disclosed, unless an outflow is remote.",
+  "source_ind": "Ind AS 37",
+  "source_other": "AS 29"
+ },
+ {
+  "id": "eps",
+  "title": "Earnings per share",
+  "when": [
+   "equity share capital",
+   "share capital"
+  ],
+  "ind": "Basic earnings per share is the profit for equity shareholders divided by the weighted average number of equity shares of the year. Diluted earnings per share also counts shares that could be issued.",
+  "other": "Basic earnings per share is the profit for equity shareholders divided by the weighted average number of equity shares of the year. Diluted earnings per share also counts shares that could be issued.",
+  "source_ind": "Ind AS 33",
+  "source_other": "AS 20"
+ },
+ {
+  "id": "cash",
+  "title": "Cash and cash equivalents",
+  "when": [
+   "cash and cash",
+   "cash and bank",
+   "bank balance"
+  ],
+  "ind": "Cash and cash equivalents are cash, bank balances and deposits that mature within three months of being made. The cash flow statement follows the indirect method.",
+  "other": "Cash and cash equivalents are cash, bank balances and deposits that mature within three months of being made.",
+  "source_ind": "Ind AS 7",
+  "source_other": "AS 3"
+ }
+]

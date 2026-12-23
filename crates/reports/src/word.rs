@@ -5,8 +5,9 @@ use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 
 const W: &str = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-/// The width between the margins, in twentieths of a point.
+/// The width between the margins, in twentieths of a point: upright and across.
 const WIDTH: u32 = 9026;
+const ACROSS: u32 = 13958;
 
 fn esc(s: &str) -> String {
     let mut out = String::with_capacity(s.len());
@@ -74,9 +75,9 @@ fn cell(width: u32, props: &str, inner: &str) -> String {
     format!(r#"<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{props}</w:tcPr>{inner}</w:tc>"#)
 }
 
-fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize]) -> String {
+fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32) -> String {
     let whole: u32 = widths.iter().sum::<u32>().max(1);
-    let w: Vec<u32> = widths.iter().map(|x| x * WIDTH / whole).collect();
+    let w: Vec<u32> = widths.iter().map(|x| x * width / whole).collect();
     let line = r#"w:val="single" w:sz="4" w:space="0" w:color="808080""#;
     let mut t = String::from(r#"<w:tbl><w:tblPr>"#);
     t.push_str(&format!(r#"<w:tblW w:w="{}" w:type="dxa"/><w:tblBorders>"#, w.iter().sum::<u32>()));
@@ -86,13 +87,18 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
     t.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>"#);
     w.iter().for_each(|x| t.push_str(&format!(r#"<w:gridCol w:w="{x}"/>"#)));
     t.push_str("</w:tblGrid>");
+        // Many columns need smaller figures.
+    let small = match head.len() {
+        0..=5 => String::new(),
+        n => format!(r#"<w:rPr><w:sz w:val="{0}"/><w:szCs w:val="{0}"/></w:rPr>"#, if n <= 8 { 18 } else if n <= 11 { 16 } else { 13 }),
+    };
     let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
         let keep = if keep { "<w:keepNext/>" } else { "" };
         t.push_str(if top { "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
         for (i, c) in cells.iter().enumerate() {
             let side = if figures.contains(&i) { "right" } else { "left" };
             let fill = if top { r#"<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>"# } else { "" };
-            let p = para(&format!(r#"<w:pStyle w:val="Cell"/>{keep}<w:jc w:val="{side}"/>"#), &runs(c, top || strong, false));
+            let p = para(&format!(r#"<w:pStyle w:val="Cell"/>{keep}<w:jc w:val="{side}"/>"#), &sized(runs(c, top || strong, false), &small));
             t.push_str(&cell(w[i], fill, &p));
         }
         t.push_str("</w:tr>");
@@ -104,6 +110,14 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
     }
     t.push_str("</w:tbl>");
     t + &para(r#"<w:spacing w:after="60"/>"#, "")
+}
+
+/// The runs of a cell in a smaller size.
+fn sized(runs: String, size: &str) -> String {
+    if size.is_empty() {
+        return runs;
+    }
+    runs.replace("</w:rPr>", &size.replace("<w:rPr>", ""))
 }
 
 fn sign(left: &[String], right: &[String]) -> String {
@@ -175,7 +189,7 @@ fn body(doc: &Doc) -> String {
                     &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
                 )
             }
-            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold),
+            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }),
             Block::Sign { left, right } => sign(left, right),
             Block::Contents => contents(doc),
             Block::Break => para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
@@ -245,8 +259,9 @@ pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Resul
         (
             "word/document.xml",
             format!(
-                r#"{xml}<w:document xmlns:w="{W}" xmlns:r="{rel}"><w:body>{}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"#,
-                body(doc)
+                r#"{xml}<w:document xmlns:w="{W}" xmlns:r="{rel}"><w:body>{}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/>{}<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"#,
+                body(doc),
+                if doc.wide { r#"<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>"# } else { r#"<w:pgSz w:w="11906" w:h="16838"/>"# }
             ),
         ),
     ];

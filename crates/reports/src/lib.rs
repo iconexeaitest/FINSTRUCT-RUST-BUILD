@@ -8,6 +8,8 @@ pub mod decide;
 pub mod doc;
 mod notice;
 pub mod opinion;
+pub mod pdf;
+pub mod statements;
 mod word;
 
 use doc::Doc;
@@ -18,6 +20,7 @@ use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
+pub use pdf::pdf;
 pub use word::docx;
 
 #[derive(Deserialize, Serialize, Clone, Copy, Debug, PartialEq, Eq)]

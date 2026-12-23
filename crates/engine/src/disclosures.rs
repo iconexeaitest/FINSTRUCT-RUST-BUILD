@@ -300,7 +300,9 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sh
         parties(b),
     );
     let h = Heads::div2();
-    put("Ratios", &[("Current assets", &h.current_assets, 1), ("Less: current liabilities", &h.current_liabilities, 1)], Some("Working capital"), vec![ratios(b, live, &h)]);
+    if !b.ratios_left_out() {
+        put("Ratios", &[("Current assets", &h.current_assets, 1), ("Less: current liabilities", &h.current_liabilities, 1)], Some("Working capital"), vec![ratios(b, live, &h)]);
+    }
     let own = custom(b);
     if !own.is_empty() {
         put("Other disclosures", &[], None, own);

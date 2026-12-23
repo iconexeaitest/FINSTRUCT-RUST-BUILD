@@ -2,8 +2,10 @@
 //! written once and recalculated, each cell is compared with the engine, and the results are then stored
 //! in a second writing so that viewers that do not calculate still show figures.
 mod papers;
+mod plain;
 mod template;
 pub use papers::Paper;
+pub use plain::{lists, List};
 pub use template::{template, values};
 
 use calamine::{Data, Reader};

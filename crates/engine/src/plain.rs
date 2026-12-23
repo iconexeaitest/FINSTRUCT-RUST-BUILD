@@ -354,7 +354,7 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
     if b.format.is_company() || b.format == Format::Llp {
         put("Related party disclosures", disclosures::parties(b));
     }
-    if b.format == Format::Div1 {
+    if b.format == Format::Div1 && !b.ratios_left_out() {
         put("Ratios", vec![disclosures::ratios(b, live, &Heads::div1())]);
     }
     let own = disclosures::custom(b);

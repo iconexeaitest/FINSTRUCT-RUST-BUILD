@@ -1,6 +1,6 @@
 //! What the statements are built from.
 use crate::master::{Category, Format, Master};
-use crate::money::{show, Paise, Unit};
+use crate::money::{div_round, show, Paise, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 
@@ -104,7 +104,42 @@ impl Default for Look {
     }
 }
 
+impl Look {
+    /// A figure as the statements print it in a unit: rounded half away from zero, grouped, with brackets or a minus sign.
+    pub fn text(&self, unit: Unit, v: Paise) -> String {
+        let ten = 10_i64.pow(u32::from(self.decimals.min(2)));
+        let h = div_round(v, unit.rupees() * 100 / ten).abs();
+        // `show` groups the Indian way and prints two decimals.
+        let whole = show(h / ten * 100);
+        let whole = whole.trim_end_matches(".00");
+        let whole = if unit == Unit::Million { western(h / ten) } else { whole.to_string() };
+        let t = if ten == 1 { whole } else { format!("{whole}.{:0w$}", h % ten, w = usize::from(self.decimals)) };
+        match (h, v < 0) {
+            (0, _) if self.zero => t,
+            (0, _) => "–".into(),
+            (_, true) if self.minus => format!("-{t}"),
+            (_, true) => format!("({t})"),
+            _ => t,
+        }
+    }
+}
+
+fn western(v: i64) -> String {
+    let s = v.to_string();
+    let first = (s.len() - 1) % 3 + 1;
+    let mut out = s[..first].to_string();
+    for i in (first..s.len()).step_by(3) {
+        out.push(',');
+        out.push_str(&s[i..i + 3]);
+    }
+    out
+}
+
 impl Books {
+    /// The client's answer to "Do you want to print ratios?" was no.
+    pub fn ratios_left_out(&self) -> bool {
+        self.facts.get("ratios.print").is_some_and(|v| v == "no")
+    }
     /// What the trial balance is out by, `[this year, last year]`. Nil unless a tolerance let it in.
     pub fn difference(&self) -> [Paise; 2] {
         self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py])
@@ -182,5 +217,20 @@ impl Books {
                 }
             })
             .collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_figure_is_printed_as_the_office_chose() {
+        let l = |decimals, minus, zero| Look { decimals, minus, zero, ..Look::default() };
+        assert_eq!(l(2, false, false).text(Unit::Rupee, 123_456_789), "12,34,567.89");
+        assert_eq!(l(2, false, false).text(Unit::Lakh, -1_234_567_800), "(123.46)");
+        assert_eq!(l(0, true, false).text(Unit::Thousand, -1_234_567_800), "-12,346");
+        assert_eq!(l(1, false, false).text(Unit::Million, 123_456_789_000_000), "1,234,567.9");
+        assert_eq!((l(2, false, false).text(Unit::Crore, 5), l(1, false, true).text(Unit::Crore, 5)), ("–".into(), "0.0".into()));
     }
 }
