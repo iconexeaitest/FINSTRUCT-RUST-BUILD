@@ -22,6 +22,8 @@ pub struct Settings {
     pub backup: String,
     /// Empty for the folder "backups" beside the data.
     pub backup_folder: String,
+    /// Ask where to put each file. Otherwise it goes straight to the client's folder.
+    pub ask_save: bool,
     pub tally_host: String,
     pub tally_port: u16,
     pub ai: Ai,
@@ -50,6 +52,7 @@ impl Default for Settings {
             idle: 30,
             backup: "both".into(),
             backup_folder: String::new(),
+            ask_save: true,
             tally_host: "localhost".into(),
             tally_port: 9000,
             ai: Ai::default(),

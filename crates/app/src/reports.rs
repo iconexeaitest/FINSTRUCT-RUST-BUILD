@@ -61,6 +61,8 @@ struct Answer {
 }
 
 struct Work {
+    /// For clause 3(xix), when the client wants ratios printed.
+    ratios: Vec<crate::ratios::Ratio>,
     year: Year,
     books: Books,
     pack: Pack,
@@ -95,7 +97,8 @@ fn work(c: &Connection, id: i64) -> Res<Work> {
         .and_then(|mut q| q.query_map([id], |r| Ok((r.get(0)?, (r.get(1)?, r.get(2)?, r.get(3)?))))?.collect())
         .map_err(dberr)?;
     let values = answers.iter().map(|(k, a)| (k.clone(), a.value.clone())).collect();
-    Ok(Work { year, books, pack, answers, values, opinion, stale, signed })
+    let ratios = if year.client.print_ratios == "yes" { crate::ratios::view(c, &year, &books)?.into_iter().filter(|r| r.caro || r.set == "own").collect() } else { vec![] };
+    Ok(Work { ratios, year, books, pack, answers, values, opinion, stale, signed })
 }
 
 impl Work {
@@ -103,7 +106,14 @@ impl Work {
         Given { books: &self.books, pack: &self.pack, entity: &self.year.client.entity, answers: &self.values, opinion: self.opinion.as_ref().filter(|_| !self.stale) }
     }
     fn report(&self, kind: &str) -> Res<Report> {
-        reports::build(&self.given(), kind).ok_or_else(|| "There is no such report".into())
+        let g = self.given();
+        let mut r = reports::build(&g, kind).ok_or("There is no such report")?;
+        // The ratios stand behind the report on clause 3(xix) only when the client wants ratios printed.
+        if kind == "auditor" && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
+            r.doc.annexure("Ratios considered for clause 3(xix) of the Order");
+            r.doc.blocks.push(crate::out::ratio_table(&self.ratios));
+        }
+        Ok(r)
     }
     /// Why the reviewer cannot sign this report yet.
     fn open(&self, r: &Report) -> Vec<String> {
@@ -343,21 +353,15 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
     }
 }
 
-/// A report as a Word file: the signed one, or a draft marked as such.
-pub fn word(c: &Connection, id: i64, kind: &str) -> Res<(String, bool, Vec<u8>)> {
+/// A report as it is given out: the signed one, or the draft. Title, signed or not, and the text.
+pub fn doc(c: &Connection, id: i64, kind: &str) -> Res<(&'static str, bool, Doc)> {
     let w = work(c, id)?;
     let r = w.report(kind)?;
-    let signed = w.signed.get(kind);
-    if let (None, Some(why)) = (signed, &r.not_needed) {
-        return Err(why.clone());
+    match (w.signed.get(kind), r.not_needed) {
+        (Some(s), _) => Ok((r.title, true, serde_json::from_str(&s.2).map_err(|_| "The signed report could not be read")?)),
+        (None, Some(why)) => Err(why),
+        (None, None) => Ok((r.title, false, r.doc)),
     }
-    let doc = match signed {
-        Some(s) => serde_json::from_str(&s.2).map_err(|_| "The signed report could not be read")?,
-        None => r.doc,
-    };
-    let bytes = reports::docx(&doc, r.title, &w.books.company, if signed.is_some() { None } else { Some("DRAFT, not signed") })?;
-    let fy = format!("FY {}-{:02}", w.year.year_end - 1, w.year.year_end % 100);
-    Ok((format!("{} {} {fy}{}.docx", w.year.client.name, r.title.replace('\'', ""), if signed.is_some() { "" } else { " DRAFT" }), signed.is_some(), bytes))
 }
 
 /// Unlocking the year opens the figures, so no report stays signed on them.

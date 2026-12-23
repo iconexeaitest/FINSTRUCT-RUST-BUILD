@@ -3,19 +3,24 @@ use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::people;
+use crate::out;
 use crate::place;
 use crate::reports;
 use crate::settings;
 use crate::study;
 use crate::trial;
+use crate::{files, work};
 use axum::body::Bytes;
-use axum::extract::{DefaultBodyLimit, Path, Request, State};
+use axum::extract::{DefaultBodyLimit, Path, Query, Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
 use axum::middleware::{from_fn_with_state, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use finstruct_engine::{build, Master};
+use finstruct_engine::{
+    wtb::{self, WtbRow},
+    Master,
+};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -23,6 +28,10 @@ use std::path::PathBuf;
 use std::sync::PoisonError;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
+
+/// The folder a file belongs in, as hexadecimal text because a path may hold any letter, and whether to ask first.
+pub const FOLDER: &str = "x-finstruct-folder";
+pub const ASK: &str = "x-finstruct-ask";
 
 pub struct App {
     pub db: Mutex<Connection>,
@@ -145,9 +154,9 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/reset", post(reset))
         .route("/api/year/{id}", get(year))
         .route("/api/audit/{id}", get(trail))
-        .route("/api/export/{id}", get(export))
+        .route("/api/out/{id}/{what}/{form}", get(give_out))
+        .route("/api/paper/{id}/{paper}", get(paper))
         .route("/api/reports/{id}", get(reports_of))
-        .route("/api/word/{id}/{kind}", get(word))
         .route("/api/library", get(library))
         .route("/api/official", post(official))
         .route("/api/run/{id}", get(run_record))
@@ -243,7 +252,7 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         let ids: Vec<i64> = c.prepare("SELECT id FROM years ORDER BY client, year_end DESC").and_then(|mut q| q.query_map([], |r| r.get(0))?.collect()).map_err(|e| bad(dberr(e)))?;
         for id in ids {
             let y = load(&c, id).map_err(bad)?;
-            let s = y.stage();
+            let s = y.stage(&c).map_err(bad)?;
             years.push(json!({"id": id, "client": y.client.id, "year_end": y.year_end, "stage": s.key, "next": s.next, "with": s.with, "screen": s.screen, "changed": y.changed}));
         }
         let rules: Vec<Value> = c
@@ -449,8 +458,8 @@ async fn year(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<V
         user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let mut out = load(&c, id).and_then(|y| y.bundle(&c, &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))).map_err(bad)?;
-        if let Some((source, t)) = app.pending.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
-            out["pending"] = json!({"source": source, "tb": t});
+        if let Some(p) = app.pending.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
+            out["pending"] = json!({"source": p.source, "tb": p.tb});
         }
         Ok(Json(out))
     })
@@ -475,22 +484,37 @@ fn download(kind: &str, name: &str, bytes: Vec<u8>) -> Response {
     ([(header::CONTENT_TYPE, kind.to_string()), (header::CONTENT_DISPOSITION, format!("attachment; filename=\"{safe}\""))], bytes).into_response()
 }
 
-async fn export(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Fail> {
+/// One of the files that the program writes. The folder it belongs in travels with it, for the window that asks where to save.
+async fn give_out(State(app): S, h: HeaderMap, Path((id, what, form)): Path<(i64, String, String)>, Query(q): Query<HashMap<String, String>>) -> Result<Response, Fail> {
     block(move || {
         let who = user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let o = out::make(&c, id, &what, &form, q.get("set").map_or("both", String::as_str)).map_err(bad)?;
+        audit(&c, &who.name, Some(id), "File given out", &format!("{}{}", o.name, if o.signed { ", signed" } else { "" })).map_err(|e| bad(dberr(e)))?;
+        Ok(for_folder(&c, download(o.mime, &o.name, o.bytes), o.folder))
+    })
+    .await
+}
+
+fn for_folder(c: &Connection, mut r: Response, folder: Option<PathBuf>) -> Response {
+    if let Some(v) = folder.and_then(|f| db::hex(f.display().to_string().as_bytes()).parse().ok()) {
+        r.headers_mut().insert(FOLDER, v);
+    }
+    if settings::get(c).ask_save {
+        r.headers_mut().insert(ASK, header::HeaderValue::from_static("1"));
+    }
+    r
+}
+
+/// A paper that a person attached to a working or an entry, as it came in.
+async fn paper(State(app): S, h: HeaderMap, Path((id, no)): Path<(i64, i64)>) -> Result<Response, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let y = load(&c, id).map_err(bad)?;
-        if !y.mapped() {
-            return Err(bad("Confirm the mapping first"));
-        }
-        let books = y.books();
-        let x = finstruct_workbook::export(&books, &build(&books), y.locked.is_none()).map_err(bad)?;
-        if !x.differences.is_empty() {
-            return Err(bad(format!("The workbook does not agree with the statements in {} cells, so it was not given out", x.differences.len())));
-        }
-        audit(&c, &who.name, Some(id), "Excel exported", if y.locked.is_some() { "Final" } else { "Draft" }).map_err(|e| bad(dberr(e)))?;
-        let name = format!("{} FY {}-{:02}{}.xlsx", y.client.name, y.year_end - 1, y.year_end % 100, if y.locked.is_some() { "" } else { " DRAFT" });
-        Ok(download("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &name, x.bytes))
+        let (name, bytes) = work::paper(&c, id, no).map_err(bad)?;
+        let folder = files::year(&c, &y.client, y.year_end, files::Kind::WorkingPapers);
+        Ok(for_folder(&c, download("application/octet-stream", &name, bytes), folder))
     })
     .await
 }
@@ -523,23 +547,6 @@ async fn official(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<J
     .await
 }
 
-async fn word(State(app): S, h: HeaderMap, Path((id, kind)): Path<(i64, String)>) -> Result<Response, Fail> {
-    block(move || {
-        let who = user(&app, &h)?;
-        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
-        let (name, signed, bytes) = if kind == "provisions" {
-            let y = load(&c, id).map_err(bad)?;
-            let name = format!("{} Provisions quoted FY {}-{:02}.docx", y.client.name, y.year_end - 1, y.year_end % 100);
-            (name, y.locked.is_some(), study::paper(&c, &y).map_err(bad)?)
-        } else {
-            reports::word(&c, id, &kind).map_err(bad)?
-        };
-        audit(&c, &who.name, Some(id), "Word file exported", &format!("{name}{}", if signed { ", signed" } else { "" })).map_err(|e| bad(dberr(e)))?;
-        Ok(download("application/vnd.openxmlformats-officedocument.wordprocessingml.document", &name, bytes))
-    })
-    .await
-}
-
 async fn run_record(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Response, Fail> {
     block(move || {
         user(&app, &h)?;
@@ -554,12 +561,35 @@ async fn run_record(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<
     .await
 }
 
-async fn template() -> Response {
-    download(
-        "text/csv",
-        "Trial balance template.csv",
-        "\u{feff}Ledger,Group,Final closing,Last year\nCash in hand,Cash-in-Hand,1000.00,800.00\nEquity share capital,Capital Account,-1000.00,-800.00\n".into(),
-    )
+/// The sixteen columns as a workbook: with the ledgers of a year, or empty in a format.
+async fn template(State(app): S, h: HeaderMap, Query(q): Query<HashMap<String, String>>) -> Result<Response, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let (kind, title, end, rows, folder) = match q.get("year").and_then(|y| y.parse().ok()) {
+            Some(id) => {
+                let y = load(&c, id).map_err(bad)?;
+                let mut rows = wtb::rows(&y.books());
+                rows.extend(y.ledgers.iter().filter(|l| l.code.is_none()).map(|l| WtbRow {
+                    name: l.name.clone(),
+                    open: l.moves.open,
+                    dr: l.moves.dr,
+                    cr: l.moves.cr,
+                    book: l.cy - l.moves.adj_dr + l.moves.adj_cr,
+                    file_adj: [l.moves.adj_dr, l.moves.adj_cr],
+                    fin: l.cy,
+                    py: l.py,
+                    ..Default::default()
+                }));
+                (y.kind(), y.client.name.clone(), y.year_end, rows, files::year(&c, &y.client, y.year_end, files::Kind::TrialBalance))
+            }
+            None => (model::Year::kind_of(q.get("format").map_or("DIV2", String::as_str)), "Trial balance".to_string(), db::this_year_end(), vec![], None),
+        };
+        let bytes = finstruct_workbook::template(kind, &title, end, &rows).map_err(bad)?;
+        let name = format!("{} template.xlsx", if folder.is_some() { format!("{title} trial balance") } else { format!("Trial balance {}", kind.name()) });
+        Ok(for_folder(&c, download("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", &name, bytes), folder))
+    })
+    .await
 }
 
 /// The test tracker as a file that opens in Excel.

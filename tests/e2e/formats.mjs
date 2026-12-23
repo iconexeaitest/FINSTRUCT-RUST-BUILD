@@ -68,7 +68,7 @@ try {
       await until("document.body.innerText.includes('is left out')"); await shot('cash-flow-left-out', 'A cash flow statement left out, with the reason.'); await click('.btn', 'Prepare it after all'); await until('S.y.pack.cfs.lines.length');
     }
     await goTo('G2'); await fits(`${id} G2`);
-    await js("fetch('/api/export/'+S.y.id).then(r=>{if(!r.ok)throw new Error('no Excel')})");
+    await js("fetch('/api/out/'+S.y.id+'/statements/xlsx').then(r=>{if(!r.ok)throw new Error('no Excel')})");
   }
   await goTo('H1'); await fits('H1'); await shot('home', 'The home dashboard with every category at work.');
   if (to) {

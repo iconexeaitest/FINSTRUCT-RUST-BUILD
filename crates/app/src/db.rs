@@ -176,6 +176,13 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
     Ok(c)
 }
 
+/// The March in which the financial year of today ends, or the one just over while its accounts are being made.
+pub fn this_year_end() -> i32 {
+    use chrono::Datelike;
+    let t = chrono::Local::now();
+    t.year() - i32::from(t.month() < 4)
+}
+
 pub fn now() -> String {
     chrono::Local::now().format("%d-%m-%Y %H:%M:%S").to_string()
 }

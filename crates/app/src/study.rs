@@ -216,7 +216,7 @@ pub fn act(c: &Connection, u: &User, action: &str, y: &Year, notes: &[&str], b: 
 }
 
 /// The working paper: every quoted provision with its note, words, source and the person's remark.
-pub fn paper(c: &Connection, y: &Year) -> Res<Vec<u8>> {
+pub fn paper(c: &Connection, y: &Year) -> Res<Doc> {
     let all: Vec<Row> = rows(c, y.id)?.into_iter().filter(|r| r.used).collect();
     if all.is_empty() {
         return Err("No provision is quoted in this year yet".into());
@@ -244,8 +244,7 @@ pub fn paper(c: &Connection, y: &Year) -> Res<Vec<u8>> {
         }
         blocks.push(say(format!("Quoted by {}, {}", text("by"), text("at")), Style::Italic));
     }
-    let doc = Doc { blocks, ..Default::default() };
-    finstruct_reports::docx(&doc, "Provisions quoted", &y.client.name, y.locked.is_none().then_some("DRAFT, year not signed"))
+    Ok(Doc { blocks, ..Default::default() })
 }
 
 #[cfg(test)]

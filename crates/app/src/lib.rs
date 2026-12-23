@@ -6,6 +6,7 @@ pub mod db;
 pub mod files;
 pub mod intake;
 pub mod model;
+pub mod out;
 pub mod people;
 pub mod place;
 pub mod policies;

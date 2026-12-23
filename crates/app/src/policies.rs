@@ -77,9 +77,9 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
     Ok(out)
 }
 
-/// Policies that wait for somebody: the reviewer for a draft, the preparer for one that came back.
-pub fn waiting(c: &Connection, year: i64) -> Res<usize> {
-    c.query_row("SELECT COUNT(*) FROM policies WHERE year=?1 AND status<>'accepted'", [year], |r| r.get(0)).map_err(dberr)
+/// Policies that wait for the reviewer, and those that came back to the preparer.
+pub fn waiting(c: &Connection, year: i64) -> Res<(usize, usize)> {
+    c.query_row("SELECT COALESCE(SUM(status='draft'),0),COALESCE(SUM(status='returned'),0) FROM policies WHERE year=?1", [year], |r| Ok((r.get(0)?, r.get(1)?))).map_err(dberr)
 }
 
 fn write_note(c: &Connection, u: &str, y: &Year, books: &Books) -> Res<()> {

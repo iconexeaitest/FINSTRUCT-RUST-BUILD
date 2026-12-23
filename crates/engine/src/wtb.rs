@@ -28,7 +28,7 @@ pub const COLUMNS: [&str; 16] = [
 /// The classes a person may put in the last column.
 pub const CLASSES: [&str; 5] = ["Operating", "Investing", "Financing", "Cash", "Non-cash"];
 
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Default, Serialize)]
 pub struct WtbRow {
     /// `None` for a ledger that only an entry of ours carries.
     pub id: Option<i64>,

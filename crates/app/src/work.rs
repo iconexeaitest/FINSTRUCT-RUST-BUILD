@@ -1,7 +1,7 @@
 //! The workings of a year: what was typed, what follows from it, the entry behind it, and the office's own types.
 use crate::db::now;
 use crate::intake::{draft, Draft};
-use crate::model::{dberr, load, Res, Year};
+use crate::model::{dberr, Res, Year};
 use finstruct_engine::{
     assets, build,
     calc::{from_paise, Val},
@@ -142,8 +142,7 @@ pub fn run(books: &Books, y: &Year, list: Vec<Working>) -> Vec<Done> {
     out
 }
 
-pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Value> {
-    let done = run(books, y, list(c, y.id)?);
+pub fn view(c: &Connection, y: &Year, done: &[Done]) -> Res<Value> {
     let papers = papers(c, y.id)?;
     let rows: Vec<Value> = done
         .iter()
@@ -156,7 +155,7 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Value> {
         })
         .collect();
     Ok(
-        json!({"list": rows, "offered": specs(c)?.iter().filter(|s| s.offered(y.kind())).map(|s| json!({"id": s.id, "name": s.name, "standard": s.standard, "what": s.what})).collect::<Vec<_>>(), "papers": papers, "fills": fills(y, &done).len()}),
+        json!({"list": rows, "offered": specs(c)?.iter().filter(|s| s.offered(y.kind())).map(|s| json!({"id": s.id, "name": s.name, "standard": s.standard, "what": s.what})).collect::<Vec<_>>(), "papers": papers, "fills": fills(y, done).len()}),
     )
 }
 
@@ -488,12 +487,4 @@ pub fn for_export<'a>(y: &Year, done: &'a [Done], envs: &'a [Env<'a>]) -> Vec<fi
             state: d.state(y).1,
         })
         .collect()
-}
-
-/// A year with its workings, for a caller that has only the number of the year.
-pub fn of(c: &Connection, id: i64) -> Res<(Year, Books, Vec<Done>)> {
-    let y = load(c, id)?;
-    let books = y.books();
-    let done = run(&books, &y, list(c, id)?);
-    Ok((y, books, done))
 }

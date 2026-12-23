@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, intake, reports, secrets};
+use crate::{ai, branches, files, intake, policies, ratios, reports, secrets, work};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{report, tally::Tally, two_years, zoho};
 use finstruct_engine::{
@@ -45,13 +45,15 @@ fn carry_category(c: &Connection, ledger: i64) -> Res<()> {
 pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
     Some(match action {
-        "client_save" | "year_new" | "year_next" | "sample" | "rule" => (Preparer, false),
+        "client_save" | "year_new" | "year_next" | "sample" | "rule" | "type_save" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
-        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" => (Reviewer, false),
+        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" | "type_approve" => (Reviewer, false),
         "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "tally_tb" | "zoho_tb" | "zoho_reports"
         | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "entry_passed"
-        | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" => (Preparer, true),
-        "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" => (Reviewer, true),
+        | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" | "openings_why" | "work_open"
+        | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save" | "policy_drop" | "branch_mode" | "branch_add"
+        | "branch_drop" | "branch_combine" | "pair_save" | "pair_drop" => (Preparer, true),
+        "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" | "policy_accept" | "ratio_save" | "ratio_drop" => (Reviewer, true),
         "unlock" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
@@ -82,7 +84,13 @@ pub fn guard(c: &Connection, u: &User, action: &str, b: &Value) -> Res<Option<i6
 }
 
 /// Trial balances and reports read but not yet accepted. The screen shows them; it cannot send them back changed.
-pub type Pending = HashMap<i64, (String, tb::TbFile)>;
+pub type Pending = HashMap<i64, Waiting>;
+pub struct Waiting {
+    pub source: String,
+    pub tb: tb::TbFile,
+    /// The client's own file, kept in the client's folder once the figures are accepted.
+    pub file: Option<(String, Vec<u8>)>,
+}
 
 fn text(b: &Value, key: &str, what: &str, max: usize) -> Res<String> {
     let t = b[key].as_str().unwrap_or("").trim().to_string();
@@ -303,6 +311,14 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             if !["", "stop", "warn"].contains(&blanks) {
                 return Err("Choose what a blank placeholder does".into());
             }
+            let print_ratios = b["print_ratios"].as_str().unwrap_or("");
+            if !["", "yes", "no"].contains(&print_ratios) {
+                return Err("Say yes or no to printing the ratios".into());
+            }
+            let folder = b["folder"].as_str().unwrap_or("").trim();
+            if !folder.is_empty() && !std::path::Path::new(folder).is_absolute() {
+                return Err("Enter the full path of the client's folder, or leave it empty".into());
+            }
             let lending = b["lending"].as_bool().unwrap_or(false);
             let twin = |e: rusqlite::Error| if e.to_string().contains("UNIQUE") { "A client with this name is already here".into() } else { dberr(e) };
             let client = match b["id"].as_i64() {
@@ -328,8 +344,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                         }
                     }
                     if c.execute(
-                        "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7,ai=?8,blanks=?9 WHERE id=?1",
-                        params![cid, name, cin, entity, division, lending, now(), ai, blanks],
+                        "UPDATE clients SET name=?2,cin=?3,entity=?4,division=?5,lending=?6,changed=?7,ai=?8,blanks=?9,folder=?10,print_ratios=?11 WHERE id=?1",
+                        params![cid, name, cin, entity, division, lending, now(), ai, blanks, folder, print_ratios],
                     )
                     .map_err(twin)?
                         == 0
@@ -341,8 +357,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
                 None => {
                     c.execute(
-                        "INSERT INTO clients(name,cin,entity,division,lending,changed,ai,blanks) VALUES(?1,?2,?3,?4,?5,?6,?7,?8)",
-                        params![name, cin, entity, division, lending, now(), ai, blanks],
+                        "INSERT INTO clients(name,cin,entity,division,lending,changed,ai,blanks,folder,print_ratios) VALUES(?1,?2,?3,?4,?5,?6,?7,?8,?9,?10)",
+                        params![name, cin, entity, division, lending, now(), ai, blanks, folder, print_ratios],
                     )
                     .map_err(twin)?;
                     c.last_insert_rowid()
@@ -354,7 +370,9 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 _ => "",
             };
             log("Client saved", format!("{name}, {entity} {division}{}{own}", if ai { ", AI suggestions on" } else { "" }))?;
-            Ok(json!({"client": client}))
+            let saved = model::clients(c)?.into_iter().find(|x| x.id == client).ok_or("This client does not exist")?;
+            files::make(c, &saved, None)?;
+            Ok(json!({"client": client, "folder": files::of(c, &saved).map(|p| p.display().to_string())}))
         }
         "year_new" => {
             let client = b["client"].as_i64().ok_or("Choose a client")?;
@@ -372,6 +390,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
             })?;
             let y = c.last_insert_rowid();
+            files::make(c, &who, Some(end as i32))?;
             audit(c, &u.name, Some(y), "Year opened", &format!("{}, year ended 31 March {end}, in {unit}, format {format}", who.name)).map_err(dberr)?;
             Ok(json!({"year": y}))
         }
@@ -380,6 +399,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let y = load(c, from)?;
             let usual = if y.format == "IA118" { "IA118" } else { model::format(&Value::Null, y.client.category, y.year_end + 1)? };
             let new = intake::roll(c, &u.name, &y, usual)?;
+            files::make(c, &y.client, Some(y.year_end + 1))?;
             audit(
                 c,
                 &u.name,
@@ -429,6 +449,77 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             log("Entry drafted", format!("E-{no:02}, last year's entry that the client did not pass"))?;
             Ok(json!({"no": no}))
         }
+        "openings_why" => {
+            let y = load(c, id)?;
+            if intake::openings(c, &y)?.is_none_or(|o| o.left == 0) {
+                return Err("The opening balances agree with last year's closing".into());
+            }
+            let reason = text(b, "reason", "A reason", 500)?;
+            c.execute("INSERT OR REPLACE INTO facts(year,key,value,by_whom,at) VALUES(?1,'openings.why',?2,?3,?4)", params![id, reason, u.name, now()]).map_err(dberr)?;
+            touch(c, id)?;
+            log("Opening balances explained", reason)?;
+            Ok(json!({}))
+        }
+        "work_open" | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" => {
+            let (what, detail, out) = work::act(c, &u.name, action, &load(c, id)?, b)?;
+            touch(c, id)?;
+            log(&what, detail)?;
+            Ok(out)
+        }
+        "type_save" | "type_approve" => {
+            let (what, detail, out) = work::act_type(c, &u.name, action, b)?;
+            audit(c, &u.name, None, &what, &detail).map_err(dberr)?;
+            Ok(out)
+        }
+        "policy_save" | "policy_drop" | "policy_accept" | "ratio_save" | "ratio_drop" => {
+            let y = load(c, id)?;
+            if !y.mapped() {
+                return Err("Confirm the mapping first".into());
+            }
+            let (what, detail) = if action.starts_with("policy") { policies::act(c, &u.name, action, &y, b)? } else { ratios::act(c, &u.name, action, &y, b)? };
+            if u.role == "preparer" {
+                touch(c, id)?;
+            }
+            log(&what, detail)?;
+            Ok(json!({}))
+        }
+        "branch_add" => {
+            let y = load(c, id)?;
+            let (name, file) = (text(b, "branch", "The branch", 80)?, text(b, "name", "The file name", 260)?);
+            let state: String = b["state"].as_str().unwrap_or("").trim().chars().take(60).collect();
+            let given = bytes(b)?;
+            let data = intake::whole(given.clone(), &file);
+            let (layout, _) = intake::layout(c, y.client.id, &data, &file, b)?;
+            let t = tb::read_as(&data, &file, &layout, y.settings.tolerance).map_err(|e| format!("{name}: {}", e.join(". ")))?;
+            let out_by = t.rows.iter().map(|r| r.cy).sum::<i64>();
+            intake::remember(c, y.client.id, &layout)?;
+            branches::keep(c, &y, &name, &state, &file, &t)?;
+            touch(c, id)?;
+            log("Branch trial balance read", format!("{name}. File: {file}. {} ledgers, difference ₹ {}", t.rows.len(), show(out_by)))?;
+            let copy = keep_file(c, id, &format!("{name} - {file}"), &given).err();
+            Ok(json!({"ledgers": t.rows.len(), "left_out": t.left_out, "copy_problem": copy}))
+        }
+        "branch_combine" => {
+            let y = load(c, id)?;
+            let all = branches::list(c, id)?;
+            if all.len() < 2 {
+                return Err("Add at least two branches".into());
+            }
+            let t = branches::combine(&all, &branches::pairs(c, id, &all)?);
+            let out_by = [t.rows.iter().map(|r| r.cy).sum::<i64>(), t.rows.iter().map(|r| r.py).sum::<i64>()];
+            if out_by.iter().any(|d| d.abs() > y.settings.tolerance) {
+                return Err(format!("The branches together do not sum to zero. Difference: ₹ {} this year, ₹ {} last year", show(out_by[0]), show(out_by[1])));
+            }
+            let source = format!("Branches: {}", all.iter().map(|b| b.name.as_str()).collect::<Vec<_>>().join(", "));
+            pending.insert(id, Waiting { source, tb: t, file: None });
+            Ok(json!({}))
+        }
+        "branch_mode" | "branch_drop" | "pair_save" | "pair_drop" => {
+            let (what, detail) = branches::act(c, action, &load(c, id)?, b)?;
+            touch(c, id)?;
+            log(&what, detail)?;
+            Ok(json!({}))
+        }
         "unit" => {
             let unit = b["unit"].as_str().unwrap_or("");
             model::unit(unit)?;
@@ -458,13 +549,16 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             t.rows.iter_mut().for_each(|r| r.code = None);
             t.columns.retain(|c| c.0 != "Code in the file");
             audit(c, &u.name, Some(y), "Year opened", "Sample company with synthetic figures").map_err(dberr)?;
-            pending.insert(y, ("Sample file".into(), t));
+            pending.insert(y, Waiting { source: "Sample file".into(), tb: t, file: None });
             Ok(json!({"year": y}))
         }
         "tb_file" | "tally_tb" | "zoho_tb" => {
+            let mut file = None;
             let (source, read) = if action == "tb_file" {
                 let name = text(b, "name", "The file name", 260)?;
-                let data = intake::whole(bytes(b)?, &name);
+                let given = bytes(b)?;
+                file = Some((name.clone(), given.clone()));
+                let data = intake::whole(given, &name);
                 let client = load(c, id)?.client.id;
                 let (layout, sure) = intake::layout(c, client, &data, &name, b)?;
                 let read = if sure { tb::read_as(&data, &name, &layout, settings::get(c).tolerance) } else { tb::read_within(&data, &name, 0) };
@@ -485,7 +579,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 Ok(t) => {
                     c.execute("UPDATE years SET tb_problem=NULL WHERE id=?1", [id]).map_err(dberr)?;
                     let preview = json!({"source": source, "tb": t});
-                    pending.insert(id, (source, t));
+                    pending.insert(id, Waiting { source, tb: t, file });
                     Ok(preview)
                 }
                 Err(errors) => {
@@ -505,7 +599,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             Ok(json!({}))
         }
         "tb_accept" => {
-            let (source, mut t) = pending.remove(&id).ok_or("Read a trial balance first")?;
+            let Waiting { source, tb: mut t, file } = pending.remove(&id).ok_or("Read a trial balance first")?;
             let done = intake::accept(c, id, &source, &mut t)?;
             touch(c, id)?;
             let out_by = [t.rows.iter().map(|r| r.cy).sum::<i64>(), t.rows.iter().map(|r| r.py).sum()];
@@ -516,7 +610,14 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             };
             log("Trial balance accepted", format!("{source}. {} ledgers, {} new, {} gone, {} keep their head{known}", t.rows.len(), done.added, done.gone, done.kept))?;
             run_agents(c, u, id)?;
-            Ok(json!({"kept": done.kept, "asked": done.asked}))
+            // The figures are in either way. The screen says so when the copy could not be made.
+            let mut out = json!({"kept": done.kept, "asked": done.asked});
+            if let Some((name, data)) = file {
+                if let Err(e) = keep_file(c, id, &name, &data) {
+                    out["copy_problem"] = json!(e);
+                }
+            }
+            Ok(out)
         }
         "run" => {
             run_agents(c, u, id)?;
@@ -644,7 +745,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             if !y.mapped() {
                 return Err("Confirm the mapping first".into());
             }
-            let books = y.books();
+            // The ratios are shown whatever the client prints, so a reason for a change can always be given.
+            let books = ratios::all(&y.books());
             let pack = build(&books);
             let asks = facts::asks(&books, &pack);
             // One fact, or every cell of a note table together. Nothing is saved unless all of them can be.
@@ -1013,6 +1115,13 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "tally_companies" | "zoho_orgs" | "ai_test" | "backup_now" => Ok(out.unwrap_or_default()),
         _ => Err("There is no such action".into()),
     }
+}
+
+/// Puts a copy of the client's file into the client's folder.
+fn keep_file(c: &Connection, year: i64, name: &str, data: &[u8]) -> Res<()> {
+    let y = load(c, year)?;
+    let Some(folder) = files::year(c, &y.client, y.year_end, files::Kind::TrialBalance) else { return Ok(()) };
+    files::keep(&folder, &files::safe(name), data).map(|_| ()).map_err(|e| format!("The file could not be copied to {}: {e}", folder.display()))
 }
 
 /// The checked trial balance as it crosses from the connector to the database step.

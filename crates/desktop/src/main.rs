@@ -41,7 +41,9 @@ fn start() -> Result<(), String> {
         })
         .setup(move |shell| {
             let downloads = shell.path().download_dir().or_else(|_| shell.path().home_dir())?;
-            shell.manage(Arc::new(Door::new(app, downloads)));
+            // The test on Windows drives the page and cannot answer a window of the system.
+            let save: Option<finstruct::window::Save> = if cfg!(feature = "driven") { None } else { Some(Box::new(ask::save)) };
+            shell.manage(Arc::new(Door::new(app, downloads, save)));
             let address = format!("{SCHEME}://localhost/").parse()?;
             let window = WebviewWindowBuilder::new(shell, "main", WebviewUrl::CustomProtocol(address));
             #[cfg(all(windows, feature = "driven"))]

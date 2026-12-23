@@ -1,0 +1,342 @@
+//! Every file the program gives out, in one place: what it holds, where it belongs, and in which forms it comes.
+use crate::branches;
+use crate::files::{self, Kind};
+use crate::model::{load, signed, Res, Year};
+use crate::{policies, ratios, reports, study, work};
+use finstruct_engine::{build, money::show, workings, wtb, Books, Unit};
+use finstruct_reports::{
+    self as paper,
+    doc::{Block, Doc, Style},
+    statements,
+};
+use rusqlite::Connection;
+use std::path::PathBuf;
+
+pub struct Out {
+    pub name: String,
+    pub mime: &'static str,
+    pub bytes: Vec<u8>,
+    /// Final, or still a draft.
+    pub signed: bool,
+    pub folder: Option<PathBuf>,
+}
+
+const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
+/// What can be saved, its name on the file and the folder it belongs in.
+const LIST: [(&str, &str, Kind); 11] = [
+    ("statements", "Financial statements", Kind::Statements),
+    ("tb", "Trial balance", Kind::TrialBalance),
+    ("workings", "Workings", Kind::WorkingPapers),
+    ("entries", "Entries to pass in the books", Kind::WorkingPapers),
+    ("branches", "Branch statements", Kind::Statements),
+    ("policies", "Accounting policies", Kind::WorkingPapers),
+    ("ratios", "Ratios", Kind::WorkingPapers),
+    ("provisions", "Provisions quoted", Kind::WorkingPapers),
+    ("auditor", "", Kind::Reports),
+    ("board", "", Kind::Reports),
+    ("notice", "", Kind::Reports),
+];
+
+fn text(t: impl Into<String>) -> String {
+    t.into()
+}
+
+fn front(y: &Year, title: &str) -> Doc {
+    let mut d = Doc::default();
+    d.title(title);
+    d.styled(format!("{}, year ended 31 March {}", y.client.name, y.year_end), Style::Centre);
+    d
+}
+
+fn table(head: &[&str], rows: Vec<Vec<String>>, widths: Vec<u32>, figures: Vec<usize>, bold: Vec<usize>) -> Block {
+    Block::Table { head: head.iter().map(|h| h.to_string()).collect(), rows, widths, figures, bold }
+}
+
+fn tb(y: &Year, books: &Books) -> Doc {
+    let mut d = front(y, "Working trial balance");
+    d.wide = true;
+    d.styled("In rupees. Debit positive, credit in brackets. Final closing = closing in the books + adjustment debit − adjustment credit", Style::Under);
+    let rows = wtb::rows(books);
+    let some = |v: Option<i64>| v.map(show).unwrap_or_default();
+    let mut out: Vec<Vec<String>> = rows
+        .iter()
+        .map(|r| {
+            vec![r.name.clone(), r.sub.clone(), some(r.open), some(r.dr), some(r.cr), show(r.book), show(r.file_adj[0] + r.our_adj[0]), show(r.file_adj[1] + r.our_adj[1]), show(r.fin), show(r.py), r.flow.clone()]
+        })
+        .collect();
+    let mut total = vec![text("Total"), String::new()];
+    total.extend(wtb::totals(&rows).map(show));
+    total.push(String::new());
+    out.push(total);
+    let last = out.len() - 1;
+    let head = ["Name as per books", "Mapping", "Opening", "Debit", "Credit", "Closing in the books", "Adj debit", "Adj credit", "Final closing", "Last year", "Cash flow class"];
+    d.blocks.push(table(&head, out, vec![15, 17, 8, 8, 8, 9, 8, 8, 9, 9, 7], (2..10).collect(), vec![last]));
+    d
+}
+
+fn workings_doc(y: &Year, done: &[work::Done]) -> Res<Doc> {
+    if done.is_empty() {
+        return Err("There are no workings in this year".into());
+    }
+    let mut d = front(y, "Workings behind the adjustments");
+    d.wide = true;
+    d.blocks.push(Block::Contents);
+    for x in done {
+        let (w, k) = (&x.working, &x.worked);
+        d.annexure(w.title.clone());
+        d.styled(format!("{}{}", w.spec.standard, if w.spec.standard.is_empty() { "Amounts in rupees" } else { ". Amounts in rupees" }), Style::Under);
+        let used = |f: &&workings::Field| f.formats.is_empty() || f.formats.contains(&y.kind());
+        let ledger = |t: &str| t.split(';').map(|p| workings::ledger_name(p).0).collect::<Vec<_>>().join("; ");
+        let shown = |f: &workings::Field, s: Option<&workings::Shown>| s.map(|s| if matches!(f.kind, workings::Kind::Ledger | workings::Kind::Ledgers) { ledger(&s.text) } else { s.text.clone() }).unwrap_or_default();
+        let two = |fields: &[workings::Field], from: &std::collections::BTreeMap<String, workings::Shown>| -> Vec<Vec<String>> {
+            fields.iter().filter(used).map(|f| vec![f.label.clone(), shown(f, from.get(&f.key))]).filter(|r| !r[1].is_empty()).collect()
+        };
+        let asked = two(&w.spec.asks, &k.asks);
+        if !asked.is_empty() {
+            d.blocks.push(table(&["Given", ""], asked, vec![60, 40], vec![], vec![]));
+        }
+        for (g, o) in w.spec.tables.iter().zip(&k.tables).filter(|t| !t.1.rows.is_empty()) {
+            let cols: Vec<&workings::Field> = g.cols.iter().filter(used).collect();
+            let number = |f: &workings::Field| matches!(f.kind, workings::Kind::Money | workings::Kind::Percent | workings::Kind::Number | workings::Kind::Date);
+            d.sub(g.title.clone());
+            // A sheet of paper holds about nine columns, so a wide register goes on below with its first column again.
+            let (first, rest) = cols.split_first().map(|(a, b)| (*a, b)).ok_or("A table has no columns")?;
+            for part in rest.chunks(9).collect::<Vec<_>>() {
+                let part: Vec<&workings::Field> = std::iter::once(first).chain(part.iter().copied()).collect();
+                let mut rows: Vec<Vec<String>> = o.rows.iter().map(|r| part.iter().map(|f| shown(f, r.get(&f.key))).collect()).collect();
+                let mut bold = vec![];
+                if part.iter().any(|f| o.totals.contains_key(&f.key)) {
+                    bold.push(rows.len());
+                    rows.push(part.iter().enumerate().map(|(i, f)| o.totals.get(&f.key).cloned().unwrap_or(if i == 0 { text("Total") } else { String::new() })).collect());
+                }
+                let head: Vec<&str> = part.iter().map(|f| f.label.as_str()).collect();
+                d.blocks.push(table(&head, rows, part.iter().map(|f| if number(f) { 10 } else { 13 }).collect(), part.iter().enumerate().filter(|f| number(f.1)).map(|f| f.0).collect(), bold));
+            }
+        }
+        let results = two(&w.spec.figures, &k.figures);
+        if !results.is_empty() {
+            d.sub("Result");
+            d.blocks.push(table(&["Figure", ""], results, vec![70, 30], vec![1], vec![]));
+        }
+        let steps: Vec<Vec<String>> = x.steps.iter().flatten().map(|s| vec![s.name.clone(), show(s.now), show(s.step), show(s.after)]).collect();
+        if !steps.is_empty() {
+            d.sub("The books and this working");
+            d.blocks.push(table(&["Ledger", "In the books now", "Entry", "After it"], steps, vec![46, 18, 18, 18], vec![1, 2, 3], vec![]));
+        }
+        d.para(format!("State: {}", x.state(y).1));
+        if !w.data.remark.trim().is_empty() {
+            d.para(format!("Remark: {}", w.data.remark.trim()));
+        }
+        d.styled(format!("Prepared by {}, {}", w.by, w.at), Style::Italic);
+    }
+    Ok(d)
+}
+
+/// The printed list for the client's accountant: what to pass, and what not to.
+fn entries(y: &Year) -> Res<Doc> {
+    let mut d = front(y, "Entries to pass in the books");
+    d.styled("Please pass these entries in the books of the year and send the new trial balance", Style::Under);
+    let mut n = 0;
+    for e in y.entries.iter().filter(|e| e.status == "posted" && matches!(e.kind.as_str(), "books" | "reverse")) {
+        n += 1;
+        d.sub(format!("E-{:02}{}", e.no, if e.reverse_next { " (to be turned round on 1 April)" } else { "" }));
+        let mut rows: Vec<Vec<String>> = e
+            .lines
+            .iter()
+            .filter(|l| l.cy != 0)
+            .map(|l| vec![if l.cy < 0 { format!("To {}", l.name) } else { l.name.clone() }, if l.cy > 0 { show(l.cy) } else { String::new() }, if l.cy < 0 { show(-l.cy) } else { String::new() }])
+            .collect();
+        let sum = show(e.lines.iter().map(|l| l.cy.max(0)).sum());
+        rows.push(vec![text("Total"), sum.clone(), sum]);
+        let last = rows.len() - 1;
+        d.blocks.push(table(&["Ledger", "Debit ₹", "Credit ₹"], rows, vec![60, 20, 20], vec![1, 2], vec![last]));
+        d.styled(format!("({})", e.narration), Style::Italic);
+        d.para(format!("Made by {}, checked by {}", e.maker, e.checker.clone().unwrap_or_default()));
+    }
+    let not: Vec<Vec<String>> = y
+        .entries
+        .iter()
+        .filter(|e| e.status == "waived")
+        .map(|e| vec![format!("E-{:02}", e.no), e.narration.clone(), e.lines.iter().filter(|l| l.cy != 0).map(|l| format!("{} {}", l.name, signed(l.cy))).collect::<Vec<_>>().join("; "), e.reason.clone().unwrap_or_default()])
+        .collect();
+    if !not.is_empty() {
+        d.sub("Differences found and left unadjusted");
+        d.blocks.push(table(&["No.", "What", "Amounts", "Reason"], not, vec![8, 32, 34, 26], vec![], vec![]));
+    } else if n == 0 {
+        return Err("There is no posted entry for the client's books".into());
+    }
+    Ok(d)
+}
+
+fn branch_doc(c: &Connection, y: &Year, books: &Books, units: &[Unit]) -> Res<Doc> {
+    let all = branches::list(c, y.id)?;
+    if all.is_empty() {
+        return Err("This year has no branches".into());
+    }
+    let pairs = branches::pairs(c, y.id, &all)?;
+    let s = branches::side_by_side(y, books, &all, &pairs);
+    let mut d = front(y, "Statements by branch");
+    d.wide = true;
+    for unit in units {
+        let tail = if units.len() > 1 { format!(", in {}", unit.label()) } else { String::new() };
+        for (title, rows) in [(format!("{} by branch{tail}", y.kind().result_title()), &s.pl), (format!("Balance sheet by branch{tail}"), &s.bs)] {
+            d.annexure(title);
+            d.styled(format!("Amounts in {}", unit.label()), Style::Under);
+            let mut head = vec!["Particulars"];
+            head.extend(s.cols.iter().map(String::as_str));
+            let cells = rows
+                .iter()
+                .map(|r| {
+                    let mut v = vec![r.label.clone()];
+                    v.extend(r.cells.iter().map(|x| books.look.text(*unit, *x)));
+                    v.resize(head.len(), String::new());
+                    v
+                })
+                .collect();
+            let mut widths = vec![28];
+            widths.extend(s.cols.iter().map(|_| 72 / s.cols.len() as u32));
+            let bold = rows.iter().enumerate().filter(|r| r.1.kind != "line").map(|r| r.0).collect();
+            d.blocks.push(table(&head, cells, widths, (1..head.len()).collect(), bold));
+        }
+    }
+    if !pairs.is_empty() {
+        d.annexure("Accounts between branches");
+        let name = |id: i64| all.iter().find(|b| b.id == id).map_or("", |b| b.name.as_str());
+        let rows = pairs
+            .iter()
+            .map(|p| vec![format!("{}: {}", name(p.a), p.a_ledger), show(p.amounts[0]), format!("{}: {}", name(p.b), p.b_ledger), show(p.amounts[1]), show(p.left[0]), p.reason.clone()])
+            .collect();
+        d.blocks.push(table(&["One side", "₹", "Other side", "₹", "Difference ₹", "Reason"], rows, vec![24, 12, 24, 12, 12, 16], vec![1, 3, 4], vec![]));
+    }
+    if !s.unmapped.is_empty() {
+        d.para(format!("Not in the columns, because no head is confirmed for them: {}", s.unmapped.join(", ")));
+    }
+    Ok(d)
+}
+
+fn policy_doc(c: &Connection, y: &Year, books: &Books) -> Res<Doc> {
+    let mut d = front(y, "Accounting policies");
+    let rows: Vec<_> = policies::view(c, y, books)?.into_iter().filter(|r| r.status != "new").collect();
+    if rows.is_empty() {
+        return Err("No policy is worded yet".into());
+    }
+    for r in rows {
+        d.sub(r.title.clone());
+        r.text.lines().for_each(|l| d.para(l));
+        let by = match (&r.checker, r.status.as_str()) {
+            (Some(who), "accepted") => format!("Worded by {}, accepted by {who}", r.maker),
+            _ => format!("Worded by {}, not accepted yet", r.maker),
+        };
+        d.styled(by, Style::Italic);
+    }
+    Ok(d)
+}
+
+pub fn ratio_table(list: &[ratios::Ratio]) -> Block {
+    let rows = list.iter().map(|r| vec![r.name.clone(), r.over.clone(), r.under.clone(), r.cy.clone(), r.py.clone(), r.change.clone(), r.why.clone()]).collect();
+    table(&["Ratio", "Numerator", "Denominator", "This year", "Last year", "Change", "Reason for a change above 25%"], rows, vec![18, 22, 22, 9, 9, 8, 12], vec![3, 4, 5], vec![])
+}
+
+fn ratio_doc(c: &Connection, y: &Year, books: &Books) -> Res<Doc> {
+    let all = ratios::view(c, y, books)?;
+    let mut d = front(y, "Ratios");
+    d.wide = true;
+    let part = |own: bool| all.iter().filter(|r| (r.set == "own") == own).cloned().collect::<Vec<_>>();
+    d.blocks.push(ratio_table(&part(false)));
+    if !part(true).is_empty() {
+        d.sub("Ratios of the office's own");
+        d.blocks.push(ratio_table(&part(true)));
+    }
+    Ok(d)
+}
+
+/// Each table becomes a sheet, named after the heading above it.
+fn sheets(doc: &Doc) -> Vec<finstruct_workbook::List> {
+    let (mut title, mut page, mut out) = (String::new(), String::new(), Vec::new());
+    for b in &doc.blocks {
+        match b {
+            Block::Title { text, .. } => (page, title) = (text.clone(), text.clone()),
+            Block::Heading { text, .. } => title = text.clone(),
+            Block::Table { head, rows, widths, figures, bold } => out.push(finstruct_workbook::List {
+                name: title.clone(),
+                title: if page == title { title.clone() } else { format!("{page}: {title}") },
+                head: head.clone(),
+                rows: rows.clone(),
+                figures: figures.clone(),
+                bold: bold.clone(),
+                widths: widths.clone(),
+            }),
+            _ => {}
+        }
+    }
+    out
+}
+
+/// The units of a figure set. A year kept in full rupees shows lakhs as its rounded set.
+fn units(y: &Year, set: &str) -> Vec<Unit> {
+    let rounded = if y.unit == Unit::Rupee { Unit::Lakh } else { y.unit };
+    match set {
+        "rupees" => vec![Unit::Rupee],
+        "rounded" => vec![rounded],
+        _ => vec![rounded, Unit::Rupee],
+    }
+}
+
+pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<Out> {
+    let y = load(c, id)?;
+    let (_, name, kind) = LIST.iter().find(|x| x.0 == what).ok_or("There is no such file")?;
+    let folder = files::year(c, &y.client, y.year_end, *kind);
+    let locked = y.locked.is_some();
+    let file = |name: &str, form: &str, signed: bool| format!("{} {name} FY {}-{:02}{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, if signed { "" } else { " DRAFT" });
+    let written = |doc: &Doc, name: &str, title: &str, signed: bool, mark: &str| -> Res<Out> {
+        let mark = (!signed).then_some(mark);
+        let (mime, bytes) = match form {
+            "docx" => (DOCX, paper::docx(doc, title, &y.client.name, mark)?),
+            "pdf" => ("application/pdf", paper::pdf(doc, title, &y.client.name, mark)?),
+            _ => (XLSX, finstruct_workbook::lists(&y.client.name, &sheets(doc))?),
+        };
+        Ok(Out { name: file(name, form, signed), mime, bytes, signed, folder: folder.clone() })
+    };
+    if !["xlsx", "docx", "pdf"].contains(&form) {
+        return Err("A file comes as Excel, Word or PDF".into());
+    }
+    if matches!(what, "auditor" | "board" | "notice") {
+        if form == "xlsx" {
+            return Err("A report comes as Word or PDF".into());
+        }
+        let (title, signed, doc) = reports::doc(c, id, what)?;
+        return written(&doc, &title.replace('\'', ""), title, signed, "DRAFT, not signed");
+    }
+    if !y.mapped() {
+        return Err("Confirm the mapping first".into());
+    }
+    let books = y.books();
+    const MARK: &str = "DRAFT, year not signed";
+    let doc = match (what, form) {
+        ("statements", "xlsx") => {
+            let done = work::run(&books, &y, work::list(c, id)?);
+            let envs: Vec<_> = done.iter().map(|d| work::env(&books, &y, &d.others)).collect();
+            let x = finstruct_workbook::export_with(&books, &build(&books), !locked, &work::for_export(&y, &done, &envs))?;
+            if !x.differences.is_empty() {
+                return Err(format!("The workbook does not agree with the statements in {} cells, so it was not given out", x.differences.len()));
+            }
+            return Ok(Out { name: file(name, form, locked), mime: XLSX, bytes: x.bytes, signed: locked, folder });
+        }
+        ("tb", "xlsx") => {
+            let bytes = finstruct_workbook::template(y.kind(), &y.client.name, y.year_end, &wtb::rows(&books))?;
+            return Ok(Out { name: file(name, form, locked), mime: XLSX, bytes, signed: locked, folder });
+        }
+        ("statements", _) => statements::financials(&books, &build(&books), &units(&y, set)),
+        ("tb", _) => tb(&y, &books),
+        ("workings", _) => workings_doc(&y, &work::run(&books, &y, work::list(c, id)?))?,
+        ("entries", _) => entries(&y)?,
+        ("branches", _) => branch_doc(c, &y, &books, &units(&y, set))?,
+        ("policies", "xlsx") | ("provisions", "xlsx") => return Err("This comes as Word or PDF".into()),
+        ("policies", _) => policy_doc(c, &y, &books)?,
+        ("ratios", _) => ratio_doc(c, &y, &books)?,
+        _ => study::paper(c, &y)?,
+    };
+    written(&doc, name, name, locked, MARK)
+}

@@ -365,7 +365,7 @@ async fn a_year_is_signed_only_when_complete_and_a_lock_holds() {
     let client = o.year(y).await["client"]["id"].clone();
     assert!(o.act(&o.maker, "client_save", json!({"id": client, "name": "Other", "entity": "COMPANY", "division": "II"})).await.unwrap_err().1.contains("locked"));
     assert_eq!(o.year(y).await["pack"], signed);
-    assert_eq!(o.get(&format!("/api/export/{y}")).await.0, 200);
+    assert_eq!(o.get(&format!("/api/out/{y}/statements/xlsx")).await.0, 200);
     assert!(o.act(&o.checker, "unlock", json!({"year": y})).await.unwrap_err().1.to_lowercase().contains("reason"));
     o.act(&o.checker, "unlock", json!({"year": y, "reason": "Late bill"})).await.unwrap();
     assert!(o.year(y).await["locked"].is_null());
@@ -703,8 +703,8 @@ async fn reports_need_answers_an_opinion_and_two_people() {
     let e = o.act(&o.checker, "report_sign", json!({"year": y, "kind": "notice"})).await.unwrap_err();
     assert!(e.1.contains("not answered") && e.1.contains("locked first"), "{}", e.1);
     assert_eq!(o.act(&o.maker, "report_sign", json!({"year": y, "kind": "notice"})).await.unwrap_err().0, 403);
-    assert_eq!(o.get(&format!("/api/word/{y}/board")).await.0, 200);
-    assert_eq!(o.get(&format!("/api/word/{y}/other")).await.0, 400);
+    assert_eq!(o.get(&format!("/api/out/{y}/board/docx")).await.0, 200);
+    assert_eq!(o.get(&format!("/api/out/{y}/other/docx")).await.0, 400);
     assert_eq!(call(&o.app, "GET", &format!("/api/reports/{y}"), "", None, &[]).await.0, 401);
     let trail = o.get(&format!("/api/audit/{y}")).await.1;
     assert!(trail.as_array().unwrap().iter().any(|r| r["action"] == "Report answers" && r["detail"].as_str().unwrap().contains("From: Register")));
@@ -725,12 +725,12 @@ async fn a_quoted_provision_is_kept_and_recalled_without_the_client() {
     assert_eq!(o.act(&o.checker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.unwrap_err().0, 403);
     assert!(o.act(&o.maker, "quote", quote(y, "No such note", "SCH3-D2-011")).await.is_err());
     assert!(o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-999")).await.is_err());
-    assert_eq!(o.get(&format!("/api/word/{y}/provisions")).await.0, 400);
+    assert_eq!(o.get(&format!("/api/out/{y}/provisions/docx")).await.0, 400);
     o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.unwrap();
     assert!(o.act(&o.maker, "quote", quote(y, "Trade receivables", "SCH3-D2-011")).await.is_err(), "twice beside one note");
     let q = o.year(y).await["study"]["quotes"][0].clone();
     assert!(q["entry"]["version"] == 1 && q["by"].is_string());
-    assert_eq!(o.get(&format!("/api/word/{y}/provisions")).await.0, 200);
+    assert_eq!(o.get(&format!("/api/out/{y}/provisions/docx")).await.0, 200);
 
     // Another year of another client: only the kind of disclosure and the entry come across.
     let c = o.act(&o.maker, "client_save", json!({"name": "Second Limited", "entity": "COMPANY", "division": "II"})).await.unwrap()["client"].as_i64().unwrap();

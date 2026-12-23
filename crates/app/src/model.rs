@@ -1,10 +1,13 @@
 //! One client year, read from the database, and what the screens see of it.
 use crate::db;
 use crate::settings::{self, Settings};
+use crate::work::{self, Done};
+use crate::{branches, files, intake, policies, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{
-    books::Moves, build, cashflow, checks, facts, money::show, tb::Hint, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
+    books::Moves,
+    wtb, build, cashflow, checks, facts, money::show, tb::Hint, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
 };
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
@@ -317,12 +320,15 @@ pub type Verified = Result<(usize, Vec<String>), String>;
 pub struct Cache(HashMap<i64, (String, Verified)>);
 
 impl Cache {
-    fn verified(&mut self, id: i64, books: &Books, pack: &Pack) -> Verified {
-        let print = fingerprint(books);
+    fn verified(&mut self, y: &Year, books: &Books, pack: &Pack, done: &[Done]) -> Verified {
+        let id = y.id;
+        let pages: Vec<_> = done.iter().map(|d| (&d.working.title, &d.working.data, d.state(y).1)).collect();
+        let print = format!("{} {}", fingerprint(books), json!(pages));
         match self.0.get(&id) {
             Some((p, v)) if *p == print => v.clone(),
             _ => {
-                let v = finstruct_workbook::export(books, pack, true).map(|x| (x.compared, x.differences));
+                let envs: Vec<_> = done.iter().map(|d| work::env(books, y, &d.others)).collect();
+                let v = finstruct_workbook::export_with(books, pack, true, &work::for_export(y, done, &envs)).map(|x| (x.compared, x.differences));
                 self.0.insert(id, (print, v.clone()));
                 v
             }
@@ -333,6 +339,16 @@ impl Cache {
 pub fn fingerprint(books: &Books) -> String {
     use sha2::{Digest, Sha256};
     db::hex(&Sha256::digest(serde_json::to_vec(books).unwrap_or_default()))
+}
+
+/// Something the preparer or the reviewer still has to do before the year can be signed.
+struct Open {
+    label: &'static str,
+    /// Empty when nothing is left.
+    left: String,
+    good: String,
+    with: &'static str,
+    screen: &'static str,
 }
 
 pub struct Stage {
@@ -413,35 +429,90 @@ impl Year {
                 .collect(),
             entries: self.entries.iter().filter(|e| e.status == "posted").map(|e| Entry { no: e.no, narration: e.narration.clone(), lines: e.lines.clone() }).collect(),
             reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
-            facts: self.facts.clone(),
+            facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).collect(),
             tolerance: self.settings.tolerance,
             look: self.settings.look.clone(),
         }
+    }
+    /// The client's answer about printing ratios stands with the facts of the year, because the notes follow it.
+    fn no_ratios(&self) -> Option<(String, String)> {
+        (self.client.print_ratios == "no").then(|| ("ratios.print".into(), "no".into()))
     }
     pub fn drafts(&self) -> usize {
         self.entries.iter().filter(|e| e.status == "draft").count()
     }
 
+    /// What the workings, the policies, the branches and last year's closing still ask for.
+    fn open_work(&self, c: &Connection, done: &[Done]) -> Res<Vec<Open>> {
+        let mut v = Vec::new();
+        let asked = self.entries.iter().filter(|e| e.asked.is_some()).count();
+        let mut add = |label, left: String, good: String, with, screen| v.push(Open { label, left, good, with, screen });
+        if self.entries.iter().any(|e| e.status == "posted" || e.status == "booked") {
+            let left = if asked > 0 { format!("{}: say whether the client passed it in the books", plural(asked, "entry", "entries")) } else { String::new() };
+            add("Entries and the client's books", left, "The program knows which entries the books carry".into(), "preparer", "M2");
+        }
+        if let Some((n, open)) = branches::open(c, self)? {
+            add("Branches", open.first().cloned().unwrap_or_default(), format!("{n} branches, added together in full"), "preparer", "C3");
+        }
+        if let Some(o) = intake::openings(c, self)? {
+            let why = self.facts.contains_key("openings.why");
+            let left = if o.left == 0 || why { String::new() } else { format!("{} from last year's closing. Bring last year's entry forward, or give a reason", plural(o.left, "opening balance differs", "opening balances differ")) };
+            add("Opening balances", left, if o.left == 0 { "They agree with last year's closing".into() } else { "The differences are explained".into() }, "preparer", "C2");
+        }
+        if !done.is_empty() {
+            let open: Vec<String> = done.iter().map(|d| (d, d.state(self))).filter(|(_, s)| !matches!(s.0, "done" | "waived" | "draft")).map(|(d, s)| format!("{}: {}", d.working.title, s.1)).collect();
+            let left = open.first().map(|f| format!("{} open. First: {f}", open.len())).unwrap_or_default();
+            add("Workings", left, format!("{} agree with the books", plural(done.len(), "working", "workings")), "preparer", "W2");
+        }
+        let (sent, back) = policies::waiting(c, self.id)?;
+        if sent + back > 0 {
+            let with = if back > 0 { "preparer" } else { "reviewer" };
+            add("Accounting policies", format!("{} not accepted yet", plural(sent + back, "policy is", "policies are")), String::new(), with, "N2");
+        }
+        Ok(v)
+    }
+
     /// The stage comes from the gates, never from a typed status.
-    pub fn stage(&self) -> Stage {
+    pub fn stage(&self, c: &Connection) -> Res<Stage> {
+        Ok(match self.first_stage() {
+            Some(s) => s,
+            None => {
+                let books = self.books();
+                let done = work::run(&books, self, work::list(c, self.id)?);
+                match self.open_work(c, &done)?.into_iter().find(|o| !o.left.is_empty()) {
+                    Some(o) => Stage { key: "notes", next: format!("{}: {}", o.label, o.left), with: o.with, screen: o.screen },
+                    None => self.last_stage(&books),
+                }
+            }
+        })
+    }
+
+    fn first_stage(&self) -> Option<Stage> {
         let s = |key, next: String, with, screen| Stage { key, next, with, screen };
         if self.locked.is_some() {
-            return s("locked", "Locked".into(), "nobody", "F1");
+            return Some(s("locked", "Locked".into(), "nobody", "F1"));
         }
         if self.ledgers.is_empty() {
-            return match &self.tb_problem {
+            return Some(match &self.tb_problem {
                 Some(p) => s("tb", p.clone(), "preparer", "C2"),
                 None => s("none", "Import the trial balance".into(), "preparer", "C2"),
-            };
+            });
+        }
+        if self.awaiting {
+            return Some(s("tb", "Import this year's trial balance".into(), "preparer", "C2"));
         }
         let left = self.ledgers.len() - self.confirmed();
         if left > 0 {
-            return s("mapping", format!("{} to confirm", plural(left, "ledger", "ledgers")), "preparer", "M1");
+            return Some(s("mapping", format!("{} to confirm", plural(left, "ledger", "ledgers")), "preparer", "M1"));
         }
         if self.submitted.is_some() {
-            return s("review", "Waiting for the reviewer to sign".into(), "reviewer", "G2");
+            return Some(s("review", "Waiting for the reviewer to sign".into(), "reviewer", "G2"));
         }
-        let books = self.books();
+        None
+    }
+
+    fn last_stage(&self, books: &Books) -> Stage {
+        let s = |key, next: String, with, screen| Stage { key, next, with, screen };
         let wrong = books.wrong_side();
         let undrafted = wrong.iter().filter(|w| !self.entries.iter().any(|e| e.status == "draft" && e.lines.iter().any(|x| x.name == w.name && x.code == w.code))).count();
         if undrafted > 0 {
@@ -450,8 +521,8 @@ impl Year {
         if self.drafts() > 0 {
             return s("notes", format!("{} to check", plural(self.drafts(), "entry", "entries")), "reviewer", "M2");
         }
-        let pack = build(&books);
-        let open = self.unfinished(&facts::asks(&books, &pack), &pack).len();
+        let pack = build(books);
+        let open = self.unfinished(&facts::asks(books, &pack), &pack).len();
         if open > 0 {
             return s("notes", format!("{} to complete", plural(open, "fact or note", "facts and notes")), "preparer", "N1");
         }
@@ -483,6 +554,9 @@ impl Year {
             if n == 0 { "No trial balance yet".into() } else { format!("{} of {n} confirmed by a person", self.confirmed()) },
             "M1",
         );
+        if self.awaiting {
+            add("Trial balance", false, String::new(), "The figures are last year's closing. Import this year's trial balance".into(), "C2");
+        }
         if self.mapped() {
             let books = self.books();
             let pack = build(&books);
@@ -516,7 +590,11 @@ impl Year {
                 "N1",
             );
             warned = blank > 0 && open.is_empty();
-            let x = cache.verified(self.id, &books, &pack);
+            let done = work::run(&books, self, work::list(c, self.id)?);
+            for o in self.open_work(c, &done)? {
+                add(o.label, o.left.is_empty(), o.good, o.left, o.screen);
+            }
+            let x = cache.verified(self, &books, &pack, &done);
             let (ok, text) = match &x {
                 Ok((n, d)) if d.is_empty() => (true, format!("{n} cells recalculated and compared: no difference")),
                 Ok((n, d)) => (false, format!("{} of {n} cells differ", d.len())),
@@ -555,7 +633,7 @@ impl Year {
                 let status = if l.code.is_some() { "confirmed" } else if p.is_none_or(|p| p.hold.is_some()) { "held" } else if p.is_some_and(|p| p.score >= AGREED) { "agreed" } else { "check" };
                 let code = l.code.as_deref().or(p.and_then(|p| p.code.as_deref()));
                 let pl = code.filter(|c| self.kind() == Format::Div2 && master.get(c).is_some_and(|m| m.statement == "PL")).map(|c| master.category(c));
-                json!({"id": l.id, "name": l.name, "group": l.group, "cy": l.cy, "py": l.py, "code": l.code, "head": code.map(label), "by": l.by, "status": status, "proposal": p,
+                json!({"id": l.id, "name": l.name, "group": l.group, "cy": l.cy, "py": l.py, "moves": l.moves, "code": l.code, "head": code.map(label), "by": l.by, "status": status, "proposal": p,
                     "category": l.category.clone().map(Value::from).or(pl.as_ref().map(|r| json!(r.cat))), "category_why": pl.as_ref().map(|r| r.why.clone()), "category_ask": pl.as_ref().filter(|_| l.category.is_none()).and_then(|r| r.ask.clone()), "category_chosen": l.category.is_some(), "flow": flows.get(&l.id)})
             })
             .collect();
@@ -573,7 +651,7 @@ impl Year {
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
             "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "difference": self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "tb_problem": self.tb_problem, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
-            "new_format_applies": self.new_format_applies(), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
+            "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "rolled": self.rolled, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,
         });
@@ -597,7 +675,12 @@ impl Year {
                     Some(json!({"id": id, "name": l.name, "cy": l.cy, "reason": v}))
                 })
                 .collect();
-            let x = cache.verified(self.id, &books, &pack);
+            let done = work::run(&books, self, work::list(c, self.id)?);
+            let x = cache.verified(self, &books, &pack, &done);
+            out["work"] = work::view(c, self, &done)?;
+            out["policies"] = json!(policies::view(c, self, &books)?);
+            out["ratios"] = json!(ratios::view(c, self, &books)?);
+            out["ratio_lines"] = json!(ratios::choices(&pack));
             steps.extend(agents::finish(&books, &pack, &x).into_iter().map(|s| json!(s)));
             out["reports"] = json!(self.reports.iter().map(|r| compare(r, self, &pack)).collect::<Vec<_>>());
             out["pack"] = json!(pack);
@@ -624,9 +707,12 @@ impl Year {
         } else {
             out["reports"] = json!(self.reports.iter().map(|r| json!({"kind": r.0, "source": r.1, "at": r.2, "rows": []})).collect::<Vec<_>>());
         }
+        out["branches"] = branches::view(c, self, &books)?;
+        out["types"] = json!(work::types(c)?);
+        out["openings"] = json!(intake::openings(c, self)?);
         out["steps"] = json!(steps);
         out["gates"] = json!(self.gates(c, cache)?);
-        let s = self.stage();
+        let s = self.stage(c)?;
         out["stage"] = json!({"key": s.key, "next": s.next, "with": s.with, "screen": s.screen});
         let list = |sql: &str| -> Res<Vec<Value>> {
             c.prepare(sql)

@@ -1,13 +1,12 @@
 //! From the client's file to the ledgers of a year: the look at the file, acceptance, last year's figures, the
 //! roll-over to the next year, and the comparison of opening balances with last year's signed closing.
-use crate::actions::Pending;
 use crate::db::now;
 use crate::model::{self, dberr, load, Res, Year};
 use finstruct_agents as agents;
 use finstruct_engine::{
     cashflow,
     money::show,
-    tb::{self, Hint, Layout, TbFile, TbRow},
+    tb::{self, Layout, TbFile, TbRow},
     wtb, EntryLine, Format, Master, Paise,
 };
 use rusqlite::{params, Connection, OptionalExtension};
@@ -355,6 +354,7 @@ pub fn roll(c: &Connection, u: &str, y: &Year, format: &str) -> Res<i64> {
             &Draft { narration: format!("Reversal of E-{:02} of last year: {}", e.no, e.narration), lines, kind: "reverse".into(), reverses: Some(e.id), ..Default::default() },
         )?;
     }
+    crate::work::carry(c, u, y, new)?;
     Ok(new)
 }
 
@@ -387,8 +387,11 @@ pub struct Gap {
 }
 
 /// Opening balances in the new books against last year's closing. A posted entry of last year that explains gaps is named.
+#[derive(Serialize)]
 pub struct Openings {
     pub gaps: Vec<Gap>,
+    /// Gaps that last year's entries, brought forward, do not close.
+    pub left: usize,
     pub entries: Vec<Value>,
 }
 
@@ -424,7 +427,12 @@ pub fn openings(c: &Connection, y: &Year) -> Res<Option<Openings>> {
             json!({"id": e.id, "no": e.no, "narration": e.narration, "exact": exact})
         })
         .collect();
-    Ok(Some(Openings { gaps, entries }))
+    let mut brought: HashMap<&str, Paise> = HashMap::new();
+    for l in y.entries.iter().filter(|e| e.status != "rejected" && e.kind == "books" && e.reverses.is_some()).flat_map(|e| &e.lines) {
+        *brought.entry(l.name.as_str()).or_default() += l.cy;
+    }
+    let left = gaps.iter().filter(|g| g.closed - g.open != brought.get(g.name.as_str()).copied().unwrap_or(0)).count();
+    Ok(Some(Openings { gaps, left, entries }))
 }
 
 /// Last year's entry that the client never passed, brought into this year: its income and expense go to the reserves.
@@ -458,14 +466,4 @@ pub fn bring_forward(c: &Connection, u: &str, y: &Year, entry: i64) -> Res<i64> 
             ..Default::default()
         },
     )
-}
-
-/// The ledgers of a file with their hints, for a trial balance that waits to be accepted.
-pub fn pending_view(p: &Pending, id: i64) -> Option<Value> {
-    p.get(&id).map(|(source, t)| json!({"source": source, "tb": t}))
-}
-
-/// A row for a ledger that comes from this program, not from a file.
-pub fn row(name: &str, cy: Paise, group: Option<String>) -> TbRow {
-    TbRow { name: name.into(), cy, group, hint: Hint::default(), ..Default::default() }
 }

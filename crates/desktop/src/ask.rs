@@ -12,6 +12,10 @@ mod drawn {
     pub fn folder(title: &str) -> Option<PathBuf> {
         FileDialog::new().set_title(title).pick_folder()
     }
+    pub fn save(folder: &Path, name: &str) -> Option<PathBuf> {
+        let kind = name.rsplit_once('.').map_or("", |n| n.1);
+        FileDialog::new().set_title("Save the file").set_directory(folder).set_file_name(name).add_filter(kind.to_uppercase(), &[kind]).save_file()
+    }
     /// Opens a page in the person's own browser. The caller takes the address from the library.
     pub fn show(address: &str) -> Result<(), String> {
         let system = std::env::var("SystemRoot").unwrap_or_else(|_| "C:\\Windows".into());
@@ -50,6 +54,9 @@ mod drawn {
     }
     pub fn folder(_: &str) -> Option<PathBuf> {
         None
+    }
+    pub fn save(folder: &Path, name: &str) -> Option<PathBuf> {
+        Some(folder.join(name))
     }
     pub fn show(address: &str) -> Result<(), String> {
         eprintln!("Open {address}");
