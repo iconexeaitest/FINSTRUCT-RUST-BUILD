@@ -40,16 +40,19 @@ async fn the_window_works_without_an_address() {
     let page = d.answer(Request::builder().uri("http://finstruct.localhost/").body(vec![]).unwrap()).await;
     assert!(page.status().is_success() && String::from_utf8_lossy(page.body()).contains("FinStruct"));
     assert!(page.headers().contains_key("content-security-policy"));
-    assert_eq!(ask(&d, "/api/template", None).await.0, 200);
     assert_eq!(ask(&d, "/api/setup", Some(people(""))).await.0, 200);
     assert!(ask(&d, "/api/state", None).await.1["user"].is_null());
     sign_in(&d, "Asha", "prepare-2026").await;
     assert_eq!(ask(&d, "/api/state", None).await.1["user"]["name"], "Asha");
+    assert_eq!(ask(&d, "/api/template?format=LLP", None).await.0, 200);
     // A file goes to the downloads folder, and never over another one.
     let first = ask(&d, "/api/trial", None).await.1["saved"].as_str().unwrap().to_string();
+    // The same file again needs no second copy.
+    assert_eq!(ask(&d, "/api/trial", None).await.1["saved"], first);
+    std::fs::write(&first, "A person's own changes").unwrap();
     let second = ask(&d, "/api/trial", None).await.1["saved"].as_str().unwrap().to_string();
     assert!(first.ends_with("FinStruct test results.csv") && second.ends_with("FinStruct test results (2).csv"), "{first} {second}");
-    assert_eq!(std::fs::read(first).unwrap(), std::fs::read(second).unwrap());
+    assert_eq!(std::fs::read(first).unwrap(), b"A person's own changes");
     // A change without the mark of the screens is refused here too.
     let r = d.answer(Request::builder().method("POST").uri("/api/logout").body(vec![]).unwrap()).await;
     assert_eq!(r.status(), 403);

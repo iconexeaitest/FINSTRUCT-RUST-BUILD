@@ -492,7 +492,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             let (layout, _) = intake::layout(c, y.client.id, &data, &file, b)?;
             let t = tb::read_as(&data, &file, &layout, y.settings.tolerance).map_err(|e| format!("{name}: {}", e.join(". ")))?;
             let out_by = t.rows.iter().map(|r| r.cy).sum::<i64>();
-            intake::remember(c, y.client.id, &layout)?;
+            intake::remember(c, y.client.id, &layout, &data, &file)?;
             branches::keep(c, &y, &name, &state, &file, &t)?;
             touch(c, id)?;
             log("Branch trial balance read", format!("{name}. File: {file}. {} ledgers, difference ₹ {}", t.rows.len(), show(out_by)))?;
@@ -563,7 +563,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 let (layout, sure) = intake::layout(c, client, &data, &name, b)?;
                 let read = if sure { tb::read_as(&data, &name, &layout, settings::get(c).tolerance) } else { tb::read_within(&data, &name, 0) };
                 if read.is_ok() {
-                    intake::remember(c, client, &layout)?;
+                    intake::remember(c, client, &layout, &data, &name)?;
                 }
                 (format!("File: {name}{}", if layout.sheet.is_empty() { String::new() } else { format!(", sheet {}", layout.sheet) }), read)
             } else {
@@ -832,7 +832,9 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                     return Err(format!("{what} does not balance. Difference: ₹ {}", show(sum)));
                 }
             }
-            let kind = b["kind"].as_str().filter(|k| ["books", "present", "py"].contains(k)).unwrap_or(if lines.iter().all(|l| l.cy == 0) { "py" } else { "books" }).to_string();
+            let wanted = b["kind"].as_str().filter(|k| ["books", "present", "py"].contains(k)).unwrap_or("books");
+            // An entry without an amount for this year only regroups last year's figures.
+            let kind = if lines.iter().all(|l| l.cy == 0) { "py" } else { wanted }.to_string();
             if kind == "py" && lines.iter().any(|l| l.cy != 0) {
                 return Err("A regrouping of last year's figures has no amount for this year".into());
             }

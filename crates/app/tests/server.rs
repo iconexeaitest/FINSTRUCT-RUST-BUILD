@@ -1,93 +1,13 @@
 //! The server through its own front door: who may do what, what is refused, and that a refusal changes nothing.
-use axum::{body::Body, http::Request, Router};
-use finstruct::{db, web};
-use http_body_util::BodyExt;
+use finstruct::db;
 use rusqlite::Connection;
 use serde_json::{json, Value};
+
+use axum::{body::Body, http::Request};
+mod office;
+use http_body_util::BodyExt;
+use office::{call, figure, Office};
 use tower::ServiceExt;
-
-struct Office {
-    app: Router,
-    file: std::path::PathBuf,
-    maker: String,
-    checker: String,
-}
-
-async fn call(app: &Router, method: &str, path: &str, cookie: &str, body: Option<Value>, extra: &[(&str, &str)]) -> (u16, Value, String) {
-    let mut r = Request::builder().method(method).uri(path);
-    let given = |k: &str| extra.iter().any(|e| e.0 == k);
-    if !given("host") {
-        r = r.header("host", "127.0.0.1:7118");
-    }
-    if method == "POST" && !given("no-mark") {
-        r = r.header("x-finstruct", "1");
-    }
-    for (k, v) in extra.iter().filter(|e| e.0 != "no-mark") {
-        r = r.header(*k, *v);
-    }
-    let req = r.header("cookie", cookie).header("content-type", "application/json").body(body.map_or(Body::empty(), |b| Body::from(b.to_string()))).unwrap();
-    let res = app.clone().oneshot(req).await.unwrap();
-    let status = res.status().as_u16();
-    let set = res.headers().get("set-cookie").map(|v| v.to_str().unwrap().split(';').next().unwrap().to_string()).unwrap_or_default();
-    let bytes = res.into_body().collect().await.unwrap().to_bytes();
-    (status, serde_json::from_slice(&bytes).unwrap_or(Value::Null), set)
-}
-
-impl Office {
-    async fn new(name: &str) -> Self {
-        let file = std::env::temp_dir().join(format!("finstruct-test-{name}-{}.db", std::process::id()));
-        let _ = std::fs::remove_file(&file);
-        let app = web::router(web::App::new(db::open(&file).unwrap(), 7118));
-        let s = call(
-            &app,
-            "POST",
-            "/api/setup",
-            "",
-            Some(json!({"preparer": {"name": "Asha", "password": "prepare-2026"}, "reviewer": {"name": "Vikram", "password": "review-2026x"}})),
-            &[],
-        )
-        .await;
-        assert_eq!(s.0, 200, "{}", s.1);
-        let maker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Asha", "password": "prepare-2026"})), &[]).await.2;
-        let checker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Vikram", "password": "review-2026x"})), &[]).await.2;
-        assert!(maker.starts_with("fs=") && checker.starts_with("fs="));
-        Office { app, file, maker, checker }
-    }
-    async fn act(&self, who: &str, action: &str, body: Value) -> Result<Value, (u16, String)> {
-        let (s, v, _) = call(&self.app, "POST", &format!("/api/do/{action}"), who, Some(body), &[]).await;
-        if s == 200 {
-            Ok(v)
-        } else {
-            Err((s, v["error"].as_str().unwrap_or("").to_string()))
-        }
-    }
-    async fn get(&self, path: &str) -> (u16, Value) {
-        let r = call(&self.app, "GET", path, &self.maker, None, &[]).await;
-        (r.0, r.1)
-    }
-    async fn year(&self, id: i64) -> Value {
-        self.get(&format!("/api/year/{id}")).await.1
-    }
-    /// The sample company, with every ledger confirmed.
-    async fn mapped(&self) -> i64 {
-        let y = self.act(&self.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
-        self.act(&self.maker, "tb_accept", json!({"year": y})).await.unwrap();
-        self.act(&self.maker, "confirm_agreed", json!({"year": y})).await.unwrap();
-        for l in self.year(y).await["ledgers"].as_array().unwrap().iter().filter(|l| l["code"].is_null()) {
-            self.act(&self.maker, "confirm", json!({"year": y, "ids": [l["id"]], "code": l["proposal"]["code"]})).await.unwrap();
-        }
-        y
-    }
-}
-impl Drop for Office {
-    fn drop(&mut self) {
-        let _ = std::fs::remove_file(&self.file);
-    }
-}
-
-fn figure(year: &Value, sheet: &str, key: &str, column: &str) -> i64 {
-    year["pack"][sheet]["lines"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap()[column].as_i64().unwrap()
-}
 
 /// Answers every open fact of the sample so that last year ties too.
 async fn answer(o: &Office, y: i64) {

@@ -21,7 +21,8 @@ pub fn safe(name: &str) -> String {
     let t = t.split_whitespace().collect::<Vec<_>>().join(" ");
     let t = t.trim_end_matches(['.', ' ']).chars().take(100).collect::<String>();
     let first = t.split('.').next().unwrap_or("").to_uppercase();
-    let taken = ["CON", "PRN", "AUX", "NUL"].contains(&first.as_str()) || (first.len() == 4 && (first.starts_with("COM") || first.starts_with("LPT")) && first.ends_with(|c: char| c.is_ascii_digit()));
+    let taken = ["CON", "PRN", "AUX", "NUL"].contains(&first.as_str())
+        || (first.len() == 4 && (first.starts_with("COM") || first.starts_with("LPT")) && first.ends_with(|c: char| c.is_ascii_digit()));
     if t.is_empty() || taken {
         format!("Client {t}").trim().to_string()
     } else {

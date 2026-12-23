@@ -63,7 +63,19 @@ fn tb(y: &Year, books: &Books) -> Doc {
     let mut out: Vec<Vec<String>> = rows
         .iter()
         .map(|r| {
-            vec![r.name.clone(), r.sub.clone(), some(r.open), some(r.dr), some(r.cr), show(r.book), show(r.file_adj[0] + r.our_adj[0]), show(r.file_adj[1] + r.our_adj[1]), show(r.fin), show(r.py), r.flow.clone()]
+            vec![
+                r.name.clone(),
+                r.sub.clone(),
+                some(r.open),
+                some(r.dr),
+                some(r.cr),
+                show(r.book),
+                show(r.file_adj[0] + r.our_adj[0]),
+                show(r.file_adj[1] + r.our_adj[1]),
+                show(r.fin),
+                show(r.py),
+                r.flow.clone(),
+            ]
         })
         .collect();
     let mut total = vec![text("Total"), String::new()];
@@ -89,7 +101,9 @@ fn workings_doc(y: &Year, done: &[work::Done]) -> Res<Doc> {
         d.styled(format!("{}{}", w.spec.standard, if w.spec.standard.is_empty() { "Amounts in rupees" } else { ". Amounts in rupees" }), Style::Under);
         let used = |f: &&workings::Field| f.formats.is_empty() || f.formats.contains(&y.kind());
         let ledger = |t: &str| t.split(';').map(|p| workings::ledger_name(p).0).collect::<Vec<_>>().join("; ");
-        let shown = |f: &workings::Field, s: Option<&workings::Shown>| s.map(|s| if matches!(f.kind, workings::Kind::Ledger | workings::Kind::Ledgers) { ledger(&s.text) } else { s.text.clone() }).unwrap_or_default();
+        let shown = |f: &workings::Field, s: Option<&workings::Shown>| {
+            s.map(|s| if matches!(f.kind, workings::Kind::Ledger | workings::Kind::Ledgers) { ledger(&s.text) } else { s.text.clone() }).unwrap_or_default()
+        };
         let two = |fields: &[workings::Field], from: &std::collections::BTreeMap<String, workings::Shown>| -> Vec<Vec<String>> {
             fields.iter().filter(used).map(|f| vec![f.label.clone(), shown(f, from.get(&f.key))]).filter(|r| !r[1].is_empty()).collect()
         };
@@ -112,7 +126,13 @@ fn workings_doc(y: &Year, done: &[work::Done]) -> Res<Doc> {
                     rows.push(part.iter().enumerate().map(|(i, f)| o.totals.get(&f.key).cloned().unwrap_or(if i == 0 { text("Total") } else { String::new() })).collect());
                 }
                 let head: Vec<&str> = part.iter().map(|f| f.label.as_str()).collect();
-                d.blocks.push(table(&head, rows, part.iter().map(|f| if number(f) { 10 } else { 13 }).collect(), part.iter().enumerate().filter(|f| number(f.1)).map(|f| f.0).collect(), bold));
+                d.blocks.push(table(
+                    &head,
+                    rows,
+                    part.iter().map(|f| if number(f) { 10 } else { 13 }).collect(),
+                    part.iter().enumerate().filter(|f| number(f.1)).map(|f| f.0).collect(),
+                    bold,
+                ));
             }
         }
         let results = two(&w.spec.figures, &k.figures);
@@ -146,7 +166,13 @@ fn entries(y: &Year) -> Res<Doc> {
             .lines
             .iter()
             .filter(|l| l.cy != 0)
-            .map(|l| vec![if l.cy < 0 { format!("To {}", l.name) } else { l.name.clone() }, if l.cy > 0 { show(l.cy) } else { String::new() }, if l.cy < 0 { show(-l.cy) } else { String::new() }])
+            .map(|l| {
+                vec![
+                    if l.cy < 0 { format!("To {}", l.name) } else { l.name.clone() },
+                    if l.cy > 0 { show(l.cy) } else { String::new() },
+                    if l.cy < 0 { show(-l.cy) } else { String::new() },
+                ]
+            })
             .collect();
         let sum = show(e.lines.iter().map(|l| l.cy.max(0)).sum());
         rows.push(vec![text("Total"), sum.clone(), sum]);
@@ -159,7 +185,14 @@ fn entries(y: &Year) -> Res<Doc> {
         .entries
         .iter()
         .filter(|e| e.status == "waived")
-        .map(|e| vec![format!("E-{:02}", e.no), e.narration.clone(), e.lines.iter().filter(|l| l.cy != 0).map(|l| format!("{} {}", l.name, signed(l.cy))).collect::<Vec<_>>().join("; "), e.reason.clone().unwrap_or_default()])
+        .map(|e| {
+            vec![
+                format!("E-{:02}", e.no),
+                e.narration.clone(),
+                e.lines.iter().filter(|l| l.cy != 0).map(|l| format!("{} {}", l.name, signed(l.cy))).collect::<Vec<_>>().join("; "),
+                e.reason.clone().unwrap_or_default(),
+            ]
+        })
         .collect();
     if !not.is_empty() {
         d.sub("Differences found and left unadjusted");
@@ -206,7 +239,9 @@ fn branch_doc(c: &Connection, y: &Year, books: &Books, units: &[Unit]) -> Res<Do
         let name = |id: i64| all.iter().find(|b| b.id == id).map_or("", |b| b.name.as_str());
         let rows = pairs
             .iter()
-            .map(|p| vec![format!("{}: {}", name(p.a), p.a_ledger), show(p.amounts[0]), format!("{}: {}", name(p.b), p.b_ledger), show(p.amounts[1]), show(p.left[0]), p.reason.clone()])
+            .map(|p| {
+                vec![format!("{}: {}", name(p.a), p.a_ledger), show(p.amounts[0]), format!("{}: {}", name(p.b), p.b_ledger), show(p.amounts[1]), show(p.left[0]), p.reason.clone()]
+            })
             .collect();
         d.blocks.push(table(&["One side", "₹", "Other side", "₹", "Difference ₹", "Reason"], rows, vec![24, 12, 24, 12, 12, 16], vec![1, 3, 4], vec![]));
     }
@@ -289,7 +324,9 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
     let (_, name, kind) = LIST.iter().find(|x| x.0 == what).ok_or("There is no such file")?;
     let folder = files::year(c, &y.client, y.year_end, *kind);
     let locked = y.locked.is_some();
-    let file = |name: &str, form: &str, signed: bool| format!("{} {name} FY {}-{:02}{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, if signed { "" } else { " DRAFT" });
+    let file = |name: &str, form: &str, signed: bool| {
+        format!("{} {name} FY {}-{:02}{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, if signed { "" } else { " DRAFT" })
+    };
     let written = |doc: &Doc, name: &str, title: &str, signed: bool, mark: &str| -> Res<Out> {
         let mark = (!signed).then_some(mark);
         let (mime, bytes) = match form {

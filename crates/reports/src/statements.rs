@@ -22,7 +22,11 @@ fn rows_of(b: &Books, unit: Unit, lines: &[Line], rows: &mut Vec<Vec<String>>, b
             bold.push(rows.len());
         }
         let py = if l.py.is_none() && !l.py_fact && !head { String::new() } else { amount(b, unit, l.py) };
-        rows.push(if head { vec![l.label.clone(), String::new(), String::new(), String::new()] } else { vec![l.label.clone(), l.note.map(|n| n.to_string()).unwrap_or_default(), amount(b, unit, l.cy), py] });
+        rows.push(if head {
+            vec![l.label.clone(), String::new(), String::new(), String::new()]
+        } else {
+            vec![l.label.clone(), l.note.map(|n| n.to_string()).unwrap_or_default(), amount(b, unit, l.cy), py]
+        });
     }
     // A heading with nothing below it says nothing.
     let mut i = 0;
@@ -101,7 +105,10 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
     doc.styled(format!("Financial statements for the year ended 31 March {y}"), Style::Centre);
     doc.styled(b.format.name(), Style::Under);
     if units.len() > 1 {
-        doc.styled(format!("The statements are given twice: in {}, and once more in {}.", units[0].label(), if units[1] == Unit::Rupee { "full rupees" } else { units[1].label() }), Style::Under);
+        doc.styled(
+            format!("The statements are given twice: in {}, and once more in {}.", units[0].label(), if units[1] == Unit::Rupee { "full rupees" } else { units[1].label() }),
+            Style::Under,
+        );
     }
     doc.blocks.push(Block::Contents);
     for (n, unit) in units.iter().enumerate() {
@@ -117,7 +124,13 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
         if b.format.is_company() {
             let eps = |v: Option<Paise>| v.map_or(OPEN.into(), finstruct_engine::money::show);
             let rows = [("Basic", pack.eps.basic), ("Diluted", pack.eps.diluted)].map(|(k, v)| vec![k.to_string(), eps(v[0]), eps(v[1])]).to_vec();
-            doc.blocks.push(Block::Table { head: vec!["Earnings per equity share (₹)".into(), of[0].clone(), of[1].clone()], rows, widths: vec![60, 20, 20], figures: vec![1, 2], bold: vec![] });
+            doc.blocks.push(Block::Table {
+                head: vec!["Earnings per equity share (₹)".into(), of[0].clone(), of[1].clone()],
+                rows,
+                widths: vec![60, 20, 20],
+                figures: vec![1, 2],
+                bold: vec![],
+            });
         }
         if b.format == Format::Div2 {
             statement(&mut doc, b, *unit, &format!("Statement of changes in equity for the year ended 31 March {y}{tail}"), &[&pack.soce], of.clone());
@@ -142,7 +155,13 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                         r
                     })
                     .collect();
-                doc.blocks.push(Block::Table { head: vec!["Particulars".into(), format!("31 March {y}"), format!("31 March {}", y - 1)], rows, widths: vec![60, 20, 20], figures: vec![1, 2], bold });
+                doc.blocks.push(Block::Table {
+                    head: vec!["Particulars".into(), format!("31 March {y}"), format!("31 March {}", y - 1)],
+                    rows,
+                    widths: vec![60, 20, 20],
+                    figures: vec![1, 2],
+                    bold,
+                });
             }
             for t in s.tables.iter().filter(|t| t.left_out.is_none()) {
                 doc.styled(t.title.clone(), Style::Bold);

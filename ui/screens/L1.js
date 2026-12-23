@@ -68,7 +68,7 @@ Object.assign(COMMON, {
   aside: a => { const [note, entry] = two(a); return act('quote_aside', { note, entry }, 'Put aside for this year'); },
   unquote: id => act('unquote', { id: +id }, 'Removed'),
   readquote: id => { const q = S.y.study.quotes.find(x => x.id === +id); dialog('Quoted beside ' + q.note, `${entryView(q.entry)}${q.remark ? `<h3 class="eh">Remark</h3><p>${esc(q.remark)}</p>` : ''}<p class="nay">Quoted by ${esc(q.by)}, ${esc(q.at)}</p>`, '', null, true); },
-  provisions: () => download(`word/${S.y.id}/provisions`),
+  provisions: () => save('provisions', 'docx'),
 });
 const libList = () => {
   const pool = LIB.from === 'mine' && S.y ? LIB.all.filter(e => mineOf().includes(e.framework)) : LIB.from === 'all' || LIB.from === 'mine' ? LIB.all : LIB.all.filter(e => e.framework === LIB.from);

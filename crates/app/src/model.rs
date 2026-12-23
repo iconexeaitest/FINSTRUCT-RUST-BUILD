@@ -6,8 +6,7 @@ use crate::{branches, files, intake, policies, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{
-    books::Moves,
-    wtb, build, cashflow, checks, facts, money::show, tb::Hint, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
+    books::Moves, build, cashflow, checks, facts, money::show, tb::Hint, wtb, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
 };
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
@@ -456,11 +455,20 @@ impl Year {
         }
         if let Some(o) = intake::openings(c, self)? {
             let why = self.facts.contains_key("openings.why");
-            let left = if o.left == 0 || why { String::new() } else { format!("{} from last year's closing. Bring last year's entry forward, or give a reason", plural(o.left, "opening balance differs", "opening balances differ")) };
+            let left = if o.left == 0 || why {
+                String::new()
+            } else {
+                format!("{} from last year's closing. Bring last year's entry forward, or give a reason", plural(o.left, "opening balance differs", "opening balances differ"))
+            };
             add("Opening balances", left, if o.left == 0 { "They agree with last year's closing".into() } else { "The differences are explained".into() }, "preparer", "C2");
         }
         if !done.is_empty() {
-            let open: Vec<String> = done.iter().map(|d| (d, d.state(self))).filter(|(_, s)| !matches!(s.0, "done" | "waived" | "draft")).map(|(d, s)| format!("{}: {}", d.working.title, s.1)).collect();
+            let open: Vec<String> = done
+                .iter()
+                .map(|d| (d, d.state(self)))
+                .filter(|(_, s)| !matches!(s.0, "done" | "waived" | "draft"))
+                .map(|(d, s)| format!("{}: {}", d.working.title, s.1))
+                .collect();
             let left = open.first().map(|f| format!("{} open. First: {f}", open.len())).unwrap_or_default();
             add("Workings", left, format!("{} agree with the books", plural(done.len(), "working", "workings")), "preparer", "W2");
         }

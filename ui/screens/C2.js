@@ -1,10 +1,68 @@
 'use strict';
+const TB_FILES = '.xlsx,.xls,.xlsm,.xlsb,.csv';
+/* ---------- which column is which ---------- */
+/* Looks at a file first. When the columns are clear it is read at once; otherwise a person points to them. */
+async function openFile(file, use, extra = {}) {
+  S.tbErrors = null;
+  const look = await api('do/tb_look', { year: S.y.id, ...file });
+  S.file = { ...file, use, extra, look, layout: look.layout, open: !look.sure };
+  if (look.sure) await readFile(); else draw();
+}
+async function readFile() {
+  const { name, data, use, extra, layout } = S.file;
+  try {
+    if (use === 'tb') await readTb('tb_file', { name, data, layout });
+    else if (use === 'py') { await act('py_file', { name, data, layout }, v => `Last year is read: ${v.found} ledgers found${v.new ? `, ${v.new} only in last year` : ''}`); S.file = null; draw(); return; }
+    else { await act('branch_add', { name, data, layout, ...extra }, v => v.copy_problem || `${extra.branch}: ${v.ledgers} ledgers`); S.file = null; draw(); return; }
+    S.file.open = false;
+  } catch (e) { S.file.open = true; draw(); throw e; }
+  draw();
+}
+function matchView() {
+  const f = S.file, { sheets, roles } = f.look, g = sheets.find(s => s.name === f.layout.sheet) || sheets[0], n = Math.max(...g.rows.map(r => r.length), 1), at = Object.fromEntries(Object.entries(f.layout.cols).map(([k, i]) => [i, k]));
+  const pickRole = i => `<select data-change="match_col" data-arg="${i}" aria-label="Column ${i + 1}"><option value="">Leave out</option>${roles.map(([k, t]) => `<option value="${k}"${at[i] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const cols = [...Array(n).keys()], has = (...k) => k.some(x => x in f.layout.cols), ready = has('name') && has('cy', 'book', 'debit', 'credit', 'final_dr', 'final_cr');
+  const rows = g.rows.map((r, i) => `<tr class="${i === f.layout.head ? 'sel' : i < f.layout.head ? 'before' : ''}"><td class="rn"><button class="tb" data-act="match_head" data-arg="${i}" title="The headings are in this row">${i + 1}</button></td>${cols.map(c => `<td title="${esc(r[c] || '')}">${esc(r[c] || '')}</td>`).join('')}</tr>`);
+  const what = { tb: 'trial balance', py: 'trial balance of last year', branch: `trial balance of ${f.extra.branch}` }[f.use];
+  return {
+    cmd: btn('Read it this way', 'match_read', { main: true, off: ready ? '' : 'Point to the ledger name and a closing balance' }) + btn('Stop', 'match_stop') + (f.use !== 'py' && has('adj_dr', 'adj_cr', 'final_dr', 'final_cr') ? `<label class="why"><input type="checkbox" data-change="match_before"${f.layout.before_adjustments ? ' checked' : ''}> Leave out the adjustments in the file</label>` : ''),
+    body: `<div class="stack"><div class="bar"><b>${esc(f.name)}</b><span class="nt">Which column holds what in this ${esc(what)}? Press the number of the row that holds the headings.</span>${sheets.length > 1 ? `<label class="nt">Sheet <select data-change="match_sheet">${sheets.map(s => `<option${s === g ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}</div><div class="grid"><table class="match" style="width:${54 + 170 * n}px"><colgroup><col style="width:54px">${cols.map(() => '<col style="width:170px">').join('')}</colgroup><thead><tr><th>Row</th>${cols.map(c => `<th>${pickRole(c)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`,
+  };
+}
+const lookAgain = async (sheet, head) => { const f = S.file, look = await api('do/tb_look', { year: S.y.id, name: f.name, data: f.data, sheet, head }); f.look = look; f.layout = look.layout; draw(); };
+const MATCH = {
+  match() { S.file.open = true; S.tbErrors = null; draw(); },
+  match_sheet: (_, el) => lookAgain(el.value, 0),
+  match_head: i => lookAgain(S.file.layout.sheet, +i),
+  match_col(i, el) { const c = S.file.layout.cols; for (const k in c) if (c[k] === +i || k === el.value) delete c[k]; if (el.value) c[el.value] = +i; draw(); },
+  match_before(_, el) { S.file.layout.before_adjustments = el.checked; },
+  match_read: () => readFile(),
+  match_stop() { S.file = null; draw(); },
+};
+/* ---------- last year ---------- */
+function lastYear(tabs, off) {
+  const y = S.y, sum = y.ledgers.reduce((a, l) => a + l.py, 0), any = y.ledgers.some(l => l.py), type = S.typing && !off;
+  if (!y.ledgers.length) return { tabs, tab: 'last', body: empty('Bring in this year first', 'Last year\'s figures are laid beside the ledgers of this year.') };
+  const row = l => `<tr><td title="${esc(l.name)}">${esc(l.name)}</td><td class="num">${l.cy ? side(l.cy) : '–'}</td><td class="num${type ? ' ed' : ''}">${type ? `<input data-py="${l.id}" inputmode="decimal" value="${l.py ? (l.py < 0 ? '-' : '') + paise(l.py) : ''}" aria-label="Last year, ${esc(l.name)}">` : l.py ? side(l.py) : '–'}</td></tr>`;
+  const cmd = type ? btn('Save last year', 'last_save', { main: true }) + btn('Stop', 'last_stop') + why('A credit is negative. Last year must also sum to zero')
+    : btn('Read last year\'s trial balance', 'last_file', { main: true, off }) + btn('Type the figures', 'last_type', { off: off ? ' ' : '' }) + why(any ? '' : 'Not needed in the first year of a client');
+  return { tabs, tab: 'last', cmd, body: gridWrap('Last year', table([['Ledger'], ['This year ₹', 180, 'num'], ['Last year ₹', 180, 'num']], y.ledgers.map(row)), any ? `Last year ${sum ? 'is out by ' + side(sum) : 'sums to zero'}. A year that is already in FinStruct is used by itself` : 'No figures for last year yet', type ? 'typing' : '') };
+}
+function openings(tabs, off) {
+  const y = S.y, o = y.openings;
+  const gaps = o.gaps.map(g => `<tr><td>${esc(g.name)}</td><td class="num">${side(g.closed)}</td><td class="num">${side(g.open)}</td><td class="num">${side(g.closed - g.open)}</td></tr>`);
+  const list = o.entries.map(e => `<tr><td class="mono">E-${String(e.no).padStart(2, '0')}</td><td>${esc(e.narration)}</td><td>${e.exact ? 'Explains these ledgers exactly' : 'Touches these ledgers'}</td><td class="num">${off ? '' : btn('Bring it forward', 'bring', { arg: e.id })}</td></tr>`);
+  return { tabs, tab: 'open', cmd: o.left ? btn(y.openings_why ? 'Change the reason' : 'Give a reason', 'why_open', { off }) : why('The opening balances agree with last year\'s closing'), body: `<div class="pagebody">${y.openings_why ? `<div class="msg">Explained: ${esc(y.openings_why)}</div>` : ''}${list.length ? `<h3 class="eh">Last year's entries that the client seems not to have passed</h3>${table([['No.', 64], ['Entry'], ['', 230], ['', 150, 'num']], list)}` : ''}<h3 class="eh">Openings against last year's closing</h3>${table([['Ledger'], ['Closed last year ₹', 170, 'num'], ['Opened this year ₹', 170, 'num'], ['Difference ₹', 170, 'num']], gaps)}</div>` };
+}
 const KIND = { bs: 'Balance sheet', pl: 'Profit and loss', bs_sch3: 'Balance sheet, Schedule III', pl_sch3: 'Profit and loss, Schedule III' };
 SCREENS.C2 = {
   title: 'Trial balance import', sub: 'From a file, from Tally or from Zoho Books. It is accepted only if both years sum to zero, or are within the limit set in Settings',
   draw() {
-    const y = S.y, p = y.pending, off = noEdit();
-    const tabs = [{ id: 'tb', t: 'Trial balance', n: p ? p.tb.rows.length : y.ledgers.length }, { id: 'compare', t: 'Compare with the books', n: y.reports.length }], tab = tabOf(tabs);
+    const y = S.y, p = y.pending, off = noEdit(), o = y.openings;
+    if (S.file?.open && S.file.use !== 'branch') return matchView();
+    const tabs = [{ id: 'tb', t: 'Trial balance', n: p ? p.tb.rows.length : y.ledgers.length }, { id: 'last', t: 'Last year' }, ...(o ? [{ id: 'open', t: 'Opening balances', n: y.openings_why ? 0 : o.left, hot: true }] : []), { id: 'compare', t: 'Compare with the books', n: y.reports.length }], tab = tabOf(tabs);
+    if (tab === 'last') return lastYear(tabs, off);
+    if (tab === 'open') return openings(tabs, off);
     if (tab === 'compare') return { tabs, tab, body: compareBody(y), cmd: btn('Read from Zoho Books', 'zoho_reports', { main: true, off }) + btn('Open an exported report', 'report_file', { off: off ? ' ' : '' }) + why('Only compares. It never changes a figure') };
     const sources = btn('From Tally', 'tally', {});
     const rows = p ? p.tb.rows : y.ledgers, notes = p ? p.tb : y.tb_notes, twice = {};
@@ -13,21 +71,30 @@ SCREENS.C2 = {
     const sum = (k, s) => rows.reduce((a, r) => a + (Math.sign(r[k]) === s ? Math.abs(r[k]) : 0), 0);
     const out = ['cy', 'py'].map(k => rows.reduce((a, r) => a + r[k], 0));
     const list = v => (v || []).map(x => `<li>${esc(x)}</li>`).join('');
+    const wait = y.awaiting && !p ? '<div class="msg warn tbdiff"><b>These figures are last year\'s closing.</b> Read the trial balance of this year. Its heads are already in place.</div>' : '';
     let body;
-    if (S.tbErrors) body = `<div class="grid"><div class="empty"><h3>This trial balance was not accepted</h3><p>${esc(S.tbErrors.source)}</p><ul class="errs">${list(S.tbErrors.errors)}</ul><p>Nothing was imported. Correct it at the source and read it again.</p></div></div>`;
-    else if (!rows.length) body = `<div class="grid"><div class="empty"><h3>No trial balance yet</h3><p>One row per ledger, with a closing balance for this year and last year. A credit is negative, or in its own column.</p><div class="drop"><b>Drop an Excel or CSV file here</b><br>or use the buttons above</div></div></div>`;
-    else body = `<div class="${out[0] || out[1] ? 'stack' : 'only'}">${out[0] || out[1] ? `<div class="msg warn tbdiff"><b>Out by ₹ ${side(out[0])} this year and ₹ ${side(out[1])} last year.</b> This is within the office's limit of ₹ ${paise(y.tolerance)}, so it can be used. The difference stays visible on F1 and G2. No ledger is changed.</div>` : ''}` + gridWrap('Trial balance', table([['#', 44, 'num'], ['Ledger'], ['Group', 260, '', true], ['Debit ₹', 150, 'num', true], ['Credit ₹', 150, 'num', true], ['This year ₹', 160, 'num'], ['Last year ₹', 160, 'num'], ['', 34]], rows.map(line), `<tfoot><tr class="tot fo"><td></td><td>Total</td><td class="fo"></td><td class="num fo">${paise(sum('cy', 1))}</td><td class="num fo">${paise(sum('cy', -1))}</td><td class="num">${out[0] ? 'Out by ' + side(out[0]) : '0'}</td><td class="num">${out[1] ? 'Out by ' + side(out[1]) : '0'}</td><td></td></tr></tfoot>`), `Debit <b>${rs(sum('cy', 1))}</b> · Credit <b>${rs(sum('cy', -1))}</b>${out[0] || out[1] ? '' : ' · both years sum to zero'}${Object.values(twice).some(n => n > 1) ? ' · 2 marks a name that appears twice' : ''}`) + '</div>';
+    if (S.tbErrors) body = `<div class="grid"><div class="empty"><h3>This trial balance was not accepted</h3><p>${esc(S.tbErrors.source)}</p><ul class="errs">${list(S.tbErrors.errors)}</ul><p>Nothing was imported. Correct it at the source and read it again.</p>${S.file ? `<div class="acts">${btn('Match the columns yourself', 'match')}</div>` : ''}</div></div>`;
+    else if (!rows.length) body = `<div class="grid"><div class="empty"><h3>No trial balance yet</h3><p>Any layout will do. FinStruct skips title lines and finds the columns. When it is not sure, you point to them once, and it remembers them for this client.</p><div class="drop"><b>Drop an Excel or CSV file here</b><br>or use the buttons above</div></div></div>`;
+    else body = `<div class="${out[0] || out[1] || wait ? 'stack' : 'only'}">${wait ? `<div>${wait}</div>` : out[0] || out[1] ? `<div class="msg warn tbdiff"><b>Out by ₹ ${side(out[0])} this year and ₹ ${side(out[1])} last year.</b> This is within the office's limit of ₹ ${paise(y.tolerance)}, so it can be used. The difference stays visible on F1 and G2. No ledger is changed.</div>` : ''}` + gridWrap('Trial balance', table([['#', 44, 'num'], ['Ledger'], ['Group', 260, '', true], ['Debit ₹', 150, 'num', true], ['Credit ₹', 150, 'num', true], ['This year ₹', 160, 'num'], ['Last year ₹', 160, 'num'], ['', 34]], rows.map(line), `<tfoot><tr class="tot fo"><td></td><td>Total</td><td class="fo"></td><td class="num fo">${paise(sum('cy', 1))}</td><td class="num fo">${paise(sum('cy', -1))}</td><td class="num">${out[0] ? 'Out by ' + side(out[0]) : '0'}</td><td class="num">${out[1] ? 'Out by ' + side(out[1]) : '0'}</td><td></td></tr></tfoot>`), `Debit <b>${rs(sum('cy', 1))}</b> · Credit <b>${rs(sum('cy', -1))}</b>${out[0] || out[1] ? '' : ' · both years sum to zero'}${Object.values(twice).some(n => n > 1) ? ' · 2 marks a name that appears twice' : ''}`) + '</div>';
     const sideBar = rows.length && !S.tbErrors ? part('Source', `<div class="kv"><span>From</span><span>${esc(p ? p.source : y.source)}</span><span>Ledgers</span><span>${rows.length}</span></div>`) + part('To know', `<ul class="errs">${list(notes?.notes)}${list((notes?.left_out || []).map(x => 'Left out: ' + x)) || ''}</ul>${notes?.notes?.length || notes?.left_out?.length ? '' : '<p class="nt">Nothing unusual was found.</p>'}`) + part('Columns read', `<div class="kv">${(notes?.columns || []).map(c => `<span>${esc(c[0])}</span><span>${esc(c[1])}</span>`).join('')}</div>`, false) : '';
-    const cmd = p ? btn('Accept trial balance', 'accept', { main: true, off }) + btn('Do not use it', 'drop') + why('The agents start when you accept. Accepting does not confirm any head')
-      : btn(y.ledgers.length ? 'Read a new file' : 'Choose a file', 'file', { main: true, off }) + (off ? '' : sources) + more(!off && btn('From Zoho Books', 'zoho'), btn('Download a template', 'template'));
+    const cmd = p ? btn('Accept trial balance', 'accept', { main: true, off }) + btn('Do not use it', 'drop') + (S.file && !off ? btn('Match the columns', 'match') : '') + why('The agents start when you accept. Accepting does not confirm any head')
+      : btn(y.ledgers.length ? 'Read a new file' : 'Choose a file', 'file', { main: true, off }) + (off ? '' : sources) + more(!off && btn('From Zoho Books', 'zoho'), btn('Save the empty template', 'template'), y.ledgers.length && btn('Save the template with these ledgers', 'filled'));
     return { tabs, tab, body, cmd, side: sideBar };
   },
-  dropped: async f => { if (!canEdit()) throw new Error(noEdit()); await readTb('tb_file', f); },
+  dropped: async f => { if (!canEdit()) throw new Error(noEdit()); await openFile(f, 'tb'); },
   on: {
-    file: () => pickFile('.xlsx,.xls,.xlsm,.xlsb,.csv', f => readTb('tb_file', f)),
-    template: () => download('template'),
-    async drop() { await act('tb_drop'); },
-    async accept() { const had = S.y.ledgers.length; await act('tb_accept', {}, v => had ? `Accepted. ${v.kept} ledgers keep the head you confirmed` : 'Accepted. The agents have proposed a head for each ledger'); go('M1'); },
+    ...MATCH,
+    file: () => pickFile(TB_FILES, f => openFile(f, 'tb')),
+    template: () => download('template?format=' + S.y.format),
+    filled: () => download('template?year=' + S.y.id),
+    last_file: () => pickFile(TB_FILES, f => openFile(f, 'py')),
+    last_type() { S.typing = true; draw(); },
+    last_stop() { S.typing = false; draw(); },
+    async last_save() { const cells = Object.fromEntries($$('[data-py]').map(i => [i.dataset.py, i.value.trim()])); await act('py_typed', { cells }, 'Last year is saved'); S.typing = false; draw(); },
+    bring: id => act('bring_forward', { entry: +id }, v => `E-${String(v.no).padStart(2, '0')} drafted. The reviewer posts it on M2`),
+    why_open: () => askReason('Explain the opening balances', 'Say why they differ from last year\'s closing. The reason goes to the reviewer.', 'Save', reason => act('openings_why', { reason }, 'Saved')),
+    async drop() { S.file = null; await act('tb_drop'); },
+    async accept() { const had = S.y.ledgers.length, v = await act('tb_accept'); S.file = null; const left = S.y.ledgers.some(l => !l.code); if (v.asked) S.tab.M2 = 'passed'; go(left ? 'M1' : v.asked ? 'M2' : 'W1'); say(v.copy_problem ? 'Accepted. ' + v.copy_problem : had ? `Accepted. ${v.kept} ledgers keep the head you confirmed` : 'Accepted. The agents have proposed a head for each ledger', !!v.copy_problem); },
     tally() {
       let { tally_host: host, tally_port: port } = S.state.office.settings;
       dialog('Read from Tally', `<p>Open the company in TallyPrime on this computer or the office network. In Tally: F1, Settings, Connectivity, and let it act as Both or Server. FinStruct only reads.</p><div class="form">${field('Computer', input('host', host))}${field('Port', input('port', port, 'inputmode="numeric"'))}</div>`, 'Find companies', async f => {
@@ -50,6 +117,7 @@ SCREENS.C2 = {
 };
 async function readTb(action, body) {
   S.tbErrors = null; S.tab.C2 = 'tb';
+  if (action !== 'tb_file') S.file = null;
   const v = await api('do/' + action, { year: S.y.id, ...body });
   if (v.errors) S.tbErrors = v;
   await refresh();

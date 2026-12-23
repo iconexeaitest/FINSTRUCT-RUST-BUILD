@@ -51,10 +51,27 @@ struct Word {
 type Lines = Vec<Vec<Word>>;
 
 enum Op {
-    Text { x: f32, y: f32, size: f32, face: usize, colour: [u8; 3], text: String },
-    Fill { x: f32, y: f32, w: f32, h: f32, colour: [u8; 3] },
+    Text {
+        x: f32,
+        y: f32,
+        size: f32,
+        face: usize,
+        colour: [u8; 3],
+        text: String,
+    },
+    Fill {
+        x: f32,
+        y: f32,
+        w: f32,
+        h: f32,
+        colour: [u8; 3],
+    },
     /// The page on which a block begins, set to the right edge `x`.
-    PageOf { x: f32, y: f32, block: usize },
+    PageOf {
+        x: f32,
+        y: f32,
+        block: usize,
+    },
 }
 
 struct Paper<'a> {
@@ -331,7 +348,8 @@ pub fn pdf(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result
     let count = p.pages.len();
     let mut out = krilla::Document::new();
     out.set_metadata(Metadata::new().title(format!("{title}, {company}")).creator("FinStruct".into()));
-    let centre = |text: &str, y: f32, size: f32, face: usize, colour: [u8; 3]| Op::Text { x: (p.size.0 - faces.width(face, size, text)) / 2.0, y, size, face, colour, text: text.into() };
+    let centre =
+        |text: &str, y: f32, size: f32, face: usize, colour: [u8; 3]| Op::Text { x: (p.size.0 - faces.width(face, size, text)) / 2.0, y, size, face, colour, text: text.into() };
     for (n, ops) in p.pages.iter().enumerate() {
         let mut page = out.start_page_with(PageSettings::from_wh(p.size.0, p.size.1).ok_or("The page has no size")?);
         let mut s = page.surface();

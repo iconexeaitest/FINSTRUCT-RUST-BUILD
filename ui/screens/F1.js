@@ -1,5 +1,5 @@
 'use strict';
-const exportCmd = () => btn('Export linked Excel', 'excel', { main: true }) + more(btn('Print or save as PDF', 'print'));
+const exportCmd = () => btn('Save linked Excel', 'excel', { main: true }) + unitBtn() + more(btn('Save as Word', 'word_fs'), btn('Save as PDF', 'pdf_fs'), btn('Print this page', 'print'));
 const checksTable = list => table([['#', 40, 'num'], ['Check', 230], ['Result'], ['Status', 100]], list.map((g, i) => `<tr${g.ok ? '' : ` data-go="${g.screen}"`}><td class="rn">${i + 1}</td><td><b>${esc(g.label)}</b></td><td>${esc(g.result)}</td><td>${dot(g.warn ? 'o' : g.ok ? 'g' : 'r')} ${g.warn ? 'Warning' : g.ok ? 'Passed' : 'Open'}</td></tr>`));
 SCREENS.F1 = {
   title: 'Balance sheet', get sub() { return `${S.y.format_name}. Built from the trial balance and read only`; },

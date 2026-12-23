@@ -25,7 +25,7 @@ const typeNote = cat => ['INDAS', 'AS'].includes(cat) ? 'A company gets a cash f
 SCREENS.C1 = {
   title: 'Client master', sub: 'Facts about the client that decide which statements and formats apply',
   draw() {
-    const c = S.y?.client || S.state.clients.find(x => x.id === S.client) || { name: '', cin: '', entity: 'COMPANY', division: 'II', lending: false }, isNew = !c.id;
+    const c = S.y?.client || S.state.clients.find(x => x.id === S.client) || { name: '', cin: '', entity: 'COMPANY', division: 'II', lending: false, folder: '', print_ratios: 'yes' }, isNew = !c.id;
     const off = !preparer() ? 'Only the preparer can change this' : S.y?.locked ? 'The year is locked' : '';
     const company = ['COMPANY', 'SECTION8'].includes(c.entity), cat = catOf(c.entity, c.division || 'II'), years = S.state.years.filter(y => y.client === c.id);
     const pickOne = (n, list, v) => `<select name="${n}" ${off ? 'disabled' : ''} data-change="shape">${list.map(([k, t]) => `<option value="${k}"${k === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select>`;
@@ -37,10 +37,12 @@ SCREENS.C1 = {
 ${S.state.office.settings.ai.mode === 'off' ? '' : field('Outside AI suggestions for this client', pickOne('ai', [['false', 'Off'], ['true', 'On, names masked']], !!c.ai), false, 'Only ledgers the built-in agents could not settle, without names or amounts.')}
 <p class="never" data-note>${typeNote(cat)}</p></div></section>
 <section class="sec"><div><h2>Checks for this client</h2><p class="lead">The client's choice comes before the office's.</p></div><div class="form">${field('Blank placeholders when signing', pickOne('blanks', [['', 'Use the office setting'], ['stop', 'Stop signing'], ['warn', 'Warn only']], c.blanks || ''), false, `In force: ${(c.blanks || S.state.office.settings.blanks) === 'warn' ? 'warn only. The reviewer signs with a reason' : 'signing stops until each is filled or marked not applicable'}.`)}</div></section>
+<section class="sec"><div><h2>Ratios</h2><p class="lead">They are always shown on F5.</p></div><div class="form">${field('Do you want to print ratios?', pickOne('print_ratios', [['yes', 'Yes'], ['no', 'No']], c.print_ratios || 'yes'), false, 'No leaves them out of the notes in Excel, Word and PDF.')}</div></section>
+<section class="sec"><div><h2>Folder for this client</h2><p class="lead">It is made when you save, with a folder for each year.</p></div><div class="form">${folderField(c.folder, `Empty: ${S.y?.folder && !c.folder ? S.y.folder : 'the folder Clients beside the data'}. Inside each year: Trial balance, Working papers, Financial statements, Reports. Files there are not encrypted.`, off ? ' readonly' : '')}</div></section>
 ${isNew ? `<section class="sec" data-first><div><h2>First year</h2><p class="lead">The year decides which formats you can choose.</p></div><div class="form">${field('Financial year', select('year_end', yearList(), last ?? yearList()[2][0]).replace('<select', '<select data-change="shape"'))}${formatField(cat, last ?? yearList()[2][0], 'DIV2')}${field('Show figures in', select('unit', UNITS, S.state.office.settings.unit))}</div></section>` : ''}
 ${S.y ? `<section class="sec"><div><h2>This year</h2><p class="lead">${fy(S.y.year_end)}, ended 31-03-${S.y.year_end}.</p></div><div class="form">${field('Show figures in', off ? input('u', UNITS.find(u => u[0] === S.y.unit)[1], 'readonly') : select('unit', UNITS, S.y.unit), false, 'Schedule III allows crore from a total income of ₹100 crore, and hundreds or thousands only below it.')}${formatField(cat, S.y.year_end, S.y.format, off)}</div></section>` : ''}
 ${years.length ? `<section class="sec"><div><h2>Years</h2><p class="lead">Open one to work on it.</p></div><div>${table([['Year', 160], ['Stage', 160], ['What is next']], years.map(y => `<tr data-row="${y.id}" class="${y.id === S.y?.id ? 'sel' : ''}"><td>${fy(y.year_end)}</td><td>${dot(STAGE[y.stage][1])} ${STAGE[y.stage][0]}</td><td>${esc(y.next)}</td></tr>`))}</div></section>` : ''}</form>`;
-    return { body, tabs: [], cmd: btn(isNew ? 'Add client' : 'Save changes', 'save', { main: true, off }) + (!isNew && preparer() ? btn('Open another year', 'year') : '') + (off ? '' : why('Every change is logged with the person and the time')) };
+    return { body, tabs: [], cmd: btn(isNew ? 'Add client' : 'Save changes', 'save', { main: true, off }) + (!isNew && preparer() ? (S.y?.pack && !S.y.awaiting && !years.some(y => y.year_end === S.y.year_end + 1) ? btn(`Start ${fy(S.y.year_end + 1)}`, 'next') : '') + btn('Open another year', 'year') : '') + (off ? '' : why('Every change is logged with the person and the time')) };
   },
   open: id => openYear(+id),
   on: {
@@ -57,19 +59,20 @@ ${years.length ? `<section class="sec"><div><h2>Years</h2><p class="lead">Open o
     yearShape(id, el) { const f = el.closest('form, .form'); $('[data-format]', f).outerHTML = formatField(clientCat(), el.value, val(f, 'format')); },
     async save() {
       const f = $('#client'), co = ['COMPANY', 'SECTION8'].includes(val(f, 'entity')), id = S.y?.client.id || S.client || null, unit = val(f, 'unit');
-      const v = await api('do/client_save', { id, name: val(f, 'name'), cin: val(f, 'cin'), entity: val(f, 'entity'), division: co ? val(f, 'division') : '', blanks: val(f, 'blanks'), lending: co && val(f, 'lending') === 'true', ai: f.elements.ai ? val(f, 'ai') === 'true' : !!S.y?.client.ai });
+      const v = await api('do/client_save', { id, name: val(f, 'name'), cin: val(f, 'cin'), entity: val(f, 'entity'), division: co ? val(f, 'division') : '', blanks: val(f, 'blanks'), folder: val(f, 'folder'), print_ratios: val(f, 'print_ratios'), lending: co && val(f, 'lending') === 'true', ai: f.elements.ai ? val(f, 'ai') === 'true' : !!S.y?.client.ai });
       S.client = v.client;
       if (!id) {
         const y = await api('do/year_new', { client: v.client, year_end: +val(f, 'year_end'), unit, format: val(f, 'format') });
         S.state = await api('state');
         await openYear(y.year, 'C2');
-        return say('Client added. Now bring in the trial balance');
+        return say(v.folder ? 'Client added. Its folder is ' + v.folder : 'Client added. Now bring in the trial balance');
       }
       if (S.y && unit && unit !== S.y.unit) await api('do/unit', { year: S.y.id, unit });
       if (S.y && val(f, 'format') && val(f, 'format') !== S.y.format) await api('do/format', { year: S.y.id, format: val(f, 'format') });
       await refresh();
       say(id ? 'Saved' : 'Client added');
     },
+    next: () => dialog(`Start ${fy(S.y.year_end + 1)}`, `<ul class="errs"><li>Every ledger goes over with its head and its cash flow class.</li><li>The final closing becomes last year's figure and the opening balance. Income and expense open at nil, and the result goes to the reserves.</li><li>Workings go over with their closing figures. Entries marked to be reversed wait as drafts.</li><li>Then import the new trial balance. A ledger it does not hold is listed.</li></ul>${S.y.locked ? '' : '<div class="msg warn">This year is not signed yet. What changes here afterwards does not follow into the next year.</div>'}`, 'Start the year', async () => { const y = await api('do/year_next', { from: S.y.id }); S.state = await api('state'); await openYear(y.year, 'C2'); say('The next year is open. Bring in its trial balance'); }),
     year() {
       const client = S.y?.client.id || S.client;
       dialog('Open another year', `<div class="form">${field('Financial year', select('year_end', yearList(), yearList()[1][0]).replace('<select', '<select data-change="yearShape"'))}${formatField(clientCat(), yearList()[1][0], 'DIV2')}${field('Show figures in', select('unit', UNITS, S.y?.unit || S.state.office.settings.unit))}</div><p class="nt">Heads that a person confirmed in another year are proposed again by the memory agent. Ind AS 118 categories a person chose are carried over with them.</p>`, 'Open year', async f => { const y = await api('do/year_new', { client, year_end: +val(f, 'year_end'), unit: val(f, 'unit'), format: val(f, 'format') }); S.state = await api('state'); await openYear(y.year, 'C2'); });

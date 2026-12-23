@@ -29,7 +29,11 @@ fn remembered(c: &Connection, client: i64) -> Option<Layout> {
     kept.and_then(|k| serde_json::from_str(&k).ok())
 }
 
-pub fn remember(c: &Connection, client: i64, l: &Layout) -> Res<()> {
+/// Keeps how this client's file is laid out, with its headings.
+pub fn remember(c: &Connection, client: i64, l: &Layout, bytes: &[u8], name: &str) -> Res<()> {
+    let seen = tb::look(bytes, name)?;
+    let Some(g) = seen.sheets.iter().find(|g| g.name == l.sheet) else { return Ok(()) };
+    let l = l.clone().with_titles(&g.rows);
     c.execute("UPDATE clients SET layout=?2 WHERE id=?1", params![client, json!(l).to_string()]).map(|_| ()).map_err(dberr)
 }
 
@@ -42,12 +46,10 @@ pub fn look(c: &Connection, client: i64, bytes: &[u8], name: &str, b: &Value) ->
         let g = of(sheet).ok_or("The file has no such sheet")?;
         let head = b["head"].as_u64().map(|h| h as usize).unwrap_or(0).min(g.rows.len().saturating_sub(1));
         let cols = tb::columns_of(&g.rows, head);
-        seen.layout = Layout { sheet: sheet.into(), head, cols, before_adjustments: false };
+        seen.layout = Layout { sheet: sheet.into(), head, cols, ..Default::default() };
         seen.sure = seen.layout.usable();
     } else if let Some(k) = remembered(c, client) {
-        // The same sheet and row must still carry the ledger names under the same column.
-        let same = of(&k.sheet).and_then(|g| g.rows.get(k.head)).is_some_and(|r| k.cols.values().all(|i| r.get(*i).is_some_and(|t| !t.trim().is_empty())));
-        if same && k.usable() && (k.sheet == seen.layout.sheet || !seen.sure) {
+        if of(&k.sheet).is_some_and(|g| k.fits(&g.rows)) && (k.sheet == seen.layout.sheet || !seen.sure) {
             (seen.layout, seen.sure) = (k, true);
         }
     }
@@ -137,7 +139,9 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
     for (pos, r) in t.rows.iter().enumerate() {
         // A rolled-over year has no groups of its own yet, so there the name is enough.
         let same = free.iter_mut().find(|l| l.is_some_and(|l| l.name == r.name && (l.group == r.group || old.awaiting || l.group.is_none()))).and_then(Option::take);
-        let code = head_in_file(format, r);
+        // A new ledger that one of our own entries already used is offered the head of that entry.
+        let ours = || old.entries.iter().flat_map(|e| &e.lines).find(|l| l.name == r.name).map(|l| l.code.clone());
+        let code = head_in_file(format, r).or_else(ours);
         let hint = json!(r.hint).to_string();
         let row = match same {
             Some(l) => {
@@ -416,7 +420,7 @@ pub fn openings(c: &Connection, y: &Year) -> Res<Option<Openings>> {
     rest.sort();
     gaps.extend(rest.into_iter().map(|(name, closed)| Gap { name, open: 0, closed }));
     let gap: HashMap<&str, Paise> = gaps.iter().map(|g| (g.name.as_str(), g.closed - g.open)).collect();
-    let taken: Vec<i64> = y.entries.iter().filter(|e| e.status != "rejected").filter_map(|e| e.reverses).collect();
+    let taken: Vec<i64> = y.entries.iter().filter(|e| e.status != "rejected" && e.kind == "books").filter_map(|e| e.reverses).collect();
     let entries = before
         .entries
         .iter()

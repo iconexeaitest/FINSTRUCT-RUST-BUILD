@@ -72,7 +72,8 @@ const REPORT = {
       say(`${keys.length} saved`);
     });
   },
-  word: kind => download(`word/${S.y.id}/${kind}`),
+  word: kind => save(kind, 'docx'),
+  pdf: kind => save(kind, 'pdf'),
   open: kind => go({ auditor: 'R2', board: 'R3', notice: 'R4' }[kind]),
 };
 SCREENS.R1 = {

@@ -111,6 +111,10 @@ pub const ROLES: [(&str, &str); 26] = [
     ("flow", "Cash flow class"),
 ];
 
+fn title(rows: &[Vec<String>], head: usize, col: usize) -> String {
+    rows.get(head).and_then(|r| r.get(col)).map(|t| t.chars().filter(|c| c.is_alphabetic()).flat_map(char::to_lowercase).collect()).unwrap_or_default()
+}
+
 /// How a file is to be read. Rows and columns count from 0.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default)]
@@ -122,9 +126,19 @@ pub struct Layout {
     pub cols: BTreeMap<String, usize>,
     /// Take the balances before the adjustments that the file carries.
     pub before_adjustments: bool,
+    /// The headings of those columns when a person last read such a file, without figures or dates.
+    pub titles: BTreeMap<usize, String>,
 }
 
 impl Layout {
+    /// Keeps the headings, so that the choice is used again only for a file that carries the same ones.
+    pub fn with_titles(mut self, rows: &[Vec<String>]) -> Self {
+        self.titles = self.cols.values().map(|i| (*i, title(rows, self.head, *i))).collect();
+        self
+    }
+    pub fn fits(&self, rows: &[Vec<String>]) -> bool {
+        self.usable() && self.cols.values().all(|i| self.titles.get(i).is_some_and(|t| !t.is_empty() && *t == title(rows, self.head, *i)))
+    }
     fn at(&self, role: &str) -> Option<usize> {
         self.cols.get(role).copied()
     }
@@ -369,7 +383,7 @@ fn suggest(all: &[(String, Cells)]) -> (Layout, bool) {
         for (i, row) in cells.iter().take(TOP).enumerate() {
             let above = i.checked_sub(1).map(|a| cells[a].as_slice());
             for up in [None, above] {
-                let l = Layout { sheet: name.clone(), head: i, cols: find_columns(row, up), before_adjustments: false };
+                let l = Layout { sheet: name.clone(), head: i, cols: find_columns(row, up), ..Default::default() };
                 if !l.usable() {
                     continue;
                 }

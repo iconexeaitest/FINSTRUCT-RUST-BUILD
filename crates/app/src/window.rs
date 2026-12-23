@@ -61,7 +61,9 @@ impl Door {
             };
             return match kept {
                 Ok(file) => told(StatusCode::OK, "saved", &file.display().to_string()),
-                Err(e) => plain(StatusCode::INTERNAL_SERVER_ERROR, &format!("The file could not be saved: {e}. Close it if it is open in another program, or choose another folder")),
+                Err(e) => {
+                    plain(StatusCode::INTERNAL_SERVER_ERROR, &format!("The file could not be saved: {e}. Close it if it is open in another program, or choose another folder"))
+                }
             };
         }
         Response::from_parts(head, bytes.into())

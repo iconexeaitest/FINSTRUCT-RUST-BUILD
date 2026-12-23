@@ -2,8 +2,8 @@
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
-use crate::people;
 use crate::out;
+use crate::people;
 use crate::place;
 use crate::reports;
 use crate::settings;
@@ -133,6 +133,7 @@ ui! {
     "index.html" => "text/html; charset=utf-8", "app.css" => "text/css", "app.js" => "text/javascript",
     "screens/H1.js" => "text/javascript", "screens/C1.js" => "text/javascript", "screens/C2.js" => "text/javascript", "screens/M1.js" => "text/javascript", "screens/M2.js" => "text/javascript",
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
+    "screens/C3.js" => "text/javascript", "screens/W1.js" => "text/javascript", "screens/W2.js" => "text/javascript", "screens/N2.js" => "text/javascript", "screens/F5.js" => "text/javascript", "screens/O1.js" => "text/javascript",
     "screens/R1.js" => "text/javascript", "screens/R2.js" => "text/javascript", "screens/L1.js" => "text/javascript",
     "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "sample.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
@@ -556,7 +557,7 @@ async fn run_record(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<
             b["ledgers"].as_array().into_iter().flatten().map(|l| json!({"ledger": l["name"], "proposal": l["proposal"], "confirmed": l["code"], "by": l["by"]})).collect();
         let text = serde_json::to_vec_pretty(&json!({"client": b["client"]["name"], "year_end": b["year_end"], "run": b["run"], "steps": b["steps"], "ledgers": votes}))
             .unwrap_or_default();
-        Ok(download("application/json", "Agent run record.json", text))
+        Ok(for_folder(&c, download("application/json", "Agent run record.json", text), None))
     })
     .await
 }
@@ -598,7 +599,7 @@ async fn trial_file(State(app): S, h: HeaderMap) -> Result<Response, Fail> {
         user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let text = trial::csv(&trial::list(&c).map_err(|e| bad(dberr(e)))?);
-        Ok(download("text/csv", "FinStruct test results.csv", text.into_bytes()))
+        Ok(for_folder(&c, download("text/csv", "FinStruct test results.csv", text.into_bytes()), None))
     })
     .await
 }

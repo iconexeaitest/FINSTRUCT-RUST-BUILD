@@ -73,7 +73,18 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
         out.push(Row { subject: p.id.clone(), title, offered: offered.clone(), source: source.clone(), text, status, maker, checker, reason, live });
     }
     // What the office added in its own words.
-    out.extend(kept.into_iter().map(|k| Row { subject: k.0, title: k.1, offered: String::new(), source: String::new(), text: k.2, status: k.3, maker: k.4, checker: k.5, reason: k.6, live: true }));
+    out.extend(kept.into_iter().map(|k| Row {
+        subject: k.0,
+        title: k.1,
+        offered: String::new(),
+        source: String::new(),
+        text: k.2,
+        status: k.3,
+        maker: k.4,
+        checker: k.5,
+        reason: k.6,
+        live: true,
+    }));
     Ok(out)
 }
 
@@ -110,8 +121,11 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 let rows = view(c, y, &books)?;
                 let mut n = 0;
                 for r in rows.iter().filter(|r| r.status == "new" && many.contains(&r.subject)) {
-                    c.execute("INSERT INTO policies(year,subject,title,text,status,maker,at) VALUES(?1,?2,?3,?4,'draft',?5,?6)", params![y.id, r.subject, r.title, r.text, u, now()])
-                        .map_err(dberr)?;
+                    c.execute(
+                        "INSERT INTO policies(year,subject,title,text,status,maker,at) VALUES(?1,?2,?3,?4,'draft',?5,?6)",
+                        params![y.id, r.subject, r.title, r.text, u, now()],
+                    )
+                    .map_err(dberr)?;
                     n += 1;
                 }
                 return Ok(("Accounting policies sent to the reviewer".into(), format!("{n} in the office's wording")));
@@ -133,8 +147,11 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             Ok(("Accounting policy worded".into(), title))
         }
         "policy_drop" => {
-            let title: String =
-                c.query_row("SELECT title FROM policies WHERE year=?1 AND subject=?2", params![y.id, subject], |r| r.get(0)).optional().map_err(dberr)?.ok_or("That policy is not in this year")?;
+            let title: String = c
+                .query_row("SELECT title FROM policies WHERE year=?1 AND subject=?2", params![y.id, subject], |r| r.get(0))
+                .optional()
+                .map_err(dberr)?
+                .ok_or("That policy is not in this year")?;
             c.execute("DELETE FROM policies WHERE year=?1 AND subject=?2", params![y.id, subject]).map_err(dberr)?;
             write_note(c, u, y, &books)?;
             Ok(("Accounting policy taken out".into(), title))
@@ -164,8 +181,10 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 return Err("Choose a policy".into());
             }
             write_note(c, u, y, &books)?;
-            Ok((if yes { "Accounting policy accepted" } else { "Accounting policy returned" }.into(), format!("{}{}", titles.join(", "), reason.map(|r| format!(": {r}")).unwrap_or_default())))
+            Ok((
+                if yes { "Accounting policy accepted" } else { "Accounting policy returned" }.into(),
+                format!("{}{}", titles.join(", "), reason.map(|r| format!(": {r}")).unwrap_or_default()),
+            ))
         }
     }
 }
-

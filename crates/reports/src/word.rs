@@ -87,10 +87,19 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
     t.push_str(r#"</w:tblBorders><w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="85" w:type="dxa"/><w:right w:w="85" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>"#);
     w.iter().for_each(|x| t.push_str(&format!(r#"<w:gridCol w:w="{x}"/>"#)));
     t.push_str("</w:tblGrid>");
-        // Many columns need smaller figures.
+    // Many columns need smaller figures.
     let small = match head.len() {
         0..=5 => String::new(),
-        n => format!(r#"<w:rPr><w:sz w:val="{0}"/><w:szCs w:val="{0}"/></w:rPr>"#, if n <= 8 { 18 } else if n <= 11 { 16 } else { 13 }),
+        n => format!(
+            r#"<w:rPr><w:sz w:val="{0}"/><w:szCs w:val="{0}"/></w:rPr>"#,
+            if n <= 8 {
+                18
+            } else if n <= 11 {
+                16
+            } else {
+                13
+            }
+        ),
     };
     let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
         let keep = if keep { "<w:keepNext/>" } else { "" };

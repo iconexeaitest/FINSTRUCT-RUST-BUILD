@@ -128,7 +128,18 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Ratio>> {
         let read = |t: &str| serde_json::from_str::<Parts>(t).unwrap_or_default();
         let (over, under) = (read(&over), read(&under));
         let [cy, py] = [0, 1].map(|n| show(sum(&pack, &over, n), sum(&pack, &under, n), percent));
-        out.push(Ratio { set: "own", caro: false, id: Some(id), name, over: words(&list, &over), under: words(&list, &under), change: change(&cy, &py), cy, py, why: String::new() });
+        out.push(Ratio {
+            set: "own",
+            caro: false,
+            id: Some(id),
+            name,
+            over: words(&list, &over),
+            under: words(&list, &under),
+            change: change(&cy, &py),
+            cy,
+            py,
+            why: String::new(),
+        });
     }
     Ok(out)
 }
@@ -145,7 +156,9 @@ fn usual(books: &Books, pack: &Pack) -> Vec<Ratio> {
     let current = |n| sum(&|m| assets(m) && m.current == Some(true), n);
     let owed = |n| sum(&|m| m.statement == "BS" && !assets(m) && !m.is_fund() && m.current == Some(true), n);
     let debt = |n| sum(&|m| m.statement == "BS" && !assets(m) && low(m).contains("borrowing"), n);
-    let funds = |n| sum(&|m| m.is_fund(), n) + if by.keys().any(|c| master.get(c).is_some_and(|m| m.statement == "PL")) { [pack.cy("pl.pat"), pack.py("pl.pat").unwrap_or(0)][n] } else { 0 };
+    let funds = |n| {
+        sum(&|m| m.is_fund(), n) + if by.keys().any(|c| master.get(c).is_some_and(|m| m.statement == "PL")) { [pack.cy("pl.pat"), pack.py("pl.pat").unwrap_or(0)][n] } else { 0 }
+    };
     let sales = |n| sum(&|m| m.statement == "PL" && m.sign() < 0 && !m.heading.to_lowercase().contains("other income"), n);
     let made = |n: usize| [pack.cy("pl.pat"), pack.py("pl.pat").unwrap_or(0)][n];
     let one = |name: &str, over: &str, under: &str, a: &dyn Fn(usize) -> Paise, b: &dyn Fn(usize) -> Paise, percent| {
@@ -183,7 +196,10 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
         Ok(json!(p).to_string())
     };
     let (over, under) = (parts("over", "numerator")?, parts("under", "denominator")?);
-    c.execute("INSERT INTO ratios(client,name,over,under,percent,by_whom,at) VALUES(?1,?2,?3,?4,?5,?6,?7)", params![y.client.id, name, over, under, b["percent"] == true, u, now()])
-        .map_err(dberr)?;
+    c.execute(
+        "INSERT INTO ratios(client,name,over,under,percent,by_whom,at) VALUES(?1,?2,?3,?4,?5,?6,?7)",
+        params![y.client.id, name, over, under, b["percent"] == true, u, now()],
+    )
+    .map_err(dberr)?;
     Ok(("Own ratio defined".into(), name))
 }

@@ -44,7 +44,7 @@ function reportScreen(kind, title, sub) {
       if (tab === 'opinion') return { tabs, tab, cmd: btn('Confirm the opinion', 'opinion', { off: preparer() ? 'Only the reviewer confirms it' : r.signed ? 'The report is signed' : '' }), body: opinionPage() };
       if (tab === 'against') return { tabs, tab, cmd: why('Correct the answer, or say why both stand'), body: gridWrap('Against the figures', table([['', 26], ['What does not agree'], ['Why the answer stays', 300], ['', 150]], r.conflicts.map(x => `<tr><td>${dot(x.why ? 'g' : 'r')}</td><td>${esc(x.text)}</td><td>${esc(x.why || '')}</td><td class="num">${off ? '' : `<button class="btn" data-act="keep" data-arg="${x.id}">${x.why ? 'Change' : 'Keep the answer'}</button>`}</td></tr>`)), 'The answers are compared with the statements and with each other', 'wrap') };
       const sign = preparer() ? '' : r.signed ? btn('Take the signature back', 'unsign') : btn('Sign the report', 'sign', { off: r.open[0] });
-      return { tabs, tab, cmd: btn(r.signed ? 'Save the signed Word file' : 'Save a draft Word file', 'word', { arg: kind, main: true }) + sign + (r.gaps.length && preparer() ? why(`${r.gaps.length} open, in yellow`) : ''), body: reportSheet(r) };
+      return { tabs, tab, cmd: btn(r.signed ? 'Save the signed Word file' : 'Save a draft Word file', 'word', { arg: kind, main: true }) + sign + btn('PDF', 'pdf', { arg: kind }) + (r.gaps.length && preparer() ? why(`${r.gaps.length} open, in yellow`) : ''), body: reportSheet(r) };
     },
     on: {
       ...REPORT,

@@ -54,7 +54,7 @@ mod tests {
     use crate::Vote;
     #[test]
     fn invented_missing_and_repeated_proposals_are_caught() {
-        let item = |id| Item { id, name: format!("L{id}"), group: None, file_code: None, cy: 0, py: 0 };
+        let item = |id| Item { id, name: format!("L{id}"), group: None, file_code: None, cy: 0, py: 0, hint: Default::default() };
         let vote = |c: &str| Vote { agent: 'L', code: c.into(), score: 90, why: String::new() };
         let p = |id, code: &str, votes| Proposal { id, code: Some(code.into()), score: 95, votes, hold: None, note: None, category: None, category_why: None, category_ask: None };
         let items = [item(1), item(2), item(3), item(4)];

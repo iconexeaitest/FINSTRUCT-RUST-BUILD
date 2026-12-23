@@ -362,3 +362,18 @@ tr.fo{display:none}.fullv tr.fo{display:table-row}.gridwrap .grid>table{min-widt
 @media print{.quotes{display:none}}
 .dlg .in h3.eh{padding:0;margin:16px 0 4px;border:0}.dlg [data-hits]{max-height:180px;margin:8px 0}.dlg [data-read]{max-height:230px}.dlg [data-read]:empty{display:none}.dlg [data-hits]~.form textarea{min-height:52px;height:52px}
 #liblist td{padding-top:7px;padding-bottom:7px}.cmd input[data-lib],.cmd select{height:30px;box-sizing:border-box;border:1px solid var(--line);border-radius:4px;padding:0 9px;background:var(--surface);color:var(--ink);font:inherit}
+
+/* ---------- version 3 ---------- */
+.bar{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line2)}.bar .nt{margin:0}.bar select,.match select{border:1px solid var(--line);border-radius:4px;padding:4px 6px;background:var(--surface);color:var(--ink)}
+.match{font-size:12px}.match th{padding:6px;text-transform:none;letter-spacing:0;overflow:visible}.match select{width:100%}.match tr.before td{color:var(--ink3)}.match tr{cursor:default}.match .rn{padding:0 6px}
+.typing td.ed input{width:100%;border:0;background:none;text-align:right;font:400 13px var(--f-num);color:var(--ink);outline-offset:-1px}
+.wtb.grid table{min-width:920px}.fullv .wtb table{width:2460px!important}
+td.files{overflow:visible}.files .btn{padding:3px 10px}
+.pl{display:grid;grid-template-columns:90px 1fr;gap:8px;margin-bottom:6px}
+.scrollx{overflow-x:auto;max-width:100%}.scrollx .rtab td.num{width:auto;min-width:112px}
+.wk table{table-layout:auto;width:auto;min-width:100%}.wk th{position:static;white-space:normal;min-width:96px;vertical-align:bottom;text-transform:none;letter-spacing:0}.wk td{padding:2px 4px;background:none}.wk td.num{padding:0 8px}.wk tr{cursor:default}
+.wk input,.wk select,.asks input,.asks select,.asks textarea{width:100%;border:1px solid var(--line);border-radius:4px;padding:5px 7px;background:var(--edit);color:var(--ink)}.wk td input{min-width:104px}.wk td input.led-in{min-width:190px}.wk td input.money{text-align:right;font:400 13px var(--f-num)}
+.bad-in{border-color:var(--open)!important}.asks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 18px;max-width:900px;margin:10px 0}
+.figs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;max-width:560px;font-size:12.5px}.figs span:nth-child(even){text-align:right;font:700 13px var(--f-num)}
+.types input,.types select{width:100%;border:1px solid var(--line);border-radius:4px;padding:5px 7px;background:var(--surface);color:var(--ink)}
+@media (max-width:1000px){.n2{grid-template-columns:260px minmax(0,1fr)}.asks{grid-template-columns:1fr}}

@@ -72,7 +72,8 @@ pub fn pairs(c: &Connection, year: i64, all: &[Branch]) -> Res<Vec<Pair>> {
 fn offers(all: &[Branch], have: &[Pair]) -> Vec<Value> {
     let between = |n: &str| {
         let n = n.to_lowercase();
-        ["branch", "inter unit", "inter-unit", "head office", "stock transfer", "inter office", "inter-office"].iter().any(|w| n.contains(w)) || n.split(|c: char| !c.is_alphanumeric()).any(|w| w == "ho")
+        ["branch", "inter unit", "inter-unit", "head office", "stock transfer", "inter office", "inter-office"].iter().any(|w| n.contains(w))
+            || n.split(|c: char| !c.is_alphanumeric()).any(|w| w == "ho")
     };
     let used = |b: i64, l: &str| have.iter().any(|p| (p.a == b && p.a_ledger == l) || (p.b == b && p.b_ledger == l));
     let mut out: Vec<(i64, Value)> = Vec::new();
@@ -349,13 +350,11 @@ pub fn act(c: &Connection, action: &str, y: &Year, b: &Value) -> Res<(String, St
             let kind = Some(word("kind")).filter(|k| ["balance", "trade"].contains(&k.as_str())).ok_or("Say whether these are balances or billing between branches")?;
             let reason: String = word("reason").chars().take(500).collect();
             if id > 0 {
-                c.execute(
-                    "UPDATE pairs SET kind=?3,a=?4,a_ledger=?5,b=?6,b_ledger=?7,reason=?8 WHERE id=?1 AND year=?2",
-                    params![id, y.id, kind, p.0, p.1, q.0, q.1, reason],
-                )
-                .map_err(dberr)?;
+                c.execute("UPDATE pairs SET kind=?3,a=?4,a_ledger=?5,b=?6,b_ledger=?7,reason=?8 WHERE id=?1 AND year=?2", params![id, y.id, kind, p.0, p.1, q.0, q.1, reason])
+                    .map_err(dberr)?;
             } else {
-                c.execute("INSERT INTO pairs(year,kind,a,a_ledger,b,b_ledger,reason) VALUES(?1,?2,?3,?4,?5,?6,?7)", params![y.id, kind, p.0, p.1, q.0, q.1, reason]).map_err(dberr)?;
+                c.execute("INSERT INTO pairs(year,kind,a,a_ledger,b,b_ledger,reason) VALUES(?1,?2,?3,?4,?5,?6,?7)", params![y.id, kind, p.0, p.1, q.0, q.1, reason])
+                    .map_err(dberr)?;
             }
             Ok(("Branch accounts paired".into(), format!("\"{}\" with \"{}\"{}", p.1, q.1, if reason.is_empty() { String::new() } else { format!(". Difference: {reason}") })))
         }

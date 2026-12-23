@@ -3,7 +3,7 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2']], ['Working', ['M1', 'M2']], ['Statements', ['N1', 'F1', 'F2', 'F3', 'F4']], ['Reports', ['R1', 'R2', 'R3', 'R4']], ['Control', ['G1', 'G2']], ['Library', ['L1']], ['Settings', ['S1']], ['Testing', ['T1']]];
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2', 'C3']], ['Working', ['M1', 'W1', 'W2', 'M2']], ['Statements', ['N1', 'N2', 'F1', 'F2', 'F3', 'F4', 'F5']], ['Reports', ['R1', 'R2', 'R3', 'R4', 'O1']], ['Control', ['G1', 'G2']], ['Library', ['L1']], ['Settings', ['S1']], ['Testing', ['T1']]];
 /* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it.
    Only a company has a Board's report and an annual general meeting. */
 const screens = () => RAIL.flatMap(r => r[1]).filter(r => !S.y || (r === 'F4' ? S.y.kind === 'div2' : !['R3', 'R4'].includes(r) || isCompany()));
@@ -22,10 +22,15 @@ const paise = v => { const a = Math.abs(v); return indian(Math.floor(a / 100)) +
 const rs = v => paise(v).replace(/\.00$/, '');
 const side = v => rs(v) + (v < 0 ? ' Cr' : ' Dr');
 /* A statement figure in the unit of presentation, rounded half away from zero as the engine does. */
+/* A person can see the same statement rounded or in full rupees. A year kept in rupees shows lakhs as its rounded set. */
+const fullRupees = () => S.full ?? S.y.unit === 'rupee';
+const roundedUnit = () => S.y.unit === 'rupee' ? { id: 'lakh', rupees: 100000, label: '₹ lakh' } : { id: S.y.unit, rupees: S.y.unit_rupees, label: S.y.unit_label };
+const unitNow = () => fullRupees() ? { id: 'rupee', rupees: 1, label: '₹' } : roundedUnit();
+const unitBtn = () => btn(fullRupees() ? `Show in ${roundedUnit().label}` : 'Show in full rupees', 'units');
 const fig = v => {
   if (v === null || v === undefined) return '';
-  const k = S.y.look, ten = 10 ** k.decimals, u = S.y.unit_rupees * 100 / ten, a = Math.abs(v), h = Math.floor(a / u) + ((a % u) * 2 >= u ? 1 : 0);
-  const t = (S.y.unit === 'million' ? western : indian)(Math.floor(h / ten)) + (k.decimals ? '.' + String(h % ten).padStart(k.decimals, '0') : '');
+  const k = S.y.look, now = unitNow(), ten = 10 ** k.decimals, u = now.rupees * 100 / ten, a = Math.abs(v), h = Math.floor(a / u) + ((a % u) * 2 >= u ? 1 : 0);
+  const t = (now.id === 'million' ? western : indian)(Math.floor(h / ten)) + (k.decimals ? '.' + String(h % ten).padStart(k.decimals, '0') : '');
   if (h === 0) return k.zero ? t : '–';
   return v < 0 ? (k.minus ? '-' + t : `(${t})`) : t;
 };
@@ -58,7 +63,7 @@ async function refresh() {
 }
 async function openYear(id, screen) {
   S.y = await api('year/' + id);
-  S.sel = {}; S.tick.clear(); S.tab = {}; S.find = '';
+  S.sel = {}; S.tick.clear(); S.tab = {}; S.find = ''; S.file = S.tbErrors = S.wk = S.full = null; S.full = undefined;
   go(screen || S.y.stage.screen);
 }
 let busy = false;
@@ -165,7 +170,7 @@ function statement(sheets, title, sub, o = {}) {
     }
   }
   return `<div class="grid"><div class="fp sheet" data-full="${esc(title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${esc(sub)}${o.mark ? ` <span class="watermark">${esc(o.mark)}</span>` : S.y.locked ? '' : ' <span class="watermark">DRAFT</span>'}</span></div>
-<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(S.y.unit_label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}${o.after || ''}</div></div>`;
+<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(unitNow().label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}${o.after || ''}</div></div>`;
 }
 /* Statements open only when every ledger is confirmed. */
 function closed() {
@@ -180,10 +185,17 @@ function rail() {
   if (y) {
     const open = y.ledgers.filter(l => !l.code).length;
     if (open) n.M1 = open;
+    if (y.awaiting) n.C2 = 1;
     const m2 = (y.wrong_side?.length || 0) + y.entries.filter(e => e.status === 'draft').length;
     if (m2) n.M2 = m2;
     const asks = (y.asks || []).filter(a => (a.value === null && !a.optional) || a.problem).length + (y.pack ? y.pack.notes.filter(noteOpen).length : 0);
     if (asks) n.N1 = asks;
+    const asked = y.entries.filter(e => e.asked).length;
+    if (asked) n.M2 = (n.M2 || 0) + asked;
+    const w = (y.work?.list || []).filter(x => !['done', 'waived', 'draft'].includes(x.state)).length + (preparer() ? 0 : y.types.filter(t => t.status === 'sent').length);
+    if (w) n.W2 = w;
+    const p = (y.policies || []).filter(x => x.status === (preparer() ? 'returned' : 'draft')).length;
+    if (p) n.N2 = p;
   }
   const todo = S.state.trial.filter(t => t.result !== 'passed').length;
   if (todo) n.T1 = todo;
@@ -244,7 +256,7 @@ function go(r) {
 function tabOf(list) { const t = S.tab[S.screen]; return list.some(x => x.id === t) ? t : list[0].id; }
 
 /* A folder: typed, or chosen in a window of the system when the program has its own window. */
-const folderField = value => field('Folder', `<span class="withbtn">${input('folder', value, 'spellcheck="false"')}${S.state.window ? '<button type="button" class="btn" data-folder>Browse</button>' : ''}</span>`, true, 'Any folder or drive you trust. The client data in it is encrypted. On a network or synced folder, open FinStruct on one computer at a time.');
+const folderField = (value, hint, more = '') => field('Folder', `<span class="withbtn">${input('folder', value, 'spellcheck="false"' + more)}${S.state.window && !more.includes('readonly') ? '<button type="button" class="btn" data-folder>Browse</button>' : ''}</span>`, true, hint || 'Any folder or drive you trust. The client data in it is encrypted. On a network or synced folder, open FinStruct on one computer at a time.');
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-folder]'); if (b) guard(async () => { const v = await api('pick_folder', {}); if (v.folder) b.parentElement.querySelector('input').value = v.folder; }); });
 
 const secretField = (name, label, more = '', hint) => field(label, `<input name="${name}" type="password" required ${more}>`, true, hint);
@@ -383,18 +395,23 @@ const run = (name, arg, el) => {
 };
 const COMMON = {
   go: r => go(r),
-  excel: () => download('export/' + S.y.id),
+  excel: () => save('statements', 'xlsx'),
+  word_fs: () => save('statements', 'docx'),
+  pdf_fs: () => save('statements', 'pdf'),
+  units: () => { S.full = !fullRupees(); draw(); },
   print: () => { window.print(); },
   who: () => {
     const f = dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>${S.state.practice ? '<p>This is the practice office. After signing out you can go back to your own office.</p>' : '<div class="acts"><button type="button" class="btn" data-change>Change my password</button></div>'}`, 'Sign out', async () => { await api('logout', {}); S.y = null; await refresh(); });
     $('[data-change]', f)?.addEventListener('click', () => changePassword());
   },
 };
+/* One file of the open year. `S.set` says which figures Word and PDF carry: both, rounded or rupees. */
+const save = (what, form) => download(`out/${S.y.id}/${what}/${form}?set=${S.set || 'both'}`);
 async function download(path) {
   const r = await fetch('/api/' + path);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The file could not be made');
   // The program's own window saves the file itself and says where.
-  if (S.state.window) return say('Saved to ' + (await r.json()).saved);
+  if (S.state.window) { const v = await r.json(); return say(v.cancelled ? 'Not saved' : 'Saved to ' + v.saved); }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await r.blob());
   a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || 'FinStruct';
