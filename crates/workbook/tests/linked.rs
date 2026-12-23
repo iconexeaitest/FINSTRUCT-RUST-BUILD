@@ -6,8 +6,12 @@ use std::collections::BTreeMap;
 fn books(file: &str, unit: Unit, facts: &[(&str, &str)]) -> Books {
     let path = format!("{}/../../tests/data/{file}", env!("CARGO_MANIFEST_DIR"));
     let t = tb::read(&std::fs::read(path).unwrap(), file).unwrap();
-    let ledgers =
-        t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
+    let ledgers = t
+        .rows
+        .into_iter()
+        .enumerate()
+        .map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py, moves: Default::default() })
+        .collect();
     let facts: BTreeMap<String, String> = facts.iter().map(|(k, v)| (k.to_string(), v.to_string())).collect();
     Books {
         company: "Test & Co <Limited>".into(),
@@ -132,7 +136,7 @@ fn libreoffice_agrees() {
     let open = |p: std::path::PathBuf| -> calamine::Xlsx<_> { calamine::open_workbook(p).unwrap() };
     let (mut a, mut c) = (open(dir.join("book.xlsx")), open(dir.join("out/book.xlsx")));
     let mut compared = 0;
-    for sheet in ["BS", "PL", "SOCE", "CFS", "Notes", "PL_118", "Checks"] {
+    for sheet in ["BS", "PL", "SOCE", "CFS", "Notes", "BS_Rupees", "PL_Rupees", "Notes_Rupees", "PL_118", "Checks", "Trial_Balance"] {
         let (ra, rc) = (a.worksheet_range(sheet).unwrap(), c.worksheet_range(sheet).unwrap());
         for (r, col, v) in ra.used_cells() {
             if let Data::Float(f) = v {
@@ -150,4 +154,140 @@ fn libreoffice_agrees() {
     }
     println!("LibreOffice agrees on {compared} figures");
     std::fs::remove_dir_all(&dir).unwrap();
+}
+
+/// The user's own sample trial balances, as they came. The larger one was saved without the results of its formulas.
+#[test]
+fn the_users_files_are_read_unedited() {
+    for (name, sheet) in [("TB.xlsx", "Sheet1"), ("Deccan_Precision_IndAS_TB_and_FS_FY25-26.xlsx", "04_Trial_Balance")] {
+        let path = format!("{}/../../tests/files/users/{name}", env!("CARGO_MANIFEST_DIR"));
+        let bytes = finstruct_workbook::values(std::fs::read(path).unwrap());
+        let seen = tb::look(&bytes, name).unwrap();
+        assert!(seen.sure && seen.layout.sheet == sheet, "{name}: {:?}", seen.layout);
+        let t = tb::read_as(&bytes, name, &seen.layout, 0).unwrap_or_else(|e| panic!("{name}: {e:?}"));
+        assert_eq!(t.rows.len(), 91, "{name}: {:?}", t.left_out);
+        assert_eq!(t.rows.iter().map(|r| r.cy).sum::<i64>(), 0);
+        assert_eq!(t.rows.iter().map(|r| r.adj_dr).sum::<i64>(), 7_06_13_000_00, "{name}");
+        assert_eq!(t.rows.iter().map(|r| r.cy.max(0)).sum::<i64>(), 22_72_27_500_00, "{name}");
+        assert!(t.rows.iter().all(|r| !r.hint.class.is_empty() && !r.hint.key.is_empty()));
+        let mut before = seen.layout.clone();
+        before.before_adjustments = true;
+        let t = tb::read_as(&bytes, name, &before, 0).unwrap();
+        assert_eq!(t.rows.iter().map(|r| r.cy.max(0)).sum::<i64>(), 20_61_30_000_00, "{name}");
+    }
+}
+
+#[test]
+fn the_template_comes_back_unchanged_in_every_format() {
+    for (format, id) in
+        [(Format::Div2, "meridian"), (Format::Div1, "div1"), (Format::Llp, "llp"), (Format::Prop, "prop"), (Format::Part, "part"), (Format::Aop, "aop"), (Format::Npo, "npo")]
+    {
+        let mut b = if id == "meridian" { meridian() } else { books(&format!("formats/{id}_two_years.csv"), Unit::Rupee, &[]) };
+        b.format = format;
+        for (i, l) in b.ledgers.iter_mut().enumerate() {
+            let (dr, cr) = (12_345 * i as i64, 700 * i as i64);
+            l.moves = finstruct_engine::Moves { open: Some(l.cy - 500 - dr + cr), dr: Some(dr), cr: Some(cr), adj_dr: 1_000, adj_cr: 500 };
+        }
+        let rows = finstruct_engine::wtb::rows(&b);
+        let file = finstruct_workbook::template(format, "Test", 2026, &rows).unwrap();
+        // Once with the results stored in the file, once worked out afresh.
+        for bytes in [file.clone(), formualizer::workbook::recalculate_xlsx_bytes(&file, Default::default()).unwrap().bytes] {
+            let seen = tb::look(&bytes, "t.xlsx").unwrap();
+            assert_eq!((seen.sure, seen.layout.sheet.as_str(), seen.layout.cols.len()), (true, "Mapped_TB", 13), "{id}: {:?}", seen.layout);
+            let t = tb::read_as(&bytes, "t.xlsx", &seen.layout, 0).unwrap_or_else(|e| panic!("{id}: {e:?}"));
+            assert_eq!(t.rows.len(), rows.len(), "{id}");
+            let master = finstruct_engine::Master::of(format);
+            for (r, w) in t.rows.iter().zip(&rows) {
+                assert_eq!((&r.name, r.cy, r.py, r.open, r.dr, r.cr), (&w.name, w.fin, w.py, w.open, w.dr, w.cr), "{id}");
+                assert_eq!((r.adj_dr, r.adj_cr), (w.file_adj[0] + w.our_adj[0], w.file_adj[1] + w.our_adj[1]));
+                assert_eq!(master.by_name(&r.hint.sub).map(|m| &m.code), Some(&w.code), "{id} {}", r.name);
+                assert_eq!(r.code.as_deref().and_then(|c| master.by_ref(c)).map(|m| &m.code), Some(&w.code), "{id} {}", r.name);
+                assert_eq!(r.flow.as_deref(), Some(w.flow.as_str()));
+            }
+        }
+    }
+}
+
+#[test]
+fn a_working_in_the_workbook_equals_the_engine() {
+    use finstruct_engine::workings::{builtin, entry, work, Data, Env};
+    let b = meridian();
+    let env = Env { books: Some(&b), year_end: 2026, format: b.format, ..Default::default() };
+    let map = |x: &[(&str, &str)]| x.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect::<BTreeMap<_, _>>();
+    let cases: Vec<(&str, Vec<(&str, &str)>, &str, Vec<Vec<(&str, &str)>>)> = vec![
+        (
+            "fa",
+            vec![("expense", "D|IA_PL023"), ("gain", "G|IA_PL007")],
+            "register",
+            vec![
+                vec![
+                    ("name", "Plant"),
+                    ("cost_ledger", "P|IA_AS003"),
+                    ("dep_ledger", "PD|IA_AS008"),
+                    ("open_cost", "1000000"),
+                    ("open_dep", "=500000 + 0"),
+                    ("life", "15"),
+                    ("method", "WDV"),
+                    ("add", "800000"),
+                    ("add_date", "01-10-2025"),
+                ],
+                vec![
+                    ("name", "Old"),
+                    ("cost_ledger", "O|IA_AS003"),
+                    ("dep_ledger", "OD|IA_AS008"),
+                    ("open_cost", "500000"),
+                    ("open_dep", "100000"),
+                    ("life", "10"),
+                    ("sale", "200000"),
+                    ("sale_dep", "50000"),
+                    ("sale_date", "30-09-2025"),
+                    ("price", "90000"),
+                ],
+            ],
+        ),
+        (
+            "lease",
+            vec![],
+            "leases",
+            vec![
+                vec![("name", "Factory"), ("start", "01-04-2024"), ("term", "36"), ("pay", "39,93,000"), ("often", "1"), ("rate", "10")],
+                vec![("name", "Office"), ("start", "01-10-2025"), ("term", "24"), ("pay", "10000"), ("often", "12"), ("when", "In advance"), ("rate", "12")],
+            ],
+        ),
+        ("itdep", vec![], "blocks", vec![vec![("name", "Plant"), ("rate", "15"), ("open", "1000000"), ("add_half", "333333")]]),
+        (
+            "msme",
+            vec![("bank_rate", "5.5"), ("expense", "E|IA_PL021"), ("payable", "Y|IA_EL044")],
+            "bills",
+            vec![vec![("name", "S"), ("amount", "100000"), ("due", "30-09-2025"), ("paid", "15-12-2025")]],
+        ),
+    ];
+    let typed: Vec<(Data, &finstruct_engine::workings::Spec)> = cases
+        .iter()
+        .map(|(id, asks, t, rows)| {
+            (Data { asks: map(asks), rows: [(t.to_string(), rows.iter().map(|r| map(r)).collect())].into(), ..Default::default() }, builtin().iter().find(|s| s.id == *id).unwrap())
+        })
+        .collect();
+    let worked: Vec<_> = typed.iter().map(|(d, s)| work(s, d, &env)).collect();
+    let papers: Vec<finstruct_workbook::Paper> = typed
+        .iter()
+        .zip(&worked)
+        .map(|((d, s), w)| finstruct_workbook::Paper {
+            spec: s,
+            title: s.name.clone(),
+            typed: d,
+            worked: w,
+            env: &env,
+            steps: entry(w, &b, d, &[]).unwrap_or_default(),
+            state: "Draft".into(),
+        })
+        .collect();
+    let p = build(&b);
+    let plain = finstruct_workbook::export(&b, &p, true).unwrap().compared;
+    let x = finstruct_workbook::export_with(&b, &p, true, &papers).unwrap();
+    assert!(x.differences.is_empty(), "{:#?}", x.differences);
+    assert!(x.compared > plain + 60, "{} {plain}", x.compared);
+    if let Ok(dir) = std::env::var("KEEP") {
+        std::fs::write(format!("{dir}/workings.xlsx"), &x.bytes).unwrap();
+    }
 }

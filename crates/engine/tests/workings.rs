@@ -19,7 +19,7 @@ fn books(l: &[(&str, &str, i64)]) -> Books {
         ledgers: l
             .iter()
             .enumerate()
-            .map(|(i, (n, c, v))| Ledger { id: i as i64, name: n.to_string(), code: c.to_string(), category: None, flow: None, cy: v * 100, py: 0 })
+            .map(|(i, (n, c, v))| Ledger { id: i as i64, name: n.to_string(), code: c.to_string(), category: None, flow: None, cy: v * 100, py: 0, moves: Default::default() })
             .collect(),
         entries: vec![],
         reclass: vec![],

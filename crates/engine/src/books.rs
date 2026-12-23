@@ -17,6 +17,24 @@ pub struct Ledger {
     pub flow: Option<String>,
     pub cy: Paise,
     pub py: Paise,
+    #[serde(default, skip_serializing_if = "Moves::none")]
+    pub moves: Moves,
+}
+
+/// What lies behind the final closing balance of a ledger, as far as the client's file gives it.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Moves {
+    pub open: Option<Paise>,
+    pub dr: Option<Paise>,
+    pub cr: Option<Paise>,
+    /// Adjustments the file already carries. They are part of `cy`.
+    pub adj_dr: Paise,
+    pub adj_cr: Paise,
+}
+impl Moves {
+    fn none(&self) -> bool {
+        *self == Moves::default()
+    }
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]

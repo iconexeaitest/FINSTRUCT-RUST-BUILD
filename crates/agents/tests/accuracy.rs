@@ -6,7 +6,7 @@ fn load(file: &str) -> (Vec<Item>, Vec<String>) {
     let path = format!("{}/../../tests/data/{file}", env!("CARGO_MANIFEST_DIR"));
     let rows = tb::read(&std::fs::read(path).unwrap(), file).unwrap().rows;
     let codes = rows.iter().map(|r| r.code.clone().unwrap()).collect();
-    (rows.into_iter().enumerate().map(|(i, r)| Item { id: i as i64, name: r.name, group: None, file_code: None, cy: r.cy, py: r.py }).collect(), codes)
+    (rows.into_iter().enumerate().map(|(i, r)| Item { id: i as i64, name: r.name, group: None, file_code: None, cy: r.cy, py: r.py, hint: Default::default() }).collect(), codes)
 }
 
 /// (right, held, wrong) and prints every ledger that is not simply right.
@@ -61,8 +61,15 @@ fn past_confirmations_settle_a_later_year() {
 
 #[test]
 fn a_disagreement_is_held_and_never_scored_as_agreed() {
-    let item =
-        |id, name: &str, group: Option<&str>, code: Option<&str>, cy| Item { id, name: name.into(), group: group.map(Into::into), file_code: code.map(Into::into), cy, py: 0 };
+    let item = |id, name: &str, group: Option<&str>, code: Option<&str>, cy| Item {
+        id,
+        name: name.into(),
+        group: group.map(Into::into),
+        file_code: code.map(Into::into),
+        cy,
+        py: 0,
+        hint: Default::default(),
+    };
     let items = [
         item(1, "Power and fuel", None, Some("IA_PL030"), 500),
         item(2, "Kaveri Traders", Some("Chennai suppliers > Sundry Creditors"), None, -300),
@@ -85,7 +92,7 @@ fn a_disagreement_is_held_and_never_scored_as_agreed() {
 
 #[test]
 fn a_trial_balance_that_does_not_sum_stops_the_run() {
-    let items = [Item { id: 1, name: "Cash".into(), group: None, file_code: None, cy: 5, py: 0 }];
+    let items = [Item { id: 1, name: "Cash".into(), group: None, file_code: None, cy: 5, py: 0, hint: Default::default() }];
     let run = map_ledgers(&items, &Knowledge::default());
     assert!(run.proposals.is_empty() && run.steps[0].state == "problem");
 }
@@ -111,7 +118,7 @@ fn a_name_that_states_the_opposite_is_never_agreed() {
         ("Trade receivables - considered good, secured", "IA_AS041"),
         ("Balances with government authorities - non-current", "IA_AS033"),
     ] {
-        let item = |id, name: &str, cy| Item { id, name: name.into(), group: None, file_code: None, cy, py: cy };
+        let item = |id, name: &str, cy| Item { id, name: name.into(), group: None, file_code: None, cy, py: cy, hint: Default::default() };
         let run = map_ledgers(&[item(1, name, 100), item(2, "x", -100)], &Knowledge::default());
         assert_eq!(run.proposals[0].code.as_deref(), Some(code), "{name}: {:?} {:?}", run.proposals[0].votes, run.proposals[0].hold);
     }
@@ -127,7 +134,7 @@ fn untidy_tally_names_are_placed_or_held() {
     let items: Vec<Item> = rows
         .iter()
         .enumerate()
-        .map(|(i, r)| Item { id: i as i64, name: r[0].into(), group: Some(r[1].into()), file_code: None, cy: r[2].parse::<i64>().unwrap() * 100, py: 0 })
+        .map(|(i, r)| Item { id: i as i64, name: r[0].into(), group: Some(r[1].into()), file_code: None, cy: r[2].parse::<i64>().unwrap() * 100, py: 0, hint: Default::default() })
         .collect();
     let run = map_ledgers(&items, &Knowledge::default());
     assert_eq!(run.proposals.len(), items.len());

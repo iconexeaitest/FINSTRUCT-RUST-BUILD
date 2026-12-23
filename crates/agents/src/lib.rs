@@ -2,6 +2,7 @@
 //! The same trial balance, rules and history always give the same run record.
 mod finish;
 mod guardrail;
+mod hints;
 pub mod learner;
 mod library;
 mod mask;
@@ -9,8 +10,9 @@ pub mod security;
 pub mod words;
 
 pub use finish::finish;
-use finstruct_engine::{Category, Format, Master, Paise};
-use library::{group_vote, library_votes, same_as, stands_for, GroupHint};
+use finstruct_engine::{tb::Hint, Category, Format, Master, Paise};
+pub use library::same_as;
+use library::{group_vote, library_votes, stands_for, GroupHint};
 pub use mask::mask;
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeMap;
@@ -27,6 +29,8 @@ pub struct Item {
     pub file_code: Option<String>,
     pub cy: Paise,
     pub py: Paise,
+    /// The client's own columns.
+    pub hint: Hint,
 }
 
 impl Item {
@@ -62,7 +66,7 @@ pub struct Past {
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
 pub struct Vote {
-    /// R firm rules, P past confirmations, F code in the file, G group in the books, L Schedule III library, S similar names,
+    /// R firm rules, P past confirmations, M mapping chosen in the file, F code in the file, H other columns of the file, G group in the books, L Schedule III library, S similar names,
     /// A an outside model the office turned on. An A vote is added last and never changes a head, a score or a hold.
     pub agent: char,
     pub code: String,
@@ -153,15 +157,16 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
     let k_rules: Vec<FirmRule> = k.rules.iter().filter(|r| master.get(&r.code).is_some()).cloned().collect();
     let k_past: Vec<Past> = k.past.iter().filter(|p| master.get(&p.code).is_some()).cloned().collect();
     // The swarm: every voter reads the same ledgers at the same time and none sees another's vote.
-    let (rules, past, file, group, library, alike) = std::thread::scope(|s| {
+    let (rules, past, file, group, library, alike, hint) = std::thread::scope(|s| {
         let r = s.spawn(|| ballot(items, |i| rule_votes(i, &k_rules)));
         let p = s.spawn(|| ballot(items, |i| past_votes(i, &k_past)));
         let f = s.spawn(|| ballot(items, file_votes));
         let g = s.spawn(|| ballot(items, |i| group_vote(i, format).and_then(|h| h.vote).into_iter().collect()));
         let l = s.spawn(|| ballot(items, |i| library_votes(i, format)));
         let a = s.spawn(|| ballot(items, |i| similar_votes(i, &k_past, master)));
+        let h = s.spawn(|| ballot(items, |i| hints::hint_votes(i, format)));
         let get = |h: std::thread::ScopedJoinHandle<'_, Ballot>| h.join().unwrap_or_default();
-        (get(r), get(p), get(f), get(g), get(l), get(a))
+        (get(r), get(p), get(f), get(g), get(l), get(a), get(h))
     });
     for (name, job, b) in [
         ("Memory agent", "Apply rules the firm accepted", &rules),
@@ -169,6 +174,7 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
         ("Knowledge agent", "Match names to the Schedule III library", &library),
         ("Knowledge agent", "Read the ledger's group in Tally or Zoho", &group),
         ("File reader", "Read Schedule III codes given in the file", &file),
+        ("File reader", "Read the mapping, the account class and the mapping key in the file", &hint),
         ("Name matcher", "Compare names with heads and past ledgers", &alike),
     ] {
         steps.push(step(name, job, format!("Voted on {} of {}", b.len(), items.len()), "done"));
@@ -176,7 +182,7 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
     let mut proposals: Vec<Proposal> = items
         .iter()
         .map(|i| {
-            let votes = [&rules, &past, &file, &group, &library, &alike].iter().filter_map(|b| b.get(&i.id)).flatten().cloned().collect();
+            let votes = [&rules, &past, &file, &hint, &group, &library, &alike].iter().filter_map(|b| b.get(&i.id)).flatten().cloned().collect();
             evaluate(i, votes, group_vote(i, format), master)
         })
         .collect();
@@ -313,11 +319,13 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>, master: &M
         return p;
     };
     let line = master.get(&code);
-    let decided = votes.iter().any(|v| v.agent == 'R' || v.agent == 'P');
+    let decided = votes.iter().any(|v| matches!(v.agent, 'R' | 'P' | 'M'));
+    // A column of the file and another agent that agree settle what the name leaves open, such as when a balance falls due.
+    let settled = votes.iter().any(|v| v.agent == 'H' && v.code == code) && votes.iter().any(|v| v.agent != 'H' && v.code == code);
     let rival = ranked.iter().skip(1).find(|r| {
         // A person's earlier decision outranks a guess from the name, but never another decision.
-        let r_decided = votes.iter().any(|v| v.code == r.0 && matches!(v.agent, 'R' | 'P' | 'F'));
-        if decided {
+        let r_decided = votes.iter().any(|v| v.code == r.0 && matches!(v.agent, 'R' | 'P' | 'M' | 'F'));
+        if decided || settled {
             r_decided
         } else {
             r_decided || r.1 + 20 >= score
@@ -327,7 +335,10 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>, master: &M
         p.hold = Some(format!("Agents do not agree: {} or {}", name(&code), name(&r.0)));
     } else if let Some(g) = group.as_ref().filter(|g| line.is_some_and(|l| (l.statement == "BS") != (g.statement == "BS"))) {
         p.hold = Some(format!("The books keep this under \"{}\", but the name points to {}", g.name, name(&code)));
-    } else if line.is_some_and(|l| !l.signed && !i.nil() && l.is_debit() != i.debit()) {
+    } else if let Some(s) = hints::statement(i).filter(|s| !decided && line.is_some_and(|l| (l.statement == "BS") != (*s == "BS"))) {
+        p.hold =
+            Some(format!("The file puts this in {}, but the name points to {}", if s == "BS" { "the balance sheet" } else { "the statement of profit and loss" }, name(&code)));
+    } else if line.is_some_and(|l| !l.signed && !i.nil() && l.is_debit() != i.debit() && !(hints::contra(i) && l.is_debit())) {
         p.hold = Some(format!("A {} balance is unusual for {}", if i.debit() { "debit" } else { "credit" }, name(&code)));
     }
     if let Some(says) = balancing(&i.name).filter(|_| !decided) {
@@ -346,7 +357,7 @@ fn evaluate(i: &Item, mut votes: Vec<Vote>, group: Option<GroupHint>, master: &M
     }
     // A second head with a vote behind it means the agents did not agree, however far behind it is.
     // The name matcher only offers what looks alike, so on its own it does not count as another opinion.
-    if !decided && votes.iter().any(|v| v.agent != 'S' && v.code != ranked[0].0) {
+    if !decided && !settled && votes.iter().any(|v| v.agent != 'S' && v.code != ranked[0].0) {
         score = score.min(AGREED - 1);
     }
     p.code = Some(code);

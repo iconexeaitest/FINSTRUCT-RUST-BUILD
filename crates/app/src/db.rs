@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UN
 CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, format TEXT NOT NULL DEFAULT 'DIV2', kept TEXT, source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
 CREATE TABLE IF NOT EXISTS ledgers(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), pos INTEGER NOT NULL, name TEXT NOT NULL, grp TEXT, file_code TEXT, cy INTEGER NOT NULL, py INTEGER NOT NULL, code TEXT, category TEXT, flow TEXT, by_whom TEXT, at TEXT, proposal TEXT);
 CREATE INDEX IF NOT EXISTS ledgers_year ON ledgers(year);
-CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), no INTEGER NOT NULL, narration TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','posted','rejected')), maker TEXT NOT NULL, checker TEXT, reason TEXT, UNIQUE(year, no));
+CREATE TABLE IF NOT EXISTS entries(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), no INTEGER NOT NULL, narration TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','posted','rejected','waived','booked')), maker TEXT NOT NULL, checker TEXT, reason TEXT, kind TEXT NOT NULL DEFAULT 'books', working INTEGER, reverses INTEGER, reverse_next INTEGER NOT NULL DEFAULT 0, asked TEXT, UNIQUE(year, no));
 CREATE TABLE IF NOT EXISTS reclass(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), description TEXT NOT NULL, from_line TEXT NOT NULL, to_line TEXT NOT NULL, amount INTEGER NOT NULL, reason TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS facts(year INTEGER NOT NULL REFERENCES years(id), key TEXT NOT NULL, value TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(year, key));
 CREATE TABLE IF NOT EXISTS rules(id INTEGER PRIMARY KEY, words TEXT NOT NULL, debit INTEGER NOT NULL, code TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('offered','accepted','rejected')), by_whom TEXT, UNIQUE(words, debit, code));
@@ -20,6 +20,13 @@ CREATE TABLE IF NOT EXISTS quotes(id INTEGER PRIMARY KEY, year INTEGER NOT NULL 
 CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), by_whom TEXT NOT NULL, at TEXT NOT NULL, text TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS ai_log(id INTEGER PRIMARY KEY, day TEXT NOT NULL, at TEXT NOT NULL, who TEXT NOT NULL, year INTEGER, model TEXT NOT NULL, sent TEXT NOT NULL, result TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS trials(test TEXT PRIMARY KEY, result TEXT NOT NULL CHECK(result IN('passed','failed')), note TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS workings(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), spec TEXT NOT NULL, version INTEGER NOT NULL DEFAULT 0, title TEXT NOT NULL, data TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS adj_types(id INTEGER PRIMARY KEY, code TEXT NOT NULL, version INTEGER NOT NULL, spec TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','sent','approved','rejected','retired')), maker TEXT NOT NULL, checker TEXT, reason TEXT, at TEXT NOT NULL, UNIQUE(code, version));
+CREATE TABLE IF NOT EXISTS papers(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), of TEXT NOT NULL, name TEXT NOT NULL, data BLOB NOT NULL, print TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS policies(year INTEGER NOT NULL REFERENCES years(id), subject TEXT NOT NULL, title TEXT NOT NULL, text TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','accepted','returned')), maker TEXT NOT NULL, checker TEXT, reason TEXT, at TEXT NOT NULL, PRIMARY KEY(year, subject));
+CREATE TABLE IF NOT EXISTS branches(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), name TEXT NOT NULL COLLATE NOCASE, state TEXT NOT NULL DEFAULT '', source TEXT NOT NULL DEFAULT '', rows TEXT NOT NULL DEFAULT '[]', at TEXT NOT NULL, UNIQUE(year, name));
+CREATE TABLE IF NOT EXISTS pairs(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), kind TEXT NOT NULL CHECK(kind IN('balance','trade')), a INTEGER NOT NULL REFERENCES branches(id) ON DELETE CASCADE, a_ledger TEXT NOT NULL, b INTEGER NOT NULL REFERENCES branches(id) ON DELETE CASCADE, b_ledger TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS ratios(id INTEGER PRIMARY KEY, client INTEGER REFERENCES clients(id), name TEXT NOT NULL, over TEXT NOT NULL, under TEXT NOT NULL, percent INTEGER NOT NULL DEFAULT 0, by_whom TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, year INTEGER, action TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, print TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
@@ -137,6 +144,27 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
                 ("years", "kept", "ALTER TABLE years ADD COLUMN kept TEXT;"),
                 ("clients", "ai", "ALTER TABLE clients ADD COLUMN ai INTEGER NOT NULL DEFAULT 0;"),
                 ("clients", "blanks", "ALTER TABLE clients ADD COLUMN blanks TEXT NOT NULL DEFAULT '';"),
+                ("clients", "folder", "ALTER TABLE clients ADD COLUMN folder TEXT NOT NULL DEFAULT '';"),
+                ("clients", "layout", "ALTER TABLE clients ADD COLUMN layout TEXT;"),
+                ("clients", "print_ratios", "ALTER TABLE clients ADD COLUMN print_ratios TEXT NOT NULL DEFAULT '' CHECK(print_ratios IN('','yes','no'));"),
+                ("years", "rolled", "ALTER TABLE years ADD COLUMN rolled INTEGER; ALTER TABLE years ADD COLUMN awaiting INTEGER NOT NULL DEFAULT 0;"),
+                ("years", "branch", "ALTER TABLE years ADD COLUMN branch TEXT NOT NULL DEFAULT '';"),
+                (
+                    "ledgers",
+                    "open",
+                    "ALTER TABLE ledgers ADD COLUMN open INTEGER; ALTER TABLE ledgers ADD COLUMN dr INTEGER; ALTER TABLE ledgers ADD COLUMN cr INTEGER; \
+                     ALTER TABLE ledgers ADD COLUMN adj_dr INTEGER NOT NULL DEFAULT 0; ALTER TABLE ledgers ADD COLUMN adj_cr INTEGER NOT NULL DEFAULT 0; \
+                     ALTER TABLE ledgers ADD COLUMN hint TEXT NOT NULL DEFAULT '{}'; ALTER TABLE ledgers ADD COLUMN file_flow TEXT;",
+                ),
+                // A check on a column cannot be widened, so the table is made again with its rows.
+                (
+                    "entries",
+                    "kind",
+                    "ALTER TABLE entries RENAME TO entries_before; \
+                     CREATE TABLE entries(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), no INTEGER NOT NULL, narration TEXT NOT NULL, lines TEXT NOT NULL, status TEXT NOT NULL CHECK(status IN('draft','posted','rejected','waived','booked')), maker TEXT NOT NULL, checker TEXT, reason TEXT, kind TEXT NOT NULL DEFAULT 'books', working INTEGER, reverses INTEGER, reverse_next INTEGER NOT NULL DEFAULT 0, asked TEXT, UNIQUE(year, no)); \
+                     INSERT INTO entries(id,year,no,narration,lines,status,maker,checker,reason) SELECT id,year,no,narration,lines,status,maker,checker,reason FROM entries_before; \
+                     DROP TABLE entries_before;",
+                ),
             ] {
                 if !c.prepare("SELECT 1 FROM pragma_table_info(?1) WHERE name=?2")?.exists([table, column])? {
                     c.execute_batch(sql)?;

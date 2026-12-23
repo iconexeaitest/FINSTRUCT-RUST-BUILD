@@ -31,7 +31,7 @@ mod tests {
 
     #[test]
     fn an_exception_is_not_learnt() {
-        let l = |name: &str, cy| Item { id: 1, name: name.into(), group: None, file_code: None, cy, py: 0 };
+        let l = |name: &str, cy| Item { id: 1, name: name.into(), group: None, file_code: None, cy, py: 0, hint: Default::default() };
         assert!(offer(&l("Debtors with credit balances", -100), "IA_AS042", None, &[]).is_none());
         assert!(offer(&l("Kalyani Packaging", -100), "IA_EL037", None, &[]).is_some());
     }

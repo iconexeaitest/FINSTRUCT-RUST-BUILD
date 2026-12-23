@@ -26,7 +26,16 @@ fn books(format: Format, file: &str) -> Books {
         .rows
         .into_iter()
         .enumerate()
-        .map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: if last { r.py } else { 0 } })
+        .map(|(i, r)| Ledger {
+            id: i as i64 + 1,
+            name: r.name,
+            code: r.code.unwrap(),
+            category: None,
+            flow: None,
+            cy: r.cy,
+            py: if last { r.py } else { 0 },
+            moves: Default::default(),
+        })
         .collect();
     Books {
         company: "Test & Co <Limited>".into(),

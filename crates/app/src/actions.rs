@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, reports, secrets};
+use crate::{ai, intake, reports, secrets};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{report, tally::Tally, two_years, zoho};
 use finstruct_engine::{
@@ -45,13 +45,13 @@ fn carry_category(c: &Connection, ledger: i64) -> Res<()> {
 pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
     Some(match action {
-        "client_save" | "year_new" | "sample" | "rule" => (Preparer, false),
+        "client_save" | "year_new" | "year_next" | "sample" | "rule" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" => (Reviewer, false),
-        "unit" | "format" | "tb_file" | "tb_accept" | "tb_drop" | "tally_tb" | "zoho_tb" | "zoho_reports" | "report_file" | "report_drop" | "run" | "confirm"
-        | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw"
-        | "ai_suggest" | "quote" | "unquote" | "quote_aside" => (Preparer, true),
-        "entry_post" | "entry_reject" | "return" | "lock" => (Reviewer, true),
+        "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "tally_tb" | "zoho_tb" | "zoho_reports"
+        | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "entry_passed"
+        | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" => (Preparer, true),
+        "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" => (Reviewer, true),
         "unlock" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
@@ -375,6 +375,60 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             audit(c, &u.name, Some(y), "Year opened", &format!("{}, year ended 31 March {end}, in {unit}, format {format}", who.name)).map_err(dberr)?;
             Ok(json!({"year": y}))
         }
+        "year_next" => {
+            let from = b["from"].as_i64().ok_or("Choose the year to continue from")?;
+            let y = load(c, from)?;
+            let usual = if y.format == "IA118" { "IA118" } else { model::format(&Value::Null, y.client.category, y.year_end + 1)? };
+            let new = intake::roll(c, &u.name, &y, usual)?;
+            audit(
+                c,
+                &u.name,
+                Some(new),
+                "Year rolled over",
+                &format!("{}, from the year ended 31 March {}{}", y.client.name, y.year_end, if y.locked.is_some() { "" } else { ", which is not signed yet" }),
+            )
+            .map_err(dberr)?;
+            Ok(json!({"year": new}))
+        }
+        "tb_look" => {
+            let name = text(b, "name", "The file name", 260)?;
+            intake::look(c, load(c, id)?.client.id, &intake::whole(bytes(b)?, &name), &name, b)
+        }
+        "py_file" => {
+            let y = load(c, id)?;
+            if y.ledgers.is_empty() {
+                return Err("Accept the trial balance of this year first".into());
+            }
+            let name = text(b, "name", "The file name", 260)?;
+            let data = intake::whole(bytes(b)?, &name);
+            let (layout, _) = intake::layout(c, y.client.id, &data, &name, b)?;
+            let t = tb::read_as(&data, &name, &layout, y.settings.tolerance).map_err(|e| e.join(". "))?;
+            let (found, new) = intake::previous(c, &y, t.rows.into_iter().map(|r| (r.name, r.cy)).collect(), false)?;
+            touch(c, id)?;
+            log("Last year's figures read", format!("File: {name}. {found} ledgers found, {new} only in last year"))?;
+            run_agents(c, u, id)?;
+            Ok(json!({"found": found, "new": new}))
+        }
+        "py_typed" => {
+            let y = load(c, id)?;
+            let mut given = Vec::new();
+            for l in &y.ledgers {
+                let v =
+                    b["cells"][l.id.to_string()].as_str().map(|t| if t.trim().is_empty() { Ok(0) } else { parse_amount(t).map_err(|e| format!("{}: {e}", l.name)) }).transpose()?;
+                given.push((l.name.clone(), v.unwrap_or(l.py)));
+            }
+            intake::previous(c, &y, given, true)?;
+            touch(c, id)?;
+            log("Last year's figures typed", format!("{} ledgers", y.ledgers.len()))?;
+            Ok(json!({}))
+        }
+        "bring_forward" => {
+            let y = load(c, id)?;
+            let no = intake::bring_forward(c, &u.name, &y, b["entry"].as_i64().unwrap_or(0))?;
+            touch(c, id)?;
+            log("Entry drafted", format!("E-{no:02}, last year's entry that the client did not pass"))?;
+            Ok(json!({"no": no}))
+        }
         "unit" => {
             let unit = b["unit"].as_str().unwrap_or("");
             model::unit(unit)?;
@@ -410,7 +464,14 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         "tb_file" | "tally_tb" | "zoho_tb" => {
             let (source, read) = if action == "tb_file" {
                 let name = text(b, "name", "The file name", 260)?;
-                (format!("File: {name}"), tb::read_within(&bytes(b)?, &name, settings::get(c).tolerance))
+                let data = intake::whole(bytes(b)?, &name);
+                let client = load(c, id)?.client.id;
+                let (layout, sure) = intake::layout(c, client, &data, &name, b)?;
+                let read = if sure { tb::read_as(&data, &name, &layout, settings::get(c).tolerance) } else { tb::read_within(&data, &name, 0) };
+                if read.is_ok() {
+                    intake::remember(c, client, &layout)?;
+                }
+                (format!("File: {name}{}", if layout.sheet.is_empty() { String::new() } else { format!(", sheet {}", layout.sheet) }), read)
             } else {
                 let mut o = out.ok_or("Nothing was read")?;
                 let t = if o["tb"].is_null() {
@@ -444,45 +505,8 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             Ok(json!({}))
         }
         "tb_accept" => {
-            let (source, t) = pending.remove(&id).ok_or("Read a trial balance first")?;
-            let old = load(c, id)?;
-            // A ledger that is still there keeps its row, and so its confirmed head, unless its balance changed side.
-            let mut free: Vec<Option<&model::LedgerRow>> = old.ledgers.iter().map(Some).collect();
-            let (mut kept, mut added) = (0, 0);
-            for (pos, r) in t.rows.iter().enumerate() {
-                let same = free.iter_mut().find(|l| l.is_some_and(|l| l.name == r.name && l.group == r.group)).and_then(Option::take);
-                match same {
-                    Some(l) => {
-                        let new = agents::Item { cy: r.cy, py: r.py, ..l.item() };
-                        let turned = new.debit() != l.item().debit();
-                        c.execute("UPDATE ledgers SET pos=?2,cy=?3,py=?4,file_code=?5 WHERE id=?1", params![l.id, pos as i64, r.cy, r.py, r.code]).map_err(dberr)?;
-                        if turned {
-                            c.execute("UPDATE ledgers SET code=NULL,category=NULL,flow=NULL,by_whom=NULL,at=NULL WHERE id=?1", [l.id]).map_err(dberr)?;
-                            c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{}", l.id)]).map_err(dberr)?;
-                        } else {
-                            kept += usize::from(l.code.is_some());
-                        }
-                    }
-                    None => {
-                        added += 1;
-                        c.execute(
-                            "INSERT INTO ledgers(year,pos,name,grp,file_code,cy,py) VALUES(?1,?2,?3,?4,?5,?6,?7)",
-                            params![id, pos as i64, r.name, r.group, r.code, r.cy, r.py],
-                        )
-                        .map_err(dberr)?;
-                    }
-                }
-            }
-            let gone: Vec<i64> = free.into_iter().flatten().map(|l| l.id).collect();
-            for l in &gone {
-                c.execute("DELETE FROM ledgers WHERE id=?1", [l]).map_err(dberr)?;
-                c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, format!("net:{l}")]).map_err(dberr)?;
-            }
-            c.execute(
-                "UPDATE years SET source=?2,tb_notes=?3,tb_problem=NULL WHERE id=?1",
-                params![id, source, json!({"columns": t.columns, "left_out": t.left_out, "notes": t.notes}).to_string()],
-            )
-            .map_err(dberr)?;
+            let (source, mut t) = pending.remove(&id).ok_or("Read a trial balance first")?;
+            let done = intake::accept(c, id, &source, &mut t)?;
             touch(c, id)?;
             let out_by = [t.rows.iter().map(|r| r.cy).sum::<i64>(), t.rows.iter().map(|r| r.py).sum()];
             let known = if out_by == [0, 0] {
@@ -490,9 +514,9 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             } else {
                 format!(". Accepted although out by ₹ {} this year and ₹ {} last year, within the limit", show(out_by[0]), show(out_by[1]))
             };
-            log("Trial balance accepted", format!("{source}. {} ledgers, {added} new, {} gone, {kept} keep their head{known}", t.rows.len(), gone.len()))?;
+            log("Trial balance accepted", format!("{source}. {} ledgers, {} new, {} gone, {} keep their head{known}", t.rows.len(), done.added, done.gone, done.kept))?;
             run_agents(c, u, id)?;
-            Ok(json!({"kept": kept}))
+            Ok(json!({"kept": done.kept, "asked": done.asked}))
         }
         "run" => {
             run_agents(c, u, id)?;
@@ -506,6 +530,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 if let Some(code) = l.proposal.as_ref().filter(|p| p.hold.is_none() && p.score >= agents::AGREED).and_then(|p| p.code.as_deref()) {
                     c.execute("UPDATE ledgers SET code=?2,by_whom=?3,at=?4 WHERE id=?1", params![l.id, code, u.name, now()]).map_err(dberr)?;
                     carry_category(c, l.id)?;
+                    intake::class_from_file(c, l.id)?;
                     n += 1;
                 }
             }
@@ -535,6 +560,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 )
                 .map_err(dberr)?;
                 carry_category(c, l.id)?;
+                intake::class_from_file(c, l.id)?;
                 let m = Master::find(&code).map(head).unwrap_or_default();
                 log(
                     "Mapping confirmed",
@@ -704,14 +730,31 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                     return Err(format!("{what} does not balance. Difference: ₹ {}", show(sum)));
                 }
             }
-            let no: i64 = c.query_row("SELECT COALESCE(MAX(no),0)+1 FROM entries WHERE year=?1", [id], |r| r.get(0)).map_err(dberr)?;
+            let kind = b["kind"].as_str().filter(|k| ["books", "present", "py"].contains(k)).unwrap_or(if lines.iter().all(|l| l.cy == 0) { "py" } else { "books" }).to_string();
+            if kind == "py" && lines.iter().any(|l| l.cy != 0) {
+                return Err("A regrouping of last year's figures has no amount for this year".into());
+            }
+            let reverse_next = b["reverse_next"] == true;
             touch(c, id)?;
-            c.execute("INSERT INTO entries(year,no,narration,lines,status,maker) VALUES(?1,?2,?3,?4,'draft',?5)", params![id, no, narration, json!(lines).to_string(), u.name])
-                .map_err(dberr)?;
+            let no = intake::draft(c, id, &u.name, &intake::Draft { narration: narration.clone(), lines, kind, reverse_next, ..Default::default() })?;
             log("Entry drafted", format!("E-{no:02}: {narration}"))?;
             Ok(json!({"no": no}))
         }
-        "entry_drop" | "entry_post" | "entry_reject" => {
+        // The preparer says whether a new trial balance already carries an entry that was posted before it came.
+        "entry_passed" => {
+            let y = load(c, id)?;
+            let e = y.entries.iter().find(|e| Some(e.id) == b["id"].as_i64() && e.asked.is_some()).ok_or("That entry is not waiting for an answer")?;
+            let yes = b["passed"].as_bool().ok_or("Say whether the client passed it")?;
+            c.execute(
+                "UPDATE entries SET asked=NULL,status=?2,reason=?3 WHERE id=?1",
+                params![e.id, if yes { "booked" } else { "posted" }, yes.then(|| format!("In the client's books, {}", y.source))],
+            )
+            .map_err(dberr)?;
+            touch(c, id)?;
+            log(if yes { "Entry is in the client's books" } else { "Entry is not in the client's books" }, format!("E-{:02}. {}", e.no, e.asked.clone().unwrap_or_default()))?;
+            Ok(json!({}))
+        }
+        "entry_drop" | "entry_post" | "entry_reject" | "entry_waive" => {
             let eid = b["id"].as_i64().unwrap_or(0);
             let (no, status, maker): (i64, String, String) = c
                 .query_row("SELECT no,status,maker FROM entries WHERE id=?1 AND year=?2", params![eid, id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
@@ -733,8 +776,9 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
                 _ => {
                     let reason = text(b, "reason", "A reason", 500)?;
-                    c.execute("UPDATE entries SET status='rejected',checker=?2,reason=?3 WHERE id=?1", params![eid, u.name, reason]).map_err(dberr)?;
-                    log("Entry rejected", format!("E-{no:02}: {reason}"))?;
+                    let (to, what) = if action == "entry_waive" { ("waived", "Difference left unadjusted") } else { ("rejected", "Entry rejected") };
+                    c.execute("UPDATE entries SET status=?4,checker=?2,reason=?3 WHERE id=?1", params![eid, u.name, reason, to]).map_err(dberr)?;
+                    log(what, format!("E-{no:02}: {reason}"))?;
                 }
             }
             c.execute("UPDATE years SET changed=?2 WHERE id=?1", params![id, now()]).map_err(dberr)?;

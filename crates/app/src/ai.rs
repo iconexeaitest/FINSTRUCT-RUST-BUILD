@@ -143,7 +143,7 @@ fn plain(e: &str) -> String {
 
 /// Checks the key and the model without sending anything about a client.
 pub fn test(ai: &Ai) -> Res<()> {
-    let item = Item { id: 1, name: "Salaries and wages".into(), group: None, file_code: None, cy: 1, py: 0 };
+    let item = Item { id: 1, name: "Salaries and wages".into(), group: None, file_code: None, cy: 1, py: 0, hint: Default::default() };
     let got = ask(ai, Format::Div2, &[&item], &message(&[&item], ""))?;
     if got.is_empty() {
         return Err("The service answered, but not with a Schedule III head. Try another model".into());
@@ -157,7 +157,7 @@ mod tests {
     use anthropic::transport::mock::MockHttpClient;
 
     fn item(id: i64, name: &str, group: &str, cy: i64) -> Item {
-        Item { id, name: name.into(), group: Some(group.into()), file_code: None, cy, py: 0 }
+        Item { id, name: name.into(), group: Some(group.into()), file_code: None, cy, py: 0, hint: Default::default() }
     }
 
     #[test]

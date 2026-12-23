@@ -8,7 +8,7 @@ fn items(name: &str) -> (Vec<Item>, Vec<Option<String>>) {
     let path = format!("{}/../../tests/data/formats/{name}", env!("CARGO_MANIFEST_DIR"));
     let rows = tb::read(&std::fs::read(&path).unwrap(), name).unwrap().rows;
     let codes = rows.iter().map(|r| r.code.clone()).collect();
-    (rows.into_iter().enumerate().map(|(i, r)| Item { id: i as i64, name: r.name, group: r.group, file_code: None, cy: r.cy, py: r.py }).collect(), codes)
+    (rows.into_iter().enumerate().map(|(i, r)| Item { id: i as i64, name: r.name, group: r.group, file_code: None, cy: r.cy, py: r.py, hint: Default::default() }).collect(), codes)
 }
 
 #[test]

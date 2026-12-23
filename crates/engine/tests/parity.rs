@@ -5,8 +5,12 @@ use std::collections::BTreeMap;
 fn books(file: &str, unit: Unit) -> Books {
     let path = format!("{}/../../tests/data/{file}", env!("CARGO_MANIFEST_DIR"));
     let t = tb::read(&std::fs::read(path).unwrap(), file).unwrap();
-    let ledgers =
-        t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
+    let ledgers = t
+        .rows
+        .into_iter()
+        .enumerate()
+        .map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py, moves: Default::default() })
+        .collect();
     Books {
         company: "Test".into(),
         format: Default::default(),

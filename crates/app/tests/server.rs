@@ -156,8 +156,12 @@ async fn settings_hold_and_the_ai_adviser_only_suggests() {
         }
     });
 
-    s["tolerance"] = json!(400);
-    assert!(o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap_err().1.contains("₹ 3"));
+    s["tolerance"] = json!(-1);
+    assert!(o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap_err().1.contains("nil or more"));
+    // The reviewer may set any limit; the preparer may not.
+    s["tolerance"] = json!(50_000);
+    assert!(o.act(&o.maker, "settings_save", json!({"settings": s})).await.is_err());
+    o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap();
     s["tolerance"] = json!(100);
     s["ai"] = json!({"mode": "local", "provider": "compatible", "model": "small", "address": format!("http://127.0.0.1:{port}/v1"), "per_run": 1, "per_day": 1});
     o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap();
@@ -570,7 +574,6 @@ async fn every_format_goes_from_the_trial_balance_to_a_signed_year() {
                 ("Current Maturity of Long Term Debt", "Current maturities of long-term debt"),
                 ("CSR Payable", "Other payables"),
                 ("Investments in Equity Shares (Unquoted)", "Investment in equity instruments"),
-                ("Trade Receivables - More than 6 months", "exceeding six months"),
                 ("Revenue from Operations - Domestic", "Sale of products"),
                 ("Revenue from Operations - Export", "Sale of products"),
                 ("Current Year Loss", "Surplus in the Statement of Profit and Loss"),

@@ -350,10 +350,10 @@ fn find_columns(row: &[String], above: Option<&[String]>) -> BTreeMap<String, us
     cols
 }
 
-type Cells = Vec<Vec<String>>;
+pub(crate) type Cells = Vec<Vec<String>>;
 
 /// Every sheet of the file as text.
-fn sheets(bytes: &[u8], file_name: &str) -> Result<Vec<(String, Cells)>, String> {
+pub(crate) fn sheets(bytes: &[u8], file_name: &str) -> Result<Vec<(String, Cells)>, String> {
     let lower = file_name.to_lowercase();
     if [".xlsx", ".xlsm", ".xls", ".xlsb"].iter().any(|e| lower.ends_with(e)) || bytes.starts_with(b"PK") {
         cells_from_excel(bytes)
@@ -537,6 +537,9 @@ fn read_cells(all: &[(String, Cells)], l: &Layout, tolerance: Paise) -> Result<T
         let py = if l.at("py").is_none() && pair_py { two("py_debit", "py_credit") } else { amount("py") };
         let open = if pair_open { Some(two("open_dr", "open_cr")) } else { l.at("open").map(|_| amount("open")) };
         let (dr, cr) = (l.at("dr").map(|_| amount("dr").abs()), l.at("cr").map(|_| amount("cr").abs()));
+        // Three blank cells say nothing, one blank among them is nil.
+        let told = ["open", "open_dr", "open_cr", "dr", "cr"].iter().any(|k| !of(k).is_empty());
+        let (open, dr, cr) = if told { (open, dr, cr) } else { (None, None, None) };
         let (mut adj_dr, mut adj_cr) = (amount("adj_dr").abs(), amount("adj_cr").abs());
         let book = l.at("book").map(|_| amount("book")).or(closing);
         let last = l.at("cy").map(|_| amount("cy")).or(finals);

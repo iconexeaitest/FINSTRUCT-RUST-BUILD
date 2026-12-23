@@ -37,6 +37,14 @@
       "keep": true
      },
      {
+      "key": "category",
+      "label": "Category",
+      "kind": "text",
+      "keep": true,
+      "optional": true,
+      "help": "Assets of one category usually share their ledgers"
+     },
+     {
       "key": "kind",
       "label": "Kind",
       "kind": "choice",
@@ -142,28 +150,42 @@
       "help": "Used in place of the life"
      },
      {
+      "key": "shift",
+      "label": "Shift",
+      "kind": "choice",
+      "options": [
+       "Single",
+       "Double",
+       "Triple"
+      ],
+      "start": "Single",
+      "keep": true,
+      "optional": true,
+      "help": "Schedule II adds half for a second shift and as much again for a third"
+     },
+     {
       "key": "rate",
       "label": "Rate used",
       "kind": "percent",
-      "formula": "if(own_rate > 0, own_rate, if(method = \"WDV\", wdv(residual, life), (1 - residual) / life))"
+      "formula": "if(own_rate > 0, own_rate, if(method = \"WDV\", wdv(residual, life), (1 - residual) / life)) * if(shift = \"Triple\", 2, if(shift = \"Double\", 1.5, 1))"
      },
      {
       "key": "charge_old",
       "label": "Charge on opening assets",
       "kind": "money",
-      "formula": "round(max(0, min(if(method = \"WDV\", open_cost - sale - open_dep + sale_dep, open_cost - sale) * rate, (open_cost - sale) * (1 - residual) - open_dep + sale_dep)), 0)"
+      "formula": "round(max(0, min(if(method = \"WDV\", max(0, open_cost - sale) - open_dep + sale_dep, max(0, open_cost - sale)) * rate, (open_cost - sale) * (1 - residual) - open_dep + sale_dep)), 0)"
      },
      {
       "key": "charge_new",
       "label": "Charge on additions",
       "kind": "money",
-      "formula": "round(add * rate * days(max(add_date, if(add_date > 0, fy_start, 0)), fy_end) / fy_days, 0)"
+      "formula": "round(max(0, add - if(open_cost = 0, sale, 0)) * rate * days(max(add_date, if(add_date > 0, fy_start, 0)), fy_end) / fy_days, 0)"
      },
      {
       "key": "charge_sold",
       "label": "Charge on assets sold",
       "kind": "money",
-      "formula": "round(max(0, min(if(method = \"WDV\", sale - sale_dep, sale) * rate * days(if(sale_date > 0, fy_start, 0), sale_date) / fy_days, sale * (1 - residual) - sale_dep)), 0)"
+      "formula": "round(max(0, min(if(method = \"WDV\", sale - sale_dep, sale) * rate * days(if(sale_date > 0, max(fy_start, if(open_cost = 0, add_date, 0)), 0), sale_date) / fy_days, sale * (1 - residual) - sale_dep)), 0)"
      },
      {
       "key": "charge",
@@ -232,7 +254,7 @@
     "basis": "to",
     "amount": "close_cost",
     "each": "register",
-    "when": "sale > 0"
+    "when": "sumif(register.sale, register.cost_ledger, cost_ledger) > 0"
    },
    {
     "label": "Depreciation",
@@ -258,7 +280,7 @@
    {
     "label": "Cost in the books less cost in the register",
     "each": "register",
-    "formula": "if(sale > 0, 0, bal(cost_ledger) - close_cost)"
+    "formula": "if(sumif(register.sale, register.cost_ledger, cost_ledger) > 0, 0, bal(cost_ledger) - sumif(register.close_cost, register.cost_ledger, cost_ledger))"
    },
    {
     "label": "An addition without the date it was put to use",
@@ -324,10 +346,21 @@
       "help": "New plant of a manufacturer, where the law allows it"
      },
      {
+      "key": "empty",
+      "label": "No asset left in the block",
+      "kind": "choice",
+      "options": [
+       "No",
+       "Yes"
+      ],
+      "start": "No",
+      "optional": true
+     },
+     {
       "key": "left",
       "label": "Value before depreciation",
       "kind": "money",
-      "formula": "max(0, open + add_full + add_half - sale)"
+      "formula": "if(empty = \"Yes\", 0, max(0, open + add_full + add_half - sale))"
      },
      {
       "key": "half",
@@ -349,9 +382,9 @@
      },
      {
       "key": "gain",
-      "label": "Short-term capital gain",
+      "label": "Short-term capital gain (loss)",
       "kind": "money",
-      "formula": "max(0, sale - open - add_full - add_half)"
+      "formula": "if(empty = \"Yes\", sale - open - add_full - add_half, max(0, sale - open - add_full - add_half))"
      }
     ]
    }
@@ -371,7 +404,7 @@
    },
    {
     "key": "gain",
-    "label": "Short-term capital gain",
+    "label": "Short-term capital gain (loss)",
     "kind": "money",
     "formula": "sum(blocks.gain)"
    }

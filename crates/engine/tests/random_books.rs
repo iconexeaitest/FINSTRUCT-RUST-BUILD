@@ -27,7 +27,16 @@ fn random(seed: u64, share: u64) -> Books {
                 // One ledger in four gets another cash flow class than its head gives.
                 let lines = cashflow::choices(Master::div2().get(c).unwrap());
                 let flow = (!lines.is_empty() && r.next().is_multiple_of(4)).then(|| lines[(r.next() % lines.len() as u64) as usize].0.to_string());
-                ledgers.push(Ledger { id: ledgers.len() as i64 + 1, name: format!("L{}", ledgers.len()), code: c.to_string(), category, flow, cy: r.amount(), py: r.amount() });
+                ledgers.push(Ledger {
+                    id: ledgers.len() as i64 + 1,
+                    name: format!("L{}", ledgers.len()),
+                    code: c.to_string(),
+                    category,
+                    flow,
+                    cy: r.amount(),
+                    py: r.amount(),
+                    moves: Default::default(),
+                });
             }
         }
     }
@@ -40,6 +49,7 @@ fn random(seed: u64, share: u64) -> Books {
         flow: None,
         cy: -total.0,
         py: -total.1,
+        moves: Default::default(),
     });
     let (a, b) = (r.amount(), r.amount());
     let mut pick = |cy, py| EntryLine { name: "x".into(), code: codes[(r.next() % codes.len() as u64) as usize].into(), cy, py };

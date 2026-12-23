@@ -3,7 +3,9 @@ use crate::db;
 use crate::settings::{self, Settings};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
-use finstruct_engine::{build, cashflow, checks, facts, money::show, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit};
+use finstruct_engine::{
+    books::Moves, build, cashflow, checks, facts, money::show, tb::Hint, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
+};
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -27,6 +29,10 @@ pub struct Client {
     pub ai: bool,
     /// What a blank placeholder does to signing for this client: stop, warn, or empty to follow the office.
     pub blanks: String,
+    /// Where this client's files go. Empty for the usual folder beside the data.
+    pub folder: String,
+    /// yes, no, or empty while nobody has answered: does the client want the ratios printed?
+    pub print_ratios: String,
     pub changed: String,
     pub category: &'static str,
 }
@@ -51,7 +57,7 @@ pub fn category(entity: &str, division: &str) -> &'static str {
 pub const ENTITIES: [&str; 8] = ["COMPANY", "SECTION8", "LLP", "PARTNERSHIP", "TRUST", "NPO", "AOP_BOI", "PROPRIETORSHIP"];
 
 pub fn clients(c: &Connection) -> Res<Vec<Client>> {
-    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai,blanks FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
+    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai,blanks,folder,print_ratios FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
     let rows = q.query_map([], |r| {
         let (entity, division): (String, String) = (r.get(3)?, r.get(4)?);
         Ok(Client {
@@ -66,6 +72,8 @@ pub fn clients(c: &Connection) -> Res<Vec<Client>> {
             changed: r.get(7)?,
             ai: r.get(8)?,
             blanks: r.get(9)?,
+            folder: r.get(10)?,
+            print_ratios: r.get(11)?,
         })
     });
     rows.and_then(Iterator::collect).map_err(dberr)
@@ -83,11 +91,16 @@ pub struct LedgerRow {
     pub flow: Option<String>,
     pub by: Option<String>,
     pub proposal: Option<Proposal>,
+    /// Opening balance, movements and the adjustments that the file carries.
+    pub moves: Moves,
+    pub hint: Hint,
+    /// The cash flow class in the client's file.
+    pub file_flow: Option<String>,
 }
 
 impl LedgerRow {
     pub fn item(&self) -> agents::Item {
-        agents::Item { id: self.id, name: self.name.clone(), group: self.group.clone(), file_code: self.file_code.clone(), cy: self.cy, py: self.py }
+        agents::Item { id: self.id, name: self.name.clone(), group: self.group.clone(), file_code: self.file_code.clone(), cy: self.cy, py: self.py, hint: self.hint.clone() }
     }
 }
 
@@ -101,6 +114,14 @@ pub struct EntryRow {
     pub maker: String,
     pub checker: Option<String>,
     pub reason: Option<String>,
+    /// books: for the client to pass; present: presentation only; py: last year's figures; reverse: turns round last year's.
+    pub kind: String,
+    /// The working it came from.
+    pub working: Option<i64>,
+    pub reverses: Option<i64>,
+    pub reverse_next: bool,
+    /// A new trial balance came after this entry was posted, and nobody has said yet whether it carries the entry.
+    pub asked: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -126,6 +147,12 @@ pub struct Year {
     pub ledgers: Vec<LedgerRow>,
     pub entries: Vec<EntryRow>,
     pub reclass: Vec<ReclassRow>,
+    /// The year this one was rolled over from.
+    pub rolled: Option<i64>,
+    /// Rolled over, and the trial balance of the year has not come in yet.
+    pub awaiting: bool,
+    /// How branches are brought together: combine, separate or both. Empty without branches.
+    pub branch: String,
     pub facts: BTreeMap<String, String>,
     pub reports: Vec<(String, String, String, Vec<Row>)>,
     /// The office's settings, or the ones the year was signed with.
@@ -175,12 +202,34 @@ pub fn format(b: &Value, category: &str, year_end: i32) -> Res<&'static str> {
 }
 
 pub fn load(c: &Connection, id: i64) -> Res<Year> {
-    type Head = (i64, i32, String, String, String, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, Option<String>, String, String, Option<String>);
+    type Head = (
+        i64,
+        i32,
+        String,
+        String,
+        String,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        Option<String>,
+        String,
+        String,
+        Option<String>,
+        Option<i64>,
+        bool,
+        String,
+    );
     let h: Head = c
         .query_row(
-            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format,kept FROM years WHERE id=?1",
+            "SELECT client,year_end,unit,source,tb_notes,tb_problem,submitted_by,submitted_at,locked_by,locked_at,fingerprint,changed,format,kept,rolled,awaiting,branch FROM years WHERE id=?1",
             [id],
-            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?)),
+            |r| {
+                Ok((
+                    r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?, r.get(7)?, r.get(8)?, r.get(9)?, r.get(10)?, r.get(11)?, r.get(12)?, r.get(13)?, r.get(14)?, r.get(15)?, r.get(16)?,
+                ))
+            },
         )
         .optional()
         .map_err(dberr)?
@@ -192,23 +241,45 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
     fn parsed<T: serde::de::DeserializeOwned>(r: &rusqlite::Row, i: usize) -> rusqlite::Result<T> {
         serde_json::from_str(&r.get::<_, String>(i)?).map_err(|e| rusqlite::Error::FromSqlConversionFailure(i, rusqlite::types::Type::Text, Box::new(e)))
     }
-    let ledgers = all(c, "SELECT id,name,grp,file_code,cy,py,code,category,by_whom,proposal,flow FROM ledgers WHERE year=?1 ORDER BY pos", id, |r| {
-        Ok(LedgerRow {
+    let ledgers = all(
+        c,
+        "SELECT id,name,grp,file_code,cy,py,code,category,by_whom,proposal,flow,open,dr,cr,adj_dr,adj_cr,hint,file_flow FROM ledgers WHERE year=?1 ORDER BY pos",
+        id,
+        |r| {
+            Ok(LedgerRow {
+                id: r.get(0)?,
+                name: r.get(1)?,
+                group: r.get(2)?,
+                file_code: r.get(3)?,
+                cy: r.get(4)?,
+                py: r.get(5)?,
+                code: r.get(6)?,
+                category: r.get(7)?,
+                flow: r.get(10)?,
+                by: r.get(8)?,
+                proposal: r.get::<_, Option<String>>(9)?.and_then(|p| serde_json::from_str(&p).ok()),
+                moves: Moves { open: r.get(11)?, dr: r.get(12)?, cr: r.get(13)?, adj_dr: r.get(14)?, adj_cr: r.get(15)? },
+                hint: parsed(r, 16)?,
+                file_flow: r.get(17)?,
+            })
+        },
+    )?;
+    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason,kind,working,reverses,reverse_next,asked FROM entries WHERE year=?1 ORDER BY no", id, |r| {
+        Ok(EntryRow {
             id: r.get(0)?,
-            name: r.get(1)?,
-            group: r.get(2)?,
-            file_code: r.get(3)?,
-            cy: r.get(4)?,
-            py: r.get(5)?,
-            code: r.get(6)?,
-            category: r.get(7)?,
-            flow: r.get(10)?,
-            by: r.get(8)?,
-            proposal: r.get::<_, Option<String>>(9)?.and_then(|p| serde_json::from_str(&p).ok()),
+            no: r.get(1)?,
+            narration: r.get(2)?,
+            lines: parsed(r, 3)?,
+            status: r.get(4)?,
+            maker: r.get(5)?,
+            checker: r.get(6)?,
+            reason: r.get(7)?,
+            kind: r.get(8)?,
+            working: r.get(9)?,
+            reverses: r.get(10)?,
+            reverse_next: r.get(11)?,
+            asked: r.get(12)?,
         })
-    })?;
-    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason FROM entries WHERE year=?1 ORDER BY no", id, |r| {
-        Ok(EntryRow { id: r.get(0)?, no: r.get(1)?, narration: r.get(2)?, lines: parsed(r, 3)?, status: r.get(4)?, maker: r.get(5)?, checker: r.get(6)?, reason: r.get(7)? })
     })?;
     let reclass = all(c, "SELECT id,description,from_line,to_line,amount,reason FROM reclass WHERE year=?1 ORDER BY id", id, |r| {
         Ok(ReclassRow { id: r.get(0)?, item: Reclass { description: r.get(1)?, from_line: r.get(2)?, to_line: r.get(3)?, amount: r.get(4)?, reason: r.get(5)? } })
@@ -231,6 +302,9 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         ledgers,
         entries,
         reclass,
+        rolled: h.14,
+        awaiting: h.15,
+        branch: h.16,
         facts,
         reports,
         settings: h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c)),
@@ -301,7 +375,10 @@ impl Year {
     }
     /// The master behind this year's format.
     pub fn kind(&self) -> Format {
-        match self.format.as_str() {
+        Self::kind_of(&self.format)
+    }
+    pub fn kind_of(format: &str) -> Format {
+        match format {
             "DIV1" => Format::Div1,
             "LLP" => Format::Llp,
             "PROP" => Format::Prop,
@@ -330,6 +407,7 @@ impl Year {
                         flow: l.flow.clone(),
                         cy: l.cy,
                         py: l.py,
+                        moves: l.moves,
                     })
                 })
                 .collect(),

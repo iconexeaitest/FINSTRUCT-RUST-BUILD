@@ -10,8 +10,12 @@ fn file(name: &str) -> Vec<u8> {
 
 fn books(format: Format, name: &str) -> Books {
     let t = tb::read(&file(name), name).unwrap();
-    let ledgers =
-        t.rows.into_iter().enumerate().map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py }).collect();
+    let ledgers = t
+        .rows
+        .into_iter()
+        .enumerate()
+        .map(|(i, r)| Ledger { id: i as i64 + 1, name: r.name, code: r.code.unwrap(), category: None, flow: None, cy: r.cy, py: r.py, moves: Default::default() })
+        .collect();
     Books {
         company: "Test".into(),
         format,
@@ -177,12 +181,21 @@ fn every_check_holds_on_generated_books_of_every_format() {
                     let lines = choices(Master::find(c).unwrap());
                     let flow = (!lines.is_empty() && r.next().is_multiple_of(4)).then(|| lines[(r.next() % lines.len() as u64) as usize].0.to_string());
                     let no = ledgers.len();
-                    ledgers.push(Ledger { id: no as i64 + 1, name: format!("L{no}"), code: c.to_string(), category: None, flow, cy: r.amount(), py: r.amount() });
+                    ledgers.push(Ledger {
+                        id: no as i64 + 1,
+                        name: format!("L{no}"),
+                        code: c.to_string(),
+                        category: None,
+                        flow,
+                        cy: r.amount(),
+                        py: r.amount(),
+                        moves: Default::default(),
+                    });
                 }
             }
             let [cy, py] = ledgers.iter().fold([0, 0], |a, l| [a[0] - l.cy, a[1] - l.py]);
             let last = codes[(r.next() % codes.len() as u64) as usize];
-            ledgers.push(Ledger { id: 9999, name: "Balancing".into(), code: last.into(), category: None, flow: None, cy, py });
+            ledgers.push(Ledger { id: 9999, name: "Balancing".into(), code: last.into(), category: None, flow: None, cy, py, moves: Default::default() });
             let mut b = books(format, &format!("{id}_two_years.csv"));
             b.ledgers = ledgers;
             let (x, y) = (r.amount(), r.amount());

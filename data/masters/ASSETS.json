@@ -1,0 +1,282 @@
+{
+ "source": "Companies Act, 2013, Schedule II, Part C; Income-tax Rules, rates of depreciation. The lists follow the office's own asset register workbook",
+ "lives": [
+  {
+   "name": "Buildings, RCC Frame (Non-factory)",
+   "group": "Buildings",
+   "years": 60
+  },
+  {
+   "name": "Buildings, Other than RCC (Non-factory)",
+   "group": "Buildings",
+   "years": 30
+  },
+  {
+   "name": "Factory Building, RCC Frame",
+   "group": "Buildings",
+   "years": 30
+  },
+  {
+   "name": "Factory Building, Other than RCC",
+   "group": "Buildings",
+   "years": 30
+  },
+  {
+   "name": "Fences, Wells, Tube Wells",
+   "group": "Buildings",
+   "years": 5
+  },
+  {
+   "name": "Temporary Structures",
+   "group": "Buildings",
+   "years": 3
+  },
+  {
+   "name": "Roads, Carpeted RCC",
+   "group": "Roads & Bridges",
+   "years": 10
+  },
+  {
+   "name": "Roads, Carpeted Other than RCC",
+   "group": "Roads & Bridges",
+   "years": 5
+  },
+  {
+   "name": "Roads, Non-Carpeted",
+   "group": "Roads & Bridges",
+   "years": 3
+  },
+  {
+   "name": "Bridges, Culverts, Bunders",
+   "group": "Roads & Bridges",
+   "years": 30
+  },
+  {
+   "name": "Plant & Machinery, General",
+   "group": "Plant & Machinery",
+   "years": 15
+  },
+  {
+   "name": "Continuous Process Plant",
+   "group": "Plant & Machinery",
+   "years": 25
+  },
+  {
+   "name": "Glass Mfg, Recuperative/Regenerative Furnaces",
+   "group": "Plant & Machinery",
+   "years": 13
+  },
+  {
+   "name": "Glass Mfg, Moulds",
+   "group": "Plant & Machinery",
+   "years": 8
+  },
+  {
+   "name": "Glass Mfg, Float Glass Furnaces",
+   "group": "Plant & Machinery",
+   "years": 10
+  },
+  {
+   "name": "Mining, Portable Underground Machinery",
+   "group": "Plant & Machinery",
+   "years": 8
+  },
+  {
+   "name": "Mining, Surface Miner / Ripper Dozer",
+   "group": "Plant & Machinery",
+   "years": 25
+  },
+  {
+   "name": "Oil & Gas, Wells / Processing Plant",
+   "group": "Plant & Machinery",
+   "years": 25
+  },
+  {
+   "name": "Petrochemical Plant",
+   "group": "Plant & Machinery",
+   "years": 25
+  },
+  {
+   "name": "Storage Tanks and Related Equipment",
+   "group": "Plant & Machinery",
+   "years": 25
+  },
+  {
+   "name": "Pipelines",
+   "group": "Plant & Machinery",
+   "years": 30
+  },
+  {
+   "name": "Drilling Rig",
+   "group": "Plant & Machinery",
+   "years": 30
+  },
+  {
+   "name": "Air Pollution Control Equipment",
+   "group": "Plant & Machinery",
+   "years": 15
+  },
+  {
+   "name": "Water Supply & Treatment Plant",
+   "group": "Plant & Machinery",
+   "years": 15
+  },
+  {
+   "name": "Electrical Distribution Equipment",
+   "group": "Plant & Machinery",
+   "years": 10
+  },
+  {
+   "name": "Telecom, Switching Centres",
+   "group": "Plant & Machinery",
+   "years": 13
+  },
+  {
+   "name": "Telecom, Transmission Towers",
+   "group": "Plant & Machinery",
+   "years": 18
+  },
+  {
+   "name": "Telecom, Other Equipment",
+   "group": "Plant & Machinery",
+   "years": 18
+  },
+  {
+   "name": "General Furniture and Fittings",
+   "group": "Furniture & Fittings",
+   "years": 10
+  },
+  {
+   "name": "Furniture, Hotels / Schools / Educational",
+   "group": "Furniture & Fittings",
+   "years": 8
+  },
+  {
+   "name": "Motor Cycles, Scooters and Mopeds",
+   "group": "Vehicles",
+   "years": 10
+  },
+  {
+   "name": "Motor Buses / Lorries / Cars, On Hire",
+   "group": "Vehicles",
+   "years": 6
+  },
+  {
+   "name": "Motor Buses / Lorries / Cars, Not on Hire",
+   "group": "Vehicles",
+   "years": 8
+  },
+  {
+   "name": "Motor Tractors, Harvesting Combines",
+   "group": "Vehicles",
+   "years": 8
+  },
+  {
+   "name": "Electrically Operated Vehicles",
+   "group": "Vehicles",
+   "years": 8
+  },
+  {
+   "name": "Aircraft or Helicopters",
+   "group": "Vehicles",
+   "years": 20
+  },
+  {
+   "name": "Railway Sidings, Locomotives, Rolling Stocks",
+   "group": "Vehicles",
+   "years": 15
+  },
+  {
+   "name": "Office Equipment",
+   "group": "Office Equipment",
+   "years": 5
+  },
+  {
+   "name": "Computers, Servers and Networks",
+   "group": "Computers & IT",
+   "years": 6
+  },
+  {
+   "name": "Computers, End User Devices (Laptops etc.)",
+   "group": "Computers & IT",
+   "years": 3
+  },
+  {
+   "name": "Electrical Installations and Equipment",
+   "group": "Electrical Equipment",
+   "years": 10
+  },
+  {
+   "name": "General Laboratory Equipment",
+   "group": "Laboratory Equipment",
+   "years": 10
+  },
+  {
+   "name": "Laboratory Equipment (Schools)",
+   "group": "Laboratory Equipment",
+   "years": 5
+  }
+ ],
+ "blocks": [
+  {
+   "name": "I. BUILDING (5%)",
+   "what": "Residential buildings – residential use > 66.67% (excl. hotels)",
+   "rate": "5"
+  },
+  {
+   "name": "I. BUILDING (10%)",
+   "what": "Other buildings – offices, factories, godowns, warehouses",
+   "rate": "10"
+  },
+  {
+   "name": "I. BUILDING (40%)",
+   "what": "Water supply / treatment buildings (w.e.f 01-Sep-2002); Temporary wooden erections",
+   "rate": "40"
+  },
+  {
+   "name": "II. FURNITURE (10%)",
+   "what": "Furniture and fittings including electrical fittings",
+   "rate": "10"
+  },
+  {
+   "name": "III. P&M (15%)",
+   "what": "Plant & Machinery – General; Motor cars not used for hire",
+   "rate": "15"
+  },
+  {
+   "name": "III. P&M (30%)",
+   "what": "Motor buses / lorries / taxis used for hire; Moulds (rubber/plastic)",
+   "rate": "30"
+  },
+  {
+   "name": "III. P&M (40%)",
+   "what": "Aeroplanes; Commercial vehicles (specific); Computers & software; Pollution control equipment; Renewable energy devices; New industrial plant (specific)",
+   "rate": "40"
+  },
+  {
+   "name": "III. P&M (60%)",
+   "what": "Books other than annual publications owned by professionals",
+   "rate": "60"
+  },
+  {
+   "name": "III. P&M (100%)",
+   "what": "Books – Annual publications; Books – Lending libraries",
+   "rate": "1"
+  },
+  {
+   "name": "IV. SHIPS (20%)",
+   "what": "Ocean-going ships; Dredgers, tugs, barges; Inland vessels (excl. speed boats)",
+   "rate": "20"
+  },
+  {
+   "name": "IV. SHIPS (40%)",
+   "what": "Speed boats",
+   "rate": "40"
+  },
+  {
+   "name": "V. INTANGIBLES (25%)",
+   "what": "Know-how, patents, copyrights, trademarks, licences, franchises and similar commercial rights",
+   "rate": "25"
+  }
+ ]
+}

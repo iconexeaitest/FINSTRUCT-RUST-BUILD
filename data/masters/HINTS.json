@@ -1,0 +1,246 @@
+{
+ "about": "What the columns of a client's own file say. Keys are the short tags of a mapping column; the rules read the account class, the standard and the words of the ledger.",
+ "keys": {
+  "PPE_LAND": "IA_AS001",
+  "PPE_BLDG": "IA_AS002",
+  "PPE_PM": "IA_AS003",
+  "PPE_PLANT": "IA_AS003",
+  "PPE_FURN": "IA_AS004",
+  "PPE_VEH": "IA_AS005",
+  "PPE_OFF": "IA_AS006",
+  "PPE_COMP": "IA_AS007",
+  "PPE_BLDG_AD": "IA_AS008",
+  "PPE_PM_AD": "IA_AS008",
+  "PPE_PLANT_AD": "IA_AS008",
+  "PPE_PM_IMP": "IA_AS008",
+  "PPE_COMP_AD": "IA_AS008",
+  "PPE_FURN_AD": "IA_AS008",
+  "PPE_VEH_AD": "IA_AS008",
+  "PPE_OFF_AD": "IA_AS008",
+  "PPE_AD": "IA_AS008",
+  "PPE_ROU": "IA_AS009",
+  "ROU": "IA_AS009",
+  "PPE_ROU_AD": "IA_AS010",
+  "ROU_AD": "IA_AS010",
+  "CWIP": "IA_AS011",
+  "INTANG": "IA_AS015",
+  "INTANG_AA": "IA_AS018",
+  "GOODWILL": "IA_AS014",
+  "NC_INV": "IA_AS022",
+  "NC_OFA": "IA_AS028",
+  "NC_LOANS": "IA_AS078",
+  "NC_TAX": "IA_AS032",
+  "NC_CAPADV": "IA_AS031",
+  "INV_RM": "IA_AS035",
+  "INV_WIP": "IA_AS036",
+  "INV_FG": "IA_AS037",
+  "INV_NRV": "IA_AS037",
+  "INV_STORES": "IA_AS039",
+  "INV_TRADED": "IA_AS038",
+  "C_INV": "IA_AS040",
+  "TR_GROSS": "IA_AS042",
+  "TR": "IA_AS042",
+  "TR_ECL": "IA_AS045",
+  "CASH_BANK": "IA_AS047",
+  "CASH_HAND": "IA_AS046",
+  "BANK_FD": "IA_AS050",
+  "OCA_UNBILLED": "IA_AS062",
+  "OCA_GST": "IA_AS061",
+  "OCA_PREPAID": "IA_AS060",
+  "OCA_ADV": "IA_AS059",
+  "CTA_GROSS": "IA_AS058",
+  "CTA": "IA_AS058",
+  "NC_BORR": "IA_EL017",
+  "NC_LEASE": "IA_EL022",
+  "NC_PROV": "IA_EL027",
+  "NC_GRANT": "IA_EL030",
+  "NC_DTL": "IA_EL029",
+  "DTL": "IA_EL029",
+  "DTA": "IA_AS030",
+  "C_BORR": "IA_EL033",
+  "C_CC": "IA_EL032",
+  "C_LEASE": "IA_EL036",
+  "TP": "IA_EL038",
+  "TP_MSME": "IA_EL037",
+  "OCL_DEFREV": "IA_EL046",
+  "OCL_ADV": "IA_EL046",
+  "C_PROV_GRAT": "IA_EL048",
+  "C_PROV_LEAVE": "IA_EL048",
+  "C_PROV_WARR": "IA_EL049",
+  "OCL_GRANT": "IA_EL047",
+  "OCL_STAT": "IA_EL045",
+  "OCL_ACCR": "IA_EL044",
+  "CTL_GROSS": "IA_EL050",
+  "CTL": "IA_EL050",
+  "EQ_CAP": "IA_EL001",
+  "OE_SECPREM": "IA_EL002",
+  "OE_GENRES": "IA_EL003",
+  "OE_RE": "IA_EL006",
+  "OE_REVAL": "IA_EL011",
+  "OE_FVOCI": "IA_EL008",
+  "OE_ESOP": "IA_EL007",
+  "REV_GOODS": "IA_PL001",
+  "REV_SERV": "IA_PL002",
+  "REV_OTHER": "IA_PL003",
+  "OI_INT": "IA_PL004",
+  "OI_DIV": "IA_PL005",
+  "OI_FVTPL": "IA_PL006",
+  "OI_GRANT": "IA_PL009",
+  "OI_FX": "IA_PL008",
+  "OI_OTHER": "IA_PL009",
+  "PURCH_CLEARED": "IA_PL010",
+  "COGS_RM": "IA_PL010",
+  "PURCH_TRADED": "IA_PL011",
+  "CHG_INV": "IA_PL012",
+  "NRV_WD": "IA_PL012",
+  "EMP_SAL": "IA_PL014",
+  "EMP_PF": "IA_PL015",
+  "EMP_GRAT": "IA_PL016",
+  "EMP_LEAVE": "IA_PL014",
+  "EMP_ESOP": "IA_PL017",
+  "EMP_WELFARE": "IA_PL018",
+  "FIN_TERM": "IA_PL019",
+  "FIN_EIR": "IA_PL021",
+  "LOAN_FEE_CLR": "IA_PL021",
+  "FIN_LEASE": "IA_PL020",
+  "DEP_PPE": "IA_PL023",
+  "DEP_ROU": "IA_PL024",
+  "AMORT_INT": "IA_PL026",
+  "OE_POWER": "IA_PL027",
+  "RENT_CLR": "IA_PL028",
+  "OE_RENT": "IA_PL028",
+  "OE_INS": "IA_PL030",
+  "OE_REP": "IA_PL029",
+  "OE_AUDIT": "IA_PL034",
+  "OE_LEGAL": "IA_PL033",
+  "OE_TRAVEL": "IA_PL032",
+  "OE_CSR": "IA_PL035",
+  "OE_FX": "IA_PL039",
+  "OE_WARR": "IA_PL040",
+  "OE_MISC": "IA_PL040",
+  "IMP_ECL": "IA_PL036",
+  "TAX_CURR": "IA_PL042",
+  "TAX_DEF": "IA_PL043",
+  "TAX_EARLIER": "IA_PL044",
+  "OCI_REVAL": "IA_OC003",
+  "OCI_FVOCI": "IA_OC002",
+  "OCI_ACT": "IA_OC001",
+  "OCI_TAX_REV": "IA_OC005",
+  "OCI_TAX_ACT": "IA_OC005",
+  "OCI_TAX": "IA_OC005"
+ },
+ "rules": [
+  {
+   "class": "contra",
+   "ref": [
+    "116"
+   ],
+   "words": [
+    "rou",
+    "right"
+   ],
+   "code": "IA_AS010",
+   "why": "a contra account for right-of-use assets"
+  },
+  {
+   "class": "contra",
+   "ref": [
+    "38"
+   ],
+   "words": [
+    "amort",
+    "amortisation",
+    "software",
+    "intangible"
+   ],
+   "code": "IA_AS018",
+   "why": "a contra account for intangible assets"
+  },
+  {
+   "class": "contra",
+   "ref": [
+    "2"
+   ],
+   "words": [
+    "nrv",
+    "inventory",
+    "stock"
+   ],
+   "code": "IA_AS037",
+   "why": "a write-down of inventories"
+  },
+  {
+   "class": "contra",
+   "ref": [
+    "109"
+   ],
+   "words": [
+    "ecl",
+    "doubtful",
+    "credit loss"
+   ],
+   "code": "IA_AS045",
+   "why": "an allowance for receivables"
+  },
+  {
+   "class": "contra",
+   "ref": [
+    "16",
+    "36",
+    "10"
+   ],
+   "words": [
+    "dep",
+    "depreciation",
+    "impairment"
+   ],
+   "code": "IA_AS008",
+   "why": "a contra account for fixed assets"
+  },
+  {
+   "class": "oci tax",
+   "ref": [],
+   "words": [],
+   "code": "IA_OC005",
+   "why": "tax in other comprehensive income"
+  },
+  {
+   "class": "oci",
+   "ref": [
+    "19",
+    "15"
+   ],
+   "words": [
+    "actuarial",
+    "remeasurement",
+    "gratuity"
+   ],
+   "code": "IA_OC001",
+   "why": "a remeasurement in other comprehensive income"
+  },
+  {
+   "class": "oci",
+   "ref": [
+    "16"
+   ],
+   "words": [
+    "revaluation",
+    "reval"
+   ],
+   "code": "IA_OC003",
+   "why": "a revaluation in other comprehensive income"
+  },
+  {
+   "class": "oci",
+   "ref": [
+    "109"
+   ],
+   "words": [
+    "fvoci",
+    "equity"
+   ],
+   "code": "IA_OC002",
+   "why": "a fair value change in other comprehensive income"
+  }
+ ]
+}
