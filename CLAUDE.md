@@ -22,6 +22,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 16. Branches belong to one legal entity. What does not agree between two branches becomes a ledger that says so; it is never written off. Consolidation of several entities is not built.
 17. Files go where a person chooses. The client's folder is offered: client, year, then Trial balance, Working papers, Financial statements or Reports (`crates/app/src/files.rs`). Every file leaves through `out::make`.
 18. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
+19. The signing CA comes from S1, or from the answers of that client's year; the UDIN is per client year, entered on G2 by the reviewer, also after the lock (`udin` in `crates/reports/src/lib.rs`, `Books::signatures`). What is missing is printed blank, never invented. Files are named Company_FS_FY2025-26_V1 (`version` in `crates/app/src/out.rs`).
 
 ## Where things are
 

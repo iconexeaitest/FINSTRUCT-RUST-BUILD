@@ -90,6 +90,13 @@ fn work(c: &Connection, id: i64) -> Res<Work> {
             .collect()
         })
         .map_err(dberr)?;
+    // The signing details come from the office's settings until this client's year is given others.
+    let by = &books.signer;
+    for (key, v) in FIRM.iter().zip([&by.firm, &by.firm_no, &by.name, &by.role, &by.member_no, &by.place]) {
+        if !v.is_empty() && !answers.contains_key(*key) {
+            answers.insert((*key).into(), Answer { value: json!(v), by: "Settings".into(), at: "S1".into(), source: String::new() });
+        }
+    }
     let opinion: Option<opinion::Decision> = answers.remove(OPINION).and_then(|a| serde_json::from_value(a.value).ok());
     let stale = opinion.as_ref().is_some_and(|o| o.print != fingerprint(&books));
     let signed = c
@@ -149,7 +156,7 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
             v["open"] = json!(open);
             v["signed"] = json!(signed.map(|s| json!({"by": s.0, "at": s.1})));
             if let Some(d) = signed.and_then(|s| serde_json::from_str::<Doc>(&s.2).ok()) {
-                v["doc"] = json!(d);
+                v["doc"] = json!(with_udin(d, &w.books.signer.udin));
             }
             Ok(v)
         })
@@ -289,6 +296,31 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             log(if why.is_empty() { "Report answer: reason taken out" } else { "Report answer kept" }, format!("{}. {why}", x.text))?;
             Ok(json!({}))
         }
+        "udin" => {
+            let given = words("udin", 40)?;
+            let old = &w.books.signer.udin;
+            if given.is_empty() {
+                put(c, id, "udin", None, u, "")?;
+                log("UDIN taken out", old.clone())?;
+                return Ok(json!({"udin": ""}));
+            }
+            let udin = reports::udin(&given, &w.books.signer.member_no, if w.year.client.sample { 0 } else { w.year.year_end })?;
+            // One number belongs to one document, so it cannot stand on another client or year.
+            let other: Option<(String, i32)> = c
+                .query_row(
+                    "SELECT n.name,y.year_end FROM answers a JOIN years y ON y.id=a.year JOIN clients n ON n.id=y.client WHERE a.key='udin' AND a.value=?1 AND a.year<>?2",
+                    params![json!(udin).to_string(), id],
+                    |r| Ok((r.get(0)?, r.get(1)?)),
+                )
+                .optional()
+                .map_err(dberr)?;
+            if let Some((name, end)) = other {
+                return Err(format!("This UDIN is already used for {name}, FY {}-{:02}", end - 1, end % 100));
+            }
+            put(c, id, "udin", Some(&json!(udin)), u, "")?;
+            log("UDIN entered", if old.is_empty() || *old == udin { udin.clone() } else { format!("{udin}, in place of {old}") })?;
+            Ok(json!({"udin": udin}))
+        }
         "own_words" => {
             let (kind, title) = KINDS.iter().find(|k| b["kind"] == k.0).ok_or("There is no such report")?;
             not_signed(&|r| r.kind == *kind)?;
@@ -358,10 +390,22 @@ pub fn doc(c: &Connection, id: i64, kind: &str) -> Res<(&'static str, bool, Doc)
     let w = work(c, id)?;
     let r = w.report(kind)?;
     match (w.signed.get(kind), r.not_needed) {
-        (Some(s), _) => Ok((r.title, true, serde_json::from_str(&s.2).map_err(|_| "The signed report could not be read")?)),
+        (Some(s), _) => Ok((r.title, true, with_udin(serde_json::from_str(&s.2).map_err(|_| "The signed report could not be read")?, &w.books.signer.udin))),
         (None, Some(why)) => Err(why),
         (None, None) => Ok((r.title, false, r.doc)),
     }
+}
+
+/// A UDIN is often made after the report is signed. It stands on the signed report as soon as it is entered.
+fn with_udin(mut d: Doc, udin: &str) -> Doc {
+    for b in &mut d.blocks {
+        if let reports::doc::Block::Sign { left, right } = b {
+            for line in left.iter_mut().chain(right).filter(|l| l.starts_with(reports::UDIN)) {
+                *line = format!("{} {udin}", reports::UDIN).trim_end().into();
+            }
+        }
+    }
+    d
 }
 
 /// Unlocking the year opens the figures, so no report stays signed on them.

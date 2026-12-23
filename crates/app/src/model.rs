@@ -6,7 +6,7 @@ use crate::{branches, files, intake, policies, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{
-    books::{entry_only, Moves},
+    books::{entry_only, Look, Moves, Signer},
     build, cashflow, checks, facts,
     money::show,
     tb::Hint,
@@ -161,6 +161,41 @@ pub struct Year {
     pub reports: Vec<(String, String, String, Vec<Row>)>,
     /// The office's settings, or the ones the year was signed with.
     pub settings: Settings,
+    pub signer: Signer,
+    /// Who entered the UDIN, and when.
+    pub udin_by: Option<(String, String)>,
+}
+
+/// Who signs as auditor: the answers of this client's year first, then the office's settings.
+fn signer(c: &Connection, id: i64, look: &Look) -> Res<(Signer, Option<(String, String)>)> {
+    let rows: Vec<(String, String, String, String)> = c
+        .prepare("SELECT key,value,by_whom,at FROM answers WHERE year=?1")
+        .and_then(|mut q| q.query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?)))?.collect())
+        .map_err(dberr)?;
+    // A year signed before the office filled in its details still gets them: they are no figure.
+    let office = settings::get(c).look;
+    let from = |key: &str, kept: &str, now: &str| -> String {
+        let said = rows.iter().find(|r| r.0 == key).and_then(|r| serde_json::from_str::<Value>(&r.1).ok()?.as_str().map(String::from));
+        said.unwrap_or_else(|| if kept.is_empty() { now } else { kept }.into())
+    };
+    let role = |v: &str| match v {
+        "" => String::new(),
+        "proprietor" => "Proprietor".into(),
+        "individual" => "Individual".into(),
+        _ => "Partner".into(),
+    };
+    let date = finstruct_reports::date(&from("report_date", "", "")).map(|(y, m, d)| format!("{d:02}-{m:02}-{y}")).unwrap_or_default();
+    let s = Signer {
+        role: from("partner_role", &role(&look.signs_as), &role(&office.signs_as)),
+        firm: from("firm_name", &look.firm, &office.firm),
+        firm_no: from("firm_frn", &look.firm_no, &office.firm_no),
+        name: from("partner_name", &look.signer, &office.signer),
+        member_no: from("membership_no", &look.member_no, &office.member_no),
+        udin: from("udin", "", ""),
+        place: from("place", &look.place, &office.place),
+        date,
+    };
+    Ok((s, rows.into_iter().find(|r| r.0 == "udin").map(|r| (r.2, r.3))))
 }
 
 pub fn unit_name(u: Unit) -> String {
@@ -289,6 +324,8 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
     })?;
     let facts = all(c, "SELECT key,value FROM facts WHERE year=?1", id, |r| Ok((r.get(0)?, r.get(1)?)))?.into_iter().collect();
     let reports = all(c, "SELECT kind,source,at,rows FROM reports WHERE year=?1 ORDER BY kind", id, |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, parsed(r, 3)?)))?;
+    let settings: Settings = h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c));
+    let (signer, udin_by) = signer(c, id, &settings.look)?;
     Ok(Year {
         id,
         client,
@@ -309,7 +346,9 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         branch: h.15,
         facts,
         reports,
-        settings: h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c)),
+        settings,
+        signer,
+        udin_by,
     })
 }
 
@@ -431,6 +470,7 @@ impl Year {
             facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).collect(),
             tolerance: self.settings.tolerance,
             look: self.settings.look.clone(),
+            signer: self.signer.clone(),
         }
     }
     /// The client's answer about printing ratios stands with the facts of the year, because the notes follow it.
@@ -517,6 +557,14 @@ impl Year {
             return Some(s("review", "Waiting for the reviewer to sign".into(), "reviewer", "G2"));
         }
         None
+    }
+
+    /// The UDIN as the review screen shows it, with the last day on which ICAI's portal makes one for this signature.
+    fn udin(&self) -> Value {
+        let day = |t: &str| finstruct_reports::date(t.split(' ').next().unwrap_or("")).and_then(|(y, m, d)| chrono::NaiveDate::from_ymd_opt(y, m, d));
+        let signed = day(&self.signer.date).or_else(|| self.locked.as_ref().and_then(|l| day(&l.1)));
+        let last = signed.and_then(|d| d.checked_add_days(chrono::Days::new(60)));
+        json!({"value": self.signer.udin, "by": self.udin_by, "member_no": self.signer.member_no, "last_day": last.map(|d| d.format("%d-%m-%Y").to_string()), "late": last.is_some_and(|d| d < chrono::Local::now().date_naive())})
     }
 
     /// The name of a ledger by its id: from the trial balance, or one that only our entries hold.
@@ -664,7 +712,7 @@ impl Year {
         }
         let mut out = json!({
             "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
-            "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
+            "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "udin": self.udin(), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),
             "agreed": AGREED,

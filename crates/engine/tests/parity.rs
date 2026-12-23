@@ -22,6 +22,7 @@ fn books(file: &str, unit: Unit) -> Books {
         facts: BTreeMap::new(),
         tolerance: 0,
         look: Default::default(),
+        signer: Default::default(),
     }
 }
 

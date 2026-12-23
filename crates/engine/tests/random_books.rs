@@ -68,6 +68,7 @@ fn random(seed: u64, share: u64) -> Books {
         facts: BTreeMap::new(),
         tolerance: 0,
         look: Default::default(),
+        signer: Default::default(),
     }
 }
 
@@ -130,6 +131,7 @@ fn an_empty_year_builds() {
         facts: BTreeMap::new(),
         tolerance: 0,
         look: Default::default(),
+        signer: Default::default(),
     };
     assert_eq!(build(&b).cy("bs.assets"), 0);
 }

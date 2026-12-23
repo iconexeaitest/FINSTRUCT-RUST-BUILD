@@ -120,6 +120,25 @@ pub fn date(text: &str) -> Option<(i32, u32, u32)> {
     ((1..=12).contains(&m) && d >= 1 && d <= days[m as usize - 1]).then_some((y, m, d))
 }
 
+pub const UDIN: &str = "UDIN:";
+
+/// A UDIN as ICAI makes it: two digits of the year, six of the membership number, six letters or digits and four
+/// digits. `member` is the membership number of the person who signs, `from` the year in which the audited year ends.
+pub fn udin(text: &str, member: &str, from: i32) -> Result<String, String> {
+    let t: String = text.chars().filter(|c| !c.is_whitespace() && *c != '-').flat_map(char::to_uppercase).collect();
+    let digits = |r: std::ops::Range<usize>| t.get(r).is_some_and(|p| p.bytes().all(|b| b.is_ascii_digit()));
+    if t.len() != 18 || !t.bytes().all(|b| b.is_ascii_alphanumeric()) || !digits(0..8) || !digits(14..18) {
+        return Err("A UDIN has 18 characters: 2 digits for the year, 6 for the membership number, 6 letters or digits, then 4 digits".into());
+    }
+    if !member.is_empty() && t[2..8] != format!("{member:0>6}") {
+        return Err(format!("This UDIN is for membership number {}, but {member:0>6} signs this year", &t[2..8]));
+    }
+    if t[..2].parse::<i32>().is_ok_and(|y| y < from % 100) {
+        return Err(format!("This UDIN was made in 20{}, before the year ended on 31 March {from}", &t[..2]));
+    }
+    Ok(t)
+}
+
 /// Days since a fixed day, to count between two dates.
 pub fn day_number((y, m, d): (i32, u32, u32)) -> i64 {
     let (y, m) = if m > 2 { (y as i64, m as i64) } else { (y as i64 - 1, m as i64 + 12) };

@@ -26,6 +26,7 @@ fn books(l: &[(&str, &str, i64)]) -> Books {
         facts: Default::default(),
         tolerance: 0,
         look: Default::default(),
+        signer: Default::default(),
     }
 }
 fn env(b: &Books) -> Env<'_> {

@@ -80,6 +80,24 @@ pub struct Books {
     pub tolerance: Paise,
     #[serde(default)]
     pub look: Look,
+    /// Who signs as auditor. It is no figure, so it stays out of the fingerprint of the books.
+    #[serde(skip)]
+    pub signer: Signer,
+}
+
+/// The member of ICAI who signs one client year. What is not known stays empty and is printed as a blank to fill in.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Signer {
+    /// Partner, Proprietor or Individual.
+    pub role: String,
+    pub firm: String,
+    pub firm_no: String,
+    pub name: String,
+    pub member_no: String,
+    /// The Unique Document Identification Number of ICAI for the audit of this year.
+    pub udin: String,
+    pub place: String,
+    pub date: String,
 }
 
 /// How figures are printed, and the office that signs. It never changes an amount: those stay in paise.
@@ -97,10 +115,28 @@ pub struct Look {
     pub firm: String,
     pub firm_no: String,
     pub place: String,
+    /// How the member of ICAI signs: partner (also when empty), proprietor or individual.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub signs_as: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub signer: String,
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub member_no: String,
 }
 impl Default for Look {
     fn default() -> Self {
-        Look { decimals: 2, minus: false, zero: false, footnote: false, firm: String::new(), firm_no: String::new(), place: String::new() }
+        Look {
+            decimals: 2,
+            minus: false,
+            zero: false,
+            footnote: false,
+            firm: String::new(),
+            firm_no: String::new(),
+            place: String::new(),
+            signs_as: String::new(),
+            signer: String::new(),
+            member_no: String::new(),
+        }
     }
 }
 
@@ -201,23 +237,29 @@ impl Books {
     /// The signature block below every statement, the auditor on the left and the entity on the right, row by row.
     /// The files all take it from here, so that Excel, Word and PDF carry the same words.
     pub fn signatures(&self) -> Vec<[String; 2]> {
-        let look = &self.look;
-        let firm = if look.firm.is_empty() { String::new() } else { format!("For {}", look.firm) };
-        let place = if look.place.is_empty() { "Place and date:".into() } else { format!("Place: {}   Date:", look.place) };
+        let by = &self.signer;
+        let known = |what: &str, v: &str| format!("{what} {v}").trim_end().to_string();
         let (signer, id) = self.format.signs();
-        let second = if self.format == Format::Prop { "" } else { signer };
+        let blank = String::new;
+        let mut left = vec!["As per our report of even date".to_string()];
+        if by.role == "Individual" {
+            left.extend([blank(), blank(), blank(), known("Name:", &by.name), "Chartered Accountant".into()]);
+        } else {
+            left.push(if by.firm.is_empty() { "Firm:".into() } else { format!("For {}", by.firm) });
+            left.extend(["Chartered Accountants".into(), known("Firm registration number:", &by.firm_no), blank(), blank(), blank()]);
+            left.extend([known("Name:", &by.name), if by.role.is_empty() { "Partner".into() } else { by.role.clone() }]);
+        }
+        left.extend([known("Membership number:", &by.member_no), known("UDIN:", &by.udin)]);
+        left.push(if by.place.is_empty() && by.date.is_empty() { "Place and date:".into() } else { format!("{}   {}", known("Place:", &by.place), known("Date:", &by.date)) });
         let own = if self.format.is_company() { "For and on behalf of the Board".into() } else { format!("For {}", self.company) };
-        let row = |a: &str, b: &str| [a.to_string(), b.to_string()];
-        vec![
-            row("As per our report of even date", &own),
-            row(&firm, ""),
-            row("", ""),
-            row("Chartered Accountants", signer),
-            row(format!("Firm registration number: {}", look.firm_no).trim_end(), id),
-            row("", ""),
-            row("Partner, membership number:", second),
-            row(&place, id),
-        ]
+        let mut right = vec![own, blank(), blank(), blank(), signer.into(), id.into()];
+        if self.format != Format::Prop {
+            right.extend([blank(), blank(), signer.into(), id.into()]);
+        }
+        let rows = left.len().max(right.len());
+        left.resize(rows, blank());
+        right.resize(rows, blank());
+        left.into_iter().zip(right).map(|(a, b)| [a, b]).collect()
     }
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
     /// an entry made is among them, with nothing from the trial balance and an id of its own.

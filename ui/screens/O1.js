@@ -20,7 +20,7 @@ SCREENS.O1 = {
     const rows = list.map(([id, t, about, forms, off]) => `<tr><td><b>${t}</b>${about || off ? `<br><span class="nay">${off || about}</span>` : ''}</td><td class="num files">${forms.includes('x') ? one(id, 'xlsx', 'Excel', off) : ''} ${one(id, 'docx', 'Word', off)} ${one(id, 'pdf', 'PDF', off)}</td></tr>`);
     return {
       cmd: `<span class="why">Figures in Word and PDF</span>${seg('set', [['both', 'Rounded and full rupees'], ['rounded', 'Rounded'], ['rupees', 'Full rupees']], set).replaceAll('type="radio"', 'type="radio" data-change="set"')}`,
-      body: gridWrap('Files', table([['File'], ['Save as', 260, 'num']], rows), `${y.folder ? `Offered folder: <b>${esc(y.folder)}</b>` : 'Files go to your downloads'}. Saved files are not encrypted. ${y.locked ? '' : 'Until the year is signed, each one is marked DRAFT'}`, 'wrap'),
+      body: gridWrap('Files', table([['File'], ['Save as', 260, 'num']], rows), `${y.folder ? `Offered folder: <b>${esc(y.folder)}</b>` : 'Files go to your downloads'}. Named like <b>${esc(y.client.name)}_FS_FY${y.year_end - 1}-${String(y.year_end).slice(2)}_V1</b>, and you can change it. The version goes up when the content changes. Saved files are not encrypted. ${y.locked ? '' : 'Until the year is signed, each one is marked DRAFT'}`, 'wrap'),
     };
   },
   on: { set: (_, el) => { S.set = el.value; }, file: arg => { const [what, form] = arg.split('/'); return save(what, form); } },

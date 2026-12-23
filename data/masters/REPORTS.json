@@ -319,12 +319,6 @@
    "group": "Auditor's report"
   },
   {
-   "key": "udin",
-   "kind": "text",
-   "label": "UDIN",
-   "group": "Auditor's report"
-  },
-  {
    "key": "place",
    "kind": "text",
    "label": "Place of signature",
@@ -1213,6 +1207,10 @@
     [
      "Proprietor",
      "The proprietor"
+    ],
+    [
+     "Individual",
+     "A practitioner in their own name"
     ]
    ]
   }

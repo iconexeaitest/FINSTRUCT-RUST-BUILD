@@ -527,23 +527,21 @@ fn annexure_b(f: &Facts, doc: &mut Doc, fs: &str, close: &str, letter: char) {
     }
 }
 
+/// The place to sign. ICAI wants the membership number and the UDIN after the signature. The UDIN is made on ICAI's
+/// portal when the report is signed or within 60 days, so it may still be blank and is filled in later.
 fn signature(f: &Facts, doc: &mut Doc) {
-    // The block prints "Chartered Accountants" once, even when the firm's name was entered with it.
-    let firm = f.text("firm_name");
-    let at = firm.to_lowercase().rfind("chartered accountant").filter(|at| *at > 0);
-    let firm = at.map_or(firm.as_str(), |at| firm[..at].trim_end_matches([',', ' ', '('])).to_string();
-    doc.sign(
-        vec![format!("Place: {}", f.text("place")), format!("Date: {}", f.date("report_date"))],
-        vec![
-            format!("**For {firm}**"),
-            "Chartered Accountants".into(),
-            format!("Firm Registration No. {}", f.text("firm_frn")),
-            String::new(),
-            String::new(),
-            format!("**{}**", f.text("partner_name")),
-            f.text("partner_role"),
-            format!("Membership No. {}", f.text("membership_no")),
-            format!("UDIN: {}", f.text("udin")),
-        ],
-    );
+    let role = f.text("partner_role");
+    let own = role == "Individual";
+    let mut right = Vec::new();
+    if !own {
+        // The block prints "Chartered Accountants" once, even when the firm's name was entered with it.
+        let firm = f.text("firm_name");
+        let at = firm.to_lowercase().rfind("chartered accountant").filter(|at| *at > 0);
+        let firm = at.map_or(firm.as_str(), |at| firm[..at].trim_end_matches([',', ' ', '('])).to_string();
+        right.extend([format!("**For {firm}**"), "Chartered Accountants".into(), format!("Firm Registration No. {}", f.text("firm_frn"))]);
+    }
+    right.extend([String::new(), String::new(), format!("**{}**", f.text("partner_name")), if own { "Chartered Accountant".into() } else { role }]);
+    right.push(format!("Membership No. {}", f.text("membership_no")));
+    right.push(format!("{} {}", crate::UDIN, f.g.books.signer.udin).trim_end().into());
+    doc.sign(vec![format!("Place: {}", f.text("place")), format!("Date: {}", f.date("report_date"))], right);
 }

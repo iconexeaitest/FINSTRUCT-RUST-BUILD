@@ -72,13 +72,30 @@ pub fn get(c: &Connection) -> Settings {
 /// Tidies what the screen sent, or says what is wrong with it.
 pub fn clean(mut s: Settings) -> Res<Settings> {
     model::unit(&s.unit)?;
-    for t in [&mut s.look.firm, &mut s.look.firm_no, &mut s.look.place, &mut s.backup_folder, &mut s.tally_host, &mut s.ai.model, &mut s.ai.address] {
+    for t in [
+        &mut s.look.firm,
+        &mut s.look.firm_no,
+        &mut s.look.place,
+        &mut s.look.signer,
+        &mut s.look.member_no,
+        &mut s.backup_folder,
+        &mut s.tally_host,
+        &mut s.ai.model,
+        &mut s.ai.address,
+    ] {
         *t = t.trim().to_string();
         if t.chars().count() > 260 || t.chars().any(char::is_control) {
             return Err("One of the answers is too long, or holds hidden characters".into());
         }
     }
     let one_of = |v: &str, list: &[&str], what: &str| if list.contains(&v) { Ok(()) } else { Err(format!("Choose {what}")) };
+    one_of(&s.look.signs_as, &["", "partner", "proprietor", "individual"], "how the CA signs")?;
+    if s.look.member_no.len() > 6 || !s.look.member_no.bytes().all(|b| b.is_ascii_digit()) {
+        return Err("The ICAI membership number has 6 digits".into());
+    }
+    if !s.look.member_no.is_empty() {
+        s.look.member_no = format!("{:0>6}", s.look.member_no);
+    }
     one_of(&s.backup, &["off", "lock", "daily", "both"], "when to back up")?;
     one_of(&s.blanks, &["stop", "warn"], "what a blank placeholder does")?;
     one_of(&s.ai.mode, &["off", "local", "cloud"], "how AI is used")?;

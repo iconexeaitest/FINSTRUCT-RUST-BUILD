@@ -1,15 +1,15 @@
 //! Every file the program gives out, in one place: what it holds, where it belongs, and in which forms it comes.
 use crate::branches;
 use crate::files::{self, Kind};
-use crate::model::{load, signed, Res, Year};
-use crate::{policies, ratios, reports, study, work};
+use crate::model::{dberr, fingerprint, load, signed, Res, Year};
+use crate::{db, policies, ratios, reports, study, work};
 use finstruct_engine::{build, money::show, workings, wtb, Books, Unit};
 use finstruct_reports::{
     self as paper,
     doc::{Block, Doc, Style},
     statements,
 };
-use rusqlite::Connection;
+use rusqlite::{params, Connection, OptionalExtension};
 use std::path::PathBuf;
 
 pub struct Out {
@@ -25,19 +25,37 @@ const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.
 const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /// What can be saved, its name on the file and the folder it belongs in.
-const LIST: [(&str, &str, Kind); 11] = [
-    ("statements", "Financial statements", Kind::Statements),
-    ("tb", "Trial balance", Kind::TrialBalance),
-    ("workings", "Workings", Kind::WorkingPapers),
-    ("entries", "Entries to pass in the books", Kind::WorkingPapers),
-    ("branches", "Branch statements", Kind::Statements),
-    ("policies", "Accounting policies", Kind::WorkingPapers),
-    ("ratios", "Ratios", Kind::WorkingPapers),
-    ("provisions", "Provisions quoted", Kind::WorkingPapers),
-    ("auditor", "", Kind::Reports),
-    ("board", "", Kind::Reports),
-    ("notice", "", Kind::Reports),
+const LIST: [(&str, &str, &str, Kind); 11] = [
+    ("statements", "Financial statements", "FS", Kind::Statements),
+    ("tb", "Trial balance", "TB", Kind::TrialBalance),
+    ("workings", "Workings", "Workings", Kind::WorkingPapers),
+    ("entries", "Entries to pass in the books", "Entries", Kind::WorkingPapers),
+    ("branches", "Branch statements", "Branches", Kind::Statements),
+    ("policies", "Accounting policies", "Policies", Kind::WorkingPapers),
+    ("ratios", "Ratios", "Ratios", Kind::WorkingPapers),
+    ("provisions", "Provisions quoted", "Provisions", Kind::WorkingPapers),
+    ("auditor", "", "AuditReport", Kind::Reports),
+    ("board", "", "BoardReport", Kind::Reports),
+    ("notice", "", "AGMNotice", Kind::Reports),
 ];
+
+/// The version of a file. It is the same in Excel, Word and PDF, and goes up by one when what the file says has changed.
+fn version(c: &Connection, y: &Year, what: &str, says: &str) -> Res<i64> {
+    use sha2::{Digest, Sha256};
+    let print = db::hex(&Sha256::digest(says.as_bytes()));
+    let last: Option<(i64, String)> = c
+        .query_row("SELECT no,print FROM versions WHERE year=?1 AND what=?2 ORDER BY no DESC LIMIT 1", params![y.id, what], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()
+        .map_err(dberr)?;
+    match last {
+        Some((no, p)) if p == print => Ok(no),
+        last => {
+            let no = last.map_or(1, |l| l.0 + 1);
+            c.execute("INSERT INTO versions(year,what,no,print,at) VALUES(?1,?2,?3,?4,?5)", params![y.id, what, no, print, db::now()]).map_err(dberr)?;
+            Ok(no)
+        }
+    }
+}
 
 fn text(t: impl Into<String>) -> String {
     t.into()
@@ -321,20 +339,23 @@ fn units(y: &Year, set: &str) -> Vec<Unit> {
 
 pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<Out> {
     let y = load(c, id)?;
-    let (_, name, kind) = LIST.iter().find(|x| x.0 == what).ok_or("There is no such file")?;
+    let (_, name, short, kind) = LIST.iter().find(|x| x.0 == what).ok_or("There is no such file")?;
     let folder = files::year(c, &y.client, y.year_end, *kind);
     let locked = y.locked.is_some();
-    let file = |name: &str, form: &str, signed: bool| {
-        format!("{} {name} FY {}-{:02}{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, if signed { "" } else { " DRAFT" })
-    };
-    let written = |doc: &Doc, name: &str, title: &str, signed: bool, mark: &str| -> Res<Out> {
+    // Company_FS_FY2025-26_V1. A draft says so on its pages.
+    let file =
+        |says: &str| -> Res<String> { Ok(format!("{}_{short}_FY{}-{:02}_V{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, version(c, &y, what, says)?)) };
+    let of_books = || format!("{} {:?} {locked}", fingerprint(&y.books()), y.signer);
+    let written = |doc: &Doc, title: &str, signed: bool, mark: &str| -> Res<Out> {
         let mark = (!signed).then_some(mark);
         let (mime, bytes) = match form {
             "docx" => (DOCX, paper::docx(doc, title, &y.client.name, mark)?),
             "pdf" => ("application/pdf", paper::pdf(doc, title, &y.client.name, mark)?),
             _ => (XLSX, finstruct_workbook::lists(&y.client.name, &sheets(doc))?),
         };
-        Ok(Out { name: file(name, form, signed), mime, bytes, signed, folder: folder.clone() })
+        // Rounded or full rupees is a choice of the reader, not another version.
+        let says = if matches!(what, "statements" | "tb" | "branches") { of_books() } else { format!("{} {signed}", serde_json::json!(doc)) };
+        Ok(Out { name: file(&says)?, mime, bytes, signed, folder: folder.clone() })
     };
     if !["xlsx", "docx", "pdf"].contains(&form) {
         return Err("A file comes as Excel, Word or PDF".into());
@@ -344,7 +365,7 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
             return Err("A report comes as Word or PDF".into());
         }
         let (title, signed, doc) = reports::doc(c, id, what)?;
-        return written(&doc, &title.replace('\'', ""), title, signed, "DRAFT, not signed");
+        return written(&doc, title, signed, "DRAFT, not signed");
     }
     if !y.mapped() {
         return Err("Confirm the mapping first".into());
@@ -359,11 +380,11 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
             if !x.differences.is_empty() {
                 return Err(format!("The workbook does not agree with the statements in {} cells, so it was not given out", x.differences.len()));
             }
-            return Ok(Out { name: file(name, form, locked), mime: XLSX, bytes: x.bytes, signed: locked, folder });
+            return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes: x.bytes, signed: locked, folder });
         }
         ("tb", "xlsx") => {
             let bytes = finstruct_workbook::template(y.kind(), &y.client.name, y.year_end, &wtb::rows(&books))?;
-            return Ok(Out { name: file(name, form, locked), mime: XLSX, bytes, signed: locked, folder });
+            return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes, signed: locked, folder });
         }
         ("statements", _) => statements::financials(&books, &build(&books), &units(&y, set)),
         ("tb", _) => tb(&y, &books),
@@ -375,5 +396,5 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
         ("ratios", _) => ratio_doc(c, &y, &books)?,
         _ => study::paper(c, &y)?,
     };
-    written(&doc, name, name, locked, MARK)
+    written(&doc, name, locked, MARK)
 }

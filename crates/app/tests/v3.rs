@@ -369,7 +369,7 @@ async fn every_file_is_made_in_every_form() {
                     let mut xml = String::new();
                     std::io::Read::read_to_string(&mut zip::ZipArchive::new(std::io::Cursor::new(&body)).unwrap().by_name("word/document.xml").unwrap(), &mut xml).unwrap();
                     let sets = if set == "both" { 2 } else { 1 };
-                    for words in ["As per our report of even date", "For and on behalf of the Board", "Partner, membership number:"] {
+                    for words in ["As per our report of even date", "For and on behalf of the Board", "Membership number:", "UDIN:"] {
                         assert_eq!(xml.matches(words).count(), 4 * sets + 1, "{set}: {words}");
                     }
                 }
@@ -524,4 +524,51 @@ async fn a_wrong_side_made_by_an_entry_shows_its_balance() {
     let now = o.year(y).await;
     assert!(find(&now["wrong_side"]).is_none());
     assert_eq!(find(&now["kept"]).unwrap()["cy"], 3_000_000);
+}
+
+#[tokio::test]
+async fn the_udin_and_the_ca_stand_below_every_statement() {
+    let o = Office::new("v3-udin").await;
+    let y = o.client("COMPANY", "I", 2026, json!({})).await;
+    small(&o, y, SMALL).await;
+    let words = |b: Vec<u8>| {
+        let mut xml = String::new();
+        std::io::Read::read_to_string(&mut zip::ZipArchive::new(std::io::Cursor::new(b)).unwrap().by_name("word/document.xml").unwrap(), &mut xml).unwrap();
+        xml
+    };
+    let path = format!("/api/out/{y}/statements/docx?set=rounded");
+    // Nothing known: the lines are there, blank.
+    let (_, file, name) = o.raw(&path).await;
+    assert!(name.contains("_FS_FY2025-26_V1.docx"), "{name}");
+    let blank = words(file);
+    assert!(blank.contains(">UDIN:<") && blank.contains(">Membership number:<") && blank.contains(">Partner<"));
+    let mut s = o.get("/api/state").await.1["office"]["settings"].clone();
+    s["look"]["signs_as"] = json!("individual");
+    s["look"]["signer"] = json!("A. Practitioner");
+    s["look"]["member_no"] = json!("12345");
+    s["look"]["firm"] = json!("");
+    assert!(o.act(&o.maker, "settings_save", json!({"settings": s})).await.is_err());
+    o.act(&o.checker, "settings_save", json!({"settings": s})).await.unwrap();
+    // Only the reviewer enters it, and it must be a UDIN of this person, made after the year ended.
+    assert!(o.act(&o.maker, "udin", json!({"year": y, "udin": "26012345ABCDEF1234"})).await.is_err());
+    for (bad, why) in [("26012345ABCDEF123", "18 characters"), ("26054321ABCDEF1234", "membership number 054321"), ("25012345ABCDEF1234", "before the year ended")] {
+        assert!(o.act(&o.checker, "udin", json!({"year": y, "udin": bad})).await.unwrap_err().1.contains(why), "{bad}");
+    }
+    o.act(&o.checker, "udin", json!({"year": y, "udin": "26 012345 abcdef 1234"})).await.unwrap();
+    let (_, file, name) = o.raw(&path).await;
+    assert!(name.contains("_FS_FY2025-26_V2.docx"), "{name}");
+    let given = words(file);
+    for t in ["UDIN: 26012345ABCDEF1234", "Name: A. Practitioner", ">Chartered Accountant<", "Membership number: 012345"] {
+        assert_eq!(given.matches(t).count(), 4, "{t}");
+    }
+    assert!(!given.contains("Firm registration number"));
+    // The same content keeps its version in every form. The audit trail says who entered the number.
+    assert!(o.raw(&format!("/api/out/{y}/statements/pdf")).await.2.contains("_V2.pdf"));
+    assert!(o.raw(&format!("/api/out/{y}/statements/xlsx")).await.2.contains("_V2.xlsx"));
+    assert!(o.get(&format!("/api/audit/{y}")).await.1.to_string().contains("UDIN entered"));
+    // One number, one document.
+    let z = o.act(&o.maker, "client_save", json!({"name": "Second Limited", "entity": "COMPANY", "division": "I"})).await.unwrap()["client"].clone();
+    let z = o.act(&o.maker, "year_new", json!({"client": z, "year_end": 2026, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap();
+    small(&o, z, SMALL).await;
+    assert!(o.act(&o.checker, "udin", json!({"year": z, "udin": "26012345ABCDEF1234"})).await.unwrap_err().1.contains("already used"));
 }

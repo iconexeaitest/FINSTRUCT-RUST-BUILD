@@ -32,7 +32,9 @@ ${group('API key', `<div class="acts" style="margin:0"><span class="chip ${o.ai_
       links: () => section('TallyPrime', 'Reads the trial balance from Tally on this computer or the office network.', field('Computer', input('tally_host', s.tally_host, ro)) + field('Port', input('tally_port', s.tally_port, ro + ' inputmode="numeric"')) + `<div class="acts full" style="margin:0">${btn('Test Tally', 'tally')}</div>`)
         + section('Zoho Books', 'Reads the trial balance, balance sheet and profit and loss. FinStruct gets a read-only sign-in.', `<div class="full"><span class="chip ${z.connected ? 'ok' : ''}">${z.connected ? 'Connected' : 'Not connected'}</span><div class="acts">${z.connected ? btn('Test Zoho Books', 'zoho') + btn('Disconnect', 'zoho_forget') : btn('Connect Zoho Books', 'zoho')}</div></div>`),
       office: () => section('Colour', 'Kept on this computer for the person who uses it.', group('Accent', `<span class="sw">${[['slate', '#2F6F8F'], ['aubergine', '#77216F'], ['orange', '#E95420']].map(([a, c]) => `<button type="button" data-accent="${a}" aria-label="${a}" aria-pressed="${document.documentElement.dataset.accent === a}" style="background:${c}"></button>`).join('')}</span>`))
-        + section('Your office', 'Printed where the auditor signs.', field('Firm name', input('firm', s.look.firm, ro)) + field('Firm registration number', input('firm_no', s.look.firm_no, ro)) + field('Place of signing', input('place', s.look.place, ro)))
+        + section('The CA who signs', 'Printed below every statement and the auditor\'s report. A client with another signing CA is given that name on R2. The UDIN belongs to one client year, so it is entered on G2.',
+          group('Signs as', seg('signs_as', [['partner', 'Partner of a firm'], ['proprietor', 'Proprietor of a firm'], ['individual', 'Individual practitioner']], s.look.signs_as || 'partner', off), 'An individual practitioner signs in their own name. The firm\'s name and number are then not printed.')
+          + field('Name of the CA', input('signer', s.look.signer || '', ro)) + field('ICAI membership number', input('member_no', s.look.member_no || '', ro + ' inputmode="numeric" maxlength="6"')) + field('Firm name', input('firm', s.look.firm, ro)) + field('Firm registration number', input('firm_no', s.look.firm_no, ro)) + field('Place of signing', input('place', s.look.place, ro)))
         + section('Sign-in', 'The preparer and the reviewer must be two people.', group('Sign out when idle for', seg('idle', [[15, '15 minutes'], [30, '30 minutes'], [60, '60 minutes']], s.idle, off)))
         + section('Saving files', 'Each file is offered in the client\'s own folder, under its year.', group('When a file is saved', seg('ask_save', [['true', 'Ask me where'], ['false', 'Straight to the client\'s folder']], s.ask_save, off), 'A client\'s folder is set on C1.'))
         + section('Data and backup', 'Client data stays in the folder you choose.', field('Data folder', `<span class="withbtn">${input('data', o.data, 'readonly')}${btn('Change', 'move', { off })}</span>`, true) + field('Backup folder', input('backup_folder', s.backup_folder, ro + ' placeholder="A folder named backups beside the data"'), true, 'A second drive is safer. A backup is encrypted with the same key as the data.') + group('Back up', seg('backup', [['off', 'Only by hand'], ['lock', 'When a year is signed'], ['daily', 'Every day'], ['both', 'Both']], s.backup, off)) + `<div class="acts full" style="margin:0">${btn('Back up now', 'backup', { off })}${why(o.last_backup ? 'Last: ' + o.last_backup.split('|')[1] : 'No backup yet')}</div>`)
@@ -44,9 +46,9 @@ ${group('API key', `<div class="acts" style="margin:0"><span class="chip ${o.ai_
   on: {
     shape() { S.draft = readSettings(); draw(); },
     async save() { const v = await api('do/settings_save', { settings: readSettings() }); S.draft = null; await refresh(); say(v.changed ? 'Settings saved' : 'Nothing was changed'); },
-    defaults: () => dialog('Restore the defaults', '<p>Rounding, the trial balance limit, AI, Tally, sign-out and backup go back to how FinStruct came. The firm\'s name, number and place stay, and so do saved keys.</p>', 'Restore', async () => {
+    defaults: () => dialog('Restore the defaults', '<p>Rounding, the trial balance limit, AI, Tally, sign-out and backup go back to how FinStruct came. The details of the firm and of the CA who signs stay, and so do saved keys.</p>', 'Restore', async () => {
       const d = structuredClone(S.state.office.defaults), l = S.state.office.settings.look;
-      Object.assign(d.look, { firm: l.firm, firm_no: l.firm_no, place: l.place });
+      Object.assign(d.look, { firm: l.firm, firm_no: l.firm_no, place: l.place, signs_as: l.signs_as || '', signer: l.signer || '', member_no: l.member_no || '' });
       await api('do/settings_save', { settings: d }); S.draft = null; await refresh(); say('Defaults restored');
     }),
     ai_key: () => dialog('Save the API key', `<div class="form">${field('API key', '<input name="key" type="password" autocomplete="off" required>', true, 'It is never shown again, logged or written to the database.')}</div>`, 'Save key', async f => { S.draft = readSettings(); await api('do/ai_key', { key: val(f, 'key') }); await refresh(); say('Key saved'); }),
@@ -72,7 +74,8 @@ function readSettings() {
   put(s, 'idle', pick(f, 'idle'), Number); put(s, 'backup', pick(f, 'backup')); put(s, 'blanks', pick(f, 'blanks'));
   put(s.look, 'decimals', pick(f, 'decimals'), Number);
   for (const k of ['minus', 'zero', 'footnote']) put(s.look, k, pick(f, k), yes);
-  for (const k of ['firm', 'firm_no', 'place']) put(s.look, k, text(k));
+  for (const k of ['firm', 'firm_no', 'place', 'signer', 'member_no']) put(s.look, k, text(k));
+  put(s.look, 'signs_as', pick(f, 'signs_as'));
   put(s, 'backup_folder', text('backup_folder')); put(s, 'tally_host', text('tally_host')); put(s, 'tally_port', text('tally_port'), Number);
   put(s.ai, 'mode', pick(f, 'mode'));
   for (const k of ['provider', 'model', 'address']) put(s.ai, k, text(k));

@@ -796,6 +796,25 @@
   ]
  },
  {
+  "id": "N10",
+  "area": "New in version 3",
+  "title": "Set the signing CA and enter the UDIN",
+  "who": "Reviewer",
+  "do": [
+   "On S1, Office and security, choose partner, proprietor or individual practitioner. Enter the name, the membership number and the firm's details.",
+   "On G2, choose Enter the UDIN. Try one with another membership number first, then the right one.",
+   "On O1, save the financial statements as PDF."
+  ],
+  "see": [
+   "A UDIN with a wrong form, another membership number or a year that is too early is refused.",
+   "The name, membership number and UDIN stand below every statement and on the auditor's report. Left empty, they are blank lines to fill in by hand.",
+   "The file is offered as Company_FS_FY2025-26_V1. The version goes up when the content changes."
+  ],
+  "pictures": [
+   "udin"
+  ]
+ },
+ {
   "id": "J1",
   "area": "Your own client",
   "title": "Run one Ind AS client and compare it with the signed statements",

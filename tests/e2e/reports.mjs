@@ -76,13 +76,16 @@ try {
   await click('.cmd .btn', 'Confirm the opinion'); await click('.dlg .btn.pri'); await said('confirmed'); await fresh();
   await is('S.rep.reports.flatMap(r=>r.conflicts).map(c=>c.text)', [], 'the finished statements agree with the answers');
   await is('S.rep.reports.map(r=>r.open)', Array(3).fill(['The year is signed and locked first']), 'only the lock is open');
-  await tab('Report'); await click('.cmd .btn.pri', 'Save a draft'); await said('DRAFT.docx');
+  await tab('Report'); await click('.cmd .btn.pri', 'Save a draft'); await said('_AuditReport_FY2025-26_V1.docx');
   await go2('G2'); await click('.btn', 'Sign and lock'); await click('.dlg .btn.pri'); await said('Signed');
   for (const r of ['R2', 'R3', 'R4']) {
     await goTo(r); await tab('Report'); await click('.cmd .btn', 'Sign the report'); if (r === 'R2') await shot('sign', 'The reviewer signs each report after the year is locked.');
     await click('.dlg .btn.pri'); await said('Signed'); await fresh();
-    await click('.cmd .btn.pri', 'Save the signed'); await said('FY 2025-26.docx');
+    await click('.cmd .btn.pri', 'Save the signed'); await said('_FY2025-26_V');
   }
+  await go2('G2'); await click('.cmd .btn', 'Enter the UDIN'); await type('.dlg [name=udin]', '26000001SAMPLE0000'); await click('.dlg .btn.pri'); await until("document.querySelector('.dlg')?.textContent.includes('membership number 000001')");
+  await type('.dlg [name=udin]', '26000000SAMPLE0000'); await click('.dlg .btn.pri'); await said('UDIN saved'); await shot('udin', 'The reviewer enters the UDIN after signing. It must hold the membership number of the CA who signs.');
+  await goTo('R2'); await fresh(); await is("S.rep.reports[0].doc.blocks.filter(b=>JSON.stringify(b).includes('UDIN: 26000000SAMPLE0000')).length", 1 + (await js("S.rep.reports[0].doc.blocks.filter(b=>JSON.stringify(b).includes('UDIN:')).length") - 1), 'the UDIN stands on the signed report');
   await goTo('R1'); await tab('Reports'); await shot('signed', 'All three reports are signed. Their Word files are no longer marked as drafts.');
   await is("api('do/opinion',{year:S.y.id,decision:{opinion:'adverse',basis:'x'}}).then(()=>'done',e=>e.message)", "The Independent Auditor's Report is signed. The reviewer can take the signature back with a reason", 'a signed report holds');
   await goTo('R4'); await tab('Report'); await click('.cmd .btn', 'Take the signature back'); await type('.dlg [name=reason]', 'The venue changes'); await click('.dlg .btn.pri'); await said('draft again');

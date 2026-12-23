@@ -51,13 +51,7 @@ fn statement(doc: &mut Doc, b: &Books, unit: Unit, title: &str, sheets: &[&Sheet
 
 /// The place to sign, the same as below each statement in the workbook, with room for a signature.
 fn sign(doc: &mut Doc, b: &Books) {
-    let (mut left, mut right) = (Vec::new(), Vec::new());
-    for [a, c] in b.signatures() {
-        for _ in 0..if a.is_empty() && c.is_empty() { 2 } else { 1 } {
-            left.push(a.clone());
-            right.push(c.clone());
-        }
-    }
+    let (left, right) = b.signatures().into_iter().map(|[a, c]| (a, c)).unzip();
     doc.sign(left, right);
 }
 

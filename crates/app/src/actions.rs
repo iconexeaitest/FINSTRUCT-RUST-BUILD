@@ -57,7 +57,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save" | "policy_drop" | "branch_mode" | "branch_add"
         | "branch_drop" | "branch_combine" | "pair_save" | "pair_drop" => (Preparer, true),
         "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" | "policy_accept" | "ratio_save" | "ratio_drop" => (Reviewer, true),
-        "unlock" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
+        "unlock" | "udin" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
         _ => return None,
@@ -1035,7 +1035,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             log("Year unlocked", if reports > 0 { format!("{reason}. {reports} signed reports are drafts again") } else { reason })?;
             Ok(json!({}))
         }
-        "answers" | "conflict_why" | "own_words" | "opinion" | "report_sign" | "report_unsign" => reports::act(c, u, year.ok_or("Open a client year first")?, action, b),
+        "answers" | "conflict_why" | "own_words" | "udin" | "opinion" | "report_sign" | "report_unsign" => reports::act(c, u, year.ok_or("Open a client year first")?, action, b),
         "zoho_connect" => {
             let o = out.unwrap_or_default();
             db::set_setting(c, "zoho_client_id", o["client_id"].as_str().unwrap_or("")).map_err(dberr)?;
