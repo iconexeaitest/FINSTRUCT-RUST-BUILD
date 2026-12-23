@@ -503,11 +503,13 @@
    "steps": [
     {
      "t": "Test run with a screenshot for each stage, and the user guide",
-     "s": "next"
+     "s": "done",
+     "e": "22 functions tested through the screens on 23-12-2026; Word report with pictures, and a guide with 45 tests"
     },
     {
      "t": "Independent check, at most two rounds",
-     "s": "next"
+     "s": "done",
+     "e": "Two rounds: 19 pass, 3 in part, none fail; every area 4 of 5 or higher. The 3 parts were corrected afterwards and covered by automated tests"
     }
    ]
   },
