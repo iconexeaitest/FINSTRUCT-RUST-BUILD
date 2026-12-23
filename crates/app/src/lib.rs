@@ -3,6 +3,7 @@ pub mod actions;
 pub mod ai;
 pub mod db;
 pub mod model;
+pub mod people;
 pub mod place;
 pub mod reports;
 pub mod secrets;

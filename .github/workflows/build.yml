@@ -82,6 +82,20 @@ jobs:
             ~/.cargo/registry
             target
           key: ${{ steps.kept.outputs.cache-primary-key }}
+      # Every way in, in the program's own window: the practice office, the first start and the passwords.
+      - shell: pwsh
+        env:
+          FINSTRUCT_DATA: ${{ runner.temp }}\sign-in data
+          ATTACH: "9222"
+        run: |
+          Copy-Item made\*.exe $env:RUNNER_TEMP
+          $p = Start-Process "$env:RUNNER_TEMP\driven.exe" -PassThru
+          node tests/e2e/signin.mjs window "$env:RUNNER_TEMP\pictures\sign-in"
+          $failed = $LASTEXITCODE
+          $p.CloseMainWindow() | Out-Null
+          if (-not $p.WaitForExit(20000)) { Stop-Process -Id $p.Id }
+          Start-Sleep 5
+          exit $failed
       # A person's work in the program's own window: every format, and a change of the data folder.
       - shell: pwsh
         env:

@@ -219,7 +219,7 @@ function draw() {
   if (!screens().includes(S.screen)) S.screen = 'F1';
   const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
   const tabs = v.tabs || [];
-  root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span><button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
+  root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span>${st.practice ? '<span class="chip practice">Practice office</span>' : ''}<button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
 <label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><span class="grow"></span>
 <span class="pill"><i${st.office.settings.ai.mode === 'off' ? ' class="off"' : ''}></i>AI · ${{ off: 'off', local: 'local model', cloud: 'cloud, masked' }[st.office.settings.ai.mode]}</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
 <button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
@@ -247,31 +247,60 @@ function tabOf(list) { const t = S.tab[S.screen]; return list.some(x => x.id ===
 const folderField = value => field('Folder', `<span class="withbtn">${input('folder', value, 'spellcheck="false"')}${S.state.window ? '<button type="button" class="btn" data-folder>Browse</button>' : ''}</span>`, true, 'Any folder or drive you trust. The client data in it is encrypted. On a network or synced folder, open FinStruct on one computer at a time.');
 document.addEventListener('click', ev => { const b = ev.target.closest('[data-folder]'); if (b) guard(async () => { const v = await api('pick_folder', {}); if (v.folder) b.parentElement.querySelector('input').value = v.folder; }); });
 
+const secretField = (name, label, more = '', hint) => field(label, `<input name="${name}" type="password" required ${more}>`, true, hint);
+const RULE = 'At least 10 characters. It is stored only as a one-way hash.';
+const twice = (f, a, b) => { if (f.elements[a].value !== f.elements[b].value) throw new Error('The two new passwords are not the same'); return f.elements[a].value; };
+const practice = async on => { await api('practice', { on }); S.y = null; S.screen = 'H1'; await refresh(); };
+
 function signIn(root) {
-  const setup = S.state.setup;
-  const place = setup ? `<h2>Where the data is kept</h2><div class="form">${folderField(S.state.folder)}</div>` : '';
-  const pass = (n, l) => field(l, `<input name="${n}" type="password" autocomplete="${setup ? 'new-password' : 'current-password'}" required>`, true);
-  root.innerHTML = `<div class="gate-in"><form><h1>FinStruct</h1>${setup
-    ? `<p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>A password has at least 10 characters. It is stored only as a one-way hash, so it cannot be recovered.</p>${place}`
-    : `<p>Sign in to continue</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div>`}<div class="msg err" hidden></div><button class="btn pri">${setup ? 'Save and start' : 'Sign in'}</button>${setup ? '<button type="button" class="btn" data-existing>Use data already in this folder</button>' : ''}</form></div>`;
+  const st = S.state, setup = st.setup;
+  const place = setup ? `<h2>Where the data is kept</h2><div class="form">${folderField(st.folder)}</div>` : '';
+  const pass = (n, l) => secretField(n, l, `autocomplete="${setup ? 'new-password' : 'current-password'}"`);
+  const people = (st.people || []).map(p => `<b>${esc(p.name)}</b> (${p.role})`).join(' and ');
+  const body = st.practice
+    ? `<h1>Practice office</h1><p>Try FinStruct here with the sample company or made-up figures. Everybody can read these sign-ins, so never enter a client's data here. Your own office is not touched.</p>
+<table class="ready"><thead><tr><th>Name</th><th>Password</th><th></th></tr></thead><tbody>${st.sign_ins.map(p => `<tr><td>${esc(p.name)}</td><td class="mono">${esc(p.password)}</td><td><button type="button" class="btn pri" data-enter="${esc(p.name)}">Sign in</button></td></tr>`).join('')}</tbody></table>
+<div class="msg err" hidden></div><button type="button" class="btn" data-practice="">Back to my own office</button>`
+    : setup
+      ? `<h1>FinStruct</h1><div class="gate"><p>Only trying it out? The practice office has its sign-ins ready. You can set up your own office later.</p><button type="button" class="btn" data-practice="1">Open the practice office</button></div><p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>${RULE} Write both down.</p>${place}<div class="msg err" hidden></div><button class="btn pri">Save and start</button><button type="button" class="btn" data-existing>Use data already in this folder</button>`
+      : `<h1>FinStruct</h1><p>Sign in to your office. The people set up on this computer are ${people}.</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div><div class="msg err" hidden></div><button class="btn pri">Sign in</button><button type="button" class="btn" data-forgot>Forgot the password</button><div class="gate"><p>Only trying it out? The practice office has its sign-ins ready, for sample data only.</p><button type="button" class="btn" data-practice="1">Open the practice office</button></div>`;
+  root.innerHTML = `<div class="gate-in"><form>${body}</form></div>`;
   const f = $('form', root), wrong = e => { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; };
-  $('[autofocus]', f).focus();
+  const enter = async (name, password) => {
+    const v = await api('login', { name, password });
+    S.screen = 'H1';
+    await refresh();
+    if (v.published) changePassword('This password is printed in the practice office, so everybody can read it. Change it before you add a client.');
+  };
+  const on = (q, fn) => $$(q, f).forEach(b => b.addEventListener('click', () => guard(async () => { try { await fn(b); } catch (e) { wrong(e); } })));
+  $('[autofocus]', f)?.focus();
+  on('[data-practice]', b => practice(!!b.dataset.practice));
+  on('[data-enter]', b => enter(b.dataset.enter, st.sign_ins.find(p => p.name === b.dataset.enter).password));
+  on('[data-forgot]', () => forgot());
   // After a new computer or a new installation: the people and their passwords are in that data.
-  $('[data-existing]', f)?.addEventListener('click', () => guard(async () => {
-    try { await api('open_data', { folder: val(f, 'folder') }); await refresh(); say('The data is open. Sign in with a name and password from that office'); } catch (e) { wrong(e); }
-  }));
+  on('[data-existing]', async () => { await api('open_data', { folder: val(f, 'folder') }); await refresh(); say('The data is open. Sign in with a name and password from that office'); });
   f.onsubmit = ev => {
     ev.preventDefault();
+    if (st.practice) return;
     guard(async () => {
       try {
-        if (setup) await api('setup', { folder: val(f, 'folder'), preparer: { name: val(f, 'p'), password: f.elements.pp.value }, reviewer: { name: val(f, 'r'), password: f.elements.rp.value } });
-        else { await api('login', { name: val(f, 'p'), password: f.elements.pp.value }); S.screen = 'H1'; }
+        if (!setup) return await enter(val(f, 'p'), f.elements.pp.value);
+        await api('setup', { folder: val(f, 'folder'), preparer: { name: val(f, 'p'), password: f.elements.pp.value }, reviewer: { name: val(f, 'r'), password: f.elements.rp.value } });
         await refresh();
-        if (setup) say('Both people are saved. Sign in as the preparer to begin');
+        say('Both people are saved. Sign in as the preparer to begin');
       } catch (e) { wrong(e); }
     });
   };
 }
+const newTwice = secretField('a', 'New password', 'autocomplete="new-password"', RULE) + secretField('b', 'New password again', 'autocomplete="new-password"');
+const forgot = () => dialog('Set a new password', `<p>This needs the recovery key of this office: 64 letters and digits, which the reviewer finds in Settings under Office and security. The clients and their work stay as they are, and the change goes into the audit trail.</p><div class="form">${field('Whose password', select('name', S.state.people.map(p => [p.name, `${p.name} (${p.role})`])), true)}${field('Recovery key', input('key', '', 'required class="mono" autocomplete="off" spellcheck="false"'), true)}${newTwice}</div>`, 'Save the new password', async f => {
+  await api('reset', { name: val(f, 'name'), key: val(f, 'key'), password: twice(f, 'a', 'b') });
+  say('The new password is saved. Sign in with it');
+});
+const changePassword = why => dialog('Change my password', `${why ? `<p>${esc(why)}</p>` : ''}<div class="form">${secretField('old', 'Present password', 'autofocus autocomplete="current-password"')}${newTwice}</div>`, 'Save the new password', async f => {
+  await api('password', { old: f.elements.old.value, new: twice(f, 'a', 'b') });
+  say('Your password is changed');
+});
 
 /* ---------- full view ---------- */
 function unfull() {
@@ -356,7 +385,10 @@ const COMMON = {
   go: r => go(r),
   excel: () => download('export/' + S.y.id),
   print: () => { window.print(); },
-  who: () => dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>`, 'Sign out', async () => { await api('logout', {}); S.y = null; await refresh(); }),
+  who: () => {
+    const f = dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>${S.state.practice ? '<p>This is the practice office. After signing out you can go back to your own office.</p>' : '<div class="acts"><button type="button" class="btn" data-change>Change my password</button></div>'}`, 'Sign out', async () => { await api('logout', {}); S.y = null; await refresh(); });
+    $('[data-change]', f)?.addEventListener('click', () => changePassword());
+  },
 };
 async function download(path) {
   const r = await fetch('/api/' + path);

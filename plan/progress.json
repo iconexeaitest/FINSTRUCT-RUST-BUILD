@@ -280,6 +280,11 @@
      "t": "64-bit Windows installer",
      "s": "done",
      "e": "No administrator rights needed. Tested on Windows by installing, opening and removing it"
+    },
+    {
+     "t": "Practice office with ready sign-ins, change of password, reset with the recovery key",
+     "s": "done",
+     "e": "Version 0.2.1. The practice office is a separate database for invented figures only"
     }
    ]
   },

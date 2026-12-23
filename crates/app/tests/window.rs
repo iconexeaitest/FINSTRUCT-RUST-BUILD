@@ -117,3 +117,123 @@ async fn a_person_decides_where_the_data_lives() {
     drop(d);
     assert!(db::audit_break(&db::open(&away.join("finstruct.db")).unwrap()).unwrap().is_none());
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn the_practice_office_is_apart_from_the_own_office() {
+    let home = fresh("practice");
+    let d = start(&home);
+    let practice = |on: bool| Some(json!({ "on": on }));
+    // It opens before anybody is set up, and going back leaves the first start as it was.
+    assert_eq!(ask(&d, "/api/practice", practice(true)).await.0, 200);
+    let s = ask(&d, "/api/state", None).await.1;
+    assert_eq!((&s["practice"], &s["setup"], &s["user"]), (&json!(true), &json!(false), &Value::Null));
+    assert_eq!(ask(&d, "/api/practice", practice(false)).await.0, 200);
+    let s = ask(&d, "/api/state", None).await.1;
+    assert_eq!((&s["practice"], &s["setup"], &s["sign_ins"]), (&json!(false), &json!(true), &Value::Null));
+
+    // The printed passwords cannot protect the own office.
+    let mut known = people("");
+    known["preparer"]["password"] = json!("Prepare@2026");
+    let r = ask(&d, "/api/setup", Some(known)).await;
+    assert!(r.0 == 400 && r.1["error"].as_str().unwrap().contains("practice office"));
+    assert_eq!(ask(&d, "/api/setup", Some(people(""))).await.0, 200);
+    let r = ask(&d, "/api/login", Some(json!({"name": "Preparer", "password": "Prepare@2026"}))).await;
+    assert!(r.0 == 401 && r.1["error"].as_str().unwrap().contains("practice office"));
+    sign_in(&d, "Asha", "prepare-2026").await;
+    let own = ask(&d, "/api/do/sample", Some(json!({}))).await.1["year"].as_i64().unwrap();
+
+    // The change signs everybody out, and each office has its own people, clients and audit trail.
+    assert_eq!(ask(&d, "/api/practice", practice(true)).await.0, 200);
+    assert_eq!(ask(&d, &format!("/api/year/{own}"), None).await.0, 401);
+    assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Asha", "password": "prepare-2026"}))).await.0, 401);
+    for p in finstruct::people::PRACTICE {
+        sign_in(&d, p.0, p.2).await;
+        let s = ask(&d, "/api/state", None).await.1;
+        assert_eq!((&s["user"]["role"], s["clients"].as_array().unwrap().len(), &s["audit_ok"]), (&json!(p.1), 0, &json!(true)));
+        // No key, no connection, no move, and the sign-ins stay as printed.
+        for a in
+            ["recovery_key", "ai_key", "ai_key_drop", "ai_test", "ai_suggest", "tally_companies", "tally_tb", "zoho_connect", "zoho_forget", "zoho_orgs", "zoho_tb", "zoho_reports"]
+        {
+            let r = ask(&d, &format!("/api/do/{a}"), Some(json!({}))).await;
+            assert!(r.0 == 403 && r.1["error"].as_str().unwrap().contains("own office"), "{a}: {r:?}");
+        }
+        assert_ne!(ask(&d, "/api/move_data", Some(json!({"folder": home.join("elsewhere").display().to_string()}))).await.0, 200);
+        assert_eq!(ask(&d, "/api/password", Some(json!({"old": p.2, "new": "another-one-2026"}))).await.0, 400);
+    }
+    assert_eq!(ask(&d, "/api/reset", Some(json!({"name": "Preparer", "key": db::key(), "password": "another-one-2026"}))).await.0, 400);
+    sign_in(&d, "Preparer", "Prepare@2026").await;
+    assert_eq!(ask(&d, "/api/do/sample", Some(json!({}))).await.0, 200);
+
+    // Back in the own office, and after a new start, everything is as it was left.
+    assert_eq!(ask(&d, "/api/practice", practice(false)).await.0, 200);
+    assert!(ask(&d, "/api/state", None).await.1["user"].is_null());
+    drop(d);
+    let d = start(&home);
+    assert_eq!(ask(&d, "/api/state", None).await.1["practice"], false);
+    sign_in(&d, "Asha", "prepare-2026").await;
+    assert_eq!(ask(&d, &format!("/api/year/{own}"), None).await.0, 200);
+    ask(&d, "/api/practice", practice(true)).await;
+    sign_in(&d, "Reviewer", "Review@2026").await;
+    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 1, "the practice work is kept too");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_password_can_be_changed_and_reset() {
+    let home = fresh("passwords");
+    let d = start(&home);
+    let change = |old: &str, new: &str| Some(json!({"old": old, "new": new}));
+    let reset = |name: &str, key: &str, password: &str| Some(json!({"name": name, "key": key, "password": password}));
+    let key = db::key().unwrap();
+    assert_eq!(ask(&d, "/api/setup", Some(people(""))).await.0, 200);
+    assert_eq!(ask(&d, "/api/state", None).await.1["people"], json!([{"name": "Asha", "role": "preparer"}, {"name": "Vikram", "role": "reviewer"}]));
+    assert_eq!(ask(&d, "/api/password", change("prepare-2026", "prepare-2027")).await.0, 401, "only after signing in");
+
+    sign_in(&d, "Asha", "prepare-2026").await;
+    for (old, new, status) in [("wrong-one-26", "prepare-2027", 403), ("prepare-2026", "short", 400), ("prepare-2026", "Review@2026", 400), ("prepare-2026", "prepare-2026", 400)] {
+        assert_eq!(ask(&d, "/api/password", change(old, new)).await.0, status, "{old} to {new}");
+    }
+    assert_eq!(ask(&d, "/api/password", change("prepare-2026", "prepare-2027")).await.0, 200);
+    assert_eq!(ask(&d, "/api/state", None).await.1["user"]["name"], "Asha", "the person stays signed in");
+    assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Asha", "password": "prepare-2026"}))).await.0, 401);
+
+    // The recovery key sets a new password for either person, and ends that person's sign-in.
+    sign_in(&d, "Asha", "prepare-2027").await;
+    let wrong = "0".repeat(64);
+    for (name, k, password, status) in
+        [("Asha", wrong.as_str(), "prepare-2028", 403), ("Asha", "", "prepare-2028", 403), ("Nobody", key.as_str(), "prepare-2028", 400), ("Asha", key.as_str(), "short", 400)]
+    {
+        assert_eq!(ask(&d, "/api/reset", reset(name, k, password)).await.0, status, "{name}");
+    }
+    assert!(!ask(&d, "/api/state", None).await.1["user"].is_null());
+    let spaced = format!(" {} {}\n", key[..32].to_uppercase(), &key[32..]);
+    assert_eq!(ask(&d, "/api/reset", reset("Asha", &spaced, "prepare-2028")).await.0, 200);
+    assert!(ask(&d, "/api/state", None).await.1["user"].is_null());
+    sign_in(&d, "Asha", "prepare-2028").await;
+    sign_in(&d, "Vikram", "review-2026x").await;
+
+    // Guessing the key is slowed like guessing a password, and the practice office does not end the wait.
+    for _ in 0..5 {
+        assert_eq!(ask(&d, "/api/reset", reset("Asha", &wrong, "prepare-2029")).await.0, 403);
+    }
+    ask(&d, "/api/practice", Some(json!({"on": true}))).await;
+    assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Preparer", "password": "Prepare@2026"}))).await.0, 429);
+    ask(&d, "/api/practice", Some(json!({"on": false}))).await;
+    assert_eq!(ask(&d, "/api/reset", reset("Asha", &key, "prepare-2029")).await.0, 429);
+    drop(d);
+
+    // Both changes are in the audit trail, without a password or the key.
+    let c = db::open(&home.join("finstruct.db")).unwrap();
+    let rows: Vec<String> =
+        c.prepare("SELECT who||': '||detail FROM audit WHERE action='Password changed' ORDER BY id").unwrap().query_map([], |r| r.get(0)).unwrap().map(Result::unwrap).collect();
+    assert_eq!(rows, ["Asha: By the person", "Asha: With the recovery key, at the sign-in screen"]);
+    assert!(db::audit_break(&c).unwrap().is_none());
+
+    // An office of an earlier version may use a printed password. It opens, and the screens are told to ask for another.
+    let p = db::open(&home.join("practice office").join("finstruct.db")).unwrap();
+    let printed: String = p.query_row("SELECT secret FROM users WHERE role='preparer'", [], |r| r.get(0)).unwrap();
+    c.execute("UPDATE users SET secret=?1 WHERE role='preparer'", [printed]).unwrap();
+    drop((c, p));
+    let d = start(&home);
+    assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Asha", "password": "Prepare@2026"}))).await.1["published"], true);
+    assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Vikram", "password": "review-2026x"}))).await.1["published"], false);
+}

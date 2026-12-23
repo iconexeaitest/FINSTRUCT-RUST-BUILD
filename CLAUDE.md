@@ -47,7 +47,8 @@ node tests/e2e/walk.mjs http://127.0.0.1:7118/ output_run_<date>/screens   # emp
 node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format outside Ind AS, four widths
 node tests/e2e/reports.mjs http://127.0.0.1:7118/ <pictures>   # the three reports, to signed Word files
 node tests/e2e/library.mjs http://127.0.0.1:7118/ <pictures>   # search, quote, recall
-python3 docs/guide/build_guide.py <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library>
+node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
+python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
@@ -65,6 +66,7 @@ A library entry (`data/masters/STUDY.json`) is a summary in our own words with a
 - Every change to a figure needs a test against an answer key. See the `parity-check` skill.
 - A bug fix starts with a test that fails.
 - Update `plan/progress.json` when a step is finished, with the evidence, then rebuild the plan page.
+- The practice office (`crates/app/src/people.rs`) has printed sign-ins. A new action that uses a key, a connector or an outside service goes on its `refused_in_practice` list.
 - A connector secret never enters the repository, the database, a log or the audit trail.
 - Push to a prototype branch, never to `main`. A push builds and tests the installer on Windows.
 - F4 is only for Ind AS companies; other formats show movements in their notes.

@@ -2,36 +2,47 @@
  {
   "id": "A1",
   "area": "Start",
-  "title": "Install the program, choose the data folder and add the two people",
+  "title": "Install the program and sign in",
   "who": "Both",
   "do": [
-   "Unzip the download and open FinStruct-0.2.0-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
-   "Open FinStruct. If you used prototype 1 on this computer, your sign-ins and clients are already there, so go to test A2.",
-   "Enter a name and a password of 10 or more characters for the preparer and for the reviewer.",
-   "Under Where the data is kept, choose a folder. Then choose Save and start, and sign in as the preparer."
+   "Unzip the download and open FinStruct-0.2.1-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Open FinStruct and choose Open the practice office. Choose Sign in beside Preparer (password Prepare@2026) or Reviewer (password Review@2026).",
+   "Do the tests with invented figures there. For the tests that need your own office, sign out and choose Back to my own office.",
+   "If your own office is new, enter a name and a password of 10 or more characters for the preparer and for the reviewer, choose a folder, and choose Save and start."
   ],
   "see": [
    "FinStruct opens in its own window, not in a browser, and has a shortcut on the desktop and in the Start menu.",
-   "The same name or the same password for both people is refused.",
+   "Every screen of the practice office says Practice office at the top.",
+   "In your own office the same name or the same password for both people is refused, and so are the two practice passwords.",
    "The folder you chose now holds the file finstruct.db."
   ],
   "pictures": [
-   "first-start"
+   "first-start",
+   "practice",
+   "practice-work"
   ]
  },
  {
   "id": "A2",
   "area": "Start",
-  "title": "Try a wrong password",
+  "title": "Try a wrong password, change one, and reset a forgotten one",
   "who": "Both",
   "do": [
-   "Sign out: click your name at the top right.",
-   "Sign in with a wrong password, then with the right one."
+   "In your own office, sign in with a wrong password, then with the right one.",
+   "Click your name at the top right, choose Change my password and set a new one.",
+   "As the reviewer, open Settings (S1), Office and security, choose Show the recovery key and write it down.",
+   "Sign out, choose Forgot the password, and set a new password with the recovery key."
   ],
   "see": [
-   "The wrong password is refused with a message. The right one opens Home."
+   "The wrong password is refused with a message. The right one opens Home.",
+   "After a change or a reset only the new password works. The clients and their work are still there.",
+   "A wrong recovery key is refused. After five wrong tries in a row you wait 30 seconds."
   ],
-  "pictures": []
+  "pictures": [
+   "sign-in",
+   "change-password",
+   "forgotten"
+  ]
  },
  {
   "id": "A3",
@@ -39,6 +50,7 @@
   "title": "Move the data to another folder",
   "who": "Reviewer",
   "do": [
+   "Use your own office for this test. The practice office keeps its own folder.",
    "Sign in as the reviewer. Open Settings (S1), Office and security.",
    "Beside Data folder, choose Change, pick another folder and choose Move the data."
   ],
@@ -126,6 +138,7 @@
   "title": "Read from TallyPrime (only if you have it)",
   "who": "Preparer",
   "do": [
+   "Use your own office for this test. The practice office has no keys and no connections.",
    "Open the company in TallyPrime. In Tally: F1, Settings, Connectivity, act as Both or Server, port 9000.",
    "On C2, choose From Tally, pick the company and read the trial balance."
   ],
@@ -143,6 +156,7 @@
   "title": "Read from Zoho Books (only if you have it)",
   "who": "Preparer",
   "do": [
+   "Use your own office for this test. The practice office has no keys and no connections.",
    "On C2, choose More, then From Zoho Books, and connect once with a read-only sign-in.",
    "Read the trial balance. Then open the tab Compare with the books."
   ],
@@ -403,6 +417,7 @@
   "title": "Check the AI corner and the backup",
   "who": "Reviewer",
   "do": [
+   "Use your own office for this test. The practice office has no keys and no connections.",
    "Open the AI corner tab. Leave it off for client work unless you decide otherwise.",
    "On Office and security, choose Back up now, and Show the recovery key."
   ],

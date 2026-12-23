@@ -2,13 +2,12 @@
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
+use crate::people;
 use crate::place;
 use crate::reports;
 use crate::settings;
 use crate::study;
 use crate::trial;
-use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
-use argon2::Argon2;
 use axum::body::Bytes;
 use axum::extract::{DefaultBodyLimit, Path, Request, State};
 use axum::http::{header, HeaderMap, StatusCode};
@@ -17,7 +16,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use finstruct_engine::{build, Master};
-use rusqlite::{params, Connection, OptionalExtension};
+use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -27,6 +26,8 @@ use std::time::{Duration, Instant};
 
 pub struct App {
     pub db: Mutex<Connection>,
+    /// The office's own database, set aside while the practice office is open.
+    pub own: Mutex<Option<Connection>>,
     /// The port of the development server. The installed program has none.
     port: Option<u16>,
     /// The folder that remembers where the data is.
@@ -49,6 +50,7 @@ impl App {
     fn make(db: Connection, port: Option<u16>, home: Option<PathBuf>, pick: Option<Pick>, show: Option<Show>) -> Arc<Self> {
         Arc::new(App {
             db: Mutex::new(db),
+            own: Default::default(),
             port,
             home,
             pick,
@@ -69,6 +71,34 @@ impl App {
     /// For the installed program, which answers only its own window.
     pub fn in_window(db: Connection, home: PathBuf, pick: Pick, show: Show) -> Arc<Self> {
         Self::make(db, None, Some(home), Some(pick), Some(show))
+    }
+    fn practice(&self) -> bool {
+        self.own.lock().unwrap_or_else(PoisonError::into_inner).is_some()
+    }
+    /// After a change of office nobody is signed in and nothing of the other office is kept.
+    pub fn forget_all(&self) {
+        self.sessions.lock().unwrap_or_else(PoisonError::into_inner).clear();
+        *self.pending.lock().unwrap_or_else(PoisonError::into_inner) = Default::default();
+        *self.cache.lock().unwrap_or_else(PoisonError::into_inner) = Default::default();
+    }
+    /// Five wrong passwords or keys in a row make everybody wait.
+    fn may_try(&self) -> Result<(), Fail> {
+        let m = self.misses.lock().unwrap_or_else(PoisonError::into_inner);
+        if m.0 >= 5 && m.1.is_some_and(|t| t.elapsed() < Duration::from_secs(30)) {
+            return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "Too many wrong tries. Wait 30 seconds".into()));
+        }
+        Ok(())
+    }
+    fn missed(&self, text: &str) -> Fail {
+        let mut m = self.misses.lock().unwrap_or_else(PoisonError::into_inner);
+        *m = (m.0 + 1, Some(Instant::now()));
+        Fail(StatusCode::FORBIDDEN, text.into())
+    }
+    /// The practice office does not count: its passwords are known, and would undo the wait.
+    fn right(&self) {
+        if !self.practice() {
+            *self.misses.lock().unwrap_or_else(PoisonError::into_inner) = (0, None);
+        }
     }
 }
 type S = State<Arc<App>>;
@@ -110,6 +140,9 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/move_data", post(move_data))
         .route("/api/login", post(login))
         .route("/api/logout", post(logout))
+        .route("/api/practice", post(practice))
+        .route("/api/password", post(password))
+        .route("/api/reset", post(reset))
         .route("/api/year/{id}", get(year))
         .route("/api/audit/{id}", get(trail))
         .route("/api/export/{id}", get(export))
@@ -193,12 +226,17 @@ async fn block<T: Send + 'static>(f: impl FnOnce() -> Result<T, Fail> + Send + '
 async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
     block(move || {
         let who = user(&app, &h).ok();
+        let practice = app.practice();
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let users: i64 = c.query_row("SELECT COUNT(*) FROM users", [], |r| r.get(0)).map_err(|e| bad(dberr(e)))?;
-        let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string(), "window": app.pick.is_some()});
+        let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string(), "window": app.pick.is_some(), "practice": practice});
         if users == 0 {
             out["folder"] = json!(folder_of(&c));
         }
+        if practice {
+            out["sign_ins"] = json!(people::PRACTICE.map(|(name, role, password)| json!({"name": name, "role": role, "password": password})));
+        }
+        out["people"] = json!(people::list(&c).map_err(|e| bad(dberr(e)))?);
         let Some(who) = who else { return Ok(Json(out)) };
         let clients = model::clients(&c).map_err(bad)?;
         let mut years = Vec::new();
@@ -223,22 +261,15 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
             c.prepare(sql).and_then(|mut q| { let n = q.column_count(); q.query_map([], |r| (0..n).map(|i| r.get(i)).collect())?.collect() }).map_err(|e| bad(dberr(e)))
         };
         out["office"] = json!({
-            "settings": office, "defaults": settings::Settings::default(), "ai_key": crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
+            "settings": office, "defaults": settings::Settings::default(), "ai_key": !practice && crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
             "data": folder_of(&c), "last_backup": db::setting(&c, "last_backup"),
             "ai_log": list("SELECT at,who,model,sent,result FROM ai_log ORDER BY id DESC LIMIT 50")?,
             "changes": list("SELECT at,who,action,detail FROM audit WHERE action LIKE 'Settings%' OR action LIKE 'AI key%' ORDER BY id DESC LIMIT 100")?,
         });
-        out["zoho"] = json!({"connected": crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS, "stand_in": std::env::var_os("FINSTRUCT_ZOHO_STANDIN").is_some()});
+        out["zoho"] = json!({"connected": !practice && crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS, "stand_in": std::env::var_os("FINSTRUCT_ZOHO_STANDIN").is_some()});
         Ok(Json(out))
     })
     .await
-}
-
-fn hash(password: &str) -> Res<String> {
-    if password.chars().count() < 10 {
-        return Err("A password needs at least 10 characters".into());
-    }
-    Argon2::default().hash_password(password.as_bytes(), &SaltString::generate(&mut OsRng)).map(|h| h.to_string()).map_err(|e| e.to_string())
 }
 
 async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
@@ -248,7 +279,7 @@ async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
             if name.is_empty() || name.chars().count() > 80 {
                 return Err(format!("Enter the {k}'s name"));
             }
-            Ok((name, hash(b[k]["password"].as_str().unwrap_or(""))?))
+            Ok((name, people::hash(b[k]["password"].as_str().unwrap_or(""))?))
         };
         let (p, r) = (person("preparer").map_err(bad)?, person("reviewer").map_err(bad)?);
         if p.0.eq_ignore_ascii_case(&r.0) {
@@ -269,11 +300,7 @@ async fn setup(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
         if n > 0 {
             return Err(bad("The two people are already set up"));
         }
-        (|| -> rusqlite::Result<()> {
-            tx.execute("INSERT INTO users(name,role,secret) VALUES(?1,'preparer',?2),(?3,'reviewer',?4)", params![p.0, p.1, r.0, r.1])?;
-            audit(&tx, "Setup", None, "People added", &format!("{} as preparer, {} as reviewer", p.0, r.0))
-        })()
-        .map_err(|e| bad(dberr(e)))?;
+        people::add(&tx, &p, &r).map_err(|e| bad(dberr(e)))?;
         tx.commit().map_err(|e| bad(dberr(e)))?;
         Ok(Json(json!({})))
     })
@@ -311,6 +338,9 @@ async fn move_data(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<
         if who.role != "reviewer" {
             return Err(Fail(StatusCode::FORBIDDEN, "Only the reviewer can do this".into()));
         }
+        if app.practice() {
+            return Err(bad("The practice office keeps its own folder. Move the data of your own office instead"));
+        }
         let folder = place::move_to(&app, &who.name, b["folder"].as_str().unwrap_or("")).map_err(bad)?;
         Ok(Json(json!({"folder": folder})))
     })
@@ -319,12 +349,7 @@ async fn move_data(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<
 
 async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
     block(move || {
-        {
-            let m = app.misses.lock().unwrap_or_else(PoisonError::into_inner);
-            if m.0 >= 5 && m.1.is_some_and(|t| t.elapsed() < Duration::from_secs(30)) {
-                return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "Too many wrong passwords. Wait 30 seconds".into()));
-            }
-        }
+        app.may_try()?;
         let row: Option<(i64, String, String)> = app
             .db
             .lock()
@@ -332,24 +357,27 @@ async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
             .query_row("SELECT id,name,secret FROM users WHERE name=?1", [b["name"].as_str().unwrap_or("").trim()], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))
             .optional()
             .map_err(|e| bad(dberr(e)))?;
-        let good =
-            row.as_ref().is_some_and(|r| PasswordHash::new(&r.2).is_ok_and(|h| Argon2::default().verify_password(b["password"].as_str().unwrap_or("").as_bytes(), &h).is_ok()));
-        let Some((id, name, _)) = row.filter(|_| good) else {
-            let mut m = app.misses.lock().unwrap_or_else(PoisonError::into_inner);
-            *m = (m.0 + 1, Some(Instant::now()));
-            return Err(Fail(StatusCode::UNAUTHORIZED, "The name or the password is wrong".into()));
+        let given = b["password"].as_str().unwrap_or("");
+        let Some((id, name, _)) = row.filter(|r| people::matches(given, &r.2)) else {
+            let no = app.missed(if people::published(given) && !app.practice() {
+                "That is the sign-in of the practice office. Choose Open the practice office below"
+            } else {
+                "The name or the password is wrong"
+            });
+            return Err(Fail(StatusCode::UNAUTHORIZED, no.1));
         };
-        *app.misses.lock().unwrap_or_else(PoisonError::into_inner) = (0, None);
+        app.right();
         let mut raw = [0u8; 32];
         getrandom::fill(&mut raw).map_err(|e| bad(e.to_string()))?;
         let key = db::hex(&raw);
         app.sessions.lock().unwrap_or_else(PoisonError::into_inner).insert(key.clone(), (id, Instant::now()));
+        let practice = app.practice();
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         audit(&c, &name, None, "Signed in", "").map_err(|e| bad(dberr(e)))?;
         if let Err(e) = settings::daily(&c) {
             audit(&c, "Backup", None, "Daily backup failed", &e).map_err(|e| bad(dberr(e)))?;
         }
-        Ok(([(header::SET_COOKIE, format!("fs={key}; HttpOnly; SameSite=Strict; Path=/"))], Json(json!({}))).into_response())
+        Ok(([(header::SET_COOKIE, format!("fs={key}; HttpOnly; SameSite=Strict; Path=/"))], Json(json!({"published": people::published(given) && !practice}))).into_response())
     })
     .await
 }
@@ -359,6 +387,61 @@ async fn logout(State(app): S, h: HeaderMap) -> Response {
         app.sessions.lock().unwrap_or_else(PoisonError::into_inner).remove(&k);
     }
     ([(header::SET_COOKIE, "fs=; HttpOnly; SameSite=Strict; Path=/; Max-Age=0")], Json(json!({}))).into_response()
+}
+
+/// Opens the practice office, or goes back to the own office. Everybody is signed out by it.
+async fn practice(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || people::practise(&app, b["on"] == true).map(|()| Json(json!({}))).map_err(bad)).await
+}
+
+/// A person changes the own password. Other windows of that person are signed out.
+async fn password(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        if app.practice() {
+            return Err(bad("The sign-ins of the practice office stay as they are shown"));
+        }
+        app.may_try()?;
+        let (old, new) = (b["old"].as_str().unwrap_or(""), b["new"].as_str().unwrap_or(""));
+        let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let (id, secret): (i64, String) = c.query_row("SELECT id,secret FROM users WHERE name=?1", [&who.name], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| bad(dberr(e)))?;
+        if !people::matches(old, &secret) {
+            return Err(app.missed("The present password is wrong"));
+        }
+        app.right();
+        if old == new {
+            return Err(bad("Choose a password that differs from the present one"));
+        }
+        people::save(&mut c, id, &who.name, &people::hash(new).map_err(bad)?, "By the person").map_err(bad)?;
+        let mine = cookie(&h);
+        app.sessions.lock().unwrap_or_else(PoisonError::into_inner).retain(|k, v| v.0 != id || Some(k) == mine.as_ref());
+        Ok(Json(json!({})))
+    })
+    .await
+}
+
+/// A forgotten password: the recovery key, which only the reviewer can show, proves the right to set a new one.
+async fn reset(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        if app.practice() {
+            return Err(bad("The sign-ins of the practice office stay as they are shown"));
+        }
+        app.may_try()?;
+        if !people::is_recovery_key(b["key"].as_str().unwrap_or("")) {
+            return Err(app.missed("The recovery key is wrong. It has 64 letters and digits"));
+        }
+        let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let (id, name): (i64, String) = c
+            .query_row("SELECT id,name FROM users WHERE name=?1", [b["name"].as_str().unwrap_or("").trim()], |r| Ok((r.get(0)?, r.get(1)?)))
+            .optional()
+            .map_err(|e| bad(dberr(e)))?
+            .ok_or_else(|| bad("Choose one of the two people"))?;
+        people::save(&mut c, id, &name, &people::hash(b["password"].as_str().unwrap_or("")).map_err(bad)?, "With the recovery key, at the sign-in screen").map_err(bad)?;
+        app.right();
+        app.sessions.lock().unwrap_or_else(PoisonError::into_inner).retain(|_, v| v.0 != id);
+        Ok(Json(json!({})))
+    })
+    .await
 }
 
 async fn year(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
@@ -493,6 +576,9 @@ async fn trial_file(State(app): S, h: HeaderMap) -> Result<Response, Fail> {
 async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body: Bytes) -> Result<Json<Value>, Fail> {
     block(move || {
         let who = user(&app, &h)?;
+        if app.practice() && people::refused_in_practice(&action) {
+            return Err(Fail(StatusCode::FORBIDDEN, "Do this in your own office. Everybody can enter the practice office, so it has no keys and no connections".into()));
+        }
         let b: Value = serde_json::from_slice(&body).map_err(|_| bad("The request could not be read"))?;
         guard(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &who, &action, &b).map_err(|e| Fail(StatusCode::FORBIDDEN, e))?;
         let out = outside(&app.db, &who, &action, &b).map_err(bad)?;

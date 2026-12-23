@@ -1,10 +1,11 @@
-"""Makes the user guide from data/trial.json and the pictures of the four screen walks.
+"""Makes the user guide from data/trial.json and the pictures of the five screen walks.
 
     SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
     SCALE=2 DATA_TO=<folder> node tests/e2e/formats.mjs <address> <pictures 2>      (on a new, empty data folder)
     SCALE=2 node tests/e2e/reports.mjs <address> <pictures 3>                      (on a new, empty data folder)
     SCALE=2 node tests/e2e/library.mjs <address> <pictures 4>                      (on a new, empty data folder)
-    python3 docs/guide/build_guide.py <pictures> <pictures 2> <pictures 3> <pictures 4>
+    SCALE=2 node tests/e2e/signin.mjs <address> <pictures 5>                       (on a new, empty data folder)
+    python3 docs/guide/build_guide.py <pictures 5> <pictures> <pictures 2> <pictures 3> <pictures 4>
 """
 import glob
 import io
@@ -140,15 +141,22 @@ para("FinStruct prototype 2: user guide and test checklist", "Title")
 para("FinStruct turns a trial balance into financial statements, and prepares the auditor's report, the Board's report and the AGM notice. Prototype 2 does this for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
 
 heading("1. Install, first start and sign-in", 1)
-para("**There is no preset username or password.** You create both sign-ins on the first screen.", keep=True)
-numbered(["Unzip the download and open **FinStruct-0.2.0-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+para("**To try FinStruct, use the practice office.** Its sign-ins are ready:", keep=True)
+table([["Name", "Password", "Part"], ["Preparer", "Prepare@2026", "Prepares the work"], ["Reviewer", "Review@2026", "Checks and signs"]], [4, 5, 8])
+para("Everybody who has this guide knows these passwords. Use the practice office for the sample company and the test files only. Your **own office** has your own names and passwords, and the two never share a client.")
+numbered(["Unzip the download and open **FinStruct-0.2.1-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
           "Open FinStruct from the desktop or the Start menu. It opens in its own window. It uses no browser and opens no web address on your computer.",
-          "**If you used prototype 1 on this computer**, close it first. Your sign-ins and clients are already there, so sign in as before.",
+          "Choose **Open the practice office**, then **Sign in** beside Preparer or Reviewer. To change the person, click the name at the top right and sign out."])
+picture("practice")
+para("**To set up your own office**, before you load a real client:", keep=True)
+numbered(["If you used an earlier version on this computer, your sign-ins and clients are already there. The sign-in screen shows the two names.",
           "Enter a name and a password for the **preparer**, and another name and another password for the **reviewer**. Each password needs at least 10 characters.",
           "Under **Where the data is kept**, choose the folder for your client data. The reviewer can change it later in Settings.",
           "Choose **Save and start**, then sign in as the preparer."])
-para("Write both passwords down and keep them safe. This version cannot reset a forgotten password. If you test alone, use two names, such as Preparer and Reviewer, and switch between them.")
+para("Write both passwords down and keep them safe. Click your name at the top right to change your password.")
 picture("first-start")
+para("**If you forget a password**, choose **Forgot the password** on the sign-in screen and give the recovery key. The reviewer finds the key in Settings, under Office and security. Note it on the first day and keep it away from this computer: whoever has it can set a new password.")
+para("**If you have neither a password nor the recovery key**, close FinStruct, press Windows and R, open **%LOCALAPPDATA%** and rename the folder **FinStruct** to **FinStruct old**. The next start is a first start. Do not delete the folder: it holds your clients, and it opens again under its old name.")
 
 heading("2. Who does what, and where", 1)
 table([["Person", "Can do", "Cannot do"],
@@ -172,7 +180,7 @@ for area, tests in groupby(TESTS, key=lambda t: t["area"]):
         for s in t["see"]:
             para(s, "List Bullet")
         for name in t["pictures"]:
-            if name != "first-start":
+            if name not in ("first-start", "practice"):
                 picture(name)
 
 doc.add_page_break()

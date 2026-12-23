@@ -1,5 +1,5 @@
 ; The FinStruct installer for 64-bit Windows, for the signed-in user (no administrator needed).
-; Build: makensis -DVER=0.2.0 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
+; Build: makensis -DVER=0.2.1 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
 Unicode true
 !include "x64.nsh"
 !include "MUI2.nsh"
