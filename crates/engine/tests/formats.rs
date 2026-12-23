@@ -204,7 +204,7 @@ fn every_check_holds_on_generated_books_of_every_format() {
 #[test]
 fn a_trial_balance_that_does_not_tally_is_refused() {
     for (name, out) in [("llp_small_does_not_tally.xlsx", "73,70,000"), ("llp_big_does_not_tally.xlsx", "1,68,00,000")] {
-        let e = tb::read_within(&file(name), name, tb::MAX_TOLERANCE).unwrap_err().join("; ");
+        let e = tb::read_within(&file(name), name, tb::USUAL_TOLERANCE).unwrap_err().join("; ");
         assert!(e.contains(out), "{name}: {e}");
     }
 }

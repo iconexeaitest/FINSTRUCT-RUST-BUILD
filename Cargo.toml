@@ -20,6 +20,10 @@ serde_json = "1"
 [profile.dev.package."*"]
 opt-level = 2
 
+# The engine tests work through thousands of invented books.
+[profile.dev.package.finstruct-engine]
+opt-level = 1
+
 [profile.release]
 strip = true
 lto = "thin"

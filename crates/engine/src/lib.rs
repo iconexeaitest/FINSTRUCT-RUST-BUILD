@@ -1,5 +1,6 @@
 //! FinStruct calculation engine. Pure functions: no database, no clock, no network.
 pub mod books;
+pub mod calc;
 pub mod cashflow;
 pub mod checks;
 mod disclosures;

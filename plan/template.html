@@ -25,7 +25,7 @@ p{max-width:70ch;margin:12px 0}a{color:var(--acc)}
 nav{background:var(--bg);border-bottom:1px solid var(--line)}nav .scroll{display:flex;gap:26px;padding-block:14px;white-space:nowrap;font-size:15px}nav a{color:var(--ink);text-decoration:none}nav a:hover{color:var(--acc)}
 @media(min-width:900px){nav{position:sticky;top:0;z-index:5}}
 pre,.scroll{overflow-x:auto}.scroll a{flex:none}
-.st{display:grid;grid-template-columns:64px minmax(0,1fr) minmax(0,2fr);gap:6px 24px;padding:22px 0;border-top:1px solid var(--line)}
+.st{display:grid;grid-template-columns:72px minmax(0,1fr) minmax(0,2fr);gap:6px 24px;padding:22px 0;border-top:1px solid var(--line)}
 .st .n{font:700 34px/1 Ubuntu,Arial;color:var(--ink2)}.st.done .n{color:var(--ok)}.st.now .n{color:var(--acc)}
 .st small,.cap small{color:var(--ink2);font-size:14px;display:block;margin-top:6px}
 .st ul{list-style:none;margin:0;padding:0}.st li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:5px 0}
@@ -45,13 +45,24 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <body>
 <header class="top"><div class="w g">
 <div><h1>FinStruct in Rust: build plan and tracker</h1>
-<p>The first prototype works: an Ind AS company goes from trial balance, Tally or Zoho Books to vertical statements and linked Excel, with the built-in agents. Live connector tests are open. Reports and other entities follow.</p>
+<p>Version 3 is being built. It reads your trial balance as it stands, carries it through adjustments with working notes, and gives statements and reports as Excel, Word and PDF.</p>
 <div class="big"><b id="pct"></b><span id="pctl"></span></div><div class="bar" id="bar" aria-hidden="true"></div></div>
 <img id="hero" alt="Home dashboard of FinStruct">
 </div></header>
-<nav><div class="w scroll"><a href="#tracker">Tracker</a><a href="#screens">Screens</a><a href="#agents">Agents</a><a href="#design">Architecture</a><a href="#findings">Code review</a><a href="#modules">Modules</a><a href="#indas118">Ind AS 118</a><a href="#checks">Checks and risks</a></div></nav>
+<nav><div class="w scroll"><a href="#tracker">Tracker</a><a href="#failed">What failed</a><a href="#screens">Screens</a><a href="#agents">Agents</a><a href="#design">Architecture</a><a href="#findings">Code review</a><a href="#modules">Modules</a><a href="#indas118">Ind AS 118</a><a href="#checks">Checks and risks</a></div></nav>
 
 <section id="tracker"><div class="w"><h2>Progress by stage</h2><p>A stage closes only when its gate is met. Updated <span id="upd"></span>.</p><div id="stages"></div></div></section>
+
+<section id="failed"><div class="w"><h2>What failed before, and what version 3 does</h2>
+<table class="stack"><thead><tr><th>Failure</th><th>Cause</th><th>In version 3</th></tr></thead><tbody>
+<tr><td>Your TB.xlsx was refused</td><td>The program knew only a fixed list of headings</td><td>You pick the sheet, heading row and columns. The program suggests and remembers</td></tr>
+<tr><td>Your GAS template was left out</td><td>A four-column file of our own was used</td><td>Your 15 columns, cash flow class and REF CODES for every entity type</td></tr>
+<tr><td>45 of 91 ledgers mapped firmly</td><td>Only the name was read</td><td>Class, mapping key, reference and statement columns are hints</td></tr>
+<tr><td>No roll-over</td><td>Each year opened empty</td><td>Start next year carries everything forward</td></tr>
+<tr><td>Files went to Downloads</td><td>Fixed path</td><td>Save As opens in the client's folder</td></tr>
+<tr><td>Entries had no working</td><td>Left for a later stage</td><td>Workings draft the entry, the reviewer posts it</td></tr>
+</tbody></table>
+<p>Read with the <a href="https://claude.ai/artifact/HkMgriGh3rE8a2WwrfksET">revised build plan</a> and the <a href="https://claude.ai/artifact/KRu7yic5t3saMBaxHYrHZb">software requirements specification</a>.</p></div></section>
 
 <section class="s" id="screens"><div class="w"><h2>Screens, simplest first</h2><p>Pictures of the working app, in VoucherFlow's look with FinStruct's own screen codes. Companies and figures are synthetic. Select a screen to enlarge it.</p><div id="shots"></div></div></section>
 
@@ -97,7 +108,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <tr><td>agents/graph, agents/engagement</td><td>Agents and gates</td><td>agents</td><td>1</td></tr>
 <tr><td>disclosure, applicability</td><td>Missing facts, which statements apply</td><td>agents, engine</td><td>1 in part, 2 in full</td></tr>
 <tr><td>opinion, reporting, reports, word_reports</td><td>Auditor's report, Board's report, notice</td><td>reports (docx-rs)</td><td>2</td></tr>
-<tr><td>fixedassets, taxcomp</td><td>Depreciation, current and deferred tax</td><td>engine</td><td>2</td></tr>
+<tr><td>fixedassets, taxcomp</td><td>Depreciation, current and deferred tax</td><td>engine</td><td>Version 3</td></tr>
 <tr><td>rp, consol, consol_ext</td><td>Receipts and Payments, consolidation</td><td>engine</td><td>3</td></tr>
 <tr><td>ai_corner</td><td>Optional AI model, masked</td><td>agents</td><td>3, off by default</td></tr>
 <tr><td>desktop_bridge, desktop.py, launch.py</td><td>Window and start-up</td><td>Retire. Tauri 2 replaces them</td><td>3</td></tr>
@@ -117,11 +128,11 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <script>
 {
 const P=__PROGRESS__,S=__SCREENS__,$=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const L={done:'Done',now:'Building',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===1).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
-$('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of prototype 1 are done';$('upd').textContent=P.updated;
+const L={done:'Done',now:'Building',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===3).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
+$('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of version 3 are done';$('upd').textContent=P.updated;
 $('bar').innerHTML=one.map(s=>`<i class="${s.s}"></i>`).join('');
 $('hero').src=S.find(s=>s.ref==='H1').img;
-$('stages').innerHTML=[1,2,3].map(p=>`<div class="pg">${p<3?'Prototype '+p:'Beta release'}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
+$('stages').innerHTML=[3,2,1,4].map(p=>`<div class="pg">${['','Prototype 1','Prototype 2','Version 3','After version 3'][p]}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
 $('shots').innerHTML=[1,2].map(n=>`<div class="pg">${n===1?'Trial balance to statements':'Entries, notes, agents and review'}</div><div class="shots">${S.filter(s=>s.step===n).map(s=>`<figure style="margin:0"><button data-r="${s.file}" aria-label="Enlarge ${e(s.title)}"><img loading="lazy" src="${s.img}" alt="${e(s.title)} screen"></button><figcaption class="cap"><b>${s.ref} ${e(s.title)}</b> <span class="tag ${s.built?'done':''}" style="display:inline-block">${s.built?'Built':'Design'}</span><small>${e(s.caption)}</small></figcaption></figure>`).join('')}</div>`).join('');
 $('shots').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const s=S.find(x=>x.file===b.dataset.r);$('di').src=s.img;$('di').alt=s.title;$('dt').textContent=s.ref+' '+s.title;$('dlg').showModal()});
 $('dc').onclick=()=>$('dlg').close();$('di').onclick=()=>$('dlg').close();

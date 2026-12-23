@@ -2,7 +2,7 @@
 use crate::db;
 use crate::model::{self, Res};
 use finstruct_connect::tally::host_allowed;
-use finstruct_engine::{tb::MAX_TOLERANCE, Look, Paise};
+use finstruct_engine::{tb::USUAL_TOLERANCE, Look, Paise};
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 
@@ -45,7 +45,7 @@ impl Default for Settings {
         Settings {
             unit: "lakh".into(),
             look: Look::default(),
-            tolerance: MAX_TOLERANCE,
+            tolerance: USUAL_TOLERANCE,
             blanks: "stop".into(),
             idle: 30,
             backup: "both".into(),
@@ -83,8 +83,8 @@ pub fn clean(mut s: Settings) -> Res<Settings> {
     if s.look.decimals > 2 {
         return Err("Choose 0, 1 or 2 decimals".into());
     }
-    if !(0..=MAX_TOLERANCE).contains(&s.tolerance) || s.tolerance % 100 != 0 {
-        return Err("The trial balance limit is between ₹ 0 and ₹ 3".into());
+    if s.tolerance < 0 {
+        return Err("The tolerance is nil or more".into());
     }
     if ![15, 30, 60].contains(&s.idle) {
         return Err("Choose when to sign out".into());

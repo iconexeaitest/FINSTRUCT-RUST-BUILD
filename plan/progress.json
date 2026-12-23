@@ -1,5 +1,5 @@
 {
- "updated": "22-12-2026",
+ "updated": "23-12-2026",
  "stages": [
   {
    "id": "0",
@@ -317,47 +317,6 @@
    ]
   },
   {
-   "id": "6",
-   "name": "Working papers",
-   "prototype": 2,
-   "gate": "Python results reproduced to the rupee",
-   "steps": [
-    {
-     "t": "Fixed assets, Schedule II and income-tax depreciation",
-     "s": "later"
-    },
-    {
-     "t": "Current and deferred tax",
-     "s": "later"
-    },
-    {
-     "t": "Ratios, ageing and the remaining Schedule III disclosures",
-     "s": "later"
-    }
-   ]
-  },
-  {
-   "id": "7",
-   "name": "Release",
-   "prototype": 3,
-   "gate": "Installer runs on a clean Windows PC",
-   "steps": [
-    {
-     "t": "Consolidation",
-     "s": "later"
-    },
-    {
-     "t": "Encrypted client database and backups, with a recovery key",
-     "s": "done"
-    },
-    {
-     "t": "Signed program, so that Windows shows no warning",
-     "s": "later",
-     "e": "Needs a code signing certificate in the firm's name"
-    }
-   ]
-  },
-  {
    "id": "S",
    "name": "Study corner",
    "prototype": 2,
@@ -385,9 +344,190 @@
    ]
   },
   {
+   "id": "V1",
+   "name": "Trial balance as you keep it",
+   "prototype": 3,
+   "gate": "Your TB.xlsx and the Deccan workbook load unedited and tally",
+   "steps": [
+    {
+     "t": "Pick the sheet, the heading row and what each column holds; the choice is remembered for the client",
+     "s": "now"
+    },
+    {
+     "t": "Your 15 columns plus cash flow class, with your REF CODES, for every entity type",
+     "s": "next"
+    },
+    {
+     "t": "Excel template with formulas and lists, saved and read back without a change",
+     "s": "next"
+    },
+    {
+     "t": "Last year from the same file, a separate file or typing",
+     "s": "next"
+    },
+    {
+     "t": "Tolerance typed by the reviewer in its own settings tab",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V2",
+   "name": "Mapping that reads your columns",
+   "prototype": 3,
+   "gate": "The Deccan statements agree with the answer key, no agreed ledger under a wrong head",
+   "steps": [
+    {
+     "t": "Account class, mapping key, reference, statement and REF CODE read as hints",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V3",
+   "name": "Year and folders",
+   "prototype": 3,
+   "gate": "2025-26 closing becomes 2026-27 opening and previous year, ledger by ledger",
+   "steps": [
+    {
+     "t": "Start next year",
+     "s": "next"
+    },
+    {
+     "t": "Folder for each client and year; Save As for every file",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V4",
+   "name": "Working notes",
+   "prototype": 3,
+   "gate": "From the unadjusted Deccan columns the workings give the adjustments in the key",
+   "steps": [
+    {
+     "t": "Fixed assets with Schedule II and income-tax depreciation",
+     "s": "next"
+    },
+    {
+     "t": "Leases under Ind AS 116",
+     "s": "next"
+    },
+    {
+     "t": "Current and deferred tax",
+     "s": "next"
+    },
+    {
+     "t": "Partners' interest and remuneration under section 40(b)",
+     "s": "next"
+    },
+    {
+     "t": "One common working, and adjustment types the office makes itself",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V5",
+   "name": "Adjustments",
+   "prototype": 3,
+   "gate": "Each of the seven cases runs from draft to its closing state",
+   "steps": [
+    {
+     "t": "Seven adjustment cases, and the list for the client",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V6",
+   "name": "Branches",
+   "prototype": 3,
+   "gate": "Three branches with one transfer in transit combine to nil and list the transfer",
+   "steps": [
+    {
+     "t": "Combine, branch by branch then combined, or both",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V7",
+   "name": "Notes and reports",
+   "prototype": 3,
+   "gate": "A company and an Ind AS company reach signed reports from the new trial balance",
+   "steps": [
+    {
+     "t": "Ratios by applicability: Schedule III, CARO and own ratios",
+     "s": "next"
+    },
+    {
+     "t": "Accounting policies by subject",
+     "s": "next"
+    },
+    {
+     "t": "Auditor's report, Board's report and AGM notice on the new trial balance",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V8",
+   "name": "Files",
+   "prototype": 3,
+   "gate": "Every file is opened, recalculated and compared with the engine",
+   "steps": [
+    {
+     "t": "Statements in full rupees and rounded, on screen and in each file",
+     "s": "next"
+    },
+    {
+     "t": "Statements and workings as Word and PDF; reports as PDF",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "V9",
+   "name": "Full test and Windows program",
+   "prototype": 3,
+   "gate": "Install, open, save to a chosen folder and remove on a clean Windows machine; independent check 4 of 5 or more",
+   "steps": [
+    {
+     "t": "Test run with a screenshot for each stage, and the user guide",
+     "s": "next"
+    },
+    {
+     "t": "Independent check, at most two rounds",
+     "s": "next"
+    }
+   ]
+  },
+  {
+   "id": "7",
+   "name": "Release",
+   "prototype": 4,
+   "gate": "Installer runs on a clean Windows PC",
+   "steps": [
+    {
+     "t": "Consolidation",
+     "s": "later"
+    },
+    {
+     "t": "Encrypted client database and backups, with a recovery key",
+     "s": "done"
+    },
+    {
+     "t": "Signed program, so that Windows shows no warning",
+     "s": "later",
+     "e": "Needs a code signing certificate in the firm's name"
+    }
+   ]
+  },
+  {
    "id": "H",
    "name": "Help menu",
-   "prototype": 3,
+   "prototype": 4,
    "gate": "Every screen has a help page with a current screenshot",
    "steps": [
     {

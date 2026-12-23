@@ -34,7 +34,7 @@ pub fn two_years(this: Vec<Balance>, last: Option<Vec<Balance>>, source: &str, t
         if cy == 0 && py == 0 {
             nil += 1;
         } else {
-            out.rows.push(TbRow { name: b.name, cy, py, code: None, group: b.group });
+            out.rows.push(TbRow { name: b.name, cy, py, group: b.group, ..Default::default() });
         }
     };
     for b in this {

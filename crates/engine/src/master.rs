@@ -48,6 +48,10 @@ impl MasterLine {
         self.sub_heading.contains("specify nature") || self.sub_heading == "Miscellaneous expenses"
     }
     /// Caption for a list: heading, then the line under it where they differ.
+    /// The name in the mapping list of the trial balance: "Current Assets > Inventories > Raw materials".
+    pub fn full_name(&self) -> String {
+        format!("{} > {} > {}", self.group, self.heading, self.sub_heading)
+    }
     pub fn label(&self) -> String {
         if self.heading == self.sub_heading {
             self.heading.clone()
@@ -192,6 +196,38 @@ impl Master {
         lines.sort_by_key(|l| l.order);
         let index = lines.iter().enumerate().map(|(i, l)| (l.code.clone(), i)).collect();
         Master { lines, index, categories: cats.codes }
+    }
+    /// A REF CODE as the office writes it: EL001, AS004, PL045.
+    pub fn ref_code<'a>(&self, l: &'a MasterLine) -> &'a str {
+        let short = l.code.split_once('_').map_or(l.code.as_str(), |x| x.1);
+        // Where two lists share a number, the longer code tells them apart.
+        if self.lines.iter().filter(|o| o.code.ends_with(short) && o.code.split_once('_').is_some_and(|x| x.1 == short)).count() > 1 {
+            &l.code
+        } else {
+            short
+        }
+    }
+    /// The line for a REF CODE, long or short, in this format.
+    pub fn by_ref(&self, text: &str) -> Option<&MasterLine> {
+        let t = text.trim().to_uppercase();
+        self.get(&t).or_else(|| self.lines.iter().find(|l| self.ref_code(l) == t)).filter(|l| l.mappable())
+    }
+    /// The line a sub-heading names: the full name with its group, or the sub-heading alone when only one line has it.
+    pub fn by_name(&self, text: &str) -> Option<&MasterLine> {
+        let n = |s: &str| s.to_lowercase().chars().filter(|c| c.is_alphanumeric()).collect::<String>();
+        let t = n(text);
+        if t.is_empty() {
+            return None;
+        }
+        let open = || self.lines.iter().filter(|l| l.mappable());
+        open().find(|l| n(&l.full_name()) == t).or_else(|| {
+            let mut same = open().filter(|l| n(&l.sub_heading) == t || n(&l.label()) == t);
+            same.next().filter(|_| same.next().is_none())
+        })
+    }
+    /// A code of any format, long or short.
+    pub fn knows(text: &str) -> bool {
+        Self::find(text).is_some_and(|l| l.mappable()) || Format::ALL.into_iter().any(|f| Self::of(f).by_ref(text).is_some())
     }
     pub fn get(&self, code: &str) -> Option<&MasterLine> {
         self.index.get(code).map(|i| &self.lines[*i])
