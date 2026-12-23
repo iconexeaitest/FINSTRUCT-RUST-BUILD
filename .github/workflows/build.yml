@@ -1,7 +1,7 @@
 name: Test and build
 on:
   push:
-    branches: [main, prototype-1, prototype-2]
+    branches: [main, 'prototype-*', 'claude/**']
   workflow_dispatch:
 permissions:
   contents: read
@@ -96,6 +96,18 @@ jobs:
           if (-not $p.WaitForExit(20000)) { Stop-Process -Id $p.Id }
           Start-Sleep 5
           exit $failed
+      # What version 3 added: any trial balance, workings, branches, the next year and the client's folder.
+      - shell: pwsh
+        env:
+          FINSTRUCT_DATA: ${{ runner.temp }}\version 3 data
+          ATTACH: "9222"
+        run: |
+          $p = Start-Process "$env:RUNNER_TEMP\driven.exe" -PassThru
+          node tests/e2e/v3.mjs window "$env:RUNNER_TEMP\pictures\version-3"
+          $failed = $LASTEXITCODE
+          Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+          Start-Sleep 5
+          exit $failed
       # A person's work in the program's own window: every format, and a change of the data folder.
       - shell: pwsh
         env:
@@ -138,7 +150,7 @@ jobs:
         run: |
           New-Item -ItemType Directory 'package\Test files' | Out-Null
           Copy-Item 'docs\guide\*.docx' package
-          Copy-Item 'tests\files\*.csv' 'package\Test files'
+          Copy-Item 'tests\files\*.csv', 'tests\files\users\*.xlsx' 'package\Test files'
           Get-FileHash package\*.exe | Format-List
       - uses: actions/upload-artifact@v4
         with:

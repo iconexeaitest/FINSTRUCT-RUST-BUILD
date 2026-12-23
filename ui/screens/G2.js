@@ -6,9 +6,9 @@ SCREENS.G2 = {
     const tabs = [{ id: 'checks', t: 'Checks', n: y.gates.length }, { id: 'open', t: 'Open', n: open.length, hot: true }, { id: 'comments', t: 'Review comments', n: y.comments.length }, { id: 'quotes', t: 'Provisions quoted', n: y.study?.quotes.length || 0 }, { id: 'trail', t: 'Audit trail' }], tab = tabOf(tabs);
     const left = open.length ? `${open.length} ${open.length === 1 ? 'check is' : 'checks are'} open` : '';
     // Signing has no shortcut, so its button is not a main button.
-    const cmd = y.locked ? (me.role === 'reviewer' ? btn('Unlock year', 'unlock') : why('Locked. The reviewer can unlock it with a reason')) + btn('Export final Excel', 'excel')
-      : preparer() ? (y.submitted ? btn('Take back from review', 'withdraw') : btn('Send to the reviewer', 'submit', { off: left })) + btn('Export draft Excel', 'excel')
-        : btn('Sign and lock year', 'lock', { off: y.submitted ? left : 'The preparer has not sent this year' }) + btn('Return to preparer', 'back') + btn('Export draft Excel', 'excel');
+    const cmd = y.locked ? (me.role === 'reviewer' ? btn('Unlock year', 'unlock') : why('Locked. The reviewer can unlock it with a reason')) + btn('Save final Excel', 'excel')
+      : preparer() ? (y.submitted ? btn('Take back from review', 'withdraw') : btn('Send to the reviewer', 'submit', { off: left })) + btn('Save draft Excel', 'excel')
+        : btn('Sign and lock year', 'lock', { off: y.submitted ? left : 'The preparer has not sent this year' }) + btn('Return to preparer', 'back') + btn('Save draft Excel', 'excel');
     const boxes = `<div class="so"><div><small>Prepared by</small><b>${esc(y.submitted?.[0] || 'Not sent yet')}</b><span>${y.submitted ? 'Sent ' + esc(y.submitted[1]) : 'The preparer sends the year when every check passes'}</span></div><div><small>Signed by</small><b>${esc(y.locked?.[0] || 'Not signed')}</b><span>${y.locked ? esc(y.locked[1]) : 'Only the reviewer can sign'}</span></div><div><small>Year</small><b>${y.locked ? 'Locked' : 'Open'}</b><span>${fy(y.year_end)}</span></div></div>`;
     let body;
     const papers = tab === 'quotes' && y.study?.quotes.length ? btn('Save as a Word working paper', 'provisions') : '';

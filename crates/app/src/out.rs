@@ -65,7 +65,7 @@ fn tb(y: &Year, books: &Books) -> Doc {
         .map(|r| {
             vec![
                 r.name.clone(),
-                r.sub.clone(),
+                r.sub.rsplit(" > ").next().unwrap_or_default().to_string(),
                 some(r.open),
                 some(r.dr),
                 some(r.cr),
@@ -84,7 +84,7 @@ fn tb(y: &Year, books: &Books) -> Doc {
     out.push(total);
     let last = out.len() - 1;
     let head = ["Name as per books", "Mapping", "Opening", "Debit", "Credit", "Closing in the books", "Adj debit", "Adj credit", "Final closing", "Last year", "Cash flow class"];
-    d.blocks.push(table(&head, out, vec![15, 17, 8, 8, 8, 9, 8, 8, 9, 9, 7], (2..10).collect(), vec![last]));
+    d.blocks.push(table(&head, out, vec![14, 14, 9, 9, 9, 10, 9, 9, 10, 10, 7], (2..10).collect(), vec![last]));
     d
 }
 

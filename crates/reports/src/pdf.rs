@@ -1,4 +1,4 @@
-//! Writes a report as a PDF from the same blocks as the Word file. The type is Liberation Sans, which has the widths of
+//! Writes a report as a PDF from the same blocks as the Word file. The type is Arimo, which has the widths of
 //! Arial, may be given away with the program and holds the rupee sign.
 use crate::doc::{Block, Doc, Style};
 use crate::GAP;
@@ -11,10 +11,10 @@ use krilla::text::{Font, TextDirection};
 use std::collections::HashMap;
 
 const FILES: [&[u8]; 4] = [
-    include_bytes!("../../../data/fonts/LiberationSans-Regular.ttf"),
-    include_bytes!("../../../data/fonts/LiberationSans-Bold.ttf"),
-    include_bytes!("../../../data/fonts/LiberationSans-Italic.ttf"),
-    include_bytes!("../../../data/fonts/LiberationSans-BoldItalic.ttf"),
+    include_bytes!("../../../data/fonts/Arimo-Regular.ttf"),
+    include_bytes!("../../../data/fonts/Arimo-Bold.ttf"),
+    include_bytes!("../../../data/fonts/Arimo-Italic.ttf"),
+    include_bytes!("../../../data/fonts/Arimo-BoldItalic.ttf"),
 ];
 const BODY: f32 = 12.0;
 const HEAD: f32 = 14.0;
@@ -197,7 +197,7 @@ impl Paper<'_> {
     }
 
     fn table(&mut self, head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize]) {
-        let size = match head.len() {
+        let mut size: f32 = match head.len() {
             0..=5 => 11.0,
             6..=8 => 9.0,
             9..=11 => 8.0,
@@ -206,6 +206,10 @@ impl Paper<'_> {
         let whole = widths.iter().sum::<u32>().max(1) as f32;
         let w: Vec<f32> = widths.iter().map(|x| *x as f32 * self.wide() / whole).collect();
         let faces = self.faces;
+        // A figure is never broken over two lines. The whole table gets smaller letters instead.
+        let tight = rows.iter().flat_map(|r| figures.iter().filter_map(|i| Some((r.get(*i)?, w.get(*i)?)))).filter(|(t, _)| !t.contains(' '));
+        let need = tight.map(|(t, w)| faces.width(1, size, t) / (w - 2.0 * PAD - 0.5)).fold(1.0, f32::max);
+        size = (size / need).max(5.0);
         let cells = |r: &[String], strong: bool| -> Vec<Lines> { r.iter().zip(&w).map(|(t, w)| wrap(faces, t, size, w - 2.0 * PAD, strong, false)).collect() };
         let tall = |c: &[Lines]| c.iter().map(Vec::len).max().unwrap_or(1) as f32 * size * LEADING + PAD;
         let top = cells(head, true);

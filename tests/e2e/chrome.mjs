@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
 export const wait = ms => new Promise(r => setTimeout(r, ms));
-export async function open(url, { width = 1440, height = 900, port = 9333, downloads } = {}) {
+export async function open(url, { width = 1440, height = 900, port = +process.env.CHROME_PORT || 9333, downloads } = {}) {
   const own = process.env.ATTACH;
   if (own) port = own;
   const dir = mkdtempSync(join(tmpdir(), 'fs-chrome-'));

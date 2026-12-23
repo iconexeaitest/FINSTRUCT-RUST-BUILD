@@ -117,7 +117,7 @@ try {
   // The reviewer posts, returns, signs.
   await signIn(...CHECKER); await shot('home-reviewer', 'The home dashboard as the reviewer sees it.');
   await goTo('S1'); await shot('settings', 'Settings: units, rounding and how figures look. The reviewer changes them.');
-  for (const [t, n, text] of [['Checks', 'settings-tolerance', 'How far a trial balance may be out before it is refused: nil to ₹ 3. Below it, what a blank placeholder does to signing.'], ['AI corner', 'settings-ai', 'The AI corner. Off until the reviewer turns it on, and it only suggests.'], ['Office', 'settings-office', 'Sign-out time, backups and the firm printed under the statements.']]) { await tab(t); await shot(n, text); }
+  for (const [t, n, text] of [['Checks', 'settings-checks', 'What a blank placeholder does to signing.'], ['AI corner', 'settings-ai', 'The AI corner. Off until the reviewer turns it on, and it only suggests.'], ['Office', 'settings-office', 'Sign-out time, backups and the firm printed under the statements.']]) { await tab(t); await shot(n, text); }
   await goTo('H1');
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
   await goTo('M2'); await shot('post', 'The reviewer checks the draft entry.');
@@ -173,7 +173,7 @@ try {
   await goTo('G2'); await click('.btn', 'Sign and lock'); await click('.dlg .btn.pri'); await said('Signed');
   await tab('Audit trail'); await until('S.trail'); await wait(200); await shot('audit-trail', 'The audit trail. Each row carries the fingerprint of the row before it.');
   await tab('Checks'); await shot('locked', 'The year is signed and locked.');
-  await click('.btn', 'Export final'); await wait(1500);
+  await click('.btn', 'Save final'); await wait(1500);
   if (!readdirSync(join(out, 'files')).some(f => f.endsWith('.xlsx') && statSync(join(out, 'files', f)).size > 20000)) throw new Error('The workbook was not saved');
   await is("api('do/entry_post',{year:S.y.id,id:1}).then(()=>'done',e=>e.message)", 'This year is locked. The reviewer can unlock it with a reason', 'a locked year refuses changes');
   await click('.btn', 'Unlock'); await type('.dlg [name=reason]', 'Checking that a year can be opened again'); await click('.dlg .btn.pri'); await said('Unlocked');
