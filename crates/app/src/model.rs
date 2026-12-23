@@ -6,7 +6,11 @@ use crate::{branches, files, intake, policies, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{
-    books::Moves, build, cashflow, checks, facts, money::show, tb::Hint, wtb, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
+    books::{entry_only, Moves},
+    build, cashflow, checks, facts,
+    money::show,
+    tb::Hint,
+    wtb, Books, Category, Entry, EntryLine, Format, Ledger, Master, Pack, Paise, Reclass, Unit,
 };
 use rusqlite::{Connection, OptionalExtension};
 use serde::Serialize;
@@ -515,6 +519,12 @@ impl Year {
         None
     }
 
+    /// The name of a ledger by its id: from the trial balance, or one that only our entries hold.
+    pub fn held(&self, id: i64) -> Option<&str> {
+        let made = self.entries.iter().flat_map(|e| &e.lines).filter(|x| entry_only(&x.name, &x.code) == id).map(|x| x.name.as_str());
+        self.ledgers.iter().filter(|l| l.id == id).map(|l| l.name.as_str()).chain(made).next()
+    }
+
     fn last_stage(&self, books: &Books) -> Stage {
         let s = |key, next: String, with, screen| Stage { key, next, with, screen };
         let wrong = books.wrong_side();
@@ -677,8 +687,11 @@ impl Year {
                 .iter()
                 .filter_map(|(k, v)| {
                     let id: i64 = k.strip_prefix("net:")?.parse().ok()?;
-                    let l = self.ledgers.iter().find(|l| l.id == id)?;
-                    Some(json!({"id": id, "name": l.name, "cy": l.cy, "reason": v}))
+                    let name = self.held(id)?;
+                    let from_tb: i64 = self.ledgers.iter().filter(|l| l.id == id).map(|l| l.cy).sum();
+                    let code = self.ledgers.iter().find(|l| l.id == id).and_then(|l| l.code.clone());
+                    let posted = books.entries.iter().flat_map(|e| &e.lines).filter(|x| entry_only(&x.name, &x.code) == id || (x.name == name && Some(&x.code) == code.as_ref()));
+                    Some(json!({"id": id, "name": name, "cy": from_tb + posted.map(|x| x.cy).sum::<i64>(), "reason": v}))
                 })
                 .collect();
             let done = work::run(&books, self, work::list(c, self.id)?);

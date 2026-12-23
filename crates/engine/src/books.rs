@@ -2,7 +2,7 @@
 use crate::master::{Category, Format, Master};
 use crate::money::{div_round, show, Paise, Unit};
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 /// A trial balance ledger whose head a person has confirmed.
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -198,18 +198,35 @@ impl Books {
     pub fn amount_fact(&self, key: &str) -> Option<Paise> {
         self.facts.get(key)?.parse().ok()
     }
-    /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared.
-    pub fn wrong_side(&self) -> Vec<&Ledger> {
+    /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
+    /// an entry made is among them, with nothing from the trial balance and an id of its own.
+    pub fn wrong_side(&self) -> Vec<Ledger> {
         let master = Master::of(self.format);
+        let mut posted: BTreeMap<(&str, &str), Paise> = BTreeMap::new();
+        for x in self.entries.iter().flat_map(|e| &e.lines) {
+            *posted.entry((&x.name, &x.code)).or_default() += x.cy;
+        }
+        let known: BTreeSet<(&str, &str)> = self.ledgers.iter().map(|l| (l.name.as_str(), l.code.as_str())).collect();
+        let made = posted.keys().filter(|k| !known.contains(*k)).map(|(name, code)| Ledger {
+            id: entry_only(name, code),
+            name: (*name).into(),
+            code: (*code).into(),
+            category: None,
+            flow: None,
+            cy: 0,
+            py: 0,
+            moves: Moves::default(),
+        });
         self.ledgers
             .iter()
+            .cloned()
+            .chain(made)
             .filter(|l| {
                 let Some(m) = master.get(&l.code) else { return false };
                 if m.signed || self.facts.contains_key(&format!("net:{}", l.id)) {
                     return false;
                 }
-                let cleared: Paise = self.entries.iter().flat_map(|e| &e.lines).filter(|x| x.code == l.code && x.name == l.name).map(|x| x.cy).sum();
-                let left = l.cy + cleared;
+                let left = l.cy + posted.get(&(l.name.as_str(), l.code.as_str())).copied().unwrap_or(0);
                 if m.is_debit() {
                     left < 0
                 } else {
@@ -218,6 +235,12 @@ impl Books {
             })
             .collect()
     }
+}
+
+/// The id of a ledger that only our entries hold: below zero, always the same, and small enough for a screen.
+pub fn entry_only(name: &str, code: &str) -> i64 {
+    let h = name.bytes().chain([0]).chain(code.bytes()).fold(0xcbf2_9ce4_8422_2325_u64, |h, b| (h ^ u64::from(b)).wrapping_mul(0x0100_0000_01b3));
+    -((h >> 12) as i64) - 1
 }
 
 #[cfg(test)]

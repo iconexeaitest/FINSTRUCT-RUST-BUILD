@@ -13,7 +13,7 @@ const p = await open(address, { downloads: join(out, 'files') });
 const { js, click, type, until } = p;
 const stages = [];
 // A name in a table, or in a box of a table, is never cut.
-const CUT = "[...document.querySelectorAll('td:not(.num),td input:not(.num)')].filter(e=>e.offsetParent&&!e.closest('.match')&&e.scrollWidth>e.clientWidth+1&&!e.querySelector('input,select,button')).map(e=>(e.value||e.textContent).trim()).filter(Boolean).slice(0,5)";
+const CUT = "[...document.querySelectorAll('td:not(.num),td input:not(.num)')].filter(e=>e.offsetParent&&!e.closest('.before')&&e.scrollWidth>e.clientWidth+1&&!e.querySelector('input,select,button')).map(e=>(e.value||e.textContent).trim()).filter(Boolean).slice(0,5)";
 const shot = async (name, text) => {
   const file = `${String(stages.length + 1).padStart(2, '0')}-${name}.png`;
   await js("document.querySelectorAll('.toast').forEach(t=>t.remove())"); await p.shot(join(out, file));

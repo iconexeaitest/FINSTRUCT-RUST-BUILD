@@ -145,7 +145,7 @@ const noEdit = () => S.y?.locked ? 'The year is locked' : preparer() ? '' : 'Onl
 function table(cols, rows, foot = '') {
   const c = cols.map(([, w, , fo]) => `<col${w ? ` style="width:${w}px"` : ''}${fo ? ' class="fo"' : ''}>`).join('');
   const h = cols.map(([t, , k, fo]) => `<th class="${k || ''}${fo ? ' fo' : ''}">${esc(t)}</th>`).join('');
-  return `<table style="width:100%"><colgroup>${c}</colgroup><thead><tr>${h}</tr></thead><tbody>${rows.join('') || `<tr class="none"><td colspan="${cols.length}" style="color:var(--ink2)">Nothing here</td></tr>`}</tbody>${foot}</table>`;
+  return `<table style="width:100%"><colgroup>${c}</colgroup><thead><tr>${h}</tr></thead><tbody>${rows.join('') || `<tr class="none"><td colspan="${cols.filter(c => !c[3]).length}" style="color:var(--ink2)">Nothing here</td></tr>`}</tbody>${foot}</table>`;
 }
 const gridWrap = (title, html, note = '', cls = '') => `<div class="gridwrap fp" data-full="${esc(title)}"><div class="grid ${cls}">${html}</div><div class="fitnote"><span>${note}</span></div>${fullBtn}</div>`;
 

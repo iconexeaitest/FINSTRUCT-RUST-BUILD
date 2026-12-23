@@ -906,18 +906,19 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         }
         "keep_side" => {
             let y = load(c, id)?;
-            let l = &y.ledgers[ledger(&y, b["id"].as_i64().unwrap_or(0))?];
-            let key = format!("net:{}", l.id);
+            let which = b["id"].as_i64().unwrap_or(0);
+            let l = y.held(which).ok_or("That ledger is not in this year")?;
+            let key = format!("net:{which}");
             if b["undo"].as_bool().unwrap_or(false) {
                 c.execute("DELETE FROM facts WHERE year=?1 AND key=?2", params![id, key]).map_err(dberr)?;
-                log("Wrong side reopened", format!("\"{}\"", l.name))?;
+                log("Wrong side reopened", format!("\"{l}\""))?;
             } else {
-                if !y.books().wrong_side().iter().any(|w| w.id == l.id) {
+                if !y.books().wrong_side().iter().any(|w| w.id == which) {
                     return Err("That ledger is not on the wrong side".into());
                 }
                 let reason = text(b, "reason", "A reason", 500)?;
                 c.execute("INSERT OR REPLACE INTO facts(year,key,value,by_whom,at) VALUES(?1,?2,?3,?4,?5)", params![id, key, reason, u.name, now()]).map_err(dberr)?;
-                log("Wrong side kept", format!("\"{}\": {reason}", l.name))?;
+                log("Wrong side kept", format!("\"{l}\": {reason}"))?;
             }
             touch(c, id)?;
             Ok(json!({}))

@@ -505,4 +505,14 @@ async fn a_wrong_side_made_by_an_entry_shows_its_balance() {
     o.act(&o.checker, "entry_post", json!({"year": y, "id": e})).await.unwrap();
     let w = o.year(y).await["wrong_side"].clone();
     assert_eq!((w[0]["name"].clone(), w[0]["cy"].clone()), (json!("Customers"), json!(-3_000_000)), "{w}");
+    // A ledger that only the entry holds is no exception, and it can be kept with a reason.
+    let e = o.entry(y, json!({"narration": "Paid too early", "kind": "books", "lines": [{"name": "Audit fees payable", "code": "CO_EL031", "cy": 3000000}, {"name": "Cash in hand", "cy": -3000000}]})).await;
+    o.act(&o.checker, "entry_post", json!({"year": y, "id": e})).await.unwrap();
+    let find = |v: &Value| v.as_array().unwrap().iter().find(|w| w["name"] == "Audit fees payable").cloned();
+    let w = find(&o.year(y).await["wrong_side"]).unwrap();
+    assert_eq!(w["cy"], 3_000_000, "{w}");
+    o.act(&o.maker, "keep_side", json!({"year": y, "id": w["id"], "reason": "Set off next month"})).await.unwrap();
+    let now = o.year(y).await;
+    assert!(find(&now["wrong_side"]).is_none());
+    assert_eq!(find(&now["kept"]).unwrap()["cy"], 3_000_000);
 }

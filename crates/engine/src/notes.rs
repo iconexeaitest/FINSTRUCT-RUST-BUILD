@@ -510,7 +510,8 @@ pub(crate) fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading
         put(&mut m, &gross, RowKind::Subtotal, &format!("As at 31 March {end}"), &|m, c| m.known(&gross, c, balance(&[c], 2 - n, 1)), None);
         for c in &classes {
             let t = vec![m.at(&before, &c.code, 1), m.at(&add, &c.code, 1), m.at(&less, &c.code, -1), m.at(&gross, &c.code, -1)];
-            m.tie(&format!("{}: the movement does not come to the balance at 31 March {end}", c.sub_heading), t);
+            let hint = "If the books keep the asset at its written down value, draft an entry on M2 that shows cost and accumulated depreciation apart";
+            m.tie(&format!("{}: the movement does not come to the balance at 31 March {end}. {hint}", c.sub_heading), t);
         }
     }
     m.head(if id == "intangible" { "Accumulated amortisation" } else { "Accumulated depreciation" });
