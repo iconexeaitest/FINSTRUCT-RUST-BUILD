@@ -1,5 +1,6 @@
 //! The built-in agents. An agent gets data in and returns a proposal: no database handle, no session, no clock.
 //! The same trial balance, rules and history always give the same run record.
+pub mod answer;
 mod finish;
 mod guardrail;
 mod hints;

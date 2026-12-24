@@ -1,5 +1,6 @@
 //! The local web server: sign-in, the read routes and one write route.
 use crate::actions::{act, guard, outside, Pending, User};
+use crate::assist;
 use crate::db::{self, audit};
 use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::out;
@@ -122,10 +123,12 @@ fn bad(e: impl Into<String>) -> Fail {
     Fail(StatusCode::BAD_REQUEST, e.into())
 }
 
+include!(concat!(env!("OUT_DIR"), "/help.rs"));
+
 macro_rules! ui {
     ($($path:literal => $kind:literal),* $(,)?) => {
         fn ui_file(path: &str) -> Option<(&'static str, &'static [u8])> {
-            match path { $($path => Some(($kind, include_bytes!(concat!("../../../ui/", $path)))),)* _ => None }
+            match path { $($path => Some(($kind, include_bytes!(concat!("../../../ui/", $path)))),)* _ => HELP.iter().find(|h| h.0 == path).map(|h| ("image/webp", h.1)) }
         }
     };
 }
@@ -135,7 +138,7 @@ ui! {
     "screens/N1.js" => "text/javascript", "screens/F1.js" => "text/javascript", "screens/F2.js" => "text/javascript", "screens/F3.js" => "text/javascript", "screens/F4.js" => "text/javascript",
     "screens/C3.js" => "text/javascript", "screens/W1.js" => "text/javascript", "screens/W2.js" => "text/javascript", "screens/N2.js" => "text/javascript", "screens/F5.js" => "text/javascript", "screens/O1.js" => "text/javascript",
     "screens/R1.js" => "text/javascript", "screens/R2.js" => "text/javascript", "screens/L1.js" => "text/javascript",
-    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "sample.js" => "text/javascript",
+    "screens/G1.js" => "text/javascript", "screens/G2.js" => "text/javascript", "screens/S1.js" => "text/javascript", "screens/T1.js" => "text/javascript", "screens/H2.js" => "text/javascript", "sample.js" => "text/javascript",
     "fonts/Montserrat-var.woff2" => "font/woff2", "fonts/Ubuntu-400.woff2" => "font/woff2", "fonts/Ubuntu-500.woff2" => "font/woff2", "fonts/Ubuntu-700.woff2" => "font/woff2", "fonts/UbuntuMono-400.woff2" => "font/woff2", "fonts/UbuntuMono-700.woff2" => "font/woff2",
 }
 
@@ -159,6 +162,8 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/paper/{id}/{paper}", get(paper))
         .route("/api/reports/{id}", get(reports_of))
         .route("/api/library", get(library))
+        .route("/api/help", get(help))
+        .route("/api/ask", post(ask))
         .route("/api/official", post(official))
         .route("/api/run/{id}", get(run_record))
         .route("/api/template", get(template))
@@ -532,6 +537,22 @@ async fn reports_of(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<
 async fn library(State(app): S, h: HeaderMap) -> Result<Json<&'static [study::Entry]>, Fail> {
     user(&app, &h)?;
     Ok(Json(study::entries()))
+}
+
+async fn help(State(app): S, h: HeaderMap) -> Result<Json<&'static assist::Help>, Fail> {
+    user(&app, &h)?;
+    Ok(Json(assist::help()))
+}
+
+/// The assistant reads and answers. It has no way to change anything.
+async fn ask(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let y = b["year"].as_i64().map(|id| load(&c, id)).transpose().map_err(bad)?;
+        assist::ask(&c, y.as_ref(), b["question"].as_str().unwrap_or(""), &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner)).map(Json).map_err(bad)
+    })
+    .await
 }
 
 /// The address comes from the library, never from the page, so nothing else can be opened this way.

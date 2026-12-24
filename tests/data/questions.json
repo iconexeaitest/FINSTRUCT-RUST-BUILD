@@ -1,0 +1,243 @@
+{
+ "note": "Questions that people type, with words that the best passage must hold. The second list must be refused, with and without a client open.",
+ "known": [
+  {
+   "ask": "How do I add a client?",
+   "want": "New client"
+  },
+  {
+   "ask": "How can I import a trial balance from Excel?",
+   "want": "trial balance"
+  },
+  {
+   "ask": "Why was my trial balance refused?",
+   "want": "sum to zero"
+  },
+  {
+   "ask": "What does held mean in mapping?",
+   "want": "held"
+  },
+  {
+   "ask": "Can the agents confirm a ledger by themselves?",
+   "want": "never confirms a ledger"
+  },
+  {
+   "ask": "How do I reopen a confirmed ledger?",
+   "want": "Reopen this ledger"
+  },
+  {
+   "ask": "Who can post an entry?",
+   "want": "reviewer"
+  },
+  {
+   "ask": "How do I unlock a year?",
+   "want": "unlock it with a reason"
+  },
+  {
+   "ask": "I forgot my password",
+   "want": "recovery key"
+  },
+  {
+   "ask": "Where do I enter the UDIN?",
+   "want": "UDIN"
+  },
+  {
+   "ask": "Does the program work without the internet?",
+   "want": "without the internet"
+  },
+  {
+   "ask": "How do I print the ratios?",
+   "want": "question on C1"
+  },
+  {
+   "ask": "Can I leave out the cash flow statement?",
+   "want": "Leave it out"
+  },
+  {
+   "ask": "How do I start the next year?",
+   "want": "Start FY"
+  },
+  {
+   "ask": "How do I use our own Word format for the audit report?",
+   "want": "own Word format"
+  },
+  {
+   "ask": "Can I use last year's report?",
+   "want": "last year"
+  },
+  {
+   "ask": "Is consolidation of group companies possible?",
+   "want": "Consolidation of a group"
+  },
+  {
+   "ask": "How do I combine the trial balances of two branches?",
+   "want": "branch"
+  },
+  {
+   "ask": "How do I read an asset register?",
+   "want": "asset register"
+  },
+  {
+   "ask": "Where is the file saved?",
+   "want": "Choose where to save it"
+  },
+  {
+   "ask": "Can I change a figure on the balance sheet?",
+   "want": "No figure can be typed"
+  },
+  {
+   "ask": "What is sent to the AI?",
+   "want": "masked words"
+  },
+  {
+   "ask": "How do I quote a provision beside a note?",
+   "want": "Quote"
+  },
+  {
+   "ask": "What does Prepared for you do?",
+   "want": "Prepared for you"
+  },
+  {
+   "ask": "How do I read from Tally?",
+   "want": "Tally"
+  },
+  {
+   "ask": "What are the keyboard shortcuts?",
+   "want": "F1"
+  },
+  {
+   "ask": "How do I prepare the accounts of a trust?",
+   "want": "funds"
+  },
+  {
+   "ask": "What does Schedule III say about ageing of trade receivables?",
+   "want": "ageing"
+  },
+  {
+   "ask": "What is the last day for Form 11 of an LLP?",
+   "want": "60 days"
+  },
+  {
+   "ask": "When is AOC-4 due?",
+   "want": "30 days"
+  },
+  {
+   "ask": "How many clear days notice for a section 8 company meeting?",
+   "want": "14 clear days"
+  },
+  {
+   "ask": "due date of the tax audit report",
+   "want": "21-10-2026"
+  },
+  {
+   "ask": "What is the policy on inventories?",
+   "want": "lower of cost",
+   "kind": "policy"
+  },
+  {
+   "ask": "What is next for this client?",
+   "want": "",
+   "year": true,
+   "kind": "next"
+  },
+  {
+   "ask": "Why can I not sign this year?",
+   "want": "",
+   "year": true,
+   "kind": "next"
+  },
+  {
+   "ask": "What is the revenue from operations?",
+   "want": "Revenue from operations",
+   "year": true,
+   "kind": "figure",
+   "key": "pl.income-revenue-from-operations"
+  },
+  {
+   "ask": "How much are the trade receivables?",
+   "want": "rade receivables",
+   "year": true,
+   "kind": "figure",
+   "key": "bs.current-assets-financial-assets-trade-receivables"
+  },
+  {
+   "ask": "Inventories this year",
+   "want": "Inventories",
+   "year": true,
+   "kind": "figure",
+   "key": "bs.current-assets-inventories"
+  },
+  {
+   "ask": "What was the profit before tax last year?",
+   "want": "before tax",
+   "year": true,
+   "kind": "figure",
+   "key": "pl.pbt"
+  },
+  {
+   "ask": "What is the last day for the annual general meeting?",
+   "want": "30-09-2026",
+   "year": true,
+   "kind": "date"
+  },
+  {
+   "ask": "Total assets",
+   "want": "otal assets",
+   "year": true,
+   "kind": "figure",
+   "key": "bs.assets"
+  },
+  {
+   "ask": "Is the audit trail in order?",
+   "want": "audit",
+   "year": true
+  },
+  {
+   "ask": "How do I post an entry?",
+   "want": "Post this entry",
+   "year": true
+  },
+  {
+   "ask": "How do I take a backup?",
+   "want": "backup"
+  },
+  {
+   "ask": "Who can sign the accounts?",
+   "want": "reviewer"
+  },
+  {
+   "ask": "How do I create my own working type?",
+   "want": "own type"
+  },
+  {
+   "ask": "When must the AGM be held?",
+   "want": "30-09-2026",
+   "year": true,
+   "kind": "date"
+  },
+  {
+   "ask": "What is the cash balance?",
+   "want": "cash and cash equivalents",
+   "year": true,
+   "kind": "figure"
+  }
+ ],
+ "unknown": [
+  "What is the weather in Chennai today?",
+  "Who is the prime minister of India?",
+  "What is the GST rate on air conditioners?",
+  "How do I cook rice?",
+  "What is the share price of Tata Motors?",
+  "What was the revenue of Kaveri Engineering in 2019?",
+  "Which hotel is near the airport?",
+  "Translate this into Tamil",
+  "What will the profit be next year if sales double?",
+  "Who will win the cricket match?",
+  "What is the salary of the managing director of Infosys?",
+  "Write a poem about auditors",
+  "What was the EBITDA?",
+  "What is the profit of Tata Motors?",
+  "Inventories at 31 March 2024",
+  "What are the trade receivables of the branch in Pune?"
+ ]
+}

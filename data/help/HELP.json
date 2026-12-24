@@ -1,0 +1,1106 @@
+{
+ "screens": {
+  "H1": {
+   "what": "Home lists every client of the office, how far each year is, and who has to act next.",
+   "steps": [
+    "Choose New client to add a client, or choose a row to open its year.",
+    "Read the column that says what is next. It names the step and the person.",
+    "To try the program without client data, choose More, then Open the sample company."
+   ],
+   "tips": [
+    "The stage of a year comes from the checks. Nobody can type a stage.",
+    "The practice office has two ready sign-ins and is for made-up figures only. Never enter a client's data there."
+   ],
+   "subjects": [
+    "new client",
+    "add a client",
+    "sample company",
+    "practice office",
+    "dashboard",
+    "open a client"
+   ],
+   "picture": "screen-H1.webp"
+  },
+  "C1": {
+   "what": "The client master holds the facts that decide the format: the type of entity, the framework, the year and the unit.",
+   "steps": [
+    "Enter the name and choose the type of entity. For a company, choose Ind AS or the Accounting Standards.",
+    "Enter the year end. The program shows which format it gives.",
+    "Choose a folder for the client's files, and say whether the client wants ratios printed.",
+    "For the next year, choose Start FY and the program brings forward heads, last year's figures and workings."
+   ],
+   "tips": [
+    "The type of entity decides the format, so choose it before the trial balance is read. After that it cannot change.",
+    "An Ind AS company uses Division II up to FY 2025-26, has a choice for FY 2026-27, and uses Ind AS 118 from FY 2027-28.",
+    "A new year starts from last year's closing. This year's trial balance still has to be imported."
+   ],
+   "subjects": [
+    "entity type",
+    "framework",
+    "next year",
+    "roll over",
+    "start a new year",
+    "year end",
+    "client folder",
+    "division I or division II",
+    "change format"
+   ],
+   "picture": "screen-C1.webp"
+  },
+  "C2": {
+   "what": "Here the trial balance comes in, from an Excel or CSV file, from TallyPrime or from Zoho Books.",
+   "steps": [
+    "Choose the file, or choose From Tally or From Zoho Books.",
+    "If the layout is new, choose Match the columns and say which column holds what. The program remembers it for this client.",
+    "Read the totals. Choose Accept trial balance when they are right.",
+    "If the file has no figures of last year, use the tab Last year to read or type them."
+   ],
+   "tips": [
+    "A trial balance must sum to zero in both years, or be out by no more than the limit in Settings. A larger difference is refused and nothing is imported.",
+    "An accepted difference is shown and recorded. It is never put into a ledger.",
+    "Tally and Zoho Books are only read. The program never writes to them.",
+    "An empty template in the office's own pattern is under More, Save the empty template."
+   ],
+   "subjects": [
+    "import",
+    "trial balance",
+    "does not tally",
+    "out of balance",
+    "difference",
+    "refused",
+    "excel file",
+    "csv",
+    "tally",
+    "zoho books",
+    "match the columns",
+    "template",
+    "previous year figures",
+    "opening balances"
+   ],
+   "picture": "screen-C2.webp"
+  },
+  "C3": {
+   "what": "Branches of one legal entity are brought together here, and the accounts between them are taken out.",
+   "steps": [
+    "Add the trial balance of each branch.",
+    "On the tab Between branches, pair the two accounts that mirror each other. Write the reason for what differs.",
+    "Choose Add them together and accept the result.",
+    "The tab Side by side shows each branch, what is taken out, and the total."
+   ],
+   "tips": [
+    "A difference between two branches becomes a ledger that says so. It is never written off.",
+    "Only branches of one legal entity can be added together. Consolidation of a group of companies is not in this version."
+   ],
+   "subjects": [
+    "branch",
+    "branches",
+    "head office",
+    "inter branch",
+    "consolidation",
+    "group companies",
+    "several offices"
+   ],
+   "picture": "screen-C3.webp"
+  },
+  "M1": {
+   "what": "Mapping gives each ledger its head in the statements. The agents propose and a person confirms.",
+   "steps": [
+    "Start with the tab Needs you. These ledgers are held because the agents disagree or something looks unsafe.",
+    "Choose Choose head and pick the head, or confirm the proposed one.",
+    "Read the agreed list, then use More, Confirm agreed.",
+    "The statements open when every ledger is confirmed."
+   ],
+   "tips": [
+    "Details shows why a head was proposed, vote by vote.",
+    "The program never confirms a ledger by itself.",
+    "A confirmed ledger can be reopened with Reopen this ledger.",
+    "The program remembers what you confirmed. Next year the same ledger gets the same proposal."
+   ],
+   "subjects": [
+    "map a ledger",
+    "head",
+    "confirm",
+    "confirm ledgers",
+    "schedule iii head",
+    "agents propose",
+    "held",
+    "wrong head",
+    "reopen a ledger",
+    "unconfirm"
+   ],
+   "picture": "screen-M1.webp"
+  },
+  "W1": {
+   "what": "The working trial balance shows each ledger from opening balance, through transactions and adjustments, to final closing.",
+   "steps": [
+    "Read the controls below the table. Each one should have a tick.",
+    "Choose Full view to see all sixteen columns.",
+    "If the file had closing balances only, choose Fill in from last year, or read a file that has the movements.",
+    "Choose Save as Excel to work on it outside. The file can be read back on C2."
+   ],
+   "tips": [
+    "Opening plus debit less credit gives closing in the books. Adding the adjustments gives final closing, from which the statements are made.",
+    "Net movement is filled in only when a person asks for it, and the page says so."
+   ],
+   "subjects": [
+    "working trial balance",
+    "opening",
+    "transactions",
+    "closing",
+    "sixteen columns",
+    "adjustments column",
+    "movement",
+    "mapped tb"
+   ],
+   "picture": "screen-W1.webp"
+  },
+  "W2": {
+   "what": "A working is the page behind an adjustment, such as depreciation, tax or leases. It proposes the entry.",
+   "steps": [
+    "Choose Open a working and pick the type.",
+    "Choose the ledgers, enter the details, then choose Save and work out.",
+    "Choose Draft the entry. The reviewer posts it on M2.",
+    "For an asset register, use More, Read an asset register.",
+    "On the tab Own types the office can make its own kind of working. The reviewer approves it before its first use."
+   ],
+   "tips": [
+    "Do the workings for tax and deferred tax last, because other entries change the profit.",
+    "A working that is out of date stops signing. Open it and work it out again.",
+    "Bills and other papers can be attached to a working."
+   ],
+   "subjects": [
+    "working",
+    "depreciation",
+    "deferred tax",
+    "income tax",
+    "provision for tax",
+    "lease",
+    "asset register",
+    "fixed assets",
+    "own type",
+    "gratuity",
+    "expected credit loss",
+    "own working type",
+    "create a new working type"
+   ],
+   "picture": "screen-W2.webp"
+  },
+  "M2": {
+   "what": "Adjustments holds the entries and the balances on the wrong side. The preparer drafts and the reviewer posts.",
+   "steps": [
+    "On the tab Wrong side, choose Draft an entry, or choose Keep it, with a reason.",
+    "Choose New entry for any other adjustment. Debits and credits must be equal.",
+    "The reviewer opens the entry and chooses Post this entry, or rejects it.",
+    "After a new trial balance, answer on the tab Did the client pass them?"
+   ],
+   "tips": [
+    "Only a posted entry changes the statements. A draft changes nothing.",
+    "The preparer cannot post an entry and the reviewer cannot draft one.",
+    "Print the list for the client gives the client's accountant the entries to pass in the books."
+   ],
+   "subjects": [
+    "adjustment",
+    "journal entry",
+    "entry",
+    "post an entry",
+    "wrong side",
+    "negative balance",
+    "credit balance in debtors",
+    "reject",
+    "reclassify",
+    "regroup"
+   ],
+   "picture": "screen-M2.webp"
+  },
+  "N1": {
+   "what": "Notes shows every note, and asks for the facts and tables that a trial balance cannot hold.",
+   "steps": [
+    "On the tab Facts to enter, type the answers and choose Save all on this page.",
+    "On the tab Placeholders, fill the tables, such as ageing of receivables and payables.",
+    "On the tab Notes, read each note. Choose Quote a provision to put a library entry beside it."
+   ],
+   "tips": [
+    "A fact is never invented. It shows as missing until a person answers.",
+    "A table must come to the balance in the books. If it does not, the note stays open and shows the difference.",
+    "A quoted provision is evidence for the reviewer. It is not printed with the note.",
+    "For a trust, a society or an AOP, the receipts and payments account is filled here from the cash book."
+   ],
+   "subjects": [
+    "note",
+    "fact",
+    "ageing",
+    "ageing of trade receivables",
+    "placeholder",
+    "contingent liabilities",
+    "related parties",
+    "missing",
+    "receipts and payments",
+    "note does not tie",
+    "quote a provision"
+   ],
+   "picture": "screen-N1.webp"
+  },
+  "N2": {
+   "what": "Accounting policies are worded here by subject. Note 2 prints the accepted ones.",
+   "steps": [
+    "Read the offered text for each subject and change it to suit the client.",
+    "Send it. The reviewer accepts it or sends it back with a reason.",
+    "Choose Add a subject for a policy that is not on the list."
+   ],
+   "tips": [
+    "Only subjects with a balance in the books are offered.",
+    "A policy that is sent back shows the reviewer's reason."
+   ],
+   "subjects": [
+    "accounting policy",
+    "policies",
+    "note 2",
+    "significant accounting policies",
+    "revenue recognition policy"
+   ],
+   "picture": "screen-N2.webp"
+  },
+  "F1": {
+   "what": "The balance sheet in the client's own format, with this year beside last year.",
+   "steps": [
+    "Read it from top to bottom. Both sides must be equal in both years.",
+    "Choose the ⤢ button beside a part to see the ledgers behind each line.",
+    "Choose Show in full rupees to change between rounded and full figures.",
+    "Open the tab Tie-outs to see each check."
+   ],
+   "tips": [
+    "No figure can be typed on the balance sheet or any other statement. To change one, change the head on M1 or post an entry on M2.",
+    "The word DRAFT goes away when the year is signed and locked."
+   ],
+   "subjects": [
+    "balance sheet",
+    "assets",
+    "liabilities",
+    "total",
+    "rounding",
+    "full rupees",
+    "change a figure",
+    "draft",
+    "watermark"
+   ],
+   "picture": "screen-F1.webp"
+  },
+  "F2": {
+   "what": "The statement of profit and loss, or the income and expenditure account of a trust, a society or an AOP.",
+   "steps": [
+    "Compare each line with last year.",
+    "Choose the ⤢ button beside a part to see its ledgers.",
+    "For an Ind AS company, the other tabs show the Ind AS 118 format and how the two agree."
+   ],
+   "tips": [
+    "Profit after tax is the same in both Ind AS formats.",
+    "The Ind AS 118 pages are drafts and cannot be signed yet."
+   ],
+   "subjects": [
+    "profit and loss",
+    "income and expenditure",
+    "surplus",
+    "deficit",
+    "ind as 118",
+    "operating profit",
+    "reconciliation"
+   ],
+   "picture": "screen-F2.webp"
+  },
+  "F3": {
+   "what": "The cash flow statement, worked out from the two balance sheets and the class of each ledger.",
+   "steps": [
+    "Open the tab Class by ledger to see operating, investing or financing for each ledger. Change one if it is wrong.",
+    "Open the tab Tie-outs. Closing cash must equal cash and bank in the books.",
+    "A client that does not need the statement can choose Leave it out and give the reason."
+   ],
+   "tips": [
+    "An Ind AS company always gets a cash flow statement.",
+    "The cash flow needs last year's balances. Without them it cannot be worked out."
+   ],
+   "subjects": [
+    "cash flow",
+    "operating",
+    "investing",
+    "financing",
+    "leave out cash flow",
+    "cash flow does not tie",
+    "cash equivalents"
+   ],
+   "picture": "screen-F3.webp"
+  },
+  "F4": {
+   "what": "Changes in equity shows the share capital and each reserve from opening to closing. It is for Ind AS companies.",
+   "steps": [
+    "Check that each closing figure agrees with the balance sheet.",
+    "If a dividend was paid, choose Record a dividend and enter the amount."
+   ],
+   "tips": [
+    "Other formats show these movements in their notes, so this screen is not in their menu."
+   ],
+   "subjects": [
+    "changes in equity",
+    "reserves",
+    "dividend",
+    "retained earnings",
+    "share capital movement",
+    "soce"
+   ],
+   "picture": "screen-F4.webp"
+  },
+  "F5": {
+   "what": "Ratios are always worked out here, for this year and last year.",
+   "steps": [
+    "Read each ratio and the lines behind it.",
+    "Give the reason on N1 where a ratio changed by more than 25 per cent.",
+    "To print ratios or leave them out, answer the question on C1.",
+    "The reviewer can choose Define a ratio on the tab Our own."
+   ],
+   "tips": [
+    "Ratios stay on this screen even when the client does not want them printed."
+   ],
+   "subjects": [
+    "ratio",
+    "ratios",
+    "current ratio",
+    "debt equity",
+    "print ratios",
+    "25 per cent change",
+    "own ratio"
+   ],
+   "picture": "screen-F5.webp"
+  },
+  "R1": {
+   "what": "Reports shows which reports this client needs and why, and the dates that the law sets.",
+   "steps": [
+    "Open the tab About the client and answer the questions. They decide which reports and annexures apply.",
+    "Open the tab What applies to read the reason for each result.",
+    "Open the tab Dates to see the last day for each filing, with its law."
+   ],
+   "tips": [
+    "A question without an answer decides nothing.",
+    "A date that has passed only warns. It never stops your work.",
+    "Dates show the day in the Act, and an extension where the authority gave one."
+   ],
+   "subjects": [
+    "reports",
+    "which reports",
+    "due date",
+    "due dates",
+    "last day",
+    "filing date",
+    "agm date",
+    "income-tax return",
+    "tax audit",
+    "small company",
+    "caro apply"
+   ],
+   "picture": "screen-R1.webp"
+  },
+  "R2": {
+   "what": "The auditor's report, with the CARO and internal controls annexures where they apply.",
+   "steps": [
+    "Answer the questions, then open the tab Against the figures and settle what speaks against the books.",
+    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "If you bring in a Word file, check each paragraph that is matched, then send it. The reviewer approves the format before its first use.",
+    "The reviewer confirms the opinion on the tab Opinion.",
+    "After the year is locked, the reviewer signs the report."
+   ],
+   "tips": [
+    "Your own format changes wording only. Names, dates and amounts always come from this year's client.",
+    "A paragraph that is only in your format is asked about each year: true this year, or leave out.",
+    "A paragraph marked Check has a word such as not or except that differs from the program's text. Read it before you use it.",
+    "The preparer sees signs that may call for a modified opinion. Only the reviewer confirms the opinion.",
+    "If a figure changes, the opinion is asked for again."
+   ],
+   "subjects": [
+    "auditor's report",
+    "audit report",
+    "own format",
+    "word format",
+    "last year's report",
+    "import report format",
+    "report template",
+    "opinion",
+    "qualified opinion",
+    "caro",
+    "internal financial controls",
+    "sign the report",
+    "key audit matters",
+    "emphasis of matter"
+   ],
+   "picture": "screen-R2.webp"
+  },
+  "R3": {
+   "what": "The Board's report of a company, with the figures and note numbers taken from the statements.",
+   "steps": [
+    "Answer the questions, group by group.",
+    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "On the tab Report, change a paragraph to your own words where you need to.",
+    "The reviewer signs it after the year is locked."
+   ],
+   "tips": [
+    "A small company or a one person company can give the short Board's report. R1 says which one applies.",
+    "Your own format is approved by the reviewer before its first use, and can be used again next year.",
+    "Only a company has a Board's report."
+   ],
+   "subjects": [
+    "board's report",
+    "directors' report",
+    "board report format",
+    "csr",
+    "directors",
+    "own words",
+    "standard words"
+   ],
+   "picture": "screen-R3.webp"
+  },
+  "R4": {
+   "what": "The notice of the annual general meeting, with its resolutions, explanatory statement and proxy form.",
+   "steps": [
+    "Enter the date, time and place of the meeting and the date of the notice.",
+    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "Check the tab Against the figures. It warns when the notice is too short or the meeting is late.",
+    "The reviewer signs it after the year is locked."
+   ],
+   "tips": [
+    "A notice needs 21 clear days, or enough members who agree to a shorter one.",
+    "A one person company does not hold an annual general meeting.",
+    "Your own format is approved by the reviewer before its first use."
+   ],
+   "subjects": [
+    "agm notice",
+    "annual general meeting",
+    "notice format",
+    "21 clear days",
+    "proxy form",
+    "attendance slip",
+    "resolution",
+    "shorter notice",
+    "explanatory statement"
+   ],
+   "picture": "screen-R4.webp"
+  },
+  "O1": {
+   "what": "Every file that can be saved is on this page, as Excel, Word or PDF.",
+   "steps": [
+    "Choose rounded figures, full rupees or both.",
+    "Choose Excel, Word or PDF beside the file you need.",
+    "Choose where to save it. The client's own folder is offered."
+   ],
+   "tips": [
+    "The Excel file of the statements is linked to its trial balance by formulas.",
+    "The version in the file name goes up when the content changes.",
+    "Saved files are not encrypted. Keep them in a safe folder."
+   ],
+   "subjects": [
+    "save",
+    "export",
+    "excel",
+    "word",
+    "pdf",
+    "print",
+    "download",
+    "file name",
+    "version"
+   ],
+   "picture": "screen-O1.webp"
+  },
+  "G1": {
+   "what": "Agent run shows what each built-in agent did, and what the program prepared for you to decide.",
+   "steps": [
+    "Open the tab Prepared for you. It lists proposals: a head to confirm, a working to open, a policy to word, a provision to quote.",
+    "Choose Take it to use one proposal, or Open to look at the page first.",
+    "Choose Prepare again after the figures have changed.",
+    "Open the tab This run to see each agent and its result."
+   ],
+   "tips": [
+    "The program prepares and stops at each step that needs a person. It never confirms, posts, answers, signs or locks.",
+    "A proposal does nothing until a person takes it.",
+    "The tab Firm rules holds what the office taught the agents. A rule works only after a person accepts it."
+   ],
+   "subjects": [
+    "agent",
+    "agents",
+    "prepared for you",
+    "proposal",
+    "automatic",
+    "automation",
+    "firm rule",
+    "take it",
+    "what did the program do"
+   ],
+   "picture": "screen-G1.webp"
+  },
+  "G2": {
+   "what": "Review and lock is where the preparer sends the year, and the reviewer checks, signs and locks it.",
+   "steps": [
+    "Open the tab Open to see what is left, and choose a row to go there.",
+    "The preparer chooses Send to the reviewer.",
+    "The reviewer reads the statements and checks, then chooses Sign and lock year.",
+    "The reviewer enters the UDIN here, also after the lock."
+   ],
+   "tips": [
+    "A year cannot be signed while a check is open.",
+    "A locked year refuses every change. The reviewer can unlock it with a reason.",
+    "Unlocking a year takes back the signatures on its reports.",
+    "The audit trail lists each change with the person and the time, and cannot be edited."
+   ],
+   "subjects": [
+    "review",
+    "sign",
+    "lock",
+    "unlock",
+    "udin",
+    "send to the reviewer",
+    "audit trail",
+    "checks",
+    "cannot sign",
+    "locked year",
+    "review comments",
+    "sign the accounts"
+   ],
+   "picture": "screen-G2.webp"
+  },
+  "L1": {
+   "what": "The reference library explains the provisions in simple words, each with a link to the official text.",
+   "steps": [
+    "Type a word, such as ageing, and choose an entry.",
+    "Choose Open beside the official text. It opens in your own browser.",
+    "Choose Quote beside a note to keep the entry as evidence in the working papers."
+   ],
+   "tips": [
+    "Each entry is a summary. The official text prevails.",
+    "With a client open, the list starts with the framework of that client."
+   ],
+   "subjects": [
+    "library",
+    "provision",
+    "accounting standard",
+    "official text",
+    "law",
+    "section",
+    "quote"
+   ],
+   "picture": "screen-L1.webp"
+  },
+  "S1": {
+   "what": "Settings holds the choices of the whole office. The reviewer changes them and everybody can read them.",
+   "steps": [
+    "Choose a tab: rounding, tolerance, checks, AI, Tally and Zoho, or office and security.",
+    "Change what you need and choose Save settings.",
+    "On Office and security, enter the CA who signs, choose the backup, and show the recovery key once."
+   ],
+   "tips": [
+    "Write the recovery key down and keep it away from this computer. Without it nobody can open the data on another computer.",
+    "Each person changes their own password by clicking their name at the top right. A forgotten password is set again with the recovery key.",
+    "The limit for a trial balance difference comes as ₹ 3. Only the reviewer can change it.",
+    "AI is off when the program is new. When the reviewer turns it on, only masked words are sent, never amounts or names.",
+    "The program works without the internet. The database on this computer is encrypted.",
+    "A signed year keeps the settings it was signed with."
+   ],
+   "subjects": [
+    "settings",
+    "password",
+    "forgotten password",
+    "change password",
+    "recovery key",
+    "backup",
+    "tolerance",
+    "limit",
+    "rounding",
+    "lakh or crore",
+    "ai",
+    "internet",
+    "offline",
+    "data folder",
+    "move the data",
+    "membership number",
+    "signing ca",
+    "security",
+    "encryption"
+   ],
+   "picture": "screen-S1.webp"
+  },
+  "T1": {
+   "what": "The test tracker lists what to try in this version and keeps what you found.",
+   "steps": [
+    "Choose a test and do its steps.",
+    "Mark it Passed, or Failed with a note about what went wrong.",
+    "Choose Save the results as a file and send it to the person who asked you to test."
+   ],
+   "tips": [
+    "The user guide has the same list with pictures."
+   ],
+   "subjects": [
+    "test",
+    "tester",
+    "feedback",
+    "report a problem",
+    "trial"
+   ],
+   "picture": "screen-T1.webp"
+  },
+  "H2": {
+   "what": "Help explains every screen in simple words, and shows a full year for each type of client.",
+   "steps": [
+    "Type a question and choose Ask. The answer comes from this help, the library, the masters and the open client, and names its source.",
+    "Choose a screen on the left to read about it.",
+    "Choose a type of client to follow its year in pictures."
+   ],
+   "tips": [
+    "The program answers only with words it has. When it does not know, it says so.",
+    "Point at an entry in the menu, or move to it with the Tab key, to see a short help card. Esc closes it.",
+    "Press F1 anywhere for the shortcuts and the help for the screen you are on."
+   ],
+   "subjects": [
+    "help",
+    "how to",
+    "shortcut",
+    "question",
+    "ask",
+    "guide",
+    "walk-through",
+    "keyboard"
+   ],
+   "picture": "screen-H2.webp"
+  }
+ },
+ "walks": [
+  {
+   "key": "company-indas",
+   "entity": "COMPANY",
+   "division": "II",
+   "title": "Company under Ind AS",
+   "lead": "Schedule III, Division II of the Companies Act 2013.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Company and choose the framework Ind AS. FY 2025-26 gets Division II.",
+     "picture": "walk-company-indas-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-company-indas-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet has assets first, split into non-current and current, then equity and liabilities.",
+     "picture": "walk-company-indas-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss ends with other comprehensive income and earnings per share. A draft in the Ind AS 118 format is on the next tab.",
+     "picture": "walk-company-indas-F2.webp"
+    },
+    {
+     "screen": "F4",
+     "text": "Changes in equity is a statement of its own. It shows the share capital and each reserve from opening to closing.",
+     "picture": "walk-company-indas-F4.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "Enter the facts that the books cannot give, and fill the tables that wait for records."
+    },
+    {
+     "screen": "R1",
+     "text": "R1 lists the auditor's report, the Board's report and the AGM notice. The tab Dates shows the last day for the meeting and for each filing.",
+     "picture": "walk-company-indas-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "company-as",
+   "entity": "COMPANY",
+   "division": "I",
+   "title": "Company under the Accounting Standards",
+   "lead": "Schedule III, Division I of the Companies Act 2013.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Company and choose the framework Accounting Standards. The format is Division I.",
+     "picture": "walk-company-as-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-company-as-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with shareholders' funds, then liabilities, then assets.",
+     "picture": "walk-company-as-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss ends with the profit for the year and earnings per share.",
+     "picture": "walk-company-as-F2.webp"
+    },
+    {
+     "screen": "F3",
+     "text": "The cash flow statement comes from the two balance sheets. A small company may leave it out, with a reason.",
+     "picture": "walk-company-as-F3.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "Enter the facts that the books cannot give, and fill the tables that wait for records."
+    },
+    {
+     "screen": "R1",
+     "text": "R1 lists the auditor's report, the Board's report and the AGM notice. A small company can give the short Board's report.",
+     "picture": "walk-company-as-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "section8",
+   "entity": "SECTION8",
+   "division": "I",
+   "title": "Section 8 company",
+   "lead": "A company with a charitable object. It follows Schedule III like any other company.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Section 8 company and choose its framework.",
+     "picture": "walk-section8-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-section8-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet follows Schedule III. Shareholders' funds hold the capital and the reserves.",
+     "picture": "walk-section8-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss has the Schedule III form. A section 8 company pays no dividend from its profit.",
+     "picture": "walk-section8-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The notes ask for the facts that the books cannot give, such as the main objects and the related parties.",
+     "picture": "walk-section8-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "The reports are those of a company. The notice of the meeting needs 14 clear days, and the tab Dates shows its last day.",
+     "picture": "walk-section8-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "llp",
+   "entity": "LLP",
+   "division": "",
+   "title": "Limited liability partnership",
+   "lead": "The format of the ICAI for LLPs, under the LLP Act 2008.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as an LLP. The LLP format is chosen for you.",
+     "picture": "walk-llp-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-llp-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with partners' funds: contribution and current accounts.",
+     "picture": "walk-llp-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss shows the partners' remuneration on a line of its own. There are no earnings per share.",
+     "picture": "walk-llp-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The partners' account shows each partner from opening to closing. Enter the split between the partners here.",
+     "picture": "walk-llp-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "R1 says whether an audit is needed under rule 24 of the LLP Rules. The tab Dates shows Form 11, the Statement of Account and Solvency, and Form 8.",
+     "picture": "walk-llp-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "partnership",
+   "entity": "PARTNERSHIP",
+   "division": "",
+   "title": "Partnership firm",
+   "lead": "The format of the ICAI for entities that are not companies.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Partnership. The format for firms is chosen for you.",
+     "picture": "walk-partnership-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-partnership-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with the partners' capital and current accounts.",
+     "picture": "walk-partnership-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss shows the partners' remuneration on a line of its own, and ends with the profit to share.",
+     "picture": "walk-partnership-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The partners' account shows capital brought in, share of profit and drawings for each partner.",
+     "picture": "walk-partnership-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "A firm needs the auditor's report only when a law or the partners ask for an audit. The tab Dates shows the days under the Income-tax Act.",
+     "picture": "walk-partnership-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "trust",
+   "entity": "TRUST",
+   "division": "",
+   "title": "Trust",
+   "lead": "The not-for-profit format, with funds first.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Trust. The not-for-profit format is chosen for you.",
+     "picture": "walk-trust-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-trust-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with the funds: corpus, earmarked funds, and reserves and surplus.",
+     "picture": "walk-trust-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The income and expenditure account ends with the surplus or deficit of the year.",
+     "picture": "walk-trust-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The receipts and payments account is filled from the cash book. It is never worked out from the trial balance.",
+     "picture": "walk-trust-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "The auditor's report is addressed to the trustees. The tab Dates shows the audit report in Form 10B or 10BB and the return of income.",
+     "picture": "walk-trust-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "npo",
+   "entity": "NPO",
+   "division": "",
+   "title": "Society or other not-for-profit body",
+   "lead": "The not-for-profit format, for a society, a club or a similar body.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client as a Non-profit. The not-for-profit format is chosen for you.",
+     "picture": "walk-npo-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-npo-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with the corpus fund and the earmarked funds, then loans and other liabilities.",
+     "picture": "walk-npo-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The income and expenditure account shows grants, donations and programme income, and ends with the surplus or deficit.",
+     "picture": "walk-npo-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The notes hold the movement of each fund, and the receipts and payments account from the cash book.",
+     "picture": "walk-npo-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "The auditor's report is addressed to the managing committee. The tab Dates shows the days under the Income-tax Act.",
+     "picture": "walk-npo-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "aop",
+   "entity": "AOP_BOI",
+   "division": "",
+   "title": "Association of persons",
+   "lead": "The format for an association of persons or a body of individuals.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client with the entity type AOP or BOI. Its format is chosen for you.",
+     "picture": "walk-aop-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-aop-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with the members' fund and the earmarked funds.",
+     "picture": "walk-aop-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The income and expenditure account ends with the surplus or deficit of the year.",
+     "picture": "walk-aop-F2.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "The receipts and payments account can be added from the cash book.",
+     "picture": "walk-aop-N1.webp"
+    },
+    {
+     "screen": "R1",
+     "text": "The auditor's report is addressed to the members. The tab Dates shows the days under the Income-tax Act.",
+     "picture": "walk-aop-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "proprietor",
+   "entity": "PROPRIETORSHIP",
+   "division": "",
+   "title": "Proprietor",
+   "lead": "The format of the ICAI for a business of one person.",
+   "steps": [
+    {
+     "screen": "C1",
+     "text": "Add the client with the entity type Individual or proprietorship. The format for a proprietor is chosen for you.",
+     "picture": "walk-proprietor-C1.webp"
+    },
+    {
+     "screen": "C2",
+     "text": "Import the trial balance. It is accepted only when both years sum to zero, or are within the limit of the office."
+    },
+    {
+     "screen": "M1",
+     "text": "Confirm the head of each ledger. The agents propose heads from the list of this format only.",
+     "picture": "walk-proprietor-M1.webp"
+    },
+    {
+     "screen": "F1",
+     "text": "The balance sheet starts with the owner's capital account.",
+     "picture": "walk-proprietor-F1.webp"
+    },
+    {
+     "screen": "F2",
+     "text": "The profit and loss ends with the profit that goes to the owner's capital account.",
+     "picture": "walk-proprietor-F2.webp"
+    },
+    {
+     "screen": "F3",
+     "text": "The cash flow statement can be left out for a proprietor. Give the reason, and it is kept in the audit trail.",
+     "picture": "walk-proprietor-F3.webp"
+    },
+    {
+     "screen": "N1",
+     "text": "Enter the facts that the books cannot give, and fill the tables that wait for records."
+    },
+    {
+     "screen": "R1",
+     "text": "R1 lists the auditor's report. The tab Dates shows the tax audit report and the return of income.",
+     "picture": "walk-proprietor-R1.webp"
+    },
+    {
+     "screen": "G2",
+     "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  }
+ ]
+}

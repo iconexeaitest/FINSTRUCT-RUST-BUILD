@@ -3,12 +3,12 @@
    A screen registers itself in SCREENS and returns what to show. It never works out a figure. */
 const SCREENS = {};
 const S = { state: null, y: null, screen: 'H1', tab: {}, sel: {}, tick: new Set(), side: false, find: '' };
-const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2', 'C3']], ['Working', ['M1', 'W1', 'W2', 'M2']], ['Statements', ['N1', 'N2', 'F1', 'F2', 'F3', 'F4', 'F5']], ['Reports', ['R1', 'R2', 'R3', 'R4', 'O1']], ['Control', ['G1', 'G2']], ['Library', ['L1']], ['Settings', ['S1']], ['Testing', ['T1']]];
+const RAIL = [['Office', ['H1']], ['Client', ['C1', 'C2', 'C3']], ['Working', ['M1', 'W1', 'W2', 'M2']], ['Statements', ['N1', 'N2', 'F1', 'F2', 'F3', 'F4', 'F5']], ['Reports', ['R1', 'R2', 'R3', 'R4', 'O1']], ['Control', ['G1', 'G2']], ['Library', ['L1']], ['Settings', ['S1']], ['Testing', ['T1']], ['Help', ['H2']]];
 /* Changes in equity is a statement of its own under Ind AS only. Elsewhere the capital and reserves notes hold it.
    Only a company has a Board's report and an annual general meeting. */
 const screens = () => RAIL.flatMap(r => r[1]).filter(r => !S.y || (r === 'F4' ? S.y.kind === 'div2' : !['R3', 'R4'].includes(r) || isCompany()));
 /* Screens that need no client year. */
-const OFFICE = ['H1', 'C1', 'L1', 'S1', 'T1'];
+const OFFICE = ['H1', 'C1', 'L1', 'S1', 'T1', 'H2'];
 
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const $ = (q, el = document) => el.querySelector(q);
@@ -206,7 +206,7 @@ function rail() {
 }
 function signBox() {
   const y = S.y, u = S.state.user;
-  if (!y || ['H1', 'L1', 'S1'].includes(S.screen) || S.screen === 'T1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
+  if (!y || ['H1', 'L1', 'S1', 'H2'].includes(S.screen) || S.screen === 'T1') return `Signed in as <b>${esc(u.name)}</b><br>${esc(S.state.today)}`;
   return `Prepared by <b>${y.submitted ? esc(y.submitted[0]) : 'not sent yet'}</b><br>Signed by <b>${y.locked ? esc(y.locked[0]) + ' · ' + esc(y.locked[1].slice(0, 10)) : 'not yet'}</b>`;
 }
 function foot() {
@@ -226,13 +226,15 @@ const shutSide = '<button class="dx" data-hide aria-label="Close details">✕</b
 const detailsBtn = v => v.side ? `<button class="btn" data-hide aria-pressed="${S.side}">Details</button>` : '';
 function draw() {
   const root = $('#root'), st = S.state;
+  hintOff();
   if (!st.user) { signIn(root); return; }
+  helpText();
   if (!S.y && !OFFICE.includes(S.screen)) S.screen = 'H1';
   if (!screens().includes(S.screen)) S.screen = 'F1';
   const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
   const tabs = v.tabs || [];
   root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span>${st.practice ? '<span class="chip practice">Practice office</span>' : ''}<button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
-<label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><span class="grow"></span>
+<label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><button class="tb" data-act="askbar" title="Ask a question. The answer names its source">Ask</button><span class="grow"></span>
 <span class="pill"><i${st.office.settings.ai.mode === 'off' ? ' class="off"' : ''}></i>AI · ${{ off: 'off', local: 'local model', cloud: 'cloud, masked' }[st.office.settings.ai.mode]}</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
 <button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
 <div class="body"><nav class="rail">${rail()}</nav><main class="main"><div class="head"><span class="stamp">${S.screen}</span><div class="title"><h1>${sc.title}</h1><p>${sc.sub}</p></div><div class="sign">${signBox()}</div></div>
@@ -353,8 +355,8 @@ function find() {
 }
 
 /* ---------- shortcuts ---------- */
-const KEYS = [['Ctrl K', 'Go to a screen: type its name or its reference, such as M1'], ['Ctrl F', 'Find a client, ledger or figure on this screen'], ['F1', 'Show these shortcuts'], ['Alt ↑  Alt ↓', 'Previous or next screen'], ['↑  ↓', 'Move through the rows'], ['Ctrl ↑  Ctrl ↓', 'First or last row'], ['Shift ↑  Shift ↓', 'Select several rows'], ['Space', 'Tick or untick the row'], ['Enter', 'Open the row'], ['F2', 'Change the head, or edit the fact'], ['Ctrl Enter', 'Press the main button on the screen'], ['Alt Enter', 'View this part on the full screen'], ['Esc', 'Go back, close a panel or cancel']];
-const keysHelp = () => dialog('Keyboard shortcuts', `<table class="legs keys">${KEYS.map(k => `<tr><td>${k[0].split('  ').map(x => `<span class="kbd">${x}</span>`).join('')}</td><td>${k[1]}</td></tr>`).join('')}</table><p class="nt">Signing, locking and unlocking a year have no shortcut.</p>`);
+const KEYS = [['Ctrl K', 'Go to a screen: type its name or its reference, such as M1'], ['Ctrl F', 'Find a client, ledger or figure on this screen'], ['F1', 'Show these shortcuts, and the help for this screen'], ['Alt ↑  Alt ↓', 'Previous or next screen'], ['↑  ↓', 'Move through the rows'], ['Ctrl ↑  Ctrl ↓', 'First or last row'], ['Shift ↑  Shift ↓', 'Select several rows'], ['Space', 'Tick or untick the row'], ['Enter', 'Open the row'], ['F2', 'Change the head, or edit the fact'], ['Ctrl Enter', 'Press the main button on the screen'], ['Alt Enter', 'View this part on the full screen'], ['Esc', 'Go back, close a panel or cancel']];
+const keysHelp = () => dialog('Keyboard shortcuts', `<table class="legs keys">${KEYS.map(k => `<tr><td>${k[0].split('  ').map(x => `<span class="kbd">${x}</span>`).join('')}</td><td>${k[1]}</td></tr>`).join('')}</table><p class="nt">Signing, locking and unlocking a year have no shortcut.</p><div class="acts">${btn('Help for this screen', 'helphere')}</div>`);
 const shut = () => $$('.pal,.scrim').forEach(x => x.remove());
 function palette() {
   shut();

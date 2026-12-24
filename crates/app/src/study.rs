@@ -110,7 +110,7 @@ fn fit(e: &Entry, note: &str) -> u32 {
 }
 
 /// Whether an entry belongs to this client's framework and year. A person may still quote any entry.
-fn suits(e: &Entry, y: &Year) -> bool {
+pub fn suits(e: &Entry, y: &Year) -> bool {
     let end = format!("{}-03-31", y.year_end);
     if e.applies_from.as_ref().is_some_and(|d| *d > end) || e.applies_to.as_ref().is_some_and(|d| *d < end) {
         return false;
@@ -122,6 +122,12 @@ fn suits(e: &Entry, y: &Year) -> bool {
         Format::Llp => matches!(f, "ICAI: LLPs" | "ICAI: AS for non-company entities" | "Accounting Standards (AS)"),
         _ => matches!(f, "ICAI: non-corporate entities" | "ICAI: AS for non-company entities" | "Accounting Standards (AS)"),
     }
+}
+
+/// The entry that fits the first of these subjects for which the client's framework has one.
+pub fn best(y: &Year, subjects: &[String]) -> Option<&'static Entry> {
+    let own: Vec<&Entry> = entries().iter().filter(|e| suits(e, y)).collect();
+    subjects.iter().find_map(|s| own.iter().map(|e| (fit(e, s), *e)).filter(|x| x.0 >= 5).max_by(|a, b| a.0.cmp(&b.0).then(b.1.id.cmp(&a.1.id))).map(|x| x.1))
 }
 
 struct Row {

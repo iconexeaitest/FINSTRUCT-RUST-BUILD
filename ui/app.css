@@ -324,3 +324,13 @@ td .btn{font-family:var(--f-body)}
 @media (max-width:1240px){.n2.two{grid-template-columns:270px minmax(0,1fr)}}
 .wtb .nm{white-space:normal;line-height:1.3;overflow-wrap:anywhere}.wtb .nm small{display:block;color:var(--ink3);font-size:11px}.fullv .wtb .nm small{display:none}.wtb .fin{font-weight:600}.wtb th{white-space:normal;line-height:1.25}.fitnote .ok{color:var(--ok)}.fitnote .bad{color:var(--open);font-weight:600}.stack>.msg{margin:10px 20px}.stack>.gridwrap:only-child{grid-row:1/-1}
 .wtb.tight td.num,.wtb.tight th.num{font-size:10px;padding-left:2px;padding-right:6px;letter-spacing:0}.wtb td.num{padding-left:4px;padding-right:10px}.wtb th.num{padding-left:4px;padding-right:10px;letter-spacing:.02em}
+/* Help: the card beside the menu, the pictures and the answers */
+#hint{position:fixed;z-index:60;width:300px;max-width:calc(100vw - 250px);pointer-events:none;background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;box-shadow:0 6px 22px rgba(38,19,31,.16);padding:11px 14px;font-size:12px}
+#hint b{font:500 13.5px var(--f-head)}
+#hint p{margin:6px 0 0}
+#hint small{display:block;color:var(--ink2);font-size:11px}
+.askbox{flex:0 1 380px;min-width:160px;border:1px solid var(--line);border-radius:4px;padding:5px 9px;background:var(--surface)}
+.hpic{display:block;width:100%;max-width:960px;height:auto;margin:12px 0 4px;border:1px solid var(--line);border-radius:4px}
+.wk+.wk{border-top:1px solid var(--line2);margin-top:16px}
+.ans{max-width:760px;padding:4px 0 12px}
+.ans small{color:var(--ink2)}

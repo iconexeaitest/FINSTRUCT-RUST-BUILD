@@ -8,6 +8,8 @@ use tower::ServiceExt;
 
 pub struct Office {
     pub app: Router,
+    /// What stands behind the door, to look into the database.
+    pub state: std::sync::Arc<web::App>,
     pub file: std::path::PathBuf,
     pub maker: String,
     pub checker: String,
@@ -37,7 +39,8 @@ impl Office {
     pub async fn new(name: &str) -> Self {
         let file = std::env::temp_dir().join(format!("finstruct-test-{name}-{}.db", std::process::id()));
         let _ = std::fs::remove_file(&file);
-        let app = web::router(web::App::new(db::open(&file).unwrap(), 7118));
+        let state = web::App::new(db::open(&file).unwrap(), 7118);
+        let app = web::router(state.clone());
         let s = call(
             &app,
             "POST",
@@ -51,7 +54,7 @@ impl Office {
         let maker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Asha", "password": "prepare-2026"})), &[]).await.2;
         let checker = call(&app, "POST", "/api/login", "", Some(json!({"name": "Vikram", "password": "review-2026x"})), &[]).await.2;
         assert!(maker.starts_with("fs=") && checker.starts_with("fs="));
-        Office { app, file, maker, checker }
+        Office { app, state, file, maker, checker }
     }
     pub async fn act(&self, who: &str, action: &str, body: Value) -> Result<Value, (u16, String)> {
         let (s, v, _) = call(&self.app, "POST", &format!("/api/do/{action}"), who, Some(body), &[]).await;

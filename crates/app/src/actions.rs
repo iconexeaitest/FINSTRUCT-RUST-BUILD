@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, files, intake, policies, ratios, reports, secrets, work};
+use crate::{ai, branches, files, intake, policies, prepare, ratios, reports, secrets, work};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{report, tally::Tally, two_years, zoho};
 use finstruct_engine::{
@@ -55,7 +55,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "entry_passed"
         | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" | "openings_why" | "work_open"
         | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save" | "policy_drop" | "branch_mode" | "branch_add"
-        | "branch_drop" | "branch_combine" | "pair_save" | "pair_drop" => (Preparer, true),
+        | "branch_drop" | "branch_combine" | "pair_save" | "pair_drop" | "prepare" => (Preparer, true),
         "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" | "policy_accept" | "ratio_save" | "ratio_drop" => (Reviewer, true),
         "unlock" | "udin" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
@@ -628,6 +628,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             };
             log("Trial balance accepted", format!("{source}. {} ledgers, {} new, {} gone, {} keep their head{known}", t.rows.len(), done.added, done.gone, done.kept))?;
             run_agents(c, u, id)?;
+            prepare::by_itself(c, &u.name, id)?;
             // The figures are in either way. The screen says so when the copy could not be made.
             let mut out = json!({"kept": done.kept, "asked": done.asked});
             if let Some((name, data)) = file {
@@ -636,6 +637,14 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
             }
             Ok(out)
+        }
+        // It writes its own record and nothing else, so a year with the reviewer stays there.
+        "prepare" => {
+            if !load(c, id)?.mapped() {
+                run_agents(c, u, id)?;
+            }
+            prepare::make(c, &u.name, id)?;
+            Ok(json!({}))
         }
         "run" => {
             run_agents(c, u, id)?;
@@ -655,6 +664,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             }
             touch(c, id)?;
             log("Mapping confirmed", format!("{n} ledgers on which the agents agreed"))?;
+            prepare::when_mapped(c, &u.name, id)?;
             Ok(json!({"confirmed": n}))
         }
         "confirm" => {
@@ -695,6 +705,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
                 }
             }
             touch(c, id)?;
+            prepare::when_mapped(c, &u.name, id)?;
             Ok(json!({"rule": offered}))
         }
         "unconfirm" => {
