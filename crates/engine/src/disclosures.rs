@@ -488,7 +488,7 @@ fn categories(b: &Books, live: &dyn Fn(&str) -> bool, y: usize, assets: &[Group]
 fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     let any = |c: &[&str]| c.iter().any(|c| live(c));
     let mut out = Vec::new();
-    for y in 0..2 {
+    for (y, col) in YEARS.iter().enumerate() {
         let cols = ["Within 1 year", "1 to 5 years", "After 5 years", "Total due", "Balance sheet"].map(String::from).to_vec();
         let mut m = Make::new(b, &format!("liquidity{y}"), &format!("Liquidity: contractual payments before discounting, 31 March {}", b.year_end - y as i32), cols);
         let mut rows = Vec::new();
@@ -505,6 +505,10 @@ fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<Strin
             cells.push(m.known(&r, "due", ["one", "five", "later"].iter().map(|c| m.at(&r, c, 1)).collect()));
             cells.push(m.known(&r, "carried", balance(codes, y, -1)));
             m.row(Plain, label, cells);
+            if *label == "Lease liabilities" {
+                let t = vec![m.at(&r, "due", 1), line(format!("t.leasedue.all.{col}"), -1)];
+                m.tie("Lease liabilities: the payments due do not come to the total lease payments in the note on leases", t);
+            }
             rows.push(r);
         }
         let cells = ["one", "five", "later", "due", "carried"].map(|c| m.known("total", c, rows.iter().map(|r| m.at(r, c, 1)).collect())).into();

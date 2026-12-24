@@ -475,3 +475,19 @@ fn last_years_cash_flow_is_compared_with_the_trial_balance() {
     b.facts.insert("why.py:cf.credit-loss".into(), "Shown under other expenses last year".into());
     assert!(!facts::asks(&b, &build(&b)).iter().any(|a| a.key == "why.py:cf.credit-loss" && a.open()));
 }
+
+/// One matter in a statement and in a note, with two amounts, stays open until it is corrected or explained.
+#[test]
+fn a_statement_and_a_note_that_differ_ask_for_a_reason() {
+    let mut b = books("meridian.csv", Unit::Lakh);
+    let open = |b: &Books| -> Vec<String> { facts::asks(b, &build(b)).into_iter().filter(|a| a.key.starts_with("why.") && a.open()).map(|a| a.key).collect() };
+    assert_eq!(open(&b), Vec::<String>::new());
+    b.facts.insert("py:cf.finance-costs".into(), "2070000000".into());
+    b.facts.insert("py:cf.fin.costs".into(), "0".into());
+    let spent = build(&b).cfs.get("cf.credit-loss").unwrap().cy.unwrap();
+    b.facts.insert("t.losses.charge.0".into(), (spent + 1).to_string());
+    assert_eq!(open(&b), ["why.finance-last", "why.losses-now"]);
+    b.facts.insert("t.losses.charge.0".into(), spent.to_string());
+    b.facts.insert("why.finance-last".into(), "Paid in the next year".into());
+    assert_eq!(open(&b), Vec::<String>::new());
+}

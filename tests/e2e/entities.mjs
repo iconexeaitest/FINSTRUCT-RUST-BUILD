@@ -126,6 +126,10 @@ async function one(name) {
     await to('N1'); await shot('facts-open'); await facts();
     await is('Receipts and payments offered', cashBook, "S.y.pack.notes.some(n=>(n.tables||[]).some(t=>t.id==='receipts'))");
     await tables();
+    // Remuneration and interest credited to partners are not cash. A person moves them out of the capital brought in.
+    const credited = !NO_CASH_FLOW[name] ? (c.partners || []).reduce((a, x) => a + x.amounts[2] + x.amounts[3], 0) : 0;
+    if (credited) { await js(`act('reclass_add',{from:'cf.fin.funds',to:'cf.noncash',amount:'${rupees(credited)}',description:'Remuneration and interest credited to partners',reason:'Credited to the current accounts, not paid'},'Moved')`); await until('S.y.pack.cfs.lines.some(l=>l.key==="cf.noncash"&&l.cy) && !busy'); await js("act('fact',{key:'py:cf.noncash',value:'0'},'Saved')"); await until("S.y.asks.some(a=>a.key==='py:cf.noncash'&&a.value!==null) && !busy"); }
+    await is('No figure is told in two ways', [], "S.y.asks.filter(a=>a.key.startsWith('why.')&&a.value===null).map(a=>a.why)");
     await is('Facts and placeholders still open', BLANKS[name] || [], "[...S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key),...S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id)]");
     await tab('Notes'); await shot('notes');
     await statements('after the entry', c.after); await is('Cash flow statement given', !NO_CASH_FLOW[name], '!S.y.cash_flow_left_out');
@@ -219,6 +223,7 @@ async function one(name) {
       ...Object.fromEntries(Object.entries(c.opening_equity).map(([k, v]) => [`py:soce.${k}.open`, rupees(v)])), 'py:cf.tax': rupees(y1.tax), 'py:cf.open': rupees(Math.round(y1.open * 0.9)),
     };
     for (const a of y1.asks.filter(a => a.value === null && !a.optional && !(a.key in given))) { const m = / gives (\(?)([\d,.]+)/.exec(a.why); given[a.key] = m ? (m[1] ? '-' : '') + m[2].replace(/\.$/, '') : a.kind === 'text' ? 'Nil' : '0'; }
+    if (given['py:cf.finance-costs'] && +given['py:cf.finance-costs'].replace(/,/g, '')) given['py:cf.fin.costs'] = '-' + given['py:cf.finance-costs'];
     const enter = async map => { await js(`(m=>{for(const b of document.querySelectorAll('#facts .factbox')){const v=m[b.dataset.key];if(v!==undefined)b.querySelector('[data-v]').value=v}})(${JSON.stringify(map)})`); await quiet(); await click('.cmd .btn.pri', 'Save all on this page'); await said('saved'); await until('!busy'); };
     await tab('Facts to enter'); await enter(given);
     const gap = await js("(l=>l.length?l.find(x=>x.key==='cf.open').cy-(l.find(x=>x.key==='cf.close').py??0):0)(S.y.pack.cfs.lines)");
@@ -267,12 +272,15 @@ async function one(name) {
       ...Object.fromEntries(dates.filter(d => d.answer).map(d => [d.answer, d.date])),
       is_public: c.public ? 'yes' : 'no', is_listed: 'no', evoting_offered: 'no', csr_applicable: csr ? 'yes' : 'no', max_borrowings_bank_fi: rupees(debt), max_borrowings_any: rupees(debt), csr_obligation: rupees(csr), csr_spent: rupees(csr), ...(abroad[0] ? { forex_earnings: rupees(abroad[0]), forex_earnings_py: rupees(abroad[1]) } : {}),
       ...(c.public ? { ordinary_business_extra: 'Re-appointment of Ms Asha Example, who retires by rotation and offers herself for re-appointment\nOrdinary resolution\nRESOLVED THAT Ms Asha Example, who retires by rotation under section 152(6) of the Companies Act, 2013, be and is hereby re-appointed as a Director.' } : {}), turnover_prev_year: rupees(last), turnover_latest_audited: rupees(last), partners_contribution: '7500000.00',
+      caro_iii_a: { status: 'negative', words: '' },
+      cost_records: indas ? 'The Company maintains the cost records prescribed under section 148(1). Sample Cost & Co, Cost Accountants, are the cost auditors for the year.' : 'The products of the Company are not covered by the rules on cost records.',
+      ...(indas ? { special_business: 'Remuneration of the cost auditor\nOrdinary resolution\nRESOLVED THAT the remuneration of ₹ 1,50,000, with taxes and out-of-pocket expenses, payable to Sample Cost & Co, Cost Accountants, for the cost audit of the financial year, be and is hereby ratified.', explanatory_statement: 'The Board approved the appointment and the remuneration of the cost auditor. Section 148(3) and Rule 14 ask the members to ratify the remuneration. No director or key manager has an interest in it.' } : {}),
       partner_role: 'Partner', board_place: 'Bengaluru', place: 'Bengaluru', cin: `U00000KA2015P${c.public ? 'L' : 'T'}C000000`.slice(0, 21), registered_office: '14 Example Road, Bengaluru 560001', agm_venue: 'the registered office, 14 Example Road, Bengaluru 560001', venue_route: 'From Bengaluru City station take Example Road for 3 km. The office is beside the Example Library.',
       state_of_affairs: `The ${thing} ${c.nature}. ${loss ? 'Yarn cost more in the year and fabric prices did not follow, so the year closed with a loss. The Board expects better prices in the next one.' : 'The year went as the Board expected, and no change of business is planned.'}`,
       dividend_recommended: c.entity === 'SECTION8' ? 'The Company is licensed under section 8 and pays no dividend.' : 'The Board does not recommend a dividend for the year.',
       board_meeting_dates: '12 June 2025, 10 September 2025, 11 December 2025 and 12 March 2026', agm_number: '9', annual_return_url: 'www.example.org/annual-return', company_website: 'www.example.org', company_email: 'office@example.org',
       energy_conservation: 'Lights and motors were changed to efficient ones where they wore out.', technology_absorption: 'No new technology was brought in.', technology_benefits: 'None.', rnd_spending: 'Nil.', energy_investment: 'Nil.',
-      special_business: 'None', explanatory_statement: 'None', ...(agm ? { evoting_from: at(-4), evoting_to: at(-1), cutoff_date: at(-7), book_closure_from: at(-6), book_closure_to: agm } : {}),
+      ...(indas ? {} : { special_business: 'None', explanatory_statement: 'None' }), ...(agm ? { evoting_from: at(-4), evoting_to: at(-1), cutoff_date: at(-7), book_closure_from: at(-6), book_closure_to: agm } : {}),
     };
     for (const [screen, first] of company ? [['R1', 1], ['R2'], ['R3'], ['R4'], ['R2'], ['R3']] : [['R1', 1], ['R2'], ['R2']]) {
       await report(screen); await tab(first ? 'About the client' : 'Questions');
@@ -310,8 +318,10 @@ function records(given) {
   for (const id of Object.keys(kind)) if (T[id]) {
     const classes = [...new Set([...asks].filter(k => k.startsWith(`t.${id}.gross0.`)).map(k => k.split('.').pop()))], g = n => classes.map(c => at(`${id}.gross${n}.${c}`)), g1 = g(1), g2 = g(2), all = g1.reduce((a, v) => a + v, 0);
     const wore = n => sum(l => kind[id](l) && /^(Depreciation|Amortisation)/.test(l.name), n), dep = n => sum(l => kind[id](l) && /^Accumulated/.test(l.name), n, -1);
-    classes.forEach((c, i) => { put(`${id}.gross0.${c}`, g1[i]); put(`${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
     const land = classes.map(c => /freehold|^Land$/i.test(headName(c)) || /_AS001$/.test(c) && id === 'ppe');
+    // What last year's cash flow paid for assets was added last year.
+    const flow = y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py, bought = id === 'ppe' ? Math.max(-(flow || 0), 0) : 0, ends = classes.findLastIndex((c, i) => !land[i]), base1 = g1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0); let rest = bought;
+    classes.forEach((c, i) => { const v = land[i] ? 0 : i === ends ? rest : Math.round(bought * g1[i] / base1); rest -= v; put(`${id}.add1.${c}`, v); put(`${id}.gross0.${c}`, g1[i] - v); put(`${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
     const shareOf = (row, amount) => { const base = g1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0), last = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === last ? left : Math.round(amount * g1[i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
     shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(1) - wore(1)); shareOf('back2', dep(1) + wore(0) - dep(0));
   }
@@ -339,7 +349,7 @@ function records(given) {
     // Last year is assumed: every line at nine tenths of this year, and the main receipt makes it end at the cash in the books.
     const aop = 'AO_RP002' in given.cash_book, rp = aop ? 'AO_RP' : 'TR_RP', main = `${rp}${aop ? '002' : '005'}`, paid = k => +k.slice(5) >= (aop ? 6 : 9);
     const closed = at(`receipts.${rp}${aop ? '012' : '015'}.1`), open = Math.round(closed * 0.9); let need = closed - open;
-    for (const [k, v] of Object.entries(given.cash_book)) if (k !== main) { const was = Math.round(v * 0.9 / 1e5) * 1e5; need += paid(k) ? was : -was; put(`receipts.${k}.1`, was); }
+    for (const [k, v] of Object.entries(given.cash_book)) if (k !== main) { const paidFor = k === (aop ? 'AO_RP009' : 'TR_RP012') && y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py; const was = paidFor ? -paidFor : Math.round(v * 0.9 / 1e5) * 1e5; need += paid(k) ? was : -was; put(`receipts.${k}.1`, was); }
     put(`receipts.${rp}001.1`, open); put(`receipts.${main}.1`, need);
   }
   if (T.dtl) { const [was, now] = [at('dtl.total.0'), at('dtl.total.3')]; out['list.dtl'] = [['Property, plant and equipment', money(was), money(now - was - at('dtl.total.2')), money(at('dtl.total.2'))]]; }
@@ -357,11 +367,15 @@ function records(given) {
     for (const [k, v] of [['discount', '7.1%'], ['growth', '6%'], ['leave', '5%'], ['mortality', 'IALM 2012-14']]) words(`assumptions.${k}.${n}`, v);
     const lease = at(`leasemove.close.${n}`); put(`leasedue.one.${n}`, Math.round(lease * 0.4)); put(`leasedue.five.${n}`, Math.round(lease * 0.8));
     put(`fair${n}.a0.l1`, at(`fair${n}.a0.fvtpl`)); for (const r of [0, 1]) { const v = at(`liquidity${n}.${r}.carried`); put(`liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`liquidity${n}.${r}.five`, Math.round(v * 0.5)); }
+    const leased = T[`liquidity${n}`]?.rows.find(r => r.label === 'Lease liabilities')?.cells[0].fact?.split('.')[2]; if (leased) for (const c of ['one', 'five', 'later']) out[`t.liquidity${n}.${leased}.${c}`] = out[`t.leasedue.${c}.${n}`] ?? '0';
     put(`rates.floating.${n}`, at(`rates.all.${n}`)); put(`ratios.bought.${n}`, sum(l => /^Purchase/i.test(l.name) || /consumed$/i.test(l.name), n)); put(`ratios.gains.${n}`, sum(l => /^(Interest|Dividend).*(deposit|bank|mutual|invest)/i.test(l.name) && l.cy < 0, n, -1)); put(`ratios.invested.${n}`, sum(l => /deposit|mutual fund|investment/i.test(l.name) && l.cy > 0 && !/security/i.test(l.name), n) || 100);
   });
   put('gratuity.open.1', sum(l => /provision for gratuity/i.test(l.name), 1, -1));
   if (T.leasemove) { const m = (r, n) => at(`leasemove.${r}.${n}`), move = m('close', 1) + m('interest', 0) - m('close', 0); put('leasemove.open.1', m('close', 1) - m('interest', 1)); put('leasemove.paid.0', Math.max(move, 0)); put('leasemove.new.0', Math.max(-move, 0)); }
-  if (T.losses) { put('losses.open.1', at('losses.close.1')); put('losses.charge.0', at('losses.close.0') - at('losses.close.1')); }
+  if (T.losses) {
+    const cost = y.pack.cfs.lines.find(l => l.key === 'cf.credit-loss') || {}, now = cost.cy || 0, was = cost.py || 0;
+    put('losses.charge.0', now); put('losses.used.0', now - at('losses.close.0') + at('losses.close.1')); put('losses.charge.1', was); put('losses.open.1', at('losses.close.1') - was);
+  }
   if (T.ratios) { for (const r of ['stock', 'buyers', 'sellers', 'equity']) put(`ratios.${r}-open.1`, at(`ratios.${r}.1`)); }
   return out;
 }

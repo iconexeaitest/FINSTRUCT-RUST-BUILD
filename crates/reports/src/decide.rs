@@ -456,6 +456,11 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 caro && said("caro_iii_a", "negative") && now > last,
                 format!("Clause 3(iii)(a) says that no loan was given in the year. Loans in the balance sheet rose from {} to {}", rs(last), rs(now)),
             );
+            add(
+                "caro_iii_a",
+                caro && said("caro_iii_a", "affirmative") && now == 0 && last == 0,
+                "Clause 3(iii)(a) reports on loans given. The balance sheet has no loans in either year".into(),
+            );
             let [capital, before] = sum_of(&g.pack.bs, &["share capital"]);
             let raised = heads(g, &["securities premium", "debentures and bonds", "bonds and debentures"]);
             let none_raised = capital <= before && -raised[0] <= -raised[1];
@@ -559,7 +564,7 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 .filter(|l| l.cy < 0 && l.code.contains("_PL"))
                 .filter(|l| {
                     let n = l.name.to_lowercase();
-                    n.contains("export") && !["incentive", "benefit", "drawback", "duty", "scheme", "freight"].iter().any(|w| n.contains(w))
+                    n.contains("export") && !["incentive", "benefit", "drawback", "duty", "scheme", "freight", "gain", "loss", "exchange"].iter().any(|w| n.contains(w))
                 })
                 .map(|l| -l.cy)
                 .sum();
@@ -602,6 +607,13 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 "cost_audit",
                 special.contains("cost auditor") && turnover.is_some_and(|t| t < limit("cost_audit", "turnover_min")),
                 "The notice has an item on the cost auditor. A cost audit starts at a turnover of ₹ 100 crore, or ₹ 50 crore in the regulated sectors (Rule 4)".into(),
+            );
+            let costs = g.answers.get("cost_records").and_then(Value::as_str).unwrap_or("").to_lowercase();
+            let keeps = !costs.is_empty() && !["not ", "no cost", "nil", "does not"].iter().any(|w| costs.contains(w));
+            add(
+                "cost_auditor_pay",
+                keeps && !special.contains("cost auditor") && turnover.is_some_and(|t| t >= limit("cost_audit", "turnover_min")),
+                "The Company keeps cost records and its turnover was ₹ 100 crore or more. A cost audit may apply, and the members then ratify the remuneration of the cost auditor (section 148(3), Rule 14)".into(),
             );
             add(
                 "pay_unnamed",

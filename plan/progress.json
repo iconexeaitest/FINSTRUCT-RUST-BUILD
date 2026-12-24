@@ -594,9 +594,9 @@
      "e": "bring_copy; tests/beside.rs"
     },
     {
-     "t": "Ten kinds of client from trial balance to locked year",
+     "t": "Ten kinds of client from trial balance to locked year, and two rounds of independent review",
      "s": "done",
-     "e": "tests/e2e/entities.mjs and crates/app/tests/v4.rs, with an answer key for each"
+     "e": "tests/e2e/entities.mjs and crates/app/tests/v4.rs, with an answer key for each. Review round 2: inputs 4.5, process 4, statements 3.5, reports 3.5, help 4; its findings were corrected afterwards and not scored again"
     },
     {
      "t": "FinStruct-4.0-setup-x64.exe in installers/FinStruct-4.0",

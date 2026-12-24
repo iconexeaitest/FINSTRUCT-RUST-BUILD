@@ -546,6 +546,12 @@ fn the_size_of_a_company_speaks_against_an_answer() {
     assert!(has(&b, &a, "notice", "rotation"));
     a.insert("ordinary_business_extra".into(), json!("Re-appointment of Ms A, who retires by rotation"));
     assert!(!has(&b, &a, "notice", "rotation"));
+    // Cost records and a turnover of ₹ 100 crore point to a cost auditor, whose pay the members ratify.
+    a.insert("cost_records".into(), json!("The Company maintains the cost records prescribed under section 148(1)."));
+    a.insert("turnover_prev_year".into(), json!(100_00_00_000_00_i64));
+    assert!(has(&b, &a, "notice", "cost_auditor_pay"));
+    a.insert("special_business".into(), json!("Remuneration of the cost auditor\nOrdinary resolution\nRESOLVED THAT ₹ 1,00,000 be ratified."));
+    assert!(!has(&b, &a, "notice", "cost_auditor_pay"));
     // An unlisted private company is asked for its secretarial audit when it owes a bank ₹ 100 crore.
     a.insert("is_public".into(), json!(false));
     a.remove("secretarial_auditor");

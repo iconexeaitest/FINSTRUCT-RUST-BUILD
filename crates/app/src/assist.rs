@@ -240,6 +240,28 @@ fn from_year(c: &Connection, y: &Year, cache: &mut Cache) -> Res<Vec<Passage>> {
             "cf" => "F3",
             _ => "F2",
         };
+        // One caption split over several lines, such as "Trade payables: others", is asked about as one figure too.
+        let mut split: Vec<(&str, i64, Option<i64>, usize)> = Vec::new();
+        for l in s.lines.iter().filter(|l| l.kind == RowKind::Line) {
+            let (Some((name, _)), Some(v)) = (l.label.split_once(": "), l.cy) else { continue };
+            match split.iter_mut().find(|x| x.0 == name) {
+                Some(x) => (x.1, x.2, x.3) = (x.1 + v, x.2.zip(l.py).map(|(a, b)| a + b), x.3 + 1),
+                None => split.push((name, v, l.py, 1)),
+            }
+        }
+        for (name, now, last, _) in split.into_iter().filter(|x| x.3 > 1 && s.id != "cf") {
+            let last = amount(last).map_or("Last year is not entered".into(), |v| format!("Last year: {v}"));
+            out.push(Passage {
+                kind: "figure",
+                title: name.into(),
+                text: format!("{name}, total: {} {on} 31-03-{}. {last}.", amount(Some(now)).unwrap_or_default(), y.year_end),
+                source: format!("{}{whose}", s.title),
+                screen: Some(screen.into()),
+                words: "amount;figure;value;total;balance;last year;this year;client".into(),
+                weight: 130,
+                ..Default::default()
+            });
+        }
         let mut group = "";
         for (i, l) in s.lines.iter().enumerate() {
             if matches!(l.kind, RowKind::Section | RowKind::Group) {

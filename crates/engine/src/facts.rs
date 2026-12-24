@@ -181,6 +181,68 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
             }
         }
     }
+    for (id, says) in apart_in_notes(books, pack) {
+        let key = format!("why.{id}");
+        out.push(Ask {
+            label: "Two parts of the statements differ".into(),
+            why: format!("{says}. Correct one of them, or give the reason"),
+            kind: Kind::Text,
+            group: "Statements and notes",
+            value: books.facts.get(&key).cloned(),
+            problem: None,
+            optional: false,
+            differs: false,
+            key,
+        });
+    }
+    out
+}
+
+/// The same matter told twice, in a statement and in a note, with two amounts. Nothing is worked out from it: a person
+/// corrects one of them or says why both stand.
+fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(&'static str, String)> {
+    let cells: Vec<(&str, Paise)> =
+        pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.left_out.is_none()).flat_map(|t| t.figures()).filter_map(|f| Some((f.2.key.as_str(), f.2.cy?))).collect();
+    let cell = |key: &str| cells.iter().find(|c| c.0 == key).map(|c| c.1);
+    let flow = |key: &str| pack.cfs.get(key).filter(|_| books.cash_flow_left_out().is_none());
+    let last = |key: &str| flow(key).and_then(|l| l.py);
+    let mut out = Vec::new();
+    let mut add = |id: &'static str, a: Option<Paise>, b: Option<Paise>, all: bool, says: &dyn Fn(&str, &str) -> String| {
+        if let (Some(a), Some(b)) = (a, b) {
+            if if all { a != b } else { (a == 0) != (b == 0) } {
+                out.push((id, says(&show(a), &show(b))));
+            }
+        }
+    };
+    // Bought and sold in the notes is not the cash paid, so only nil against an amount is asked about.
+    let moved: Vec<Paise> = cells
+        .iter()
+        .filter(|(k, _)| ["t.ppe.", "t.intangible.", "t.property."].iter().any(|t| k.starts_with(t)) && (k.contains(".add1.") || k.contains(".less1.")))
+        .map(|c| c.1.abs())
+        .collect();
+    let moved = (!moved.is_empty()).then(|| moved.iter().sum());
+    add("ppe-last", last("cf.inv.ppe"), moved, false, &|a, b| {
+        format!("Last year's cash flow has {a} for fixed assets bought and sold. The notes show additions and disposals of {b} last year")
+    });
+    add("finance-last", last("cf.finance-costs"), last("cf.fin.costs"), false, &|a, b| {
+        format!("Last year's cash flow adds back finance costs of {a}, and shows {b} as finance costs paid")
+    });
+    let paid = |code: &str| cell(&format!("t.receipts.{code}.1")).map(|v| -v);
+    for code in ["AO_RP009", "TR_RP012"] {
+        add("rp-assets-last", last("cf.inv.ppe"), paid(code), true, &|a, b| {
+            format!("Last year's cash flow has {a} for fixed assets. Last year's receipts and payments account has {b}")
+        });
+    }
+    let expense = |y: usize| -> Option<Paise> { flow("cf.credit-loss").and_then(|l| if y == 0 { l.cy } else { l.py }) };
+    for (y, id, when) in [(0, "losses-now", "this year"), (1, "losses-last", "last year")] {
+        add(id, expense(y), cell(&format!("t.losses.charge.{y}")), true, &|a, b| {
+            format!("The allowance for credit loss charged {when} is {a} in the statement of profit and loss. The movement in the note shows {b}")
+        });
+    }
+    let partners = cell("t.partners.total.1").zip(cell("t.partners.total.5")).map(|(brought, taken)| brought - taken);
+    add("partners-cash", flow("cf.fin.funds").and_then(|l| l.cy), partners, true, &|a, b| {
+        format!("The cash flow has {a} as capital introduced less drawings. The partners' accounts show {b}. Remuneration and interest credited to partners are not cash: move them on F3, Moves between lines, to the line for items without cash")
+    });
     out
 }
 

@@ -30,7 +30,9 @@ function sampleRecords() {
     // Land that is owned is not depreciated.
     const g1 = g(1), g2 = g(2), sum = g1.reduce((a, v, i) => a + (land(classes[i]) ? 0 : v), 0) || 1, weight = g1.map((v, i) => land(classes[i]) ? 0 : v / sum);
     const books = y.ledgers.reduce((a, l) => { const at = { ppe: ['IA_AS008', 'IA_PL023'], rou: ['IA_AS010', 'IA_PL024'], property: ['IA_AS013', 'IA_PL025'], intangible: ['IA_AS018', 'IA_PL026'] }[id]; if (l.code === at[0]) { a.dep[0] -= l.cy; a.dep[1] -= l.py; } if (l.code === at[1]) { a.charge[0] += l.cy; a.charge[1] += l.py; } return a; }, { dep: [0, 0], charge: [0, 0] });
-    classes.forEach((c, i) => { put(`t.${id}.gross0.${c}`, g1[i]); put(`t.${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`t.${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
+    // What last year's cash flow paid for assets was added last year.
+    const bought = id === 'ppe' ? Math.max(-(y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py || 0), 0) : 0; let rest = bought; const until = weight.findLastIndex(w => w > 0);
+    classes.forEach((c, i) => { const v = i === until ? rest : Math.round(bought * weight[i]); rest -= v; put(`t.${id}.add1.${c}`, v); put(`t.${id}.gross0.${c}`, g1[i] - v); put(`t.${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`t.${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
     share(id, 'charge1', books.charge[1], classes, weight); share(id, 'charge2', books.charge[0], classes, weight);
     share(id, 'dep0', books.dep[1] - books.charge[1], classes, weight); share(id, 'back2', books.dep[1] + books.charge[0] - books.dep[0], classes, weight);
     nilRest(id);
@@ -84,9 +86,13 @@ function sampleRecords() {
   for (const n of [0, 1]) {
     for (const r of ['fvtpl:l1', 'fvoci:l3']) { const [from, to] = r.split(':'); put(`t.fair${n}.a0.${to}`, cy(`t.fair${n}.a0.${from}`) || 0); }
     if (tables['fair' + n]) nilRest('fair' + n);
-    if (tables['liquidity' + n]) { for (const r of ['0', '1', '2', '3']) { const v = cy(`t.liquidity${n}.${r}.carried`) || 0; put(`t.liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`t.liquidity${n}.${r}.five`, Math.round(v * 0.5)); } nilRest('liquidity' + n); }
+    if (tables['liquidity' + n]) { for (const r of ['0', '1', '2', '3']) { const v = cy(`t.liquidity${n}.${r}.carried`) || 0; put(`t.liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`t.liquidity${n}.${r}.five`, Math.round(v * 0.5)); } const lease = tables['liquidity' + n].rows.find(r => r.label === 'Lease liabilities')?.cells[0].fact?.split('.')[2]; if (lease) for (const c of ['one', 'five', 'later']) out[`t.liquidity${n}.${lease}.${c}`] = out[`t.leasedue.${c}.${n}`] ?? '0'; nilRest('liquidity' + n); }
   }
-  if (tables.losses) { const l = n => cy(`t.losses.close.${n}`); put('t.losses.open.1', l(1)); put('t.losses.charge.0', l(0) - l(1)); nilRest('losses'); }
+  if (tables.losses) {
+    // The charge is the one in profit and loss. What the allowance did not keep of it was written off.
+    const l = n => cy(`t.losses.close.${n}`), cost = S.y.pack.cfs.lines.find(x => x.key === 'cf.credit-loss') || {}, now = cost.cy || 0, was = cost.py || 0;
+    put('t.losses.charge.0', now); put('t.losses.used.0', now - l(0) + l(1)); put('t.losses.charge.1', was); put('t.losses.open.1', l(1) - was); nilRest('losses');
+  }
   if (tables.rates) both('rates', 'floating', n => cy(`t.rates.all.${n}`));
   const debt = y.ledgers.filter(l => tables.terms && /^IA_EL0(17|18|19|20|21|32|33|34|35|55|56|57|58|59|60)$/.test(l.code));
   if (tables.terms) out['list.terms'] = debt.map(l => `${l.name}|Loan|9.10% a year|As agreed with the lender|Stock and receivables|${rupees(-l.cy)}|${rupees(-l.py)}`).join('\n');
