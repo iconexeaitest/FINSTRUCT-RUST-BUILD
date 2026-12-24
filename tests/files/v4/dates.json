@@ -1,0 +1,643 @@
+{
+ "company_as": [
+  {
+   "what": "The Board approves the statements",
+   "date": "2026-07-31",
+   "limit": "2026-08-28",
+   "section": "Companies Act 2013, section 134(1)",
+   "reason": "Before the auditor signs and before the notice goes out",
+   "answer": "board_approval_date",
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-07-31",
+   "limit": "2026-08-28",
+   "section": "Companies Act 2013, section 143(2) and 134(1)",
+   "reason": "On the day of approval, never before it",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "The Board's report is signed",
+   "date": "2026-07-31",
+   "limit": "2026-08-28",
+   "section": "Companies Act 2013, section 134(3)",
+   "reason": "With the auditor's report before the Board",
+   "answer": "board_report_date",
+   "program": null
+  },
+  {
+   "what": "Notice of the meeting",
+   "date": "2026-08-03",
+   "limit": "2026-08-06",
+   "section": "Companies Act 2013, section 101(1)",
+   "reason": "21 clear days before the meeting",
+   "answer": "notice_date",
+   "program": "notice"
+  },
+  {
+   "what": "Annual general meeting",
+   "date": "2026-08-28",
+   "limit": "2026-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Six months from the year end and fifteen months from the last meeting",
+   "answer": "agm_date",
+   "program": "agm"
+  },
+  {
+   "what": "The last meeting",
+   "date": "2025-08-29",
+   "limit": "2025-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Of the year before",
+   "answer": "previous_agm_date",
+   "program": null
+  },
+  {
+   "what": "ADT-1",
+   "date": "2026-09-07",
+   "limit": "2026-09-12",
+   "section": "Companies Act 2013, section 139(1)",
+   "reason": "Fifteen days from the meeting that appointed the auditor",
+   "answer": null,
+   "program": "adt1"
+  },
+  {
+   "what": "AOC-4",
+   "date": "2026-09-18",
+   "limit": "2026-09-27",
+   "section": "Companies Act 2013, section 137(1)",
+   "reason": "Thirty days from the meeting",
+   "answer": null,
+   "program": "aoc4"
+  },
+  {
+   "what": "MGT-7",
+   "date": "2026-10-16",
+   "limit": "2026-10-27",
+   "section": "Companies Act 2013, section 92(4)",
+   "reason": "Sixty days from the meeting",
+   "answer": null,
+   "program": "mgt7"
+  },
+  {
+   "what": "Form 3CA or 3CB with 3CD",
+   "date": "2026-09-28",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "tax_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-26",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_company"
+  }
+ ],
+ "company_indas": [
+  {
+   "what": "The Board approves the statements",
+   "date": "2026-05-28",
+   "limit": "2026-08-20",
+   "section": "Companies Act 2013, section 134(1)",
+   "reason": "Before the auditor signs and before the notice goes out",
+   "answer": "board_approval_date",
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-05-28",
+   "limit": "2026-08-20",
+   "section": "Companies Act 2013, section 143(2) and 134(1)",
+   "reason": "On the day of approval, never before it",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "The Board's report is signed",
+   "date": "2026-05-28",
+   "limit": "2026-08-20",
+   "section": "Companies Act 2013, section 134(3)",
+   "reason": "With the auditor's report before the Board",
+   "answer": "board_report_date",
+   "program": null
+  },
+  {
+   "what": "Notice of the meeting",
+   "date": "2026-07-20",
+   "limit": "2026-07-29",
+   "section": "Companies Act 2013, section 101(1)",
+   "reason": "21 clear days before the meeting",
+   "answer": "notice_date",
+   "program": "notice"
+  },
+  {
+   "what": "Annual general meeting",
+   "date": "2026-08-20",
+   "limit": "2026-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Six months from the year end and fifteen months from the last meeting",
+   "answer": "agm_date",
+   "program": "agm"
+  },
+  {
+   "what": "The last meeting",
+   "date": "2025-09-11",
+   "limit": "2025-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Of the year before",
+   "answer": "previous_agm_date",
+   "program": null
+  },
+  {
+   "what": "ADT-1",
+   "date": "2026-09-01",
+   "limit": "2026-09-04",
+   "section": "Companies Act 2013, section 139(1)",
+   "reason": "Fifteen days from the meeting that appointed the auditor",
+   "answer": null,
+   "program": "adt1"
+  },
+  {
+   "what": "AOC-4",
+   "date": "2026-09-15",
+   "limit": "2026-09-19",
+   "section": "Companies Act 2013, section 137(1)",
+   "reason": "Thirty days from the meeting",
+   "answer": null,
+   "program": "aoc4"
+  },
+  {
+   "what": "MGT-7",
+   "date": "2026-10-14",
+   "limit": "2026-10-19",
+   "section": "Companies Act 2013, section 92(4)",
+   "reason": "Sixty days from the meeting",
+   "answer": null,
+   "program": "mgt7"
+  },
+  {
+   "what": "Form 3CA or 3CB with 3CD",
+   "date": "2026-09-25",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "tax_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-23",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_company"
+  }
+ ],
+ "section8": [
+  {
+   "what": "The Board approves the statements",
+   "date": "2026-08-10",
+   "limit": "2026-09-28",
+   "section": "Companies Act 2013, section 134(1)",
+   "reason": "Before the auditor signs and before the notice goes out",
+   "answer": "board_approval_date",
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-08-10",
+   "limit": "2026-09-28",
+   "section": "Companies Act 2013, section 143(2) and 134(1)",
+   "reason": "On the day of approval, never before it",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "The Board's report is signed",
+   "date": "2026-08-10",
+   "limit": "2026-09-28",
+   "section": "Companies Act 2013, section 134(3)",
+   "reason": "With the auditor's report before the Board",
+   "answer": "board_report_date",
+   "program": null
+  },
+  {
+   "what": "Notice of the meeting",
+   "date": "2026-09-11",
+   "limit": "2026-09-13",
+   "section": "Companies Act 2013, section 101(1)",
+   "reason": "14 clear days before the meeting",
+   "answer": "notice_date",
+   "program": "notice_s8"
+  },
+  {
+   "what": "Annual general meeting",
+   "date": "2026-09-28",
+   "limit": "2026-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Six months from the year end and fifteen months from the last meeting",
+   "answer": "agm_date",
+   "program": "agm"
+  },
+  {
+   "what": "The last meeting",
+   "date": "2025-09-22",
+   "limit": "2025-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Of the year before",
+   "answer": "previous_agm_date",
+   "program": null
+  },
+  {
+   "what": "ADT-1",
+   "date": "2026-10-09",
+   "limit": "2026-10-13",
+   "section": "Companies Act 2013, section 139(1)",
+   "reason": "Fifteen days from the meeting that appointed the auditor",
+   "answer": null,
+   "program": "adt1"
+  },
+  {
+   "what": "AOC-4",
+   "date": "2026-10-23",
+   "limit": "2026-10-28",
+   "section": "Companies Act 2013, section 137(1)",
+   "reason": "Thirty days from the meeting",
+   "answer": null,
+   "program": "aoc4"
+  },
+  {
+   "what": "MGT-7",
+   "date": "2026-11-20",
+   "limit": "2026-11-27",
+   "section": "Companies Act 2013, section 92(4)",
+   "reason": "Sixty days from the meeting",
+   "answer": null,
+   "program": "mgt7"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-28",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_company"
+  },
+  {
+   "what": "Form 10B or 10BB",
+   "date": "2026-09-24",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b)",
+   "reason": "A section 8 company registered under section 12AB files the audit report of a trust",
+   "answer": null,
+   "program": null
+  }
+ ],
+ "company_small": [
+  {
+   "what": "The Board approves the statements",
+   "date": "2026-08-14",
+   "limit": "2026-09-18",
+   "section": "Companies Act 2013, section 134(1)",
+   "reason": "Before the auditor signs and before the notice goes out",
+   "answer": "board_approval_date",
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-08-14",
+   "limit": "2026-09-18",
+   "section": "Companies Act 2013, section 143(2) and 134(1)",
+   "reason": "On the day of approval, never before it",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "The Board's report is signed",
+   "date": "2026-08-14",
+   "limit": "2026-09-18",
+   "section": "Companies Act 2013, section 134(3)",
+   "reason": "With the auditor's report before the Board",
+   "answer": "board_report_date",
+   "program": null
+  },
+  {
+   "what": "Notice of the meeting",
+   "date": "2026-08-18",
+   "limit": "2026-08-27",
+   "section": "Companies Act 2013, section 101(1)",
+   "reason": "21 clear days before the meeting",
+   "answer": "notice_date",
+   "program": "notice"
+  },
+  {
+   "what": "Annual general meeting",
+   "date": "2026-09-18",
+   "limit": "2026-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Six months from the year end and fifteen months from the last meeting",
+   "answer": "agm_date",
+   "program": "agm"
+  },
+  {
+   "what": "The last meeting",
+   "date": "2025-09-19",
+   "limit": "2025-09-30",
+   "section": "Companies Act 2013, section 96(1)",
+   "reason": "Of the year before",
+   "answer": "previous_agm_date",
+   "program": null
+  },
+  {
+   "what": "ADT-1",
+   "date": "2026-09-28",
+   "limit": "2026-10-03",
+   "section": "Companies Act 2013, section 139(1)",
+   "reason": "Fifteen days from the meeting that appointed the auditor",
+   "answer": null,
+   "program": "adt1"
+  },
+  {
+   "what": "AOC-4",
+   "date": "2026-10-12",
+   "limit": "2026-10-18",
+   "section": "Companies Act 2013, section 137(1)",
+   "reason": "Thirty days from the meeting",
+   "answer": null,
+   "program": "aoc4"
+  },
+  {
+   "what": "MGT-7A",
+   "date": "2026-11-10",
+   "limit": "2026-11-17",
+   "section": "Companies Act 2013, section 92(4)",
+   "reason": "Sixty days from the meeting",
+   "answer": null,
+   "program": "mgt7"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-29",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_company"
+  }
+ ],
+ "llp": [
+  {
+   "what": "Form 11, annual return",
+   "date": "2026-05-28",
+   "limit": "2026-05-30",
+   "section": "LLP Act 2008, section 35; rule 25",
+   "reason": "Sixty days from the year end",
+   "answer": null,
+   "program": "llp11"
+  },
+  {
+   "what": "Accounts approved by the partners",
+   "date": "2026-08-14",
+   "limit": "2026-09-30",
+   "section": "LLP Act 2008, section 34(2)",
+   "reason": "With the Statement of Account and Solvency",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "Statement of Account and Solvency",
+   "date": "2026-08-14",
+   "limit": "2026-09-30",
+   "section": "LLP Act 2008, section 34(2)",
+   "reason": "Six months from the year end",
+   "answer": null,
+   "program": "llp_sas"
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-08-14",
+   "limit": "2026-09-30",
+   "section": "LLP Act 2008, section 34(4); rule 24(8)",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Form 8",
+   "date": "2026-10-12",
+   "limit": "2026-10-30",
+   "section": "LLP Act 2008, section 34(3); rule 24",
+   "reason": "Thirty days from the end of those six months",
+   "answer": null,
+   "program": "llp8"
+  },
+  {
+   "what": "Form 3CA or 3CB with 3CD",
+   "date": "2026-09-25",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "tax_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-23",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_audited"
+  }
+ ],
+ "partnership": [
+  {
+   "what": "Accounts approved by the partners",
+   "date": "2026-08-28",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "Turnover above ten crore rupees, so the accounts are audited",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-09-22",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Form 3CA or 3CB with 3CD",
+   "date": "2026-09-22",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "tax_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-26",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_audited"
+  }
+ ],
+ "proprietorship": [
+  {
+   "what": "Accounts approved by the proprietor",
+   "date": "2026-08-31",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "Turnover above one crore rupees with more than five per cent in cash",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-09-21",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Form 3CA or 3CB with 3CD",
+   "date": "2026-09-21",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 44AB",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "tax_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-22",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_audited"
+  }
+ ],
+ "trust": [
+  {
+   "what": "Accounts approved by the trustees",
+   "date": "2026-08-21",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b)",
+   "reason": "The trust deed asks for audited accounts",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-09-24",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b)",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Form 10B",
+   "date": "2026-09-24",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b); rule 17B",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "trust_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-23",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_audited"
+  }
+ ],
+ "npo": [
+  {
+   "what": "Accounts approved by the governing body",
+   "date": "2026-08-07",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b)",
+   "reason": "Then the general body, as the law of the State and the bye-laws say",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-09-18",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b)",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Form 10BB",
+   "date": "2026-09-18",
+   "limit": "2026-09-30",
+   "section": "Income-tax Act 1961, section 12A(1)(b); rule 17B",
+   "reason": "One month before the return. CBDT Circular 07/2026 gives until 21-10-2026, which is not used here",
+   "answer": null,
+   "program": "trust_audit"
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-10-20",
+   "limit": "2026-10-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_audited"
+  }
+ ],
+ "aop": [
+  {
+   "what": "Accounts approved by the managing committee",
+   "date": "2026-05-29",
+   "limit": "2026-07-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The bye-laws ask for audited accounts; no law does",
+   "answer": null,
+   "program": null
+  },
+  {
+   "what": "The auditor signs the report",
+   "date": "2026-06-12",
+   "limit": "2026-07-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "After the approval and before the tax audit report",
+   "answer": "report_date",
+   "program": null
+  },
+  {
+   "what": "Income-tax return",
+   "date": "2026-07-24",
+   "limit": "2026-07-31",
+   "section": "Income-tax Act 1961, section 139(1)",
+   "reason": "The day in the Act, without the extension",
+   "answer": null,
+   "program": "return_other"
+  }
+ ]
+}
