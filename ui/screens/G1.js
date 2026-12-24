@@ -15,6 +15,7 @@ function take(p) {
   if (p.action === 'entry_save') return entryDialog(p.body.lines, p.body.narration);
   if (p.action === 'policy_save') {
     const x = S.y.policies.find(q => q.subject === p.body.subjects[0]);
+    if (!x) throw new Error('The books no longer need this policy. Choose Prepare again');
     return dialog(x.title, `<p>${esc(x.text)}</p><p class="nay">Based on ${esc(x.source)}. To change the words, open N2.</p>`, 'Send to the reviewer', () => act(p.action, p.body, 'Sent to the reviewer'), true);
   }
   return act(p.action, p.body, { work_open: 'Opened on W2. Fill it in there', quote: 'Quoted', answers: 'Answer saved' }[p.action]);

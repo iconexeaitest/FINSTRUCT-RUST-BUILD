@@ -1,6 +1,6 @@
 //! Report formats of the office's own: a draft made from a Word file or from last year, the preparer's decision on each
 //! paragraph, the reviewer's approval, and which format a client's year uses.
-use crate::actions::User;
+use crate::actions::{bytes, User};
 use crate::db::now;
 use crate::model::{dberr, Res};
 use crate::reports::{work, Work};
@@ -26,10 +26,9 @@ pub struct Row {
     maker: String,
     checker: Option<String>,
     reason: Option<String>,
-    at: String,
 }
 
-const COLS: &str = "id,code,version,kind,client,title,source,spec,status,maker,checker,reason,at";
+const COLS: &str = "id,code,version,kind,client,title,source,spec,status,maker,checker,reason";
 
 fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
     Ok(Row {
@@ -45,7 +44,6 @@ fn row(r: &rusqlite::Row) -> rusqlite::Result<Row> {
         maker: r.get(9)?,
         checker: r.get(10)?,
         reason: r.get(11)?,
-        at: r.get(12)?,
     })
 }
 
@@ -67,6 +65,9 @@ impl Row {
     }
     fn may_use(&self, client: i64) -> bool {
         self.client.is_none_or(|x| x == client)
+    }
+    fn for_all(&self) -> bool {
+        self.client.is_none() || self.spec.office
     }
     fn open(&self) -> bool {
         matches!(self.status.as_str(), "draft" | "returned")
@@ -110,8 +111,8 @@ fn rows(f: &Row, now: &Now, answers: &BTreeMap<String, Value>) -> Vec<Value> {
         let split = format::kept(&i.standard, std);
         out.push((
             at(&i.part, &i.key).unwrap_or(usize::MAX),
-            json!({"id": format!("i:{}:{}", i.part, i.key), "part": i.part, "state": state, "here": std.is_some(), "program": std.map_or(i.standard.clone(), |s| s.text.clone()),
-                "mine": format::preview(&i.words, Some(&split), &now.fields), "words": i.words, "standard": i.standard, "use": i.used, "stops": a.stops, "asks": a.asks, "score": i.score}),
+            json!({"id": format!("i:{}:{}", i.part, i.key), "state": state, "here": std.is_some(), "program": std.map_or(i.standard.clone(), |s| s.text.clone()),
+                "mine": format::preview(&i.words, Some(&split), &now.fields), "words": i.words, "standard": i.standard, "use": i.used, "stops": a.stops, "asks": a.asks}),
         ));
     }
     let place = |e: &Extra| at(&e.part, &e.after).or_else(|| now.std.iter().rposition(|s| s.part == e.part && s.section == e.section)).unwrap_or(usize::MAX);
@@ -119,7 +120,7 @@ fn rows(f: &Row, now: &Now, answers: &BTreeMap<String, Value>) -> Vec<Value> {
         let a = format::against(&e.words, None, &now.fields);
         out.push((
             place(e),
-            json!({"id": format!("x:{}", e.id), "part": e.part, "state": "extra", "here": true, "program": "", "mine": format::preview(&e.words, None, &now.fields), "words": e.words, "under": e.under,
+            json!({"id": format!("x:{}", e.id), "state": "extra", "here": true, "program": "", "mine": format::preview(&e.words, None, &now.fields), "words": e.words, "under": format::preview(&e.under, None, &now.fields),
                 "use": e.used, "stops": a.stops, "asks": if e.note.is_empty() { vec![] } else { vec![&e.note] }, "answer": answers.get(&format::extra_key(&f.code, &e.id))}),
         ));
     }
@@ -129,7 +130,7 @@ fn rows(f: &Row, now: &Now, answers: &BTreeMap<String, Value>) -> Vec<Value> {
         let id = format!("{}:{}", s.part, s.key);
         let known = f.spec.items.iter().any(|i| i.part == s.part && i.key == s.key) || f.spec.same.contains(&id);
         if f.spec.parts.iter().any(|p| p == s.part) && !s.answer && !known && seen.insert(id.clone()) {
-            out.push((n, json!({"id": format!("p:{id}"), "part": s.part, "state": "program", "here": true, "program": s.text, "use": false, "stops": [], "asks": []})));
+            out.push((n, json!({"id": format!("p:{id}"), "state": "program", "here": true, "program": s.text, "use": false, "stops": [], "asks": []})));
         }
     }
     out.sort_by_key(|x| x.0);
@@ -147,14 +148,13 @@ pub(crate) fn view(c: &Connection, w: &Work) -> Res<Value> {
     let mut out = Vec::new();
     for f in &list {
         let in_use = using.get(&f.kind).is_some_and(|x| x.id == f.id);
-        let mut v = json!({"id": f.id, "version": f.version, "kind": f.kind, "office": f.client.is_none(), "title": f.title, "source": f.source, "status": f.status, "maker": f.maker,
-            "checker": f.checker, "reason": f.reason, "at": f.at, "chosen": in_use, "warnings": f.spec.warnings, "not_taken": f.spec.not_taken, "read_as": f.spec.read_as,
+        let mut v = json!({"id": f.id, "version": f.version, "kind": f.kind, "office": f.for_all(), "title": f.title, "source": f.source, "status": f.status,
+            "checker": f.checker, "reason": f.reason, "chosen": in_use, "warnings": f.spec.warnings, "not_taken": f.spec.not_taken, "read_as": f.spec.read_as,
             "items": f.spec.items.iter().filter(|i| i.used).count(), "extras": f.spec.extras.iter().filter(|e| e.used).count()});
         if in_use || f.status != "approved" {
             let now = now.entry(f.kind.as_str()).or_insert_with(|| this_year(w, &f.kind).ok().map(|x| x.1));
             if let Some(now) = now {
                 v["rows"] = json!(rows(f, now, &w.values));
-                v["here"] = json!(f.spec.items.iter().filter(|i| i.used && std_of(now, i).is_some()).count());
             }
         }
         out.push(v);
@@ -221,9 +221,8 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
             let before = last_year(c, w)?;
             let (mut spec, source, name) = match b["source"].as_str().unwrap_or("") {
                 "file" => {
-                    use base64::Engine;
                     let name = text(b, "name", 300)?;
-                    let bytes = base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again")?;
+                    let bytes = bytes(b)?;
                     let read = read_docx::read(&name, &bytes)?;
                     let (mut names, end) = format::found_in(&read.pieces);
                     let given = text(b, "company", 200)?;
@@ -266,12 +265,13 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
                         return Err("Only an approved format of this report can be taken further".into());
                     }
                     if c.query_row("SELECT 1 FROM report_formats WHERE code=?1 AND status<>'approved'", [&f.code], |_| Ok(())).optional().map_err(dberr)?.is_some() {
-                        return Err("A newer version of this format is already being worked on".into());
+                        return Err("A newer version of this format is already being worked on, here or under the client where it was begun".into());
                     }
                     let version: i64 = c.query_row("SELECT MAX(version)+1 FROM report_formats WHERE code=?1", [&f.code], |r| r.get(0)).map_err(dberr)?;
+                    let spec = Spec { office: f.client.is_none(), ..f.spec.clone() };
                     c.execute(
                         "INSERT INTO report_formats(code,version,kind,client,title,source,spec,status,maker,at) VALUES(?1,?2,?3,?4,?5,?6,?7,'draft',?8,?9)",
-                        params![f.code, version, kind, f.client, f.title, format!("Version {}", f.version), json!(f.spec).to_string(), u.name, now()],
+                        params![f.code, version, kind, client, f.title, format!("Version {}", f.version), json!(spec).to_string(), u.name, now()],
                     )
                     .map_err(dberr)?;
                     return Ok(("Report format: new version begun".into(), format!("{title}: {}, version {version}", f.title), json!({"id": c.last_insert_rowid()})));
@@ -358,10 +358,11 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
             if wrong > 0 {
                 return Err(format!("{wrong} of the paragraphs to be used still {} a name, a number or an old phrase", if wrong == 1 { "holds" } else { "hold" }));
             }
-            save(&f, &spec, "sent")?;
             // A second version stays where the first one is used.
-            let office = if f.version > 1 { f.client.is_none() } else { b["office"] == true };
-            c.execute("UPDATE report_formats SET title=?2,client=?3,reason=NULL,checker=NULL WHERE id=?1", params![f.id, title, (!office).then_some(client)]).map_err(dberr)?;
+            let office = if f.version > 1 { f.for_all() } else { b["office"] == true };
+            spec.office = office;
+            save(&f, &spec, "sent")?;
+            c.execute("UPDATE report_formats SET title=?2,reason=NULL,checker=NULL WHERE id=?1", params![f.id, title]).map_err(dberr)?;
             Ok((
                 "Report format sent for approval".into(),
                 format!("{title}, version {}, for {}", f.version, if office { "every client" } else { "this client" }),
@@ -388,6 +389,16 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
             }
             c.execute("UPDATE report_formats SET status=?2,checker=?3,reason=?4 WHERE id=?1", params![f.id, if yes { "approved" } else { "returned" }, u.name, reason])
                 .map_err(dberr)?;
+            if yes && f.for_all() {
+                // Only the approved words go to the other clients. What was left out, and the file it came from, may name the first one.
+                let mut spec = f.spec;
+                spec.items.retain(|i| i.used);
+                spec.extras.retain(|e| e.used);
+                for list in [&mut spec.not_taken, &mut spec.warnings, &mut spec.read_as] {
+                    list.clear();
+                }
+                c.execute("UPDATE report_formats SET client=NULL,source='The office',spec=?2 WHERE id=?1", params![f.id, json!(spec).to_string()]).map_err(dberr)?;
+            }
             Ok((
                 if yes { "Report format approved" } else { "Report format sent back" }.into(),
                 format!("{}, version {}{}", f.title, f.version, reason.map(|r| format!(": {r}")).unwrap_or_default()),

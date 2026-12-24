@@ -1,5 +1,6 @@
 //! Which reports apply to a client and why, and the answers that the figures speak against.
 //! A decision with a missing fact stays open and names the fact. It is never taken by default.
+use crate::dates::add_months;
 use crate::{day_number, wording, Conflict, Facts, Given};
 use finstruct_engine::{money::show, Format, Master, Paise, RowKind, Sheet};
 use serde::Serialize;
@@ -549,15 +550,17 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             );
             let (agm, notice) = (day("agm_date"), day("notice_date"));
             let consent = f.yes("short_notice_consent") == Some(true);
+            // G.S.R. 466(E) of 5 June 2015 puts 14 days in place of 21 for a section 8 company.
+            let least = if g.entity == "SECTION8" { 14 } else { 21 };
             add(
                 "notice_days",
-                agm.zip(notice).is_some_and(|(a, n)| a - n - 1 < 21) && !consent,
-                "There are fewer than 21 clear days between the notice and the meeting (section 101)".into(),
+                agm.zip(notice).is_some_and(|(a, n)| a - n - 1 < least) && !consent,
+                format!("There are fewer than {least} clear days between the notice and the meeting (section 101)"),
             );
             let last = day_number((g.books.year_end, 9, 30));
             add("agm_late", agm.is_some_and(|a| a > last) && !g.books.no_last_year(), "The meeting is more than six months after the year end (section 96)".into());
             add("agm_early", agm.is_some_and(|a| a <= close), "The meeting is on or before the year end".into());
-            let gap = f.day("previous_agm_date").map(|(y, m, d)| day_number(if m > 9 { (y + 2, m - 9, d) } else { (y + 1, m + 3, d) }));
+            let gap = f.day("previous_agm_date").map(|d| day_number(add_months(d, 15)));
             add("agm_gap", agm.zip(gap).is_some_and(|(a, g)| a > g), "More than 15 months have passed since the last meeting (section 96)".into());
             let (from, to) = (day("evoting_from"), day("evoting_to"));
             add("evoting_end", agm.zip(to).is_some_and(|(a, t)| t != a - 1), "Remote e-voting must close on the day before the meeting (Rule 20)".into());

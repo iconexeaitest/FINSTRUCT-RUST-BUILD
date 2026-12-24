@@ -313,8 +313,7 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 return Err("A register is read into the fixed asset working".into());
             }
             let name = text(b, "name", "The file name", 260)?;
-            use base64::Engine;
-            let bytes = base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again")?;
+            let bytes = crate::actions::bytes(b)?;
             let r = assets::read(&crate::intake::whole(bytes, &name), &name, y.year_end)?;
             // One reading fills both pages, so that the same assets stand behind the books and the tax.
             for (code, table, rows) in [("fa", "register", &r.assets), ("itdep", "blocks", &r.blocks)] {
@@ -374,8 +373,7 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             if !known {
                 return Err("Choose the working or the entry this paper belongs to".into());
             }
-            use base64::Engine;
-            let bytes = base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again")?;
+            let bytes = crate::actions::bytes(b)?;
             if bytes.is_empty() {
                 return Err("The file is empty".into());
             }

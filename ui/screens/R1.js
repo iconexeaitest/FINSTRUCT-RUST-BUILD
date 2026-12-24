@@ -80,12 +80,12 @@ const REPORT = {
 };
 /* The dates under each law. A date that a person entered is compared; nothing is stopped by it. */
 function datesTable(list) {
-  const day = d => d ? d.split('-').reverse().join('-') : '', days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
   const state = d => d.late ? ['r', `${days(d.late)} late`] : d.entered ? ['g', 'In time'] : d.left === null ? ['', 'Not known yet'] : d.left < 0 ? ['', `Passed ${days(-d.left)} ago`] : ['o', d.left ? `In ${days(d.left)}` : 'Today'];
   let law = '';
   const rows = list.map(d => {
     const [c, t] = state(d), head = d.law === law ? '' : `<tr class="hd sd"><td colspan="5">${esc(law = d.law)}</td><td class="fo"></td></tr>`;
-    return `${head}<tr><td><b>${esc(d.what)}</b><br><span class="nay">${esc(d.condition)}</span></td><td>${day(d.due) || '–'}${d.extended ? `<br><span class="nay">${d.extended.fee_only ? 'No extra fee up to' : 'Extended to'} ${day(d.extended.date)}</span>` : ''}</td><td>${day(d.entered) || '–'}</td><td>${c ? dot(c) + ' ' : ''}${esc(t)}</td><td class="nay">${esc(d.assumed || '')}</td><td class="fo">${esc(d.source)}${d.extended ? '. ' + esc(d.extended.source) : ''}<br><span class="nay">${esc(d.url)}. Checked ${day(d.checked_on)}</span></td></tr>`;
+    return `${head}<tr><td><b>${esc(d.what)}</b><br><span class="nay">${esc(d.condition)}</span></td><td>${isoDate(d.due) || '–'}${d.extended ? `<br><span class="nay">${d.extended.fee_only ? 'No extra fee up to' : 'Extended to'} ${isoDate(d.extended.date)}</span>` : ''}</td><td>${isoDate(d.entered) || '–'}</td><td>${c ? dot(c) + ' ' : ''}${esc(t)}</td><td class="nay">${esc(d.assumed || '')}</td><td class="fo">${esc(d.source)}${d.extended ? '. ' + esc(d.extended.source) : ''}<br><span class="nay">${esc(d.url)}. Checked ${isoDate(d.checked_on)}</span></td></tr>`;
   });
   return table([['What'], ['Last day', 170], ['Entered', 100], ['State', 150], ['Note', 210], ['Law and page', 340, '', true]], rows);
 }
