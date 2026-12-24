@@ -196,6 +196,9 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
     }
     step("Memory agent", "Offer answers from the books and earlier years", format!("{} to check", list.len() - before));
 
+    let kinds = reports::kinds(c, y.id)?;
+    step("Template agent", "Match a report format with the figures", if kinds.is_empty() { "No report is needed".into() } else { kinds.join("; ") });
+
     let due = reports::due(c, y)?;
     let late = due.iter().filter(|d| d.late.is_some()).count();
     step(

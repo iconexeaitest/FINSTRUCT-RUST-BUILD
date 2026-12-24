@@ -172,7 +172,7 @@ function statement(sheets, title, sub, o = {}) {
     }
   }
   return `<div class="grid"><div class="fp sheet" data-full="${esc(title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${esc(sub)}${o.mark ? ` <span class="watermark">${esc(o.mark)}</span>` : S.y.locked ? '' : ' <span class="watermark">DRAFT</span>'}</span></div>
-<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(unitNow().label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}</table>${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}${o.after || ''}</div></div>`;
+<table class="legs eg fs vs"><tr class="hd"><td>Particulars, ${esc(unitNow().label)}</td><td class="num nn">Note</td><td class="num">${d1}</td><td class="num">${d2}</td></tr>${rows}${o.under || ''}</table>${S.y.footnotes.map(t => `<p class="nt foot">${esc(t)}</p>`).join('')}${o.after || ''}</div></div>`;
 }
 /* Statements open only when every ledger is confirmed. */
 function closed() {

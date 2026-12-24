@@ -2,7 +2,7 @@
 //   node tests/e2e/v4.mjs <address> <folder for pictures> [parts, such as: format]
 // The program must be new (an empty data folder).
 import { open, wait } from './chrome.mjs';
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { crc32 } from 'node:zlib';
 
@@ -107,7 +107,38 @@ async function format() {
   await is(`${next}!==${year}`, true, 'another year');
 }
 
-const PARTS = { format };
+/* The template agent: reference files of the office, the kind of report it suggests, and the look on paper.
+   REFERENCE=<folder> takes the Word files of that folder in place of the two made here. */
+async function templates() {
+  const fresh = () => until('S.rep?.of===S.y && !busy');
+  if (await js("S.user?.role||S.state.user.role") !== 'preparer') await as(MAKER, 'R2');
+  await js('S.fmt={}'); await goTo('R2'); await fresh(); await tab('Format');
+  let files = process.env.REFERENCE ? readdirSync(process.env.REFERENCE).filter(f => /\.docx$/.test(f)).map(f => join(resolve(process.env.REFERENCE), f)) : [];
+  if (!files.length) {
+    const lines = await js('S.rep.reports[0].doc.blocks.filter(b=>b.text).map(b=>({head:b.is==="heading"||b.is==="title",text:b.text}))');
+    const cut = lines.findIndex(l => /^Annexure/i.test(l.text)), named = (n, l) => { const f = join(out, 'files', n); writeFileSync(f, word(l)); return f; };
+    files = [named('Model report, all annexures.docx', lines), named('Model report, main part.docx', lines.slice(0, cut < 0 ? 40 : cut))];
+  }
+  for (const f of files) {
+    await more('Add a reference file'); await p.file(f, ok); await until("document.querySelector('.toast')||document.querySelector('.dlg .msg.err:not([hidden])')");
+    const t = await js("(document.querySelector('.toast')||document.querySelector('.dlg .msg')).textContent"); if (process.env.REFERENCE) console.log(f.split('/').at(-1), '|', t);
+    await js("document.querySelectorAll('.toast').forEach(t=>t.remove());shut()"); await fresh();
+  }
+  await js("document.querySelector('[data-ref]').scrollIntoView({block:'center'})");
+  if (process.env.REFERENCE) console.log(JSON.stringify(await js("({t:S.rep.templates.auditor.template.title,set:S.rep.templates.auditor.set,files:S.rep.templates.auditor.files.map(f=>[f.id,f.name,f.fits,f.against])})"), null, 1));
+  await js("document.querySelector('.work .pagebody').scrollTop=0"); await shot('template-suggested', 'The template agent names the kind of report that suits the client, with the figures it looked at.');
+  await js("document.querySelector('[data-ref]').scrollIntoView({block:'center'})"); await shot('template-files', 'Your reference files, the closest one first, with what fits this client and what does not.');
+  await click('[data-ref] .btn', 'Read'); await shot('template-read', 'A reference file can be read on the screen.'); await js('shut()');
+  await more('Change the look'); await type('.dlg [name=font]', 'Cambria'); await type('.dlg [name=head]', 'Sample & Associates\nChartered Accountants, Bengaluru');
+  await shot('look', 'The letters, a letterhead and, for the Board\'s report, the order of the sections.'); await ok(); await said('Saved'); await fresh();
+  await tab('Report'); await is("document.querySelector('.rhead').textContent.includes('Sample & Associates')", true, 'letterhead'); await shot('look-report', 'The letterhead stands on the first page.');
+  await goTo('R3'); await fresh(); await tab('Format'); await more('Change the look');
+  const top = await js("(t=>{const l=t.value.split('\\n');l.unshift(l.splice(3,1)[0]);t.value=l.join('\\n');return l[0]})(document.querySelector('.dlg [name=order]'))");
+  await ok(); await said('Saved'); await fresh();
+  await is("S.rep.reports[1].doc.blocks.find(b=>b.is==='heading').text", '1. ' + top, 'the moved section comes first');
+}
+
+const PARTS = { format, templates };
 try {
   await start();
   for (const [name, f] of Object.entries(PARTS)) if (!only.length || only.includes(name)) await f();

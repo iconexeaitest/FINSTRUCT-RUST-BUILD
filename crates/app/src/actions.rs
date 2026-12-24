@@ -60,7 +60,7 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "unlock" | "udin" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
-        "format_read" | "format_save" | "format_drop" | "format_use" | "format_extra" => (Preparer, false),
+        "format_read" | "format_save" | "format_drop" | "format_use" | "format_extra" | "template_add" | "template_drop" | "report_look" => (Preparer, false),
         "format_approve" => (Reviewer, false),
         _ => return None,
     })
@@ -1056,7 +1056,7 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
             Ok(json!({}))
         }
         "answers" | "conflict_why" | "own_words" | "udin" | "opinion" | "report_sign" | "report_unsign" | "format_read" | "format_save" | "format_drop" | "format_use"
-        | "format_extra" | "format_approve" => reports::act(c, u, year.ok_or("Open a client year first")?, action, b),
+        | "format_extra" | "format_approve" | "template_add" | "template_drop" | "report_look" => reports::act(c, u, year.ok_or("Open a client year first")?, action, b),
         "zoho_connect" => {
             let o = out.unwrap_or_default();
             db::set_setting(c, "zoho_client_id", o["client_id"].as_str().unwrap_or("")).map_err(dberr)?;

@@ -7,11 +7,12 @@ use crate::reports::{work, Work};
 use finstruct_reports::{
     self as reports,
     format::{self, Chosen, Extra, Fields, Item, Spec, Std},
-    read_docx, KINDS,
+    look::Look,
+    read_docx, templates, KINDS,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 pub struct Row {
     pub id: i64,
@@ -182,6 +183,59 @@ pub fn carry(c: &Connection, from: i64, to: i64, u: &str) -> Res<()> {
         .map_err(dberr)
 }
 
+/// The auditor's letterhead is the office's own. The Board's report and the notice go out under the company's.
+fn look_key(client: i64, kind: &str) -> String {
+    if kind == "auditor" {
+        "look.auditor".into()
+    } else {
+        format!("look.{client}.{kind}")
+    }
+}
+pub(crate) fn look_of(c: &Connection, client: i64, kind: &str) -> Look {
+    serde_json::from_str(&crate::db::setting(c, &look_key(client, kind))).unwrap_or_default()
+}
+
+/// The office's reference files, with what each one is.
+fn files(c: &Connection) -> Res<Vec<(i64, String, BTreeSet<String>, String, String)>> {
+    c.prepare("SELECT id,name,has,by_whom,at FROM templates ORDER BY name COLLATE NOCASE")
+        .and_then(|mut q| q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, serde_json::from_str(&r.get::<_, String>(2)?).unwrap_or_default(), r.get(3)?, r.get(4)?)))?.collect())
+        .map_err(dberr)
+}
+
+/// What the template agent says for each report: the kind of format, why, and which reference files come closest.
+pub(crate) fn suggested(c: &Connection, w: &Work) -> Res<Value> {
+    let (g, files) = (w.given(), files(c)?);
+    let mut out = json!({});
+    for (kind, _) in KINDS {
+        let s = templates::suggest(&g, kind);
+        let mut list: Vec<(i32, Value)> = files
+            .iter()
+            .map(|(id, name, has, by, at)| {
+                let f = templates::fit(&s.wants, kind, has);
+                (f.score, json!({"id": id, "name": name, "by": by, "at": at, "fits": f.fits, "against": f.against, "near": f.score > 0}))
+            })
+            .collect();
+        list.sort_by_key(|x| -x.0);
+        out[kind] = json!(s);
+        out[kind]["set"] = json!(templates::set(&s.wants, kind, &files.iter().map(|f| (f.0, &f.2)).collect::<Vec<_>>()));
+        out[kind]["files"] = list.into_iter().map(|x| x.1).collect();
+    }
+    Ok(out)
+}
+
+/// A reference file as text, to read on the screen.
+pub fn reference(c: &Connection, id: i64) -> Res<Value> {
+    let (name, file) = reference_file(c, id)?;
+    let read = read_docx::read(&name, &file)?;
+    Ok(json!({"name": name, "text": read.pieces.iter().map(|p| json!([p.head, p.text])).collect::<Vec<_>>(), "tables": read.tables}))
+}
+fn reference_file(c: &Connection, id: i64) -> Res<(String, Vec<u8>)> {
+    c.query_row("SELECT name,file FROM templates WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?)))
+        .optional()
+        .map_err(dberr)?
+        .ok_or_else(|| "That reference file is no longer there".into())
+}
+
 fn text(b: &Value, key: &str, max: usize) -> Res<String> {
     let t = b[key].as_str().unwrap_or("").replace("\r\n", "\n").trim().to_string();
     if t.chars().count() > max {
@@ -220,9 +274,8 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
             let (doc, now_) = this_year(w, kind)?;
             let before = last_year(c, w)?;
             let (mut spec, source, name) = match b["source"].as_str().unwrap_or("") {
-                "file" => {
-                    let name = text(b, "name", 300)?;
-                    let bytes = bytes(b)?;
+                source @ ("file" | "template") => {
+                    let (name, bytes) = if source == "file" { (text(b, "name", 300)?, bytes(b)?) } else { reference_file(c, b["template"].as_i64().unwrap_or(0))? };
                     let read = read_docx::read(&name, &bytes)?;
                     let (mut names, end) = format::found_in(&read.pieces);
                     let given = text(b, "company", 200)?;
@@ -307,6 +360,38 @@ pub(crate) fn act(c: &Connection, u: &User, w: &Work, action: &str, b: &Value) -
                 format!("{title}: {source}. {} paragraphs in other words, {} only in this format", spec.items.len(), spec.extras.len()),
                 json!({"id": c.last_insert_rowid(), "read": spec.items.len(), "same": spec.same.len()}),
             ))
+        }
+        "template_add" => {
+            let (name, file) = (text(b, "name", 200)?, bytes(b)?);
+            let read = read_docx::read(&name, &file)?;
+            let has = templates::traits(&read.pieces);
+            if !["main", "caro", "controls", "board", "notice"].iter().any(|t| has.contains(*t)) {
+                return Err(format!("{name} does not read like an auditor's report, one of its annexures, a Board's report or an AGM notice"));
+            }
+            c.execute(
+                "INSERT INTO templates(name,has,file,by_whom,at) VALUES(?1,?2,?3,?4,?5) ON CONFLICT(name) DO UPDATE SET has=?2,file=?3,by_whom=?4,at=?5",
+                params![name, json!(has).to_string(), file, u.name, now()],
+            )
+            .map_err(dberr)?;
+            Ok(("Reference file added".into(), name, json!({"has": has})))
+        }
+        "template_drop" => {
+            let id = b["id"].as_i64().unwrap_or(0);
+            let (name, _) = reference_file(c, id)?;
+            c.execute("DELETE FROM templates WHERE id=?1", [id]).map_err(dberr)?;
+            Ok(("Reference file taken out".into(), name, json!({})))
+        }
+        "report_look" => {
+            let (kind, title) = kind()?;
+            let look: Look = serde_json::from_value::<Look>(b["look"].clone()).map_err(|_| "The look could not be read")?.clean(kind)?;
+            crate::db::set_setting(c, &look_key(client, kind), &json!(look).to_string()).map_err(dberr)?;
+            let detail = if look.plain() {
+                "the program's".into()
+            } else {
+                let font = if look.font.is_empty() { "Arial" } else { &look.font };
+                format!("{font}; letterhead of {} lines; {}", look.letterhead.len(), if look.order.is_empty() { "the program's order" } else { "own order of sections" })
+            };
+            Ok(("Look of a report changed".into(), format!("{title}: {detail}"), json!({})))
         }
         "format_save" => {
             let f = draft(&b["id"])?;

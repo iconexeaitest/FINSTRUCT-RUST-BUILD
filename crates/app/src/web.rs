@@ -162,6 +162,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/out/{id}/{what}/{form}", get(give_out))
         .route("/api/paper/{id}/{paper}", get(paper))
         .route("/api/reports/{id}", get(reports_of))
+        .route("/api/reference/{id}", get(reference))
         .route("/api/library", get(library))
         .route("/api/help", get(help))
         .route("/api/ask", post(ask))
@@ -546,6 +547,16 @@ async fn reports_of(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<
     .await
 }
 
+/// A reference file of the office, as text.
+async fn reference(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        crate::formats::reference(&c, id).map(Json).map_err(bad)
+    })
+    .await
+}
+
 async fn library(State(app): S, h: HeaderMap) -> Result<Json<&'static [study::Entry]>, Fail> {
     user(&app, &h)?;
     Ok(Json(study::entries()))
@@ -572,10 +583,11 @@ async fn official(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<J
     block(move || {
         user(&app, &h)?;
         let at = b["link"].as_u64().unwrap_or(0) as usize;
-        let link = study::entry(b["entry"].as_str().unwrap_or("")).and_then(|e| e.links.get(at)).ok_or_else(|| bad("That link is not in the library"))?;
+        let entry = study::entry(b["entry"].as_str().unwrap_or("")).and_then(|e| e.links.get(at)).map(|l| l.url.as_str());
+        let url = entry.or_else(|| finstruct_reports::templates::link(b["template"].as_str().unwrap_or(""))).ok_or_else(|| bad("That link is not in the library"))?;
         match &app.show {
-            Some(show) => show(&link.url).map(|()| Json(json!({}))).map_err(bad),
-            None => Ok(Json(json!({"url": link.url}))),
+            Some(show) => show(url).map(|()| Json(json!({}))).map_err(bad),
+            None => Ok(Json(json!({"url": url}))),
         }
     })
     .await

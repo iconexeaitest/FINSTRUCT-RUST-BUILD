@@ -334,3 +334,5 @@ td .btn{font-family:var(--f-body)}
 .wk+.wk{border-top:1px solid var(--line2);margin-top:16px}
 .ans{max-width:760px;padding:4px 0 12px}
 .ans small{color:var(--ink2)}
+.rhead{text-align:center;font-weight:600;margin:6px 0 18px;line-height:1.5}.refd{max-height:55vh;overflow:auto;padding-right:8px}.refd p{margin:6px 0;line-height:1.5}
+.grid.in{overflow:visible;height:auto}

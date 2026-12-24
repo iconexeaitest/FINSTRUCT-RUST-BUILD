@@ -227,8 +227,8 @@ fn body(doc: &Doc) -> String {
     out
 }
 
-fn styles() -> String {
-    let font = r#"<w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial" w:eastAsia="Arial"/>"#;
+fn styles(font: &str) -> String {
+    let font = format!(r#"<w:rFonts w:ascii="{font}" w:hAnsi="{font}" w:cs="{font}" w:eastAsia="{font}"/>"#);
     let head = |id: &str, name: &str, size: u32, level: Option<u32>, more: &str| {
         let outline = level.map(|l| format!(r#"<w:outlineLvl w:val="{l}"/>"#)).unwrap_or_default();
         format!(
@@ -246,6 +246,9 @@ fn styles() -> String {
 
 /// The Word file. `draft` is printed at the top of every page until the report is signed.
 pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result<Vec<u8>, String> {
+    let paper = crate::look::on_paper(doc);
+    let doc = paper.as_ref();
+    let font = doc.look.as_ref().map(|l| l.font.as_str()).filter(|f| crate::look::FONTS.contains(f)).unwrap_or("Arial");
     let small = |t: &str, colour: &str| format!(r#"<w:r><w:rPr><w:b/><w:color w:val="{colour}"/><w:sz w:val="18"/></w:rPr><w:t xml:space="preserve">{}</w:t></w:r>"#, esc(t));
     let centre = r#"<w:jc w:val="center"/>"#;
     let mut top = para(centre, &small(company, "404040"));
@@ -282,7 +285,7 @@ pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Resul
                 r#"{xml}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="{rel}/styles" Target="styles.xml"/><Relationship Id="rId2" Type="{rel}/header" Target="header1.xml"/><Relationship Id="rId3" Type="{rel}/footer" Target="footer1.xml"/></Relationships>"#
             ),
         ),
-        ("word/styles.xml", styles()),
+        ("word/styles.xml", styles(font)),
         ("word/header1.xml", format!(r#"{xml}<w:hdr xmlns:w="{W}">{top}</w:hdr>"#)),
         ("word/footer1.xml", format!(r#"{xml}<w:ftr xmlns:w="{W}">{foot}</w:ftr>"#)),
         (

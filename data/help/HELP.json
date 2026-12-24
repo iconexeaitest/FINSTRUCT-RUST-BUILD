@@ -401,7 +401,7 @@
    "what": "The auditor's report, with the CARO and internal controls annexures where they apply.",
    "steps": [
     "Answer the questions, then open the tab Against the figures and settle what speaks against the books.",
-    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "If you bring in a Word file, check each paragraph that is matched, then send it. The reviewer approves the format before its first use.",
     "The reviewer confirms the opinion on the tab Opinion.",
     "After the year is locked, the reviewer signs the report."
@@ -411,7 +411,9 @@
     "A paragraph that is only in your format is asked about each year: true this year, or leave out.",
     "A paragraph marked Check has a word such as not or except that differs from the program's text. Read it before you use it.",
     "The preparer sees signs that may call for a modified opinion. Only the reviewer confirms the opinion.",
-    "If a figure changes, the opinion is asked for again."
+    "If a figure changes, the opinion is asked for again.",
+    "The office can keep model reports, such as the ICAI illustrative reports, as reference files: More, Add a reference file. They stay in your own data.",
+    "Change the look sets the letters of the Word file and a letterhead."
    ],
    "subjects": [
     "auditor's report",
@@ -427,7 +429,12 @@
     "internal financial controls",
     "sign the report",
     "key audit matters",
-    "emphasis of matter"
+    "emphasis of matter",
+    "template agent",
+    "icai template",
+    "reference file",
+    "letterhead",
+    "font"
    ],
    "picture": "screen-R2.webp"
   },
@@ -435,14 +442,16 @@
    "what": "The Board's report of a company, with the figures and note numbers taken from the statements.",
    "steps": [
     "Answer the questions, group by group.",
-    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "On the tab Report, change a paragraph to your own words where you need to.",
     "The reviewer signs it after the year is locked."
    ],
    "tips": [
     "A small company or a one person company can give the short Board's report. R1 says which one applies.",
     "Your own format is approved by the reviewer before its first use, and can be used again next year.",
-    "Only a company has a Board's report."
+    "Only a company has a Board's report.",
+    "The office can keep model reports, such as the ICAI illustrative reports, as reference files: More, Add a reference file. They stay in your own data.",
+    "Change the look sets the letters of the Word file and a letterhead, and the order of the sections."
    ],
    "subjects": [
     "board's report",
@@ -451,7 +460,13 @@
     "csr",
     "directors",
     "own words",
-    "standard words"
+    "standard words",
+    "template agent",
+    "icai template",
+    "reference file",
+    "letterhead",
+    "font",
+    "order of the sections"
    ],
    "picture": "screen-R3.webp"
   },
@@ -459,14 +474,16 @@
    "what": "The notice of the annual general meeting, with its resolutions, explanatory statement and proxy form.",
    "steps": [
     "Enter the date, time and place of the meeting and the date of the notice.",
-    "On the tab Format, choose where the wording comes from: the program's format, your own Word format, or last year's report.",
+    "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "Check the tab Against the figures. It warns when the notice is too short or the meeting is late.",
     "The reviewer signs it after the year is locked."
    ],
    "tips": [
     "A notice needs 21 clear days, 14 for a section 8 company, or enough members who agree to a shorter one.",
     "A one person company does not hold an annual general meeting.",
-    "Your own format is approved by the reviewer before its first use."
+    "Your own format is approved by the reviewer before its first use.",
+    "The office can keep model reports, such as the ICAI illustrative reports, as reference files: More, Add a reference file. They stay in your own data.",
+    "Change the look sets the letters of the Word file and a letterhead."
    ],
    "subjects": [
     "agm notice",
@@ -477,7 +494,12 @@
     "attendance slip",
     "resolution",
     "shorter notice",
-    "explanatory statement"
+    "explanatory statement",
+    "template agent",
+    "icai template",
+    "reference file",
+    "letterhead",
+    "font"
    ],
    "picture": "screen-R4.webp"
   },

@@ -53,7 +53,7 @@ Object.assign(COMMON, {
 document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.ctrlKey && ev.target.matches?.('[data-ask]')) { ev.preventDefault(); guard(() => askNow(ev.target.value)); } });
 
 /* ---------- the help card beside the menu ---------- */
-let hintTimer;
+let hintTimer, hintUsed;
 function hintOff() {
   clearTimeout(hintTimer);
   $('#hint')?.remove();
@@ -75,12 +75,15 @@ function hintOn(el) {
 const hintSoon = (el, ms) => { clearTimeout(hintTimer); hintTimer = setTimeout(() => hintOn(el), ms); };
 document.addEventListener('mouseover', ev => {
   const e = ev.target.closest?.('.ri');
-  if (!e) { if (!document.activeElement?.matches('.ri')) hintOff(); else clearTimeout(hintTimer); return; }
+  if (!e) { hintUsed = null; if (!document.activeElement?.matches('.ri')) hintOff(); else clearTimeout(hintTimer); return; }
+  // After a click the screen is what the person wants to see; the card waits until the pointer has been elsewhere.
+  if (e.dataset.go === hintUsed) return;
+  hintUsed = null;
   if (e.getAttribute('aria-describedby') !== 'hint') hintSoon(e, 450);
 });
 document.addEventListener('focusin', ev => { if (ev.target.matches('.ri:focus-visible')) hintSoon(ev.target, 0); else hintOff(); });
 // The menu itself scrolls to a line that the keyboard reaches; the card then moves with it.
 document.addEventListener('scroll', () => { const e = document.activeElement; if (e?.matches('.ri:focus-visible')) hintSoon(e, 0); else hintOff(); }, true);
-document.addEventListener('mousedown', hintOff);
+document.addEventListener('mousedown', ev => { hintUsed = ev.target.closest?.('.ri')?.dataset.go; hintOff(); });
 // Before the other handler, so that Esc closes the card first.
 document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#hint')) { ev.stopImmediatePropagation(); hintOff(); } }, true);

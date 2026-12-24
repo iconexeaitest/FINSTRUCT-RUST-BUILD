@@ -14,7 +14,8 @@ function reportSheet(r) {
     if (b.is === 'sign') return `<div class="rsign"><div>${b.left.map(marked).join('<br>')}</div><div>${b.right.map(marked).join('<br>')}</div></div>`;
     return b.is === 'break' ? '<hr class="rbreak">' : '';
   }).join('');
-  return `<div class="grid"><div class="fp sheet rep" data-full="${esc(r.title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${r.signed ? `Signed by ${esc(r.signed.by)} on ${esc(r.signed.at)}` : '<span class="watermark">DRAFT</span>'}</span></div>${html}</div></div>`;
+  const top = (r.doc.look?.letterhead || []).map(esc).join('<br>');
+  return `<div class="grid"><div class="fp sheet rep" data-full="${esc(r.title)}">${fullBtn}<div class="sh"><b>${esc(S.y.client.name)}</b><span>${r.signed ? `Signed by ${esc(r.signed.by)} on ${esc(r.signed.at)}` : '<span class="watermark">DRAFT</span>'}</span></div>${top ? `<p class="rhead">${top}</p>` : ''}${html}</div></div>`;
 }
 function opinionPage() {
   const r = S.rep, o = r.opinion || {}, p = r.proposal, off = preparer() ? 'Only the reviewer confirms the opinion' : repOf('auditor').signed ? 'The report is signed' : '', dis = off ? ' disabled' : '';
@@ -84,8 +85,8 @@ function formatPage(kind, signed) {
     const use = (on, id) => on ? '<b>In use</b>' : off ? '' : `<button class="btn" data-act="use" data-arg="${id}">Use</button>`;
     const rows = [`<tr><td><b>The program's words</b></td><td></td><td>${dot('g')} Always there</td><td class="num">${use(!using, '')}</td></tr>`, ...all.map(x => `<tr data-format="${x.id}"><td>${esc(x.title)}<span class="nay"> · version ${x.version} · from ${esc(x.source)}</span></td><td>${x.office ? 'Every client' : 'This client'}</td><td>${dot(FST[x.status][0])} ${FST[x.status][1]}</td><td class="num">${x.rows ? `<button class="btn" data-act="openformat" data-arg="${x.id}">Open</button> ` : ''}${x.status === 'approved' ? use(x.chosen, x.id) : ''}</td></tr>`)];
     return {
-      cmd: mine ? btn('Read a Word file', 'readfile', { main: true }) + btn("Take last year's report", 'readlast') : why('The preparer brings a format in. You approve it here'),
-      body: `<div class="pagebody"><p class="nt">A format changes words only. Figures, names, dates, the opinion, the order and the signatures stay with the program. A Word file of your own can be read here, also a draft that was saved on the tab Report and changed in Word.</p>${table([['Format'], ['For', 110], ['Status', 150], ['', 170, 'num']], rows)}</div>`,
+      cmd: mine ? btn('Read a Word file', 'readfile', { main: true }) + btn("Take last year's report", 'readlast') + more(btn('Add a reference file', 'addref'), btn('Change the look', 'look', { off: signed })) : why('The preparer brings a format in. You approve it here'),
+      body: `<div class="pagebody"><p class="nt">A format changes words only. Figures, names, dates, the opinion, the order and the signatures stay with the program. A Word file of your own can be read here, also a draft that was saved on the tab Report and changed in Word.</p>${table([['Format'], ['For', 110], ['Status', 150], ['', 170, 'num']], rows)}${suggestedPage(kind, off)}${lookPage(kind, off)}</div>`,
     };
   }
   const edit = mine && ['draft', 'returned'].includes(f.status), show = (S.fshow ||= {})[f.id + f.status + f.chosen] || (edit && f.rows.some(undecided) ? 'todo' : extrasOpen(f) ? 'year' : f.rows.some(x => x.use) ? 'mine' : 'all');
@@ -103,6 +104,21 @@ ${x.state === 'extra' && x.use && f.chosen ? `<h3 class="eh">Is it true for ${fy
   const cmd = edit ? btn('Send to the reviewer', 'sendformat', { main: true, off: f.rows.some(r => r.use) ? '' : 'Use at least one paragraph first' }) + back + more(about, btn('Add another Word file', 'addfile'), btn('Throw the draft away', 'dropformat'))
     : !mine && f.status === 'sent' ? btn('Approve', 'approveformat', { main: true }) + btn('Send back', 'backformat') + more(back, about) : back + more(about, mine && f.status === 'approved' && btn('Start a new version', 'copyformat'));
   return { cmd, body: `<div class="n2 two"><div class="stackl"><div class="bar"><select data-fshow aria-label="Which paragraphs">${sets.filter(s => s[2].length || s[0] === show).map(([k, t, l]) => `<option value="${k}"${k === show ? ' selected' : ''}>${esc(t)} (${l.length})</option>`).join('')}</select></div><div class="grid">${table([['Paragraph'], ['Words', 130]], rows)}</div></div><div id="note" class="pagebody">${page}</div></div>` };
+}
+/* What the template agent says. It follows the figures and the answers; a person decides. */
+function suggestedPage(kind, off) {
+  const s = S.rep.templates[kind], t = s.template, open = s.missing.length;
+  if (!t) return '';
+  const why = s.reasons.map(r => `<tr><td><b>${esc(r.title)}</b></td><td>${esc(r.result)}</td><td>${esc(r.why)}.${r.source ? `<br><small class="nay">${esc(r.source)}</small>` : ''}</td></tr>`);
+  const files = s.files.map(f => `<tr data-ref="${f.id}"><td>${esc(f.name)}</td><td>${s.set.includes(f.id) ? dot('g') + ' Closest' : f.near ? dot('o') + ' Partly fits' : dot('') + ' Does not fit'}</td><td>${[...f.fits, ...f.against].map(esc).join('. ')}.</td><td class="num"><button class="btn" data-act="seeref" data-arg="${f.id}">Read</button>${off ? '' : ` <button class="btn" data-act="useref" data-arg="${f.id}">Use</button>`}</td></tr>`);
+  return `<h3 class="eh">The template agent suggests</h3><p><b>${esc(t.title)}</b></p><p class="nt">${esc(t.text)}. ${esc(t.source)}.</p><p><button class="tb" data-act="source" data-arg="${esc(t.id)}">Open the source</button></p>
+${open ? `<div class="msg warn">${open} ${open === 1 ? 'question' : 'questions'} about the client ${open === 1 ? 'is' : 'are'} still open. The suggestion may change. <button class="btn" data-act="client">Answer on R1</button></div>` : ''}
+<div class="grid wrap in">${table([['It looked at', 190], ['Result', 190], ['Why']], why)}</div>
+<h3 class="eh">Reference files of the office</h3>${files.length ? `<div class="grid wrap in">${table([['File', 240], ['For this client', 120], ['What it is'], ['', 180, 'num']], files)}</div>` + (s.set.length && !off ? `<div class="acts"><button class="btn" data-act="useset">Make a format from the closest ${s.set.length === 1 ? 'file' : s.set.length + ' files'}</button></div>` : '') : '<p class="nt">None yet. Add the ICAI illustrative reports or model reports that your office keeps, as Word files. They stay in your own data. The agent then says which of them comes closest to each client.</p>'}`;
+}
+function lookPage(kind, off) {
+  const l = S.rep.looks[kind] || { font: '', letterhead: [], order: [] };
+  return `<h3 class="eh">Look on paper</h3><p class="nt">Letters: ${esc(l.font || 'Arial')}. Letterhead: ${l.letterhead.length ? l.letterhead.map(esc).join(' · ') : 'none'}. ${kind === 'board' ? `Sections: ${l.order.length ? 'in your order' : "in the program's order"}.` : kind === 'auditor' ? 'The sections follow the order of SA 700 (Revised).' : ''}</p>${off ? '' : '<div class="acts"><button class="btn" data-act="look">Change the look</button></div>'}`;
 }
 document.addEventListener('change', ev => {
   if (!ev.target.matches('[data-fshow]')) return;
@@ -126,6 +142,27 @@ function formatActs(kind, title) {
     readfile: () => fromFile(),
     addfile: () => fromFile(f().id),
     readlast: () => read({ source: 'last' }),
+    addref: () => dialog('Add a reference file', '<p>Choose a model report as a Word file (.docx): an ICAI illustrative report, an annexure, or one of your own. Every client of the office sees it, so take one without the name of a client.</p>', 'Choose the file', () => pickFile('.docx', async file => { await act('template_add', file, 'Added'); })),
+    seeref: async id => { const v = await api('reference/' + id), x = S.rep.templates[kind].files.find(f => f.id === +id); dialog(v.name, `<p class="nt">Added by ${esc(x.by)} on ${esc(x.at)}.</p><div class="refd">${v.text.map(([h, t]) => h ? `<h3 class="eh">${esc(t)}</h3>` : `<p>${esc(t)}</p>`).join('')}</div>${preparer() ? `<p><button type="button" class="tb" data-act="dropref" data-arg="${id}">Take this file out</button></p>` : ''}`, '', undefined, true); },
+    dropref: id => { const x = S.rep.templates[kind].files.find(f => f.id === +id); dialog('Take the file out', `<p><b>${esc(x.name)}</b> leaves the list of the office. Formats made from it stay.</p>`, 'Take it out', () => act('template_drop', { id: +id }, 'Taken out')); },
+    useref: id => read({ source: 'template', template: +id }),
+    useset: async () => {
+      const [first, ...rest] = S.rep.templates[kind].set, send = (template, id) => act('format_read', { kind, source: 'template', template, ...(id ? { id } : {}) });
+      let v = await send(first);
+      for (const t of rest) { const w = await send(t, v.id || undefined); v = { ...w, id: w.id || v.id }; }
+      if (!v.id) throw new Error('These files say what the program says. No format is needed');
+      await show(v.id);
+      say('Read. Decide the paragraphs marked in the list');
+    },
+    source: async id => { const v = await api('official', { template: id }); if (v.url) window.open(v.url, '_blank', 'noopener'); },
+    look() {
+      const l = S.rep.looks[kind] || { font: '', letterhead: [], order: [] }, titles = [...l.order.filter(t => S.rep.sections.includes(t)), ...S.rep.sections.filter(t => !l.order.includes(t))];
+      dialog('Change the look', `<div class="form">${field('Letters in the Word file', select('font', S.rep.fonts.map(f => [f === 'Arial' ? '' : f, f]), l.font), true, 'The PDF keeps the letters built into the program.')}${field('Letterhead', `<textarea name="head" maxlength="800">${esc(l.letterhead.join('\n'))}</textarea>`, true, kind === 'auditor' ? 'Up to 6 lines, on the first page of the auditor\'s report of every client.' : 'Up to 6 lines, on the first page, for this client. Leave it empty if you print on letterhead paper.')}${kind === 'board' ? field('Order of the sections', `<textarea name="order" style="min-height:200px">${esc(titles.join('\n'))}</textarea>`, true, 'One section on each line. Move a line to move its section. The numbers follow.') : ''}</div>`, 'Save', f => {
+        const lines = n => val(f, n).split('\n').map(t => t.trim()).filter(Boolean), order = kind === 'board' ? lines('order') : [], wrong = order.find(t => !S.rep.sections.includes(t));
+        if (wrong) throw new Error('There is no section “' + wrong + '”. Move the lines without changing them');
+        return act('report_look', { kind, look: { font: val(f, 'font'), letterhead: lines('head'), order: order.join('|') === S.rep.sections.join('|') ? [] : order } }, 'Saved');
+      }, true);
+    },
     openformat: id => { S.fmt = { ...S.fmt, [kind]: +id }; draw(); },
     allformats: () => { S.fmt[kind] = 0; draw(); },
     use: id => act('format_use', { kind, id: id ? +id : null }, id ? 'The report uses this format' : "The report uses the program's words"),

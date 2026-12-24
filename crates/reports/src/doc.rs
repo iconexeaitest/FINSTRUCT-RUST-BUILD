@@ -75,6 +75,9 @@ pub struct Doc {
     /// Printed across the page, for tables with many columns.
     #[serde(default)]
     pub wide: bool,
+    /// Letters, letterhead and order that a person set. A signed report keeps its own.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub look: Option<crate::look::Look>,
 }
 
 /// The key a paragraph's own wording is kept under. It follows the standard text, so when a figure or an answer changes

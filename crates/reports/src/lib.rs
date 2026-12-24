@@ -8,11 +8,13 @@ pub mod dates;
 pub mod decide;
 pub mod doc;
 pub mod format;
+pub mod look;
 mod notice;
 pub mod opinion;
 pub mod pdf;
 pub mod read_docx;
 pub mod statements;
+pub mod templates;
 mod word;
 
 use doc::Doc;

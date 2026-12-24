@@ -4,7 +4,12 @@ use crate::db::{audit, now};
 use crate::formats;
 use crate::model::{dberr, fingerprint, load, Res, Year};
 use finstruct_engine::{build, Books, Pack};
-use finstruct_reports::{self as reports, clean, dates, decide, doc::Doc, opinion, question, Given, Kind, Report, KINDS};
+use finstruct_reports::{
+    self as reports, clean, dates, decide,
+    doc::Doc,
+    look::{self, Look},
+    opinion, question, Given, Kind, Report, KINDS,
+};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -75,6 +80,7 @@ pub(crate) struct Work {
     signed: BTreeMap<String, (String, String, String)>,
     /// The office's own format of a report, where this year uses one.
     pub(crate) formats: BTreeMap<String, formats::Row>,
+    looks: BTreeMap<String, Look>,
 }
 
 pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
@@ -108,7 +114,8 @@ pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
         .map_err(dberr)?;
     let values = answers.iter().map(|(k, a)| (k.clone(), a.value.clone())).collect();
     let ratios = if year.client.print_ratios == "yes" { crate::ratios::view(c, &year, &books)?.into_iter().filter(|r| r.caro || r.set == "own").collect() } else { vec![] };
-    Ok(Work { ratios, year, books, pack, answers, values, opinion, stale, signed, formats: formats::chosen(c, id)? })
+    let looks = KINDS.iter().map(|k| (k.0.to_string(), formats::look_of(c, year.client.id, k.0))).filter(|l| !l.1.plain()).collect();
+    Ok(Work { ratios, looks, year, books, pack, answers, values, opinion, stale, signed, formats: formats::chosen(c, id)? })
 }
 
 impl Work {
@@ -122,6 +129,10 @@ impl Work {
         if kind == "auditor" && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
             r.doc.annexure("Ratios considered for clause 3(xix) of the Order");
             r.doc.blocks.push(crate::out::ratio_table(&self.ratios));
+        }
+        if let Some(l) = self.looks.get(kind) {
+            look::arrange(&mut r.doc, &l.order);
+            r.doc.look = Some(l.clone());
         }
         Ok(r)
     }
@@ -216,9 +227,16 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
     asked.sort();
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
-        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?,
+        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?, "templates": formats::suggested(c, &w)?, "looks": w.looks, "sections": reports::standard(&g, "board").map(|d| look::titles(&d)).unwrap_or_default(), "fonts": look::FONTS,
         "dates": dates::dates(&g, today()), "dates_not_listed": dates::not_listed(&g),
     }))
+}
+
+/// The kind of format the template agent suggests for each report this client needs.
+pub fn kinds(c: &Connection, id: i64) -> Res<Vec<String>> {
+    let w = work(c, id)?;
+    let g = w.given();
+    Ok(KINDS.iter().filter(|k| reports::standard(&g, k.0).is_some_and(|d| !d.blocks.is_empty())).filter_map(|k| templates::suggest(&g, k.0).template).map(|t| t.title).collect())
 }
 
 /// Answers from the statements, the client file and earlier years that a person may take. None is taken by itself.
@@ -379,8 +397,8 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             )?;
             Ok(json!({}))
         }
-        _ if action.starts_with("format_") => {
-            if matches!(action, "format_use" | "format_extra") {
+        _ if action.starts_with("format_") || action.starts_with("template_") || action == "report_look" => {
+            if matches!(action, "format_use" | "format_extra" | "report_look") {
                 not_signed(&|r| b["kind"] == r.kind)?;
             }
             let (what, detail, out) = formats::act(c, u, &w, action, b)?;

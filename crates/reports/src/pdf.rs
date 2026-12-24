@@ -404,6 +404,8 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
 
 /// The PDF. `draft` is printed at the top of every page until the paper is signed.
 pub fn pdf(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Result<Vec<u8>, String> {
+    let paper = crate::look::on_paper(doc);
+    let doc = paper.as_ref();
     let faces = Faces::load()?;
     let fonts: Vec<Font> = FILES.iter().map(|f| Font::new((*f).into(), 0).ok_or("A font could not be read")).collect::<Result<_, _>>()?;
     let scale = scales(doc, &faces);
