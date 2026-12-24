@@ -517,3 +517,43 @@ fn fifteen_months_end_on_a_day_that_exists() {
         assert_eq!(build(&given(&b, &p, "COMPANY", &a, None), "notice").unwrap().conflicts.iter().any(|c| c.id == "agm_gap"), late, "{agm}");
     }
 }
+
+/// What the books show about CSR, exports, a director who retires and audits by size.
+#[test]
+fn the_size_of_a_company_speaks_against_an_answer() {
+    let mut b = books(Format::Div2, "meridian.csv");
+    let mut a = listed();
+    let ids =
+        |b: &Books, a: &Answers, kind: &str| -> Vec<String> { build(&given(b, &pack_of(b), "COMPANY", a, None), kind).unwrap().conflicts.into_iter().map(|c| c.id).collect() };
+    let has = |b: &Books, a: &Answers, kind: &str, id: &str| ids(b, a, kind).iter().any(|x| x == id);
+    a.insert("csr_applicable".into(), json!(false));
+    let profit = pack_of(&b).py("pl.pbt").unwrap();
+    assert_eq!(has(&b, &a, "board", "csr_applicable"), profit >= 5_00_00_000_00, "{profit}");
+    for l in b.ledgers.iter_mut().filter(|l| l.cy < 0 && l.code == "IA_PL001") {
+        l.name = "Export sales".into();
+        l.py -= 5_00_00_000_00;
+    }
+    assert!(has(&b, &a, "board", "csr_applicable"));
+    a.insert("csr_applicable".into(), json!(true));
+    assert!(!has(&b, &a, "board", "csr_applicable"));
+    a.insert("forex_earnings".into(), json!(0));
+    a.insert("forex_outgo".into(), json!(90_00_000_00));
+    assert!(has(&b, &a, "board", "forex_earnings"));
+    a.insert("forex_earnings".into(), json!(1_00_000_00));
+    assert!(!has(&b, &a, "board", "forex_earnings"));
+    a.insert("is_public".into(), json!(true));
+    a.remove("ordinary_business_extra");
+    assert!(has(&b, &a, "notice", "rotation"));
+    a.insert("ordinary_business_extra".into(), json!("Re-appointment of Ms A, who retires by rotation"));
+    assert!(!has(&b, &a, "notice", "rotation"));
+    // An unlisted private company is asked for its secretarial audit when it owes a bank ₹ 100 crore.
+    a.insert("is_public".into(), json!(false));
+    a.remove("secretarial_auditor");
+    // Too large for the short form of the report.
+    a.insert("paid_up_capital".into(), json!(25_00_00_000_00_i64));
+    let gap = |a: &Answers| build(&given(&b, &pack_of(&b), "COMPANY", a, None), "board").unwrap().gaps.iter().any(|g| g.key.as_deref() == Some("secretarial_auditor"));
+    a.insert("max_borrowings_bank_fi".into(), json!(99_00_00_000_00_i64));
+    assert!(!gap(&a));
+    a.insert("max_borrowings_bank_fi".into(), json!(100_00_00_000_00_i64));
+    assert!(gap(&a), "{:?}", build(&given(&b, &pack_of(&b), "COMPANY", &a, None), "board").unwrap().gaps);
+}

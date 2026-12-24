@@ -26,8 +26,8 @@ pub struct Ask {
     pub problem: Option<String>,
     /// Asked, but the year can be signed without it.
     pub optional: bool,
-    /// The answer is not what last year's column of the trial balance gives. Shown, never stopped: last year's
-    /// signed statements may have grouped an item in another way.
+    /// The answer is not what last year's column of the trial balance gives. Last year's signed statements
+    /// may have grouped an item in another way, so a reason settles it.
     pub differs: bool,
 }
 
@@ -132,6 +132,26 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
         ask.why =
             format!("From last year's signed statements. Last year's column of the trial balance gives {}{}", show(v), if ask.differs { ". Check which is right" } else { "" });
     }
+    // Two sources for one figure: a person corrects it, or says why last year's statements show another one.
+    let apart: Vec<Ask> = out
+        .iter()
+        .filter(|a| a.differs)
+        .map(|a| {
+            let key = format!("why.{}", a.key);
+            Ask {
+                label: format!("{}: why it differs from the trial balance", a.label),
+                why: "Correct the figure, or give the reason, such as a regrouping in last year's statements".into(),
+                kind: Kind::Text,
+                group: a.group,
+                value: books.facts.get(&key).cloned(),
+                problem: None,
+                optional: false,
+                differs: false,
+                key,
+            }
+        })
+        .collect();
+    out.extend(apart);
     let asked: Vec<String> = out.iter().map(|a| a.key.clone()).collect();
     let mut may = |key: &str, label: &str, why: &str, group: &'static str| {
         out.push(Ask {

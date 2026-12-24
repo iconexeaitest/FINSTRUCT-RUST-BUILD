@@ -115,6 +115,10 @@ pub async fn answer(o: &Office, y: i64) {
         };
         o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": v})).await.unwrap();
     }
+    // A figure of last year that the trial balance contradicts needs its reason.
+    for a in o.year(y).await["asks"].as_array().unwrap().iter().filter(|a| a["key"].as_str().unwrap().starts_with("why.")) {
+        o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": "Grouped in another way last year"})).await.unwrap();
+    }
     // The MSMED Act table is entered whole. The rest do not apply to this invented company.
     let v = o.year(y).await;
     for t in v["pack"]["notes"].as_array().unwrap().iter().flat_map(|n| n["tables"].as_array().cloned().unwrap_or_default()) {

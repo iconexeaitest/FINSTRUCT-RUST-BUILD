@@ -120,6 +120,13 @@ pub fn by_reviewer(c: &Connection, u: &str, y: &Year) -> Res<()> {
     write_note(c, u, y, &y.books())
 }
 
+/// The words in square brackets that a person still has to choose or write.
+pub fn open_words(text: &str) -> Option<&str> {
+    let from = text.find('[')?;
+    text[from..].find(']').map(|to| &text[from..=from + to])
+}
+const CHOOSE: &str = "Put the client's own method in place of the words in square brackets";
+
 pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(String, String)> {
     let word = |k: &str, what: &str, max: usize| -> Res<String> {
         let t = b[k].as_str().unwrap_or("").trim().to_string();
@@ -137,7 +144,11 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             if !many.is_empty() {
                 let rows = view(c, y, &books)?;
                 let mut n = 0;
-                for r in rows.iter().filter(|r| r.status == "new" && many.contains(&r.subject)) {
+                let (open, ready): (Vec<&Row>, Vec<&Row>) = rows.iter().filter(|r| r.status == "new" && many.contains(&r.subject)).partition(|r| open_words(&r.text).is_some());
+                if ready.is_empty() {
+                    return Err(format!("{CHOOSE}: {}", open.iter().map(|r| r.title.as_str()).collect::<Vec<_>>().join(", ")));
+                }
+                for r in ready {
                     c.execute(
                         "INSERT INTO policies(year,subject,title,text,status,maker,at) VALUES(?1,?2,?3,?4,'draft',?5,?6)",
                         params![y.id, r.subject, r.title, r.text, u, now()],
@@ -148,6 +159,9 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 return Ok(("Accounting policies sent to the reviewer".into(), format!("{n} in the office's wording")));
             }
             let (title, text) = (word("title", "A title", 120)?, word("text", "The policy", 4000)?);
+            if let Some(w) = open_words(&text) {
+                return Err(format!("{CHOOSE}: {w}"));
+            }
             let subject = if subject.is_empty() {
                 let n: i64 = c.query_row("SELECT COUNT(*)+1 FROM policies WHERE year=?1", [y.id], |r| r.get(0)).map_err(dberr)?;
                 format!("own{n}_{}", chrono::Local::now().format("%H%M%S"))

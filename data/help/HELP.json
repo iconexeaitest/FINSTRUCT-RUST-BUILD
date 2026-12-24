@@ -255,6 +255,7 @@
    "what": "Accounting policies are worded here by subject. Note 2 prints the accepted ones.",
    "steps": [
     "Read the offered text for each subject and change it to suit the client.",
+    "Where words stand in square brackets, write the method of this client, such as weighted average. The program does not guess it.",
     "Send it. The reviewer accepts it or sends it back with a reason.",
     "Choose Add a subject for a policy that is not on the list."
    ],

@@ -237,20 +237,36 @@ fn from_year(c: &Connection, y: &Year, cache: &mut Cache) -> Res<Vec<Passage>> {
         let on = if s.id == "bs" { "at" } else { "for the year ended" };
         let screen = match s.id.as_str() {
             "bs" => "F1",
-            "cfs" => "F3",
+            "cf" => "F3",
             _ => "F2",
         };
         let mut group = "";
-        for l in &s.lines {
+        for (i, l) in s.lines.iter().enumerate() {
             if matches!(l.kind, RowKind::Section | RowKind::Group) {
                 group = &l.label;
+                // A caption with several lines below it, such as trade payables, is asked about as one figure.
+                let below: Vec<_> = s.lines[i + 1..].iter().take_while(|x| x.kind == RowKind::Line).collect();
+                let sum = |v: fn(&&finstruct_engine::Line) -> Option<i64>| below.iter().map(v).sum::<Option<i64>>();
+                if let (true, true, Some(now)) = (s.id != "cf", below.len() > 1, sum(|x| x.cy)) {
+                    let last = amount(sum(|x| x.py)).map_or("Last year is not entered".into(), |v| format!("Last year: {v}"));
+                    out.push(Passage {
+                        kind: "figure",
+                        title: l.label.clone(),
+                        text: format!("{}: {} {on} 31-03-{}. {last}.", l.label, amount(Some(now)).unwrap_or_default(), y.year_end),
+                        source: format!("{}{whose}", s.title),
+                        screen: Some(screen.into()),
+                        words: "amount;figure;value;total;balance;last year;this year;client".into(),
+                        weight: 128,
+                        ..Default::default()
+                    });
+                }
                 continue;
             }
             let (Some(now), true) = (amount(l.cy), seen.insert((s.id.clone(), l.key.clone()))) else { continue };
             let last = amount(l.py).map_or("Last year is not entered".into(), |v| format!("Last year: {v}"));
             out.push(Passage {
                 kind: "figure",
-                title: l.label.clone(),
+                title: if s.id == "cf" { format!("{} in the cash flow", l.label) } else { l.label.clone() },
                 text: format!("{}: {now} {on} 31-03-{}. {last}.", l.label, y.year_end),
                 source: format!("{}, {}{whose}", s.title, if group.is_empty() || group == l.label { String::new() } else { format!("under {group}, ") }),
                 screen: Some(screen.into()),

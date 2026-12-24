@@ -49,6 +49,30 @@
   "evaluation": {
    "capital_min": 250000000,
    "source": "Section 134(3)(p) and Rule 8(4), Companies (Accounts) Rules, 2014"
+  },
+  "csr": {
+   "net_worth_min": 5000000000,
+   "turnover_min": 10000000000,
+   "profit_min": 50000000,
+   "source": "Section 135(1), Companies Act, 2013"
+  },
+  "secretarial_audit": {
+   "capital_min": 500000000,
+   "turnover_min": 2500000000,
+   "private_turnover_min": 1000000000000000,
+   "loans_min": 1000000000,
+   "source": "Section 204 and Rule 9, Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014. A private company is covered by its loans only"
+  },
+  "internal_audit": {
+   "capital_min": 500000000,
+   "turnover_min": 2000000000,
+   "private_turnover_min": 2000000000,
+   "loans_min": 1000000000,
+   "source": "Section 138 and Rule 13, Companies (Accounts) Rules, 2014"
+  },
+  "vigil_mechanism": {
+   "loans_over": 500000000,
+   "source": "Section 177(9) and Rule 7, Companies (Meetings of Board and its Powers) Rules, 2014"
   }
  },
  "questions": [

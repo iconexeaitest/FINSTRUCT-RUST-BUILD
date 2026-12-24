@@ -602,3 +602,16 @@ async fn the_working_trial_balance_runs_from_opening_to_final_closing() {
     let v = o.year(y).await;
     assert_eq!((v["wtb_lacks"].clone(), row(&v, "Customers")["open"].clone()), (json!([false, true]), json!(500_000_00)));
 }
+
+/// A method that only the client can tell stands in brackets and never reaches the note.
+#[tokio::test]
+async fn a_policy_waits_for_the_method_of_the_client() {
+    let o = Office::new("policy-method").await;
+    let y = o.mapped().await;
+    let p = o.year(y).await["policies"].as_array().unwrap().iter().find(|p| p["subject"] == "inventory").unwrap().clone();
+    let text = p["offered"].as_str().unwrap();
+    let save = |t: &str| json!({"year": y, "subject": p["subject"], "title": p["title"], "text": t});
+    assert!(o.act(&o.maker, "policy_save", save(text)).await.unwrap_err().1.contains("square brackets"));
+    assert!(o.act(&o.maker, "policy_save", json!({"year": y, "subjects": ["inventory"]})).await.is_err());
+    o.act(&o.maker, "policy_save", save(&text.replace("[first in, first out or weighted average]", "weighted average"))).await.unwrap();
+}

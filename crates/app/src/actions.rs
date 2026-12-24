@@ -318,11 +318,48 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
         policies::by_reviewer(c, &u.name, &load(c, id)?)?;
     }
     c.execute("UPDATE years SET submitted_by=?2,submitted_at=?3 WHERE id=?1", params![id, sent.0, sent.1]).map_err(dberr)?;
-    let changes = differences(&was, &work_of(c, id)?);
+    let mut now = work_of(c, id)?;
+    let mut was = was;
+    if was != now {
+        let names = fact_names(&load(c, id)?);
+        (was, now) = (named(was, &names), named(now, &names));
+    }
+    let changes = differences(&was, &now);
     if !changes.is_empty() {
         audit(c, &u.name, year, "Changed by the reviewer", &format!("Reason: {why}. {}", changes.join("; "))).map_err(dberr)?;
     }
     Ok(v)
+}
+
+/// How a person reads a fact: its label on N1, and whether it is an amount kept in paise.
+fn fact_names(y: &Year) -> BTreeMap<String, (String, bool)> {
+    let books = y.books();
+    let pack = build(&books);
+    let mut out: BTreeMap<String, (String, bool)> =
+        facts::asks(&books, &pack).into_iter().map(|a| (a.key, (format!("{}, {}", a.group, a.label), matches!(a.kind, facts::Kind::Amount)))).collect();
+    for t in pack.notes.iter().flat_map(|n| &n.tables) {
+        for r in &t.rows {
+            for (i, cell) in r.cells.iter().enumerate() {
+                let (fact, money) = match cell {
+                    finstruct_engine::notes::Cell::Figure { fact: Some(f), count, .. } => (f, !count),
+                    finstruct_engine::notes::Cell::Words { fact, .. } => (fact, false),
+                    _ => continue,
+                };
+                let col = t.cols.get(i).map_or(String::new(), |c| format!(", {c}"));
+                out.entry(fact.clone()).or_insert((format!("{}, {}{col}", t.title, r.label), money));
+            }
+        }
+    }
+    out
+}
+fn named(work: BTreeMap<String, String>, names: &BTreeMap<String, (String, bool)>) -> BTreeMap<String, String> {
+    work.into_iter()
+        .map(|(k, v)| match k.strip_prefix("Fact ").and_then(|f| names.get(f)) {
+            Some((label, true)) => (label.clone(), v.parse().map_or(v, |p| format!("₹ {}", show(p)))),
+            Some((label, false)) => (label.clone(), v),
+            None => (k, v),
+        })
+        .collect()
 }
 
 /// Every cell of the preparer's work in workings, notes, policies, quotes and papers, by name.

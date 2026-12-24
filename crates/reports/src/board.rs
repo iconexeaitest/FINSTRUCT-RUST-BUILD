@@ -130,8 +130,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     remarks(f, s.doc);
     if full {
         for (title, key, always) in [
-            ("Secretarial auditors", "secretarial_auditor", f.listed()),
-            ("Internal auditors", "internal_auditor", f.listed()),
+            ("Secretarial auditors", "secretarial_auditor", crate::decide::secretarial_audit(f)),
+            ("Internal auditors", "internal_auditor", crate::decide::internal_audit(f)),
             ("Cost records and cost audit", "cost_records", true),
         ] {
             if let Some(t) = if always { Some(f.text(key)) } else { f.may_text(key) } {
@@ -143,7 +143,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     s.put("Reporting of frauds by auditors", f.text("frauds_reported"));
     s.put("Significant and material orders passed by regulators, courts or tribunals", f.text("significant_orders"));
     if full {
-        if let Some(t) = if f.listed() { Some(f.text("vigil_mechanism")) } else { f.may_text("vigil_mechanism") } {
+        if let Some(t) = if crate::decide::vigil_mechanism(f) { Some(f.text("vigil_mechanism")) } else { f.may_text("vigil_mechanism") } {
             s.put("Vigil mechanism", t);
         }
         if f.listed() {

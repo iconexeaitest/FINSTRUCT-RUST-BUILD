@@ -112,7 +112,8 @@ X|Freight outward|CO_PL049|38400|44100|
 X|Travelling and conveyance|CO_PL044|3200|3650|
 X|Legal and professional fees|CO_PL045|1900|2300|
 X|Statutory audit fees|CO_PL046|600|650|r
-X|Sales commission|CO_PL048|5600|6400|
+X|Sales commission|CO_PL048|3700|4050|
+X|CSR expenditure - school at Tungabhadra|CO_PL055|1900|2350|r
 X|Miscellaneous expenses|CO_PL057|2400|2700|
 T|Current income tax|CO_PL058|17900|21400|
 T|Deferred tax|CO_PL059|620|740|

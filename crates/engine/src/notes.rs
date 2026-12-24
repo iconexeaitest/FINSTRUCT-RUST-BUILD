@@ -478,6 +478,8 @@ pub(crate) fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading
         cols.push("Total".into());
     }
     let mut m = Make::new(b, id, "Movement in the gross and net amounts", cols);
+    let policies = b.facts.get("note.policies").map(|t| t.to_lowercase()).unwrap_or_default();
+    let depletes = ["quarr", "landfill", "deplet", "mining"].iter().any(|w| policies.contains(w));
     let y = b.year_end;
     // A row whose total is known from the trial balance keeps that total, and the classes must come to it.
     let put = |m: &mut Make, key: &str, kind: RowKind, label: &str, cell: &dyn Fn(&Make, &str) -> Cell, total: Option<Vec<Term>>| {
@@ -520,6 +522,14 @@ pub(crate) fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading
         let (add, less, dep, before) = (format!("charge{n}"), format!("back{n}"), format!("dep{n}"), format!("dep{}", n - 1));
         put(&mut m, &add, RowKind::Line, "Charge for the year", &|m, c| m.need(&add, c), Some(balance(&[charge], 2 - n, 1)));
         put(&mut m, &less, RowKind::Line, "Disposals and transfers", &|m, c| m.need(&less, c), None);
+        for c in classes.iter().filter(|_| !depletes) {
+            let name = c.sub_heading.to_lowercase();
+            if name.contains("land") && !["lease", "building", "improve"].iter().any(|w| name.contains(w)) {
+                let hint = "Leave its charge nil, or say in the accounting policies that it is a quarry or a landfill";
+                let t = vec![m.at(&add, &c.code, 1)];
+                m.tie(&format!("{}: land that is owned is not depreciated. {hint}", c.sub_heading), t);
+            }
+        }
         let closing = |m: &Make, c: &str| m.known(&dep, c, vec![m.at(&before, c, 1), m.at(&add, c, 1), m.at(&less, c, -1)]);
         put(&mut m, &dep, RowKind::Subtotal, &format!("As at 31 March {end}"), &closing, Some(balance(&[contra], 2 - n, -1)));
     }

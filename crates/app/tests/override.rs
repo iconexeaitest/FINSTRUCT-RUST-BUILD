@@ -32,6 +32,11 @@ async fn the_reviewer_changes_workings_and_notes_with_a_reason() {
     let t = trail().await;
     assert!(["Changed by the reviewer", "Agreed with the lease deed", "First words", "Second words"].iter().all(|w| t.contains(w)), "{t}");
 
+    // An amount reads as a person writes it, with its label.
+    o.act(&o.checker, "fact", with(json!({"key": "py:cf.tax", "value": "100"}))).await.unwrap();
+    let t = trail().await;
+    assert!(t.contains("now \u{201c}₹ 100.00\u{201d}") && !t.contains("Fact py:cf.tax"), "{t}");
+
     // A working: the reviewer changes a cell, and the entry stays with the preparer.
     let id = o.act(&o.maker, "work_open", json!({"year": y, "spec": "lease"})).await.unwrap()["id"].clone();
     let data = |v: &str| json!({"asks": {"why": v}, "rows": {}});

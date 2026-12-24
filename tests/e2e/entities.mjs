@@ -106,7 +106,13 @@ async function one(name) {
     await type('.dlg [name=narration]', c.entry.narration); await shot('entry'); await ok(); await said('drafted');
     await statements('with the entry in draft', c.before, true);
     check('The preparer cannot post', 'Only the reviewer can do this', await refused('entry_post', { year, id: await js('S.y.entries[0].id') }));
-    await to('N2'); if (await js("S.y.policies.some(x=>x.status==='new'&&x.live)")) { await click('.cmd .btn', await js("S.y.policies.filter(x=>x.status==='new'&&x.live).length>0 ? 'Send all' : 'Send to the reviewer'")); await ok(); await until("!S.y.policies.some(x=>x.status==='new'&&x.live) && !busy"); }
+    await to('N2'); if (await js("S.y.policies.some(x=>x.status==='new'&&x.live)")) { await click('.cmd .btn', await js("S.y.policies.filter(x=>x.status==='new'&&x.live).length>0 ? 'Send all' : 'Send to the reviewer'")); await ok(); await until("!S.y.policies.some(x=>x.status==='new'&&x.live&&!x.text.includes('[')) && !busy"); }
+    // A method that only the client can tell is asked for, never offered as a fact.
+    for (const s of await js("S.y.policies.filter(x=>x.status==='new'&&x.live&&x.text.includes('[')).map(x=>x.subject)")) {
+      await click(`.work [data-row="${s}"]`); await until(`S.sel.N2==='${s}'`);
+      await js("(t=>{t.value=t.value.replace(/\\[straight line.*?\\]/,'straight line').replace(/\\[first in.*?\\]/,'weighted average').replace(/\\[say which.*?\\]/,'none').replace(/\\[the useful.*?\\]/,'the useful lives that the management expects').replace(/\\[an actuarial.*?\\]/,'an actuarial valuation').replace(/\\[fair value.*?\\]/,'fair value').replace(/\\[treated.*?\\]/,'treated as deferred income')})(document.querySelector('#policy textarea'))");
+      await click('.cmd .btn.pri'); await until(`S.y.policies.some(x=>x.subject==='${s}'&&x.status==='draft') && !busy`);
+    }
 
     await change(CHECKER, 'M2');
     check('The reviewer cannot edit', 'Only the preparer can do this', await refused('entry_save', { year, narration: 'x', kind: 'books', lines: [] }));
@@ -216,7 +222,15 @@ async function one(name) {
     const enter = async map => { await js(`(m=>{for(const b of document.querySelectorAll('#facts .factbox')){const v=m[b.dataset.key];if(v!==undefined)b.querySelector('[data-v]').value=v}})(${JSON.stringify(map)})`); await quiet(); await click('.cmd .btn.pri', 'Save all on this page'); await said('saved'); await until('!busy'); };
     await tab('Facts to enter'); await enter(given);
     const gap = await js("(l=>l.length?l.find(x=>x.key==='cf.open').cy-(l.find(x=>x.key==='cf.close').py??0):0)(S.y.pack.cfs.lines)");
-    if (gap) { await tab('Facts entered'); await enter({ 'py:cf.wc.payables': rupees(gap) }); }
+    // What last year's column cannot give is assumed: assets bought, debts and stock that grew, and loans repaid.
+    if (gap) {
+      const has = y1.asks.map(a => a.key).filter(k => /^py:cf\.(wc|inv|fin)\./.test(k)), pick = r => has.find(k => r.test(k));
+      const parts = (gap < 0 ? [[/inv\.ppe|inv\.purchase|inv\.fixed/, 45], [/fin\.(long|borrow|repay|short|loan)/, 20], [/wc\.receivables/, 15], [/wc\.inventories/, 12], [/wc\.other-assets/, 8]] : [[/fin\.(funds|long|borrow|short|loan)/, 60], [/wc\.other-liabilities/, 15], [/wc\.payables/, 25]]).map(([r, w]) => [pick(r), w]).filter(([k]) => k);
+      if (!parts.length) parts.push([pick(/wc\.payables/) || has[0], 1]);
+      let left = gap; const all = parts.reduce((a, [, w]) => a + w, 0), map = {};
+      parts.forEach(([k, w], n) => { const v = n === parts.length - 1 ? left : Math.round(gap * w / all / 1e5) * 1e5; left -= v; map[k] = rupees(v); });
+      await tab('Facts entered'); await enter(map);
+    }
     await is('Last year\'s cash flow ends at the opening cash', !NO_CASH_FLOW[name] || null, NO_CASH_FLOW[name] ? 'null' : "(l=>l.find(x=>x.key==='cf.open').cy===l.find(x=>x.key==='cf.close').py)(S.y.pack.cfs.lines)");
   }
 
@@ -247,10 +261,12 @@ async function one(name) {
     const at = n => { const d = new Date(agm + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
     const debt = await js("S.y.ledgers.filter(l=>/loan|overdraft|cash credit/i.test(l.name)&&l.cy<0).reduce((a,l)=>a-l.cy,0)");
     const last = await js("S.y.pack.notes.find(n=>/^Revenue from operations|activity income/.test(n.title))?.lines.filter(l=>l.key.endsWith('.total')).pop().py||0");
+    const csr = c.ledgers.filter(l => /^CSR expenditure/.test(l.name)).reduce((a, l) => a + l.cy, 0), abroad = ['cy', 'py'].map(y => c.ledgers.filter(l => /export/i.test(l.name) && /sales/i.test(l.name)).reduce((a, l) => a - l[y], 0));
     const loss = c.after.cy.after_tax < 0, thing = c.entity === 'SECTION8' ? 'company with charitable objects' : 'Company';
     const own = {
       ...Object.fromEntries(dates.filter(d => d.answer).map(d => [d.answer, d.date])),
-      is_public: c.public ? 'yes' : 'no', is_listed: 'no', evoting_offered: 'no', csr_applicable: indas ? 'yes' : 'no', max_borrowings_bank_fi: rupees(debt), max_borrowings_any: rupees(debt), csr_obligation: '6200000.00', csr_spent: '6200000.00', turnover_prev_year: rupees(last), turnover_latest_audited: rupees(last), partners_contribution: '7500000.00',
+      is_public: c.public ? 'yes' : 'no', is_listed: 'no', evoting_offered: 'no', csr_applicable: csr ? 'yes' : 'no', max_borrowings_bank_fi: rupees(debt), max_borrowings_any: rupees(debt), csr_obligation: rupees(csr), csr_spent: rupees(csr), ...(abroad[0] ? { forex_earnings: rupees(abroad[0]), forex_earnings_py: rupees(abroad[1]) } : {}),
+      ...(c.public ? { ordinary_business_extra: 'Re-appointment of Ms Asha Example, who retires by rotation and offers herself for re-appointment\nOrdinary resolution\nRESOLVED THAT Ms Asha Example, who retires by rotation under section 152(6) of the Companies Act, 2013, be and is hereby re-appointed as a Director.' } : {}), turnover_prev_year: rupees(last), turnover_latest_audited: rupees(last), partners_contribution: '7500000.00',
       partner_role: 'Partner', board_place: 'Bengaluru', place: 'Bengaluru', cin: `U00000KA2015P${c.public ? 'L' : 'T'}C000000`.slice(0, 21), registered_office: '14 Example Road, Bengaluru 560001', agm_venue: 'the registered office, 14 Example Road, Bengaluru 560001', venue_route: 'From Bengaluru City station take Example Road for 3 km. The office is beside the Example Library.',
       state_of_affairs: `The ${thing} ${c.nature}. ${loss ? 'Yarn cost more in the year and fabric prices did not follow, so the year closed with a loss. The Board expects better prices in the next one.' : 'The year went as the Board expected, and no change of business is planned.'}`,
       dividend_recommended: c.entity === 'SECTION8' ? 'The Company is licensed under section 8 and pays no dividend.' : 'The Board does not recommend a dividend for the year.',
@@ -294,12 +310,13 @@ function records(given) {
   for (const id of Object.keys(kind)) if (T[id]) {
     const classes = [...new Set([...asks].filter(k => k.startsWith(`t.${id}.gross0.`)).map(k => k.split('.').pop()))], g = n => classes.map(c => at(`${id}.gross${n}.${c}`)), g1 = g(1), g2 = g(2), all = g1.reduce((a, v) => a + v, 0);
     const wore = n => sum(l => kind[id](l) && /^(Depreciation|Amortisation)/.test(l.name), n), dep = n => sum(l => kind[id](l) && /^Accumulated/.test(l.name), n, -1);
-    const share = (row, amount) => { let left = amount; classes.forEach((c, i) => { const v = i === classes.length - 1 ? left : Math.round(amount * g1[i] / all); left -= v; put(`${id}.${row}.${c}`, v); }); };
     classes.forEach((c, i) => { put(`${id}.gross0.${c}`, g1[i]); put(`${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
-    share('charge1', wore(1)); share('charge2', wore(0)); share('dep0', dep(1) - wore(1)); share('back2', dep(1) + wore(0) - dep(0));
+    const land = classes.map(c => /freehold|^Land$/i.test(headName(c)) || /_AS001$/.test(c) && id === 'ppe');
+    const shareOf = (row, amount) => { const base = g1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0), last = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === last ? left : Math.round(amount * g1[i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
+    shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(1) - wore(1)); shareOf('back2', dep(1) + wore(0) - dep(0));
   }
   both(n => { put(`cwip.going${n}.0`, at(`cwip.all${n}.total`)); const mse = at(`msmed.payables.${n}`), rest = at(`payables${n}.all.total`) - mse; put(`payables${n}.mse0.1`, mse); put(`payables${n}.others0.1`, rest - Math.round(rest / 10)); put(`payables${n}.others0.2`, Math.round(rest / 10)); });
-  both(n => { const bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), good = at(`receivables${n}.all.total`) - bad; put(`receivables${n}.good0.1`, good - Math.round(good / 10)); put(`receivables${n}.good0.2`, Math.round(good / 10)); put(`receivables${n}.impaired0.4`, bad); });
+  both(n => { const bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), good = at(`receivables${n}.all.total`) - bad; const old = sum(l => /debtors - more than six months/i.test(l.name), n) || Math.round(good / 10); put(`receivables${n}.good0.1`, good - old); put(`receivables${n}.good0.2`, old); put(`receivables${n}.impaired0.4`, bad); });
   if (given.small) both(n => { const owed = sum(l => /^Interest payable to MSME/.test(l.name), n, -1); put(`msmed.interest.${n}`, owed); put(`msmed.accrued.${n}`, owed); });
   if (T.shares) {
     const s = [at('shares.close.a0') / 1000, at('shares.close.a1') / 1000];
@@ -319,9 +336,11 @@ function records(given) {
   }
   for (const [k, v] of Object.entries(given.cash_book)) put(`receipts.${k}.0`, v);
   if (T.receipts) {
-    // Last year is assumed: nine tenths of its closing cash at the start, and the rest received from the activities.
-    const rp = Object.keys(given.cash_book)[0].slice(0, 5), closed = at(`receipts.${rp}${rp === 'AO_RP' ? '012' : '015'}.1`), open = Math.round(closed * 0.9);
-    put(`receipts.${rp}001.1`, open); put(`receipts.${rp}${rp === 'AO_RP' ? '002' : '005'}.1`, closed - open);
+    // Last year is assumed: every line at nine tenths of this year, and the main receipt makes it end at the cash in the books.
+    const aop = 'AO_RP002' in given.cash_book, rp = aop ? 'AO_RP' : 'TR_RP', main = `${rp}${aop ? '002' : '005'}`, paid = k => +k.slice(5) >= (aop ? 6 : 9);
+    const closed = at(`receipts.${rp}${aop ? '012' : '015'}.1`), open = Math.round(closed * 0.9); let need = closed - open;
+    for (const [k, v] of Object.entries(given.cash_book)) if (k !== main) { const was = Math.round(v * 0.9 / 1e5) * 1e5; need += paid(k) ? was : -was; put(`receipts.${k}.1`, was); }
+    put(`receipts.${rp}001.1`, open); put(`receipts.${main}.1`, need);
   }
   if (T.dtl) { const [was, now] = [at('dtl.total.0'), at('dtl.total.3')]; out['list.dtl'] = [['Property, plant and equipment', money(was), money(now - was - at('dtl.total.2')), money(at('dtl.total.2'))]]; }
   if (T.materials) { put('materials.open.1', -at('materials.close.1')); put('materials.buy.0', at('materials.total.0') - at('materials.open.0') - at('materials.close.0')); put('materials.buy.1', at('materials.total.1')); }

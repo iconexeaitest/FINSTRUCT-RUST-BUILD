@@ -128,7 +128,9 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
     step("Disclosure agent", "Match workings with the heads in the books", format!("{n} to open"));
 
     let before = list.len();
-    for p in policies::view(c, y, &books)?.into_iter().filter(|p| p.status == "new" && p.live) {
+    let (choose, ready): (Vec<_>, Vec<_>) =
+        policies::view(c, y, &books)?.into_iter().filter(|p| p.status == "new" && p.live).partition(|p| policies::open_words(&p.text).is_some());
+    for p in ready {
         list.push(of(
             "Policies",
             "Disclosure agent",
@@ -139,7 +141,11 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
             json!({"subjects": [p.subject]}),
         ));
     }
-    step("Disclosure agent", "Offer a policy for each subject in the books", format!("{} to read and send", list.len() - before));
+    step(
+        "Disclosure agent",
+        "Offer a policy for each subject in the books",
+        format!("{} to read and send, {} need the method of this client on N2", list.len() - before, choose.len()),
+    );
 
     let titles: Vec<&str> = pack.notes.iter().map(|n| n.title.as_str()).collect();
     let view = study::view(c, y, &titles)?;

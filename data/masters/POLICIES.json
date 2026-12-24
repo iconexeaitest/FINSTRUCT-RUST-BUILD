@@ -63,8 +63,8 @@
    "plant and machinery",
    "furniture"
   ],
-  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over the useful lives in Schedule II to the Companies Act, 2013 or, where the management's technical estimate differs, over the lives given in the note. Residual value does not exceed five per cent of cost.",
-  "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the method and at the lives or rates given in the note.",
+  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over the useful lives in Schedule II to the Companies Act, 2013 or, where the management's technical estimate differs, over these lives: [say which assets and lives, or none]. Residual value does not exceed five per cent of cost.",
+  "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II, or the rates used].",
   "source_ind": "Ind AS 16; Schedule II",
   "source_other": "AS 10; Schedule II for companies"
  },
@@ -137,8 +137,8 @@
    "stock in trade",
    "raw material"
   ],
-  "ind": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. The formula used, FIFO or weighted average, is the one stated in the note.",
-  "other": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. The formula used, FIFO or weighted average, is the one stated in the note.",
+  "ind": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. Cost is worked out by the [first in, first out or weighted average] formula.",
+  "other": "Inventories are valued at the lower of cost and net realisable value. Cost includes purchase, conversion and other costs of bringing the goods to their present place and condition. Cost is worked out by the [first in, first out or weighted average] formula.",
   "source_ind": "Ind AS 2",
   "source_other": "AS 2"
  },
@@ -205,7 +205,7 @@
    "provident"
   ],
   "ind": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity is a defined benefit: the obligation is valued by an actuary by the projected unit credit method, service and interest cost go to profit and loss, and remeasurements to other comprehensive income. Other long-term benefits are valued in the same way, with remeasurements in profit and loss.",
-  "other": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity and other long-term benefits are provided on the basis stated in the note, and actuarial gains and losses go to profit and loss.",
+  "other": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity and other long-term benefits are provided on the basis of [an actuarial valuation, or the basis used], and actuarial gains and losses go to profit and loss.",
   "source_ind": "Ind AS 19",
   "source_other": "AS 15"
  },
@@ -219,7 +219,7 @@
    "employee stock"
   ],
   "ind": "Options given to employees are measured at fair value on the grant date. The cost is recognised over the vesting period, with a matching credit in equity, for the number of options expected to vest.",
-  "other": "The cost of options given to employees is recognised over the vesting period by the method stated in the note.",
+  "other": "The cost of options given to employees is recognised over the vesting period by the [fair value or intrinsic value] method.",
   "source_ind": "Ind AS 102",
   "source_other": "ICAI Guidance Note on share-based payments"
  },
@@ -246,7 +246,7 @@
    "subsid"
   ],
   "ind": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is deferred income, taken to profit and loss over the life of the asset. A grant for expenses is income in the period of those expenses.",
-  "other": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is deferred income, or is deducted from the cost of the asset, as stated in the note.",
+  "other": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is [treated as deferred income, or deducted from the cost of the asset].",
   "source_ind": "Ind AS 20",
   "source_other": "AS 12"
  },

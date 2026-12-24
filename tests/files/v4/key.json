@@ -461,8 +461,14 @@
    {
     "name": "Sales commission",
     "code": "CO_PL048",
-    "cy": 640045293,
-    "py": 560011119
+    "cy": 405045293,
+    "py": 370011119
+   },
+   {
+    "name": "CSR expenditure - school at Tungabhadra",
+    "code": "CO_PL055",
+    "cy": 235000000,
+    "py": 190000000
    },
    {
     "name": "Miscellaneous expenses",

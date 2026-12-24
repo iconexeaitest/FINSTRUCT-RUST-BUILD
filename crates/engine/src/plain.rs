@@ -285,19 +285,20 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             let doubtful = like("doubtful").into_iter().filter(|c| !like("allowance").contains(c)).collect::<Vec<_>>();
             let good: Vec<&str> = h.codes.iter().map(|l| l.code.as_str()).filter(|c| !doubtful.contains(c) && !like("allowance").contains(c)).collect();
             let parts: [(&str, &str, &[&str]); 2] = [("good", "Considered good", &good), ("impaired", "Considered doubtful", &doubtful)];
+            // Schedule III splits the debts at six months on the face of this note. The ageing must say the same.
+            let old = like("exceeding six months");
+            let split = old.iter().any(|c| live(c)) && good.iter().all(|c| !live(c) || old.contains(c) || like("less than six months").contains(c));
             for (y, end) in year.iter().enumerate() {
                 let title = format!("Ageing from the due date of payment, before the allowance, 31 March {end}");
-                out.push(notes::ageing(
-                    b,
-                    live,
-                    &format!("receivables{y}"),
-                    &title,
-                    &RECEIVABLE_AGES,
-                    y,
-                    1,
-                    &parts,
-                    ["Undisputed trade receivables", "Disputed trade receivables"],
-                ));
+                let mut m = notes::Make {
+                    t: notes::ageing(b, live, &format!("receivables{y}"), &title, &RECEIVABLE_AGES, y, 1, &parts, ["Undisputed trade receivables", "Disputed trade receivables"]),
+                };
+                if split {
+                    let mut t: Vec<Term> = (0..2).flat_map(|d| (2..6).map(move |a| (d, a))).map(|(d, a)| m.at(&format!("good{d}"), &a.to_string(), 1)).collect();
+                    t.extend(notes::balance(&old, y, -1));
+                    m.tie("Considered good: the debts older than six months do not come to the ledgers for debts exceeding six months", t);
+                }
+                out.push(m.t);
             }
         }
         "Trade payables" => {

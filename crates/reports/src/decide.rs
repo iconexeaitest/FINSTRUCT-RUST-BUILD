@@ -367,6 +367,38 @@ fn heads(g: &Given, words: &[&str]) -> [Paise; 2] {
     out
 }
 
+/// Why section 135 seems to apply: a limit that the figures of last year reach.
+fn csr_reached(g: &Given) -> Option<String> {
+    let bs = |names: &[&str]| sum_of(&g.pack.bs, names)[1];
+    let sales = sum_of(&g.pack.pl, &["revenue from operations"])[1].max(g.answers.get("turnover_prev_year").and_then(Value::as_i64).unwrap_or(0));
+    [
+        ("Net profit before tax", g.pack.py("pl.pbt").unwrap_or(0), "profit_min"),
+        ("Turnover", sales, "turnover_min"),
+        ("Net worth", bs(&["share capital", "other equity", "reserves and surplus"]), "net_worth_min"),
+    ]
+    .into_iter()
+    .find(|(_, v, k)| *v >= limit("csr", k))
+    .map(|(name, v, k)| format!("{name} of last year was ₹ {}, and section 135 starts at ₹ {}", show(v), show(limit("csr", k))))
+}
+
+/// Whether this year's or last year's figures reach the limits of a rule for public and private companies.
+fn reaches(f: &Facts, rule: &str) -> bool {
+    let any = |names: &[&str], s: &Sheet| sum_of(s, names).into_iter().max().unwrap_or(0);
+    let has = |key: &str, v: Paise| v >= limit(rule, key);
+    let sales = any(&["revenue from operations"], &f.g.pack.pl);
+    has("loans_min", f.sum("max_borrowings_bank_fi").unwrap_or(0))
+        || (if f.public() { has("capital_min", any(&["share capital"], &f.g.pack.bs)) || has("turnover_min", sales) } else { has("private_turnover_min", sales) })
+}
+pub(crate) fn secretarial_audit(f: &Facts) -> bool {
+    f.listed() || reaches(f, "secretarial_audit")
+}
+pub(crate) fn internal_audit(f: &Facts) -> bool {
+    f.listed() || reaches(f, "internal_audit")
+}
+pub(crate) fn vigil_mechanism(f: &Facts) -> bool {
+    f.listed() || f.sum("max_borrowings_bank_fi").unwrap_or(0) > limit("vigil_mechanism", "loans_over")
+}
+
 /// What was due and what was spent on CSR: the answers, or else the note to the accounts.
 fn csr_figures(g: &Given) -> Option<(Paise, Paise)> {
     let of = |answer: &str, row: &str| g.answers.get(answer).and_then(Value::as_i64).or(g.books.amount_fact(row));
@@ -440,6 +472,10 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 caro && said("caro_xvi_a", "affirmative") && said("caro_xvi_b", "affirmative"),
                 "Clause 3(xvi)(a) says the Company is registered with the Reserve Bank as a finance company. Clause 3(xvi)(b) says it did no such business".into(),
             );
+            let out_of = said("caro_xx_a", "not_applicable") || said("caro_xx_b", "not_applicable");
+            if let Some(why) = csr_reached(g).filter(|_| caro && out_of) {
+                add("caro_xx_applies", true, format!("Clause 3(xx) says that section 135 does not apply. {why}"));
+            }
             if let Some((due, spent)) = csr_figures(g) {
                 for (key, clause) in [("caro_xx_a", "3(xx)(a)"), ("caro_xx_b", "3(xx)(b)")] {
                     add(
@@ -497,6 +533,9 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             let charged = heads(g, &["corporate social responsibility"])[0];
             let amount = |k: &str| g.answers.get(k).and_then(Value::as_i64);
             let applies = f.yes("csr_applicable") == Some(true);
+            if let Some(why) = csr_reached(g).filter(|_| f.yes("csr_applicable") == Some(false)) {
+                add("csr_applicable", true, format!("The report says that section 135 does not apply. {why}"));
+            }
             if let Some(spent) = amount("csr_spent").filter(|_| applies) {
                 add("csr_spent", charged != 0 && spent != charged, format!("The report says {} was spent on CSR. The books show {}", rs(spent), rs(charged)));
             }
@@ -511,6 +550,23 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 "forex",
                 full && none && traded,
                 "The report shows no foreign exchange earned or spent. The books have exchange differences or balances in foreign currency".into(),
+            );
+            // Goods or services sold abroad earn foreign exchange, unless they are paid for in rupees.
+            let sold: Paise = g
+                .books
+                .ledgers
+                .iter()
+                .filter(|l| l.cy < 0 && l.code.contains("_PL"))
+                .filter(|l| {
+                    let n = l.name.to_lowercase();
+                    n.contains("export") && !["incentive", "benefit", "drawback", "duty", "scheme", "freight"].iter().any(|w| n.contains(w))
+                })
+                .map(|l| -l.cy)
+                .sum();
+            add(
+                "forex_earnings",
+                full && amount("forex_earnings") == Some(0) && sold != 0,
+                format!("The report shows no foreign exchange earned. The books have export income of {}", rs(sold)),
             );
             let words = |k: &str| g.answers.get(k).and_then(Value::as_str).map(str::to_lowercase).unwrap_or_default();
             let printed =
@@ -536,6 +592,12 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
         _ => {
             let special = g.answers.get("special_business").and_then(Value::as_str).unwrap_or("").to_lowercase();
             let turnover = g.answers.get("turnover_prev_year").and_then(Value::as_i64);
+            let ordinary = g.answers.get("ordinary_business_extra").and_then(Value::as_str).unwrap_or("").to_lowercase();
+            add(
+                "rotation",
+                f.yes("is_public") == Some(true) && ![&ordinary, &special].iter().any(|t| t.contains("rotation") || t.contains("retir")),
+                "The notice has no item on a director who retires by rotation. In a public company one third of those liable retire at each annual general meeting (section 152(6))".into(),
+            );
             add(
                 "cost_audit",
                 special.contains("cost auditor") && turnover.is_some_and(|t| t < limit("cost_audit", "turnover_min")),

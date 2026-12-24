@@ -470,4 +470,8 @@ fn last_years_cash_flow_is_compared_with_the_trial_balance() {
     assert!(ask("py:cf.credit-loss").differs && ask("py:cf.credit-loss").why.contains("3,00,000.00"), "{}", ask("py:cf.credit-loss").why);
     assert!(!ask("py:cf.finance-costs").differs, "{}", ask("py:cf.finance-costs").why);
     assert_eq!(ask("py:cf.tax").why, "From last year's signed statements");
+    // The difference stays open until a person gives the reason.
+    assert!(ask("why.py:cf.credit-loss").open() && !asks.iter().any(|a| a.key == "why.py:cf.finance-costs"));
+    b.facts.insert("why.py:cf.credit-loss".into(), "Shown under other expenses last year".into());
+    assert!(!facts::asks(&b, &build(&b)).iter().any(|a| a.key == "why.py:cf.credit-loss" && a.open()));
 }
