@@ -1,0 +1,4392 @@
+{
+ "company_as": {
+  "name": "Tungabhadra Agro Foods Private Limited",
+  "entity": "COMPANY",
+  "division": "I",
+  "unit": "lakh",
+  "nature": "makes and sells frozen fruit and pulp",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Equity share capital - 45,00,000 shares of Rs 10",
+    "code": "CO_EL001",
+    "cy": -4500000000,
+    "py": -4500000000
+   },
+   {
+    "name": "Securities premium account",
+    "code": "CO_EL005",
+    "cy": -1800000000,
+    "py": -1800000000
+   },
+   {
+    "name": "General reserve",
+    "code": "CO_EL006",
+    "cy": -1250000000,
+    "py": -1250000000
+   },
+   {
+    "name": "Profit and loss account - balance brought forward",
+    "code": "CO_EL007",
+    "cy": -21555404345,
+    "py": -9640046856
+   },
+   {
+    "name": "Term loan - Krishna Valley Bank (cold storage)",
+    "code": "CO_EL010",
+    "cy": -6400000000,
+    "py": -7800000000
+   },
+   {
+    "name": "Term loan - Agri Infra Finance Ltd",
+    "code": "CO_EL011",
+    "cy": -900000000,
+    "py": -1200000000
+   },
+   {
+    "name": "Unsecured loan from director - Mr Basavaraj Patil",
+    "code": "CO_EL014",
+    "cy": -650000000,
+    "py": -650000000
+   },
+   {
+    "name": "Deferred tax liability",
+    "code": "CO_EL016",
+    "cy": -816012103,
+    "py": -742081681
+   },
+   {
+    "name": "Provision for gratuity - long term",
+    "code": "CO_EL018",
+    "cy": -674005590,
+    "py": -583033176
+   },
+   {
+    "name": "Cash credit - Krishna Valley Bank",
+    "code": "CO_EL020",
+    "cy": -5180017531,
+    "py": -4260061413
+   },
+   {
+    "name": "Current maturities of term loan - Krishna Valley Bank",
+    "code": "CO_EL022",
+    "cy": -1400000000,
+    "py": -1400000000
+   },
+   {
+    "name": "Sundry creditors - micro and small enterprises",
+    "code": "CO_EL025",
+    "cy": -2234026032,
+    "py": -1865037106
+   },
+   {
+    "name": "Sundry creditors - growers and mandis",
+    "code": "CO_EL026",
+    "cy": -6891079145,
+    "py": -6124099835
+   },
+   {
+    "name": "Sundry creditors - packing and others",
+    "code": "CO_EL026",
+    "cy": -1712039389,
+    "py": -1438023951
+   },
+   {
+    "name": "Advances received from customers",
+    "code": "CO_EL027",
+    "cy": -487079455,
+    "py": -326039949
+   },
+   {
+    "name": "GST payable",
+    "code": "CO_EL028",
+    "cy": -298062653,
+    "py": -214055095
+   },
+   {
+    "name": "TDS payable",
+    "code": "CO_EL028",
+    "cy": -79062417,
+    "py": -64028999
+   },
+   {
+    "name": "PF and ESI payable",
+    "code": "CO_EL028",
+    "cy": -46521900,
+    "py": -41081146
+   },
+   {
+    "name": "Salaries and wages payable",
+    "code": "CO_EL029",
+    "cy": -496086775,
+    "py": -427094941
+   },
+   {
+    "name": "Interest accrued but not due on term loans",
+    "code": "CO_EL110",
+    "cy": -58034639,
+    "py": -69018065
+   },
+   {
+    "name": "Expenses payable",
+    "code": "CO_EL031",
+    "cy": -364043417,
+    "py": -318078339
+   },
+   {
+    "name": "Provision for income tax",
+    "code": "CO_EL032",
+    "cy": -2140035043,
+    "py": -1790044373
+   },
+   {
+    "name": "Factory land - freehold",
+    "code": "CO_AS001",
+    "cy": 2650000000,
+    "py": 2650000000
+   },
+   {
+    "name": "Factory building and godown",
+    "code": "CO_AS003",
+    "cy": 7190031608,
+    "py": 6840062446
+   },
+   {
+    "name": "Plant and machinery - pulping and freezing lines",
+    "code": "CO_AS004",
+    "cy": 16380086920,
+    "py": 14260056722
+   },
+   {
+    "name": "Furniture and fixtures",
+    "code": "CO_AS005",
+    "cy": 438056750,
+    "py": 412008820
+   },
+   {
+    "name": "Motor vehicles - refrigerated vans",
+    "code": "CO_AS006",
+    "cy": 1890089480,
+    "py": 1580060194
+   },
+   {
+    "name": "Computers and printers",
+    "code": "CO_AS008",
+    "cy": 362068287,
+    "py": 315097249
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "CO_AS046",
+    "cy": -9830124489,
+    "py": -8140048831
+   },
+   {
+    "name": "Capital work-in-progress - second cold room",
+    "code": "CO_AS015",
+    "cy": 940004667,
+    "py": 620006505
+   },
+   {
+    "name": "Capital advances to machinery suppliers",
+    "code": "CO_AS023",
+    "cy": 260088285,
+    "py": 180041931
+   },
+   {
+    "name": "Electricity and other security deposits",
+    "code": "CO_AS022",
+    "cy": 410011547,
+    "py": 390024581
+   },
+   {
+    "name": "Stock of raw materials - fruit and pulp",
+    "code": "CO_AS028",
+    "cy": 4470028632,
+    "py": 3840060682
+   },
+   {
+    "name": "Stock of finished goods",
+    "code": "CO_AS030",
+    "cy": 5230067426,
+    "py": 4690081372
+   },
+   {
+    "name": "Stock of packing materials and stores",
+    "code": "CO_AS032",
+    "cy": 810078088,
+    "py": 720042298
+   },
+   {
+    "name": "Sundry debtors - less than six months",
+    "code": "CO_AS033",
+    "cy": 13160083534,
+    "py": 11840010880
+   },
+   {
+    "name": "Sundry debtors - more than six months",
+    "code": "CO_AS034",
+    "cy": 610018626,
+    "py": 540008452
+   },
+   {
+    "name": "Cash in hand",
+    "code": "CO_AS035",
+    "cy": 31027563,
+    "py": 28543989
+   },
+   {
+    "name": "Krishna Valley Bank - current account",
+    "code": "CO_AS036",
+    "cy": 25079109752,
+    "py": 14197871789
+   },
+   {
+    "name": "Fixed deposits with bank - margin for bank guarantee",
+    "code": "CO_AS109",
+    "cy": 500000000,
+    "py": 450000000
+   },
+   {
+    "name": "Advances to suppliers",
+    "code": "CO_AS038",
+    "cy": 770043861,
+    "py": 690008475
+   },
+   {
+    "name": "Prepaid expenses",
+    "code": "CO_AS039",
+    "cy": 168084619,
+    "py": 145054553
+   },
+   {
+    "name": "Advance income tax and TDS receivable",
+    "code": "CO_AS040",
+    "cy": 1980061455,
+    "py": 1620067393
+   },
+   {
+    "name": "GST input tax credit",
+    "code": "CO_AS042",
+    "cy": 615088492,
+    "py": 530028786
+   },
+   {
+    "name": "Interest accrued on fixed deposits",
+    "code": "CO_AS043",
+    "cy": 21054890,
+    "py": 18094128
+   },
+   {
+    "name": "Sales - frozen fruit and pulp (domestic)",
+    "code": "CO_PL001",
+    "cy": -94100047772,
+    "py": -83600074366
+   },
+   {
+    "name": "Sales - export of pulp",
+    "code": "CO_PL001",
+    "cy": -31800080209,
+    "py": -26200049459
+   },
+   {
+    "name": "Export incentives",
+    "code": "CO_PL004",
+    "cy": -630012166,
+    "py": -520017184
+   },
+   {
+    "name": "Interest on fixed deposits",
+    "code": "CO_PL005",
+    "cy": -34538392,
+    "py": -31063466
+   },
+   {
+    "name": "Exchange gain on export receipts",
+    "code": "CO_PL102",
+    "cy": -189093771,
+    "py": -145006717
+   },
+   {
+    "name": "Opening stock of raw materials",
+    "code": "CO_PL103",
+    "cy": 3840060682,
+    "py": 3420035835
+   },
+   {
+    "name": "Purchase of fruit and raw materials",
+    "code": "CO_PL104",
+    "cy": 78650067705,
+    "py": 68400063527
+   },
+   {
+    "name": "Closing stock of raw materials",
+    "code": "CO_PL105",
+    "cy": -4470028632,
+    "py": -3840060682
+   },
+   {
+    "name": "Packing materials consumed",
+    "code": "CO_PL013",
+    "cy": 6690097963,
+    "py": 5820078949
+   },
+   {
+    "name": "Opening stock of finished goods",
+    "code": "CO_PL015",
+    "cy": 4690081372,
+    "py": 4180069413
+   },
+   {
+    "name": "Closing stock of finished goods",
+    "code": "CO_PL018",
+    "cy": -5230067426,
+    "py": -4690081372
+   },
+   {
+    "name": "Salaries and wages",
+    "code": "CO_PL021",
+    "cy": 7980019945,
+    "py": 7130014139
+   },
+   {
+    "name": "Bonus to staff",
+    "code": "CO_PL022",
+    "cy": 470089531,
+    "py": 420051929
+   },
+   {
+    "name": "Contribution to PF and ESI",
+    "code": "CO_PL023",
+    "cy": 680089485,
+    "py": 610011131
+   },
+   {
+    "name": "Gratuity",
+    "code": "CO_PL024",
+    "cy": 112055295,
+    "py": 98020561
+   },
+   {
+    "name": "Staff welfare expenses",
+    "code": "CO_PL026",
+    "cy": 255064817,
+    "py": 230099627
+   },
+   {
+    "name": "Directors remuneration",
+    "code": "CO_PL027",
+    "cy": 1080000000,
+    "py": 960000000
+   },
+   {
+    "name": "Interest on term loans",
+    "code": "CO_PL028",
+    "cy": 860013553,
+    "py": 990072563
+   },
+   {
+    "name": "Interest on cash credit",
+    "code": "CO_PL029",
+    "cy": 470040162,
+    "py": 390046480
+   },
+   {
+    "name": "Bank charges",
+    "code": "CO_PL031",
+    "cy": 91027067,
+    "py": 84005425
+   },
+   {
+    "name": "Depreciation on plant and machinery",
+    "code": "CO_PL033",
+    "cy": 1690075658,
+    "py": 1480026200
+   },
+   {
+    "name": "Power and fuel - cold storage",
+    "code": "CO_PL035",
+    "cy": 5140052730,
+    "py": 4620001036
+   },
+   {
+    "name": "Repairs to machinery",
+    "code": "CO_PL036",
+    "cy": 810020848,
+    "py": 730000946
+   },
+   {
+    "name": "Repairs to building",
+    "code": "CO_PL037",
+    "cy": 215049701,
+    "py": 190035195
+   },
+   {
+    "name": "Insurance",
+    "code": "CO_PL041",
+    "cy": 238017826,
+    "py": 210045108
+   },
+   {
+    "name": "Rates and taxes",
+    "code": "CO_PL040",
+    "cy": 94076940,
+    "py": 86016406
+   },
+   {
+    "name": "Freight outward",
+    "code": "CO_PL049",
+    "cy": 4410063101,
+    "py": 3840070927
+   },
+   {
+    "name": "Travelling and conveyance",
+    "code": "CO_PL044",
+    "cy": 365042335,
+    "py": 320017165
+   },
+   {
+    "name": "Legal and professional fees",
+    "code": "CO_PL045",
+    "cy": 230011129,
+    "py": 190035683
+   },
+   {
+    "name": "Statutory audit fees",
+    "code": "CO_PL046",
+    "cy": 65000000,
+    "py": 60000000
+   },
+   {
+    "name": "Sales commission",
+    "code": "CO_PL048",
+    "cy": 640045293,
+    "py": 560011119
+   },
+   {
+    "name": "Miscellaneous expenses",
+    "code": "CO_PL057",
+    "cy": 270081137,
+    "py": 240049835
+   },
+   {
+    "name": "Current income tax",
+    "code": "CO_PL058",
+    "cy": 2140066852,
+    "py": 1790039226
+   },
+   {
+    "name": "Deferred tax",
+    "code": "CO_PL059",
+    "cy": 74007682,
+    "py": 62077332
+   }
+  ],
+  "entry": {
+   "narration": "Depreciation on the cold room put to use in January, not charged in the books",
+   "lines": [
+    {
+     "name": "Depreciation on plant and machinery",
+     "code": "CO_PL033",
+     "cy": 38450000
+    },
+    {
+     "name": "Accumulated depreciation",
+     "code": "CO_AS046",
+     "cy": -38450000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 74135059993,
+    "total_other_side": 74135059993,
+    "income": 126753772310,
+    "before_tax": 16417624093,
+    "after_tax": 14203549559,
+    "other_comprehensive": 0,
+    "closing_cash": 25110137315,
+    "notes": {
+     "Trade payables": 10837144566,
+     "Property, plant and equipment": 19080208556,
+     "Inventories": 10510174146,
+     "Trade receivables": 13770102160,
+     "Revenue from operations": 126530140147
+    }
+   },
+   "py": {
+    "total_assets": 58417182414,
+    "total_other_side": 58417182414,
+    "income": 110496211192,
+    "before_tax": 13767474047,
+    "after_tax": 11915357489,
+    "other_comprehensive": 0,
+    "closing_cash": 14226415778,
+    "notes": {
+     "Trade payables": 9427160892,
+     "Property, plant and equipment": 17917236600,
+     "Inventories": 9250184352,
+     "Trade receivables": 12380019332,
+     "Revenue from operations": 110320141009
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 74096609993,
+    "total_other_side": 74096609993,
+    "income": 126753772310,
+    "before_tax": 16379174093,
+    "after_tax": 14165099559,
+    "other_comprehensive": 0,
+    "closing_cash": 25110137315,
+    "notes": {
+     "Trade payables": 10837144566,
+     "Property, plant and equipment": 19041758556,
+     "Inventories": 10510174146,
+     "Trade receivables": 13770102160,
+     "Revenue from operations": 126530140147
+    }
+   },
+   "py": {
+    "total_assets": 58417182414,
+    "total_other_side": 58417182414,
+    "income": 110496211192,
+    "before_tax": 13767474047,
+    "after_tax": 11915357489,
+    "other_comprehensive": 0,
+    "closing_cash": 14226415778,
+    "notes": {
+     "Trade payables": 9427160892,
+     "Property, plant and equipment": 17917236600,
+     "Inventories": 9250184352,
+     "Trade receivables": 12380019332,
+     "Revenue from operations": 110320141009
+    }
+   }
+  },
+  "opening_equity": {
+   "CO_EL007": 9640046856
+  }
+ },
+ "company_indas": {
+  "name": "Sahyadri Rail Components Limited",
+  "entity": "COMPANY",
+  "division": "II",
+  "unit": "lakh",
+  "nature": "makes couplers, draft gear and wheel sets for railway wagons",
+  "public": true,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Freehold land at Chakan",
+    "code": "IA_AS001",
+    "cy": 14200000000,
+    "py": 14200000000
+   },
+   {
+    "name": "Factory buildings",
+    "code": "IA_AS002",
+    "cy": 41200087586,
+    "py": 38600038528
+   },
+   {
+    "name": "Plant and equipment - forging and machining",
+    "code": "IA_AS003",
+    "cy": 132600033979,
+    "py": 118400084853
+   },
+   {
+    "name": "Furniture and fixtures",
+    "code": "IA_AS004",
+    "cy": 2010056750,
+    "py": 1860008820
+   },
+   {
+    "name": "Vehicles",
+    "code": "IA_AS005",
+    "cy": 2480085846,
+    "py": 2140002508
+   },
+   {
+    "name": "Computers and servers",
+    "code": "IA_AS007",
+    "cy": 3120067505,
+    "py": 2690025195
+   },
+   {
+    "name": "Accumulated depreciation on PPE",
+    "code": "IA_AS008",
+    "cy": -72000146878,
+    "py": -61200064695
+   },
+   {
+    "name": "Right-of-use asset - Pune office",
+    "code": "IA_AS009",
+    "cy": 6400000000,
+    "py": 6400000000
+   },
+   {
+    "name": "Accumulated depreciation on right-of-use asset",
+    "code": "IA_AS010",
+    "cy": -3210086241,
+    "py": -2140086241
+   },
+   {
+    "name": "Capital work-in-progress - heat treatment line",
+    "code": "IA_AS011",
+    "cy": 2150015251,
+    "py": 3800097089
+   },
+   {
+    "name": "Computer software",
+    "code": "IA_AS015",
+    "cy": 1690008797,
+    "py": 1420045755
+   },
+   {
+    "name": "Accumulated amortisation of software",
+    "code": "IA_AS018",
+    "cy": -1140082382,
+    "py": -830033314
+   },
+   {
+    "name": "Security deposits given",
+    "code": "IA_AS028",
+    "cy": 990012304,
+    "py": 920033630
+   },
+   {
+    "name": "Capital advances",
+    "code": "IA_AS031",
+    "cy": 1120010343,
+    "py": 1480072509
+   },
+   {
+    "name": "Advance income tax (net of provisions)",
+    "code": "IA_AS032",
+    "cy": 1530052169,
+    "py": 1260042067
+   },
+   {
+    "name": "Raw materials - steel billets and forgings",
+    "code": "IA_AS035",
+    "cy": 34100052882,
+    "py": 29800083080
+   },
+   {
+    "name": "Work-in-progress",
+    "code": "IA_AS036",
+    "cy": 20400062905,
+    "py": 18600080671
+   },
+   {
+    "name": "Finished goods",
+    "code": "IA_AS037",
+    "cy": 15700091010,
+    "py": 14200080192
+   },
+   {
+    "name": "Stores and spares",
+    "code": "IA_AS039",
+    "cy": 3980056620,
+    "py": 3650005630
+   },
+   {
+    "name": "Investment in liquid mutual funds (FVTPL)",
+    "code": "IA_AS040",
+    "cy": 11200054121,
+    "py": 8500052699
+   },
+   {
+    "name": "Trade receivables - railways and wagon builders",
+    "code": "IA_AS042",
+    "cy": 83600076419,
+    "py": 74800086933
+   },
+   {
+    "name": "Trade receivables - credit impaired",
+    "code": "IA_AS044",
+    "cy": 1560071238,
+    "py": 1420032684
+   },
+   {
+    "name": "Allowance for expected credit loss",
+    "code": "IA_AS045",
+    "cy": -2370157982,
+    "py": -1980076689
+   },
+   {
+    "name": "Cash on hand",
+    "code": "IA_AS046",
+    "cy": 39006561,
+    "py": 42029619
+   },
+   {
+    "name": "Deccan Mercantile Bank - current account",
+    "code": "IA_AS047",
+    "cy": 44197994214,
+    "py": 9950690066
+   },
+   {
+    "name": "Bank deposits up to three months",
+    "code": "IA_AS048",
+    "cy": 7500000000,
+    "py": 6000000000
+   },
+   {
+    "name": "Margin money deposits",
+    "code": "IA_AS052",
+    "cy": 2450069991,
+    "py": 2200057145
+   },
+   {
+    "name": "Interest accrued on bank deposits",
+    "code": "IA_AS055",
+    "cy": 225028639,
+    "py": 190053437
+   },
+   {
+    "name": "Advances to suppliers",
+    "code": "IA_AS059",
+    "cy": 4680043861,
+    "py": 4150008475
+   },
+   {
+    "name": "Prepaid expenses",
+    "code": "IA_AS060",
+    "cy": 970084619,
+    "py": 860054553
+   },
+   {
+    "name": "GST input tax credit",
+    "code": "IA_AS061",
+    "cy": 5890088492,
+    "py": 5230028786
+   },
+   {
+    "name": "Equity share capital - 2,50,00,000 shares of Rs 10",
+    "code": "IA_EL001",
+    "cy": -25000000000,
+    "py": -25000000000
+   },
+   {
+    "name": "Securities premium",
+    "code": "IA_EL002",
+    "cy": -18000000000,
+    "py": -18000000000
+   },
+   {
+    "name": "General reserve",
+    "code": "IA_EL003",
+    "cy": -9500000000,
+    "py": -9500000000
+   },
+   {
+    "name": "Retained earnings",
+    "code": "IA_EL006",
+    "cy": -119822875672,
+    "py": -71800032240
+   },
+   {
+    "name": "Term loan - Deccan Mercantile Bank",
+    "code": "IA_EL017",
+    "cy": -26800000000,
+    "py": -31200000000
+   },
+   {
+    "name": "Lease liability - non-current",
+    "code": "IA_EL022",
+    "cy": -2210064389,
+    "py": -3260001159
+   },
+   {
+    "name": "Provision for gratuity and leave - non-current",
+    "code": "IA_EL027",
+    "cy": -6620069818,
+    "py": -5840015724
+   },
+   {
+    "name": "Deferred tax liabilities (net)",
+    "code": "IA_EL029",
+    "cy": -8190018502,
+    "py": -7460046236
+   },
+   {
+    "name": "Working capital loan - Deccan Mercantile Bank",
+    "code": "IA_EL032",
+    "cy": -21400002470,
+    "py": -18600097392
+   },
+   {
+    "name": "Current maturities of term loan",
+    "code": "IA_EL033",
+    "cy": -4400000000,
+    "py": -4400000000
+   },
+   {
+    "name": "Lease liability - current",
+    "code": "IA_EL036",
+    "cy": -1050040275,
+    "py": -960043941
+   },
+   {
+    "name": "Trade payables - micro and small enterprises",
+    "code": "IA_EL037",
+    "cy": -9470006401,
+    "py": -8240005727
+   },
+   {
+    "name": "Trade payables - others",
+    "code": "IA_EL038",
+    "cy": -42100061970,
+    "py": -38600054660
+   },
+   {
+    "name": "Interest accrued on borrowings",
+    "code": "IA_EL039",
+    "cy": -260046898,
+    "py": -290040172
+   },
+   {
+    "name": "Creditors for capital goods",
+    "code": "IA_EL041",
+    "cy": -1430083231,
+    "py": -1870012097
+   },
+   {
+    "name": "Salaries and bonus payable",
+    "code": "IA_EL042",
+    "cy": -5190019863,
+    "py": -4620070857
+   },
+   {
+    "name": "GST, TDS and PF payable",
+    "code": "IA_EL045",
+    "cy": -3260046771,
+    "py": -2840086309
+   },
+   {
+    "name": "Advances from customers",
+    "code": "IA_EL046",
+    "cy": -2940032787,
+    "py": -3680047241
+   },
+   {
+    "name": "Provision for gratuity and leave - current",
+    "code": "IA_EL048",
+    "cy": -1120010576,
+    "py": -980046710
+   },
+   {
+    "name": "Provision for warranty",
+    "code": "IA_EL049",
+    "cy": -1720042934,
+    "py": -1450090088
+   },
+   {
+    "name": "Sale of products - couplers and draft gear",
+    "code": "IA_PL001",
+    "cy": -339000035756,
+    "py": -296000086198
+   },
+   {
+    "name": "Sale of products - wheel sets",
+    "code": "IA_PL001",
+    "cy": -74200038035,
+    "py": -68400058005
+   },
+   {
+    "name": "Machining services",
+    "code": "IA_PL002",
+    "cy": -5200004615,
+    "py": -4600096369
+   },
+   {
+    "name": "Sale of scrap",
+    "code": "IA_PL003",
+    "cy": -4190080531,
+    "py": -3860069401
+   },
+   {
+    "name": "Interest income on bank deposits",
+    "code": "IA_PL004",
+    "cy": -740087782,
+    "py": -620078392
+   },
+   {
+    "name": "Fair value gain on mutual funds",
+    "code": "IA_PL006",
+    "cy": -680013824,
+    "py": -510008794
+   },
+   {
+    "name": "Profit on sale of old machinery",
+    "code": "IA_PL007",
+    "cy": -130046489,
+    "py": -90087995
+   },
+   {
+    "name": "Cost of materials consumed",
+    "code": "IA_PL010",
+    "cy": 250800019940,
+    "py": 221600075974
+   },
+   {
+    "name": "Opening stock of work-in-progress and finished goods",
+    "code": "IA_PL012",
+    "cy": 32800160863,
+    "py": 30100070551
+   },
+   {
+    "name": "Closing stock of work-in-progress and finished goods",
+    "code": "IA_PL013",
+    "cy": -36100153915,
+    "py": -32800160863
+   },
+   {
+    "name": "Salaries, wages and bonus",
+    "code": "IA_PL014",
+    "cy": 44600052128,
+    "py": 39800036214
+   },
+   {
+    "name": "Contribution to provident and other funds",
+    "code": "IA_PL015",
+    "cy": 3540082173,
+    "py": 3120016647
+   },
+   {
+    "name": "Gratuity expense",
+    "code": "IA_PL016",
+    "cy": 1080019106,
+    "py": 960021220
+   },
+   {
+    "name": "Staff welfare",
+    "code": "IA_PL018",
+    "cy": 1610042810,
+    "py": 1430034896
+   },
+   {
+    "name": "Interest on borrowings",
+    "code": "IA_PL019",
+    "cy": 4560078030,
+    "py": 4820060248
+   },
+   {
+    "name": "Interest on lease liabilities",
+    "code": "IA_PL020",
+    "cy": 330065227,
+    "py": 410089889
+   },
+   {
+    "name": "Bank charges and guarantee commission",
+    "code": "IA_PL021",
+    "cy": 720025410,
+    "py": 670005164
+   },
+   {
+    "name": "Depreciation on property, plant and equipment",
+    "code": "IA_PL023",
+    "cy": 10800082183,
+    "py": 9600034765
+   },
+   {
+    "name": "Depreciation on right-of-use assets",
+    "code": "IA_PL024",
+    "cy": 1070000000,
+    "py": 1070000000
+   },
+   {
+    "name": "Amortisation of software",
+    "code": "IA_PL026",
+    "cy": 310049068,
+    "py": 270056006
+   },
+   {
+    "name": "Allowance for expected credit loss (charge)",
+    "code": "IA_PL036",
+    "cy": 390081293,
+    "py": 320016591
+   },
+   {
+    "name": "Power and fuel",
+    "code": "IA_PL027",
+    "cy": 18400012031,
+    "py": 16200062321
+   },
+   {
+    "name": "Repairs and maintenance",
+    "code": "IA_PL029",
+    "cy": 6390045983,
+    "py": 5840038157
+   },
+   {
+    "name": "Insurance",
+    "code": "IA_PL030",
+    "cy": 910017826,
+    "py": 820045108
+   },
+   {
+    "name": "Rates and taxes",
+    "code": "IA_PL031",
+    "cy": 520076940,
+    "py": 460016406
+   },
+   {
+    "name": "Travelling and conveyance",
+    "code": "IA_PL032",
+    "cy": 1320042335,
+    "py": 1180017165
+   },
+   {
+    "name": "Legal and professional fees",
+    "code": "IA_PL033",
+    "cy": 1680011129,
+    "py": 1460035683
+   },
+   {
+    "name": "Payment to auditors",
+    "code": "IA_PL034",
+    "cy": 260000000,
+    "py": 240000000
+   },
+   {
+    "name": "CSR expenditure",
+    "code": "IA_PL035",
+    "cy": 620000000,
+    "py": 560000000
+   },
+   {
+    "name": "Miscellaneous expenses",
+    "code": "IA_PL040",
+    "cy": 10420081137,
+    "py": 9680049835
+   },
+   {
+    "name": "Current tax",
+    "code": "IA_PL042",
+    "cy": 9360088373,
+    "py": 7480025899
+   },
+   {
+    "name": "Deferred tax",
+    "code": "IA_PL043",
+    "cy": 790007682,
+    "py": 610077332
+   },
+   {
+    "name": "Remeasurement loss on gratuity",
+    "code": "IA_OC001",
+    "cy": 240064505,
+    "py": 210005083
+   },
+   {
+    "name": "Tax on remeasurement of gratuity",
+    "code": "IA_OC005",
+    "cy": -60061287,
+    "py": -53088569
+   }
+  ],
+  "entry": {
+   "narration": "Warranty claims received after the year end for sales of the year",
+   "lines": [
+    {
+     "name": "Miscellaneous expenses",
+     "code": "IA_PL040",
+     "cy": 187500000
+    },
+    {
+     "name": "Provision for warranty",
+     "code": "IA_EL049",
+     "cy": -187500000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 367262738619,
+    "total_other_side": 367262738619,
+    "income": 424140307032,
+    "before_tax": 67109415335,
+    "after_tax": 56959319280,
+    "other_comprehensive": -180003218,
+    "closing_cash": 51737000775,
+    "notes": {
+     "Property, plant and equipment": 123610184788,
+     "Inventories": 74180263417,
+     "Trade receivables": 82789989675,
+     "Trade payables": 51570068371,
+     "Revenue from operations": 422590158937
+    }
+   },
+   "py": {
+    "total_assets": 306613533985,
+    "total_other_side": 306613533985,
+    "income": 374080485154,
+    "before_tax": 56269863177,
+    "after_tax": 48179759946,
+    "other_comprehensive": -156916514,
+    "closing_cash": 15992719685,
+    "notes": {
+     "Property, plant and equipment": 116690095209,
+     "Inventories": 66250249573,
+     "Trade receivables": 74240042928,
+     "Trade payables": 46840060387,
+     "Revenue from operations": 372860309973
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 367262738619,
+    "total_other_side": 367262738619,
+    "income": 424140307032,
+    "before_tax": 66921915335,
+    "after_tax": 56771819280,
+    "other_comprehensive": -180003218,
+    "closing_cash": 51737000775,
+    "notes": {
+     "Property, plant and equipment": 123610184788,
+     "Inventories": 74180263417,
+     "Trade receivables": 82789989675,
+     "Trade payables": 51570068371,
+     "Revenue from operations": 422590158937
+    }
+   },
+   "py": {
+    "total_assets": 306613533985,
+    "total_other_side": 306613533985,
+    "income": 374080485154,
+    "before_tax": 56269863177,
+    "after_tax": 48179759946,
+    "other_comprehensive": -156916514,
+    "closing_cash": 15992719685,
+    "notes": {
+     "Property, plant and equipment": 116690095209,
+     "Inventories": 66250249573,
+     "Trade receivables": 74240042928,
+     "Trade payables": 46840060387,
+     "Revenue from operations": 372860309973
+    }
+   }
+  },
+  "opening_equity": {
+   "IA_EL001": 25000000000,
+   "IA_EL002": 18000000000,
+   "IA_EL003": 9500000000,
+   "IA_EL006": 71800032240
+  }
+ },
+ "section8": {
+  "name": "Jeevanpath Skill Foundation",
+  "entity": "SECTION8",
+  "division": "I",
+  "unit": "lakh",
+  "nature": "trains young people in trades such as welding and electrical work, and applies all its income to that object",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Equity share capital - 1,00,000 shares of Rs 10",
+    "code": "CO_EL001",
+    "cy": -100000000,
+    "py": -100000000
+   },
+   {
+    "name": "Income and expenditure account - balance brought forward",
+    "code": "CO_EL007",
+    "cy": -2400208510,
+    "py": -2140036245
+   },
+   {
+    "name": "CSR grant received in advance - training centre",
+    "code": "CO_EL111",
+    "cy": -410072296,
+    "py": -620004326
+   },
+   {
+    "name": "Unsecured loan from director - Ms Leela Kurup",
+    "code": "CO_EL014",
+    "cy": -150000000,
+    "py": -150000000
+   },
+   {
+    "name": "Provision for gratuity",
+    "code": "CO_EL018",
+    "cy": -142012921,
+    "py": -118040807
+   },
+   {
+    "name": "Sundry creditors - micro and small enterprises",
+    "code": "CO_EL025",
+    "cy": -46026032,
+    "py": -39037106
+   },
+   {
+    "name": "Sundry creditors - training material and others",
+    "code": "CO_EL026",
+    "cy": -206027639,
+    "py": -175035549
+   },
+   {
+    "name": "TDS payable",
+    "code": "CO_EL028",
+    "cy": -21462417,
+    "py": -18528999
+   },
+   {
+    "name": "PF and ESI payable",
+    "code": "CO_EL028",
+    "cy": -16321900,
+    "py": -14281146
+   },
+   {
+    "name": "Salaries payable",
+    "code": "CO_EL029",
+    "cy": -129006052,
+    "py": -112059782
+   },
+   {
+    "name": "Expenses payable",
+    "code": "CO_EL031",
+    "cy": -71043417,
+    "py": -64078339
+   },
+   {
+    "name": "Workshop building at Thrissur",
+    "code": "CO_AS003",
+    "cy": 980000000,
+    "py": 980000000
+   },
+   {
+    "name": "Training equipment - welding and electrical",
+    "code": "CO_AS004",
+    "cy": 1040058593,
+    "py": 860000563
+   },
+   {
+    "name": "Furniture and fixtures",
+    "code": "CO_AS005",
+    "cy": 230056750,
+    "py": 210008820
+   },
+   {
+    "name": "Computers",
+    "code": "CO_AS008",
+    "cy": 235060608,
+    "py": 190017050
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "CO_AS046",
+    "cy": -924112405,
+    "py": -740048831
+   },
+   {
+    "name": "Rent and electricity deposits",
+    "code": "CO_AS022",
+    "cy": 76000000,
+    "py": 76000000
+   },
+   {
+    "name": "Fees receivable from trainees",
+    "code": "CO_AS033",
+    "cy": 158017690,
+    "py": 134052964
+   },
+   {
+    "name": "Cash in hand",
+    "code": "CO_AS035",
+    "cy": 5227563,
+    "py": 4643989
+   },
+   {
+    "name": "Malabar Union Bank - current account",
+    "code": "CO_AS036",
+    "cy": 699799415,
+    "py": 830299718
+   },
+   {
+    "name": "Malabar Union Bank - savings account",
+    "code": "CO_AS053",
+    "cy": 460069182,
+    "py": 390080160
+   },
+   {
+    "name": "Fixed deposits with bank - six months",
+    "code": "CO_AS037",
+    "cy": 600000000,
+    "py": 500000000
+   },
+   {
+    "name": "Advances to training partners",
+    "code": "CO_AS038",
+    "cy": 94050853,
+    "py": 82074091
+   },
+   {
+    "name": "Prepaid insurance",
+    "code": "CO_AS039",
+    "cy": 14539362,
+    "py": 13062708
+   },
+   {
+    "name": "TDS receivable",
+    "code": "CO_AS040",
+    "cy": 48003985,
+    "py": 41059307
+   },
+   {
+    "name": "CSR grant receivable",
+    "code": "CO_AS044",
+    "cy": 310021979,
+    "py": 240024025
+   },
+   {
+    "name": "CSR grants - skill training",
+    "code": "CO_PL101",
+    "cy": -3120099313,
+    "py": -2680077459
+   },
+   {
+    "name": "Government grant - skill mission",
+    "code": "CO_PL101",
+    "cy": -1290032313,
+    "py": -1140050843
+   },
+   {
+    "name": "General donations",
+    "code": "CO_PL101",
+    "cy": -410018206,
+    "py": -360066060
+   },
+   {
+    "name": "Course fees from trainees",
+    "code": "CO_PL002",
+    "cy": -940066206,
+    "py": -820075008
+   },
+   {
+    "name": "Interest on savings and fixed deposits",
+    "code": "CO_PL005",
+    "cy": -56003744,
+    "py": -48005998
+   },
+   {
+    "name": "Salaries to teaching and centre staff",
+    "code": "CO_PL021",
+    "cy": 2270010629,
+    "py": 1980058003
+   },
+   {
+    "name": "Contribution to PF and ESI",
+    "code": "CO_PL023",
+    "cy": 196089485,
+    "py": 171011131
+   },
+   {
+    "name": "Gratuity",
+    "code": "CO_PL024",
+    "cy": 24055295,
+    "py": 21020561
+   },
+   {
+    "name": "Staff welfare",
+    "code": "CO_PL026",
+    "cy": 42042810,
+    "py": 36034896
+   },
+   {
+    "name": "Bank charges",
+    "code": "CO_PL031",
+    "cy": 3927067,
+    "py": 3405425
+   },
+   {
+    "name": "Depreciation",
+    "code": "CO_PL033",
+    "cy": 184063574,
+    "py": 165017284
+   },
+   {
+    "name": "Trainer honorarium and stipend",
+    "code": "CO_PL057",
+    "cy": 1310038589,
+    "py": 1120094483
+   },
+   {
+    "name": "Training material and tools",
+    "code": "CO_PL118",
+    "cy": 680075282,
+    "py": 590051804
+   },
+   {
+    "name": "Electricity charges",
+    "code": "CO_PL035",
+    "cy": 141063371,
+    "py": 124073041
+   },
+   {
+    "name": "Rent of training centres",
+    "code": "CO_PL039",
+    "cy": 310055228,
+    "py": 290085082
+   },
+   {
+    "name": "Repairs to equipment",
+    "code": "CO_PL036",
+    "cy": 72020379,
+    "py": 64031693
+   },
+   {
+    "name": "Travelling expenses",
+    "code": "CO_PL044",
+    "cy": 98071219,
+    "py": 89044057
+   },
+   {
+    "name": "Printing and stationery",
+    "code": "CO_PL042",
+    "cy": 46006234,
+    "py": 41029000
+   },
+   {
+    "name": "Telephone and internet",
+    "code": "CO_PL043",
+    "cy": 29058204,
+    "py": 26034046
+   },
+   {
+    "name": "Professional fees",
+    "code": "CO_PL045",
+    "cy": 43012199,
+    "py": 38067489
+   },
+   {
+    "name": "Audit fees",
+    "code": "CO_PL046",
+    "cy": 13000000,
+    "py": 12000000
+   },
+   {
+    "name": "Insurance",
+    "code": "CO_PL041",
+    "cy": 19017826,
+    "py": 17045108
+   }
+  ],
+  "entry": {
+   "narration": "Audit fee and stipend of March not provided for",
+   "lines": [
+    {
+     "name": "Trainer honorarium and stipend",
+     "code": "CO_PL057",
+     "cy": 23600000
+    },
+    {
+     "name": "Expenses payable",
+     "code": "CO_EL031",
+     "cy": -23600000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 4026793575,
+    "total_other_side": 4026793575,
+    "income": 5816219782,
+    "before_tax": 334612391,
+    "after_tax": 334612391,
+    "other_comprehensive": 0,
+    "closing_cash": 1165096160,
+    "notes": {
+     "Trade payables": 252053671,
+     "Property, plant and equipment": 1561063546,
+     "Trade receivables": 158017690,
+     "Revenue from operations": 5760216038
+    }
+   },
+   "py": {
+    "total_assets": 3811274564,
+    "total_other_side": 3811274564,
+    "income": 5048275368,
+    "before_tax": 260172265,
+    "after_tax": 260172265,
+    "other_comprehensive": 0,
+    "closing_cash": 1225023867,
+    "notes": {
+     "Trade payables": 214072655,
+     "Property, plant and equipment": 1499977602,
+     "Trade receivables": 134052964,
+     "Revenue from operations": 5000269370
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 4026793575,
+    "total_other_side": 4026793575,
+    "income": 5816219782,
+    "before_tax": 311012391,
+    "after_tax": 311012391,
+    "other_comprehensive": 0,
+    "closing_cash": 1165096160,
+    "notes": {
+     "Trade payables": 252053671,
+     "Property, plant and equipment": 1561063546,
+     "Trade receivables": 158017690,
+     "Revenue from operations": 5760216038
+    }
+   },
+   "py": {
+    "total_assets": 3811274564,
+    "total_other_side": 3811274564,
+    "income": 5048275368,
+    "before_tax": 260172265,
+    "after_tax": 260172265,
+    "other_comprehensive": 0,
+    "closing_cash": 1225023867,
+    "notes": {
+     "Trade payables": 214072655,
+     "Property, plant and equipment": 1499977602,
+     "Trade receivables": 134052964,
+     "Revenue from operations": 5000269370
+    }
+   }
+  },
+  "opening_equity": {
+   "CO_EL007": 2140036245
+  }
+ },
+ "llp": {
+  "name": "Indiranagar Design Studio LLP",
+  "entity": "LLP",
+  "division": "",
+  "unit": "thousand",
+  "nature": "designs interiors, graphics and signage",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Partners contribution - Ms Ananya Hegde",
+    "code": "LL_EL001",
+    "cy": -300000000,
+    "py": -300000000
+   },
+   {
+    "name": "Partners contribution - Mr Farhan Qureshi",
+    "code": "LL_EL001",
+    "cy": -300000000,
+    "py": -300000000
+   },
+   {
+    "name": "Partners contribution - Ms Tara D'Souza",
+    "code": "LL_EL001",
+    "cy": -150000000,
+    "py": -150000000
+   },
+   {
+    "name": "Current account - Ms Ananya Hegde",
+    "code": "LL_EL002",
+    "cy": -286029623,
+    "py": -214001497
+   },
+   {
+    "name": "Current account - Mr Farhan Qureshi",
+    "code": "LL_EL002",
+    "cy": -231021285,
+    "py": -187089643
+   },
+   {
+    "name": "Current account - Ms Tara D'Souza",
+    "code": "LL_EL002",
+    "cy": -128012730,
+    "py": -94029820
+   },
+   {
+    "name": "Undistributed profit - balance brought forward",
+    "code": "LL_EL006",
+    "cy": -1734830398,
+    "py": -560085632
+   },
+   {
+    "name": "Vehicle loan - Cauvery Bank",
+    "code": "LL_EL007",
+    "cy": -90000000,
+    "py": -140000000
+   },
+   {
+    "name": "Provision for gratuity",
+    "code": "LL_EL016",
+    "cy": -99012921,
+    "py": -82040807
+   },
+   {
+    "name": "Current maturities of vehicle loan",
+    "code": "LL_EL021",
+    "cy": -50000000,
+    "py": -50000000
+   },
+   {
+    "name": "Sundry creditors - micro and small enterprises",
+    "code": "LL_EL023",
+    "cy": -72026032,
+    "py": -64037106
+   },
+   {
+    "name": "Sundry creditors - print and model makers",
+    "code": "LL_EL024",
+    "cy": -271036285,
+    "py": -238080299
+   },
+   {
+    "name": "Advances from clients",
+    "code": "LL_EL105",
+    "cy": -224000873,
+    "py": -185031175
+   },
+   {
+    "name": "GST payable",
+    "code": "LL_EL027",
+    "cy": -112062653,
+    "py": -98055095
+   },
+   {
+    "name": "TDS payable",
+    "code": "LL_EL028",
+    "cy": -36562417,
+    "py": -31028999
+   },
+   {
+    "name": "Salaries payable",
+    "code": "LL_EL029",
+    "cy": -161006052,
+    "py": -143059782
+   },
+   {
+    "name": "Provision for income tax",
+    "code": "LL_EL030",
+    "cy": -375035043,
+    "py": -320044373
+   },
+   {
+    "name": "Interior fit-out and furniture",
+    "code": "LL_AS005",
+    "cy": 470005997,
+    "py": 430091423
+   },
+   {
+    "name": "Computers and plotters",
+    "code": "LL_AS007",
+    "cy": 760006151,
+    "py": 620050085
+   },
+   {
+    "name": "Office equipment",
+    "code": "LL_AS004",
+    "cy": 162045103,
+    "py": 145072389
+   },
+   {
+    "name": "Car",
+    "code": "LL_AS006",
+    "cy": 260000000,
+    "py": 260000000
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "LL_AS102",
+    "cy": -748112405,
+    "py": -590048831
+   },
+   {
+    "name": "Design software licences",
+    "code": "LL_AS011",
+    "cy": 230037599,
+    "py": 190045305
+   },
+   {
+    "name": "Accumulated amortisation of software",
+    "code": "LL_AS104",
+    "cy": -138082382,
+    "py": -90033314
+   },
+   {
+    "name": "Studio rent deposit",
+    "code": "LL_AS022",
+    "cy": 240000000,
+    "py": 240000000
+   },
+   {
+    "name": "Investment in mutual funds",
+    "code": "LL_AS019",
+    "cy": 300000000,
+    "py": 200000000
+   },
+   {
+    "name": "Sundry debtors - less than six months",
+    "code": "LL_AS034",
+    "cy": 1340083534,
+    "py": 1180010880
+   },
+   {
+    "name": "Sundry debtors - more than six months",
+    "code": "LL_AS035",
+    "cy": 89018626,
+    "py": 76008452
+   },
+   {
+    "name": "Provision for doubtful debts",
+    "code": "LL_AS111",
+    "cy": -46623183,
+    "py": -38064158
+   },
+   {
+    "name": "Cash in hand",
+    "code": "LL_AS036",
+    "cy": 5827563,
+    "py": 6243989
+   },
+   {
+    "name": "Cauvery Bank - current account",
+    "code": "LL_AS037",
+    "cy": 2375736191,
+    "py": 1060761322
+   },
+   {
+    "name": "Fixed deposit - nine months",
+    "code": "LL_AS038",
+    "cy": 200000000,
+    "py": 150000000
+   },
+   {
+    "name": "Advances to vendors",
+    "code": "LL_AS039",
+    "cy": 61036357,
+    "py": 54043751
+   },
+   {
+    "name": "Prepaid expenses",
+    "code": "LL_AS040",
+    "cy": 33084619,
+    "py": 29054553
+   },
+   {
+    "name": "TDS receivable and advance tax",
+    "code": "LL_AS041",
+    "cy": 418094947,
+    "py": 365021389
+   },
+   {
+    "name": "GST input credit",
+    "code": "LL_AS043",
+    "cy": 51021521,
+    "py": 43071759
+   },
+   {
+    "name": "Design fees - interiors",
+    "code": "LL_PL002",
+    "cy": -4560070578,
+    "py": -3980045872
+   },
+   {
+    "name": "Design fees - graphics and signage",
+    "code": "LL_PL002",
+    "cy": -1480017612,
+    "py": -1290027030
+   },
+   {
+    "name": "Interest on fixed deposits",
+    "code": "LL_PL005",
+    "cy": -13038392,
+    "py": -9563466
+   },
+   {
+    "name": "Gain on redemption of mutual funds",
+    "code": "LL_PL007",
+    "cy": -8587634,
+    "py": -6073272
+   },
+   {
+    "name": "Salaries to designers",
+    "code": "LL_PL015",
+    "cy": 1870047838,
+    "py": 1640014676
+   },
+   {
+    "name": "Contribution to PF",
+    "code": "LL_PL016",
+    "cy": 141096299,
+    "py": 124007865
+   },
+   {
+    "name": "Gratuity",
+    "code": "LL_PL017",
+    "cy": 17055295,
+    "py": 15020561
+   },
+   {
+    "name": "Staff welfare",
+    "code": "LL_PL018",
+    "cy": 43042810,
+    "py": 38034896
+   },
+   {
+    "name": "Interest on vehicle loan",
+    "code": "LL_PL019",
+    "cy": 14049394,
+    "py": 18513652
+   },
+   {
+    "name": "Interest on partners capital",
+    "code": "LL_PL043",
+    "cy": 90000000,
+    "py": 90000000
+   },
+   {
+    "name": "Bank charges",
+    "code": "LL_PL021",
+    "cy": 3327067,
+    "py": 2805425
+   },
+   {
+    "name": "Depreciation",
+    "code": "LL_PL023",
+    "cy": 158063574,
+    "py": 135017284
+   },
+   {
+    "name": "Amortisation of software",
+    "code": "LL_PL024",
+    "cy": 48049068,
+    "py": 42056006
+   },
+   {
+    "name": "Studio rent",
+    "code": "LL_PL026",
+    "cy": 504000000,
+    "py": 480000000
+   },
+   {
+    "name": "Electricity",
+    "code": "LL_PL025",
+    "cy": 69004916,
+    "py": 62061562
+   },
+   {
+    "name": "Repairs and maintenance",
+    "code": "LL_PL027",
+    "cy": 46045983,
+    "py": 41038157
+   },
+   {
+    "name": "Professional and legal fees",
+    "code": "LL_PL030",
+    "cy": 61042888,
+    "py": 54027754
+   },
+   {
+    "name": "Audit fees",
+    "code": "LL_PL031",
+    "cy": 16000000,
+    "py": 15000000
+   },
+   {
+    "name": "Advertisement",
+    "code": "LL_PL032",
+    "cy": 56030094,
+    "py": 48028232
+   },
+   {
+    "name": "Travelling to sites",
+    "code": "LL_PL034",
+    "cy": 149029015,
+    "py": 132061113
+   },
+   {
+    "name": "Printing and stationery",
+    "code": "LL_PL035",
+    "cy": 76006234,
+    "py": 69029000
+   },
+   {
+    "name": "Telephone and internet",
+    "code": "LL_PL036",
+    "cy": 26558204,
+    "py": 24034046
+   },
+   {
+    "name": "Provision for doubtful debts (charge)",
+    "code": "LL_PL102",
+    "cy": 8559025,
+    "py": 7081551
+   },
+   {
+    "name": "Miscellaneous expenses",
+    "code": "LL_PL039",
+    "cy": 37081137,
+    "py": 33049835
+   },
+   {
+    "name": "Remuneration to working partners",
+    "code": "LL_PL040",
+    "cy": 810000000,
+    "py": 720000000
+   },
+   {
+    "name": "Income tax",
+    "code": "LL_PL046",
+    "cy": 375081449,
+    "py": 320083259
+   }
+  ],
+  "entry": {
+   "narration": "Depreciation on computers bought in March, not charged in the books",
+   "lines": [
+    {
+     "name": "Depreciation",
+     "code": "LL_PL023",
+     "cy": 8475000
+    },
+    {
+     "name": "Accumulated depreciation",
+     "code": "LL_AS102",
+     "cy": -8475000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 6063180238,
+    "total_other_side": 6063180238,
+    "income": 6061714216,
+    "before_tax": 1817625375,
+    "after_tax": 1442543926,
+    "other_comprehensive": 0,
+    "closing_cash": 2381563754,
+    "notes": {
+     "Trade payables": 343062317,
+     "Property, plant and equipment": 903944846,
+     "Trade receivables": 1382478977,
+     "Revenue from operations": 6040088190
+    }
+   },
+   "py": {
+    "total_assets": 4331328994,
+    "total_other_side": 4331328994,
+    "income": 5285709640,
+    "before_tax": 1494828025,
+    "after_tax": 1174744766,
+    "other_comprehensive": 0,
+    "closing_cash": 1067005311,
+    "notes": {
+     "Trade payables": 302117405,
+     "Property, plant and equipment": 865165066,
+     "Trade receivables": 1217955174,
+     "Revenue from operations": 5270072902
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 6054705238,
+    "total_other_side": 6054705238,
+    "income": 6061714216,
+    "before_tax": 1809150375,
+    "after_tax": 1434068926,
+    "other_comprehensive": 0,
+    "closing_cash": 2381563754,
+    "notes": {
+     "Trade payables": 343062317,
+     "Property, plant and equipment": 895469846,
+     "Trade receivables": 1382478977,
+     "Revenue from operations": 6040088190
+    }
+   },
+   "py": {
+    "total_assets": 4331328994,
+    "total_other_side": 4331328994,
+    "income": 5285709640,
+    "before_tax": 1494828025,
+    "after_tax": 1174744766,
+    "other_comprehensive": 0,
+    "closing_cash": 1067005311,
+    "notes": {
+     "Trade payables": 302117405,
+     "Property, plant and equipment": 865165066,
+     "Trade receivables": 1217955174,
+     "Revenue from operations": 5270072902
+    }
+   }
+  },
+  "opening_equity": {
+   "LL_EL006": 560085632
+  },
+  "partners": [
+   {
+    "name": "Ms Ananya Hegde",
+    "amounts": [
+     514001497,
+     0,
+     360000000,
+     36000000,
+     0,
+     323971874
+    ]
+   },
+   {
+    "name": "Mr Farhan Qureshi",
+    "amounts": [
+     487089643,
+     0,
+     290000000,
+     36000000,
+     0,
+     282068358
+    ]
+   },
+   {
+    "name": "Ms Tara D'Souza",
+    "amounts": [
+     244029820,
+     0,
+     160000000,
+     18000000,
+     0,
+     144017090
+    ]
+   }
+  ]
+ },
+ "partnership": {
+  "name": "Malhotra Hardware Stores",
+  "entity": "PARTNERSHIP",
+  "division": "",
+  "unit": "rupee",
+  "nature": "sells hardware, tools, paints and sanitaryware",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Fixed capital - Mr Rohit Malhotra",
+    "code": "PT_EL001",
+    "cy": -400000000,
+    "py": -400000000
+   },
+   {
+    "name": "Fixed capital - Ms Kavita Malhotra",
+    "code": "PT_EL001",
+    "cy": -300000000,
+    "py": -300000000
+   },
+   {
+    "name": "Current account opening - Mr Rohit Malhotra",
+    "code": "PT_EL002",
+    "cy": -799082701,
+    "py": -285014986
+   },
+   {
+    "name": "Current account opening - Ms Kavita Malhotra",
+    "code": "PT_EL002",
+    "cy": -509076470,
+    "py": -164010803
+   },
+   {
+    "name": "Interest and salary credited - Mr Rohit Malhotra",
+    "code": "NC_EL002",
+    "cy": -180000000,
+    "py": -168000000
+   },
+   {
+    "name": "Interest and salary credited - Ms Kavita Malhotra",
+    "code": "NC_EL002",
+    "cy": -135000000,
+    "py": -126000000
+   },
+   {
+    "name": "Drawings - Mr Rohit Malhotra",
+    "code": "NC_AS003",
+    "cy": 330075072,
+    "py": 290034186
+   },
+   {
+    "name": "Drawings - Ms Kavita Malhotra",
+    "code": "NC_AS003",
+    "cy": 235003277,
+    "py": 205002267
+   },
+   {
+    "name": "Term loan - Yamuna Co-operative Bank (godown)",
+    "code": "PT_EL008",
+    "cy": -500000000,
+    "py": -620000000
+   },
+   {
+    "name": "Unsecured loan - Mr Harish Malhotra (relative)",
+    "code": "PT_EL123",
+    "cy": -150000000,
+    "py": -150000000
+   },
+   {
+    "name": "Cash credit - Yamuna Co-operative Bank",
+    "code": "PT_EL011",
+    "cy": -1070000379,
+    "py": -940066785
+   },
+   {
+    "name": "Sundry creditors - micro and small enterprises",
+    "code": "PT_EL013",
+    "cy": -248026032,
+    "py": -215037106
+   },
+   {
+    "name": "Sundry creditors - tools and paints",
+    "code": "NC_EL007",
+    "cy": -1560099690,
+    "py": -1390065580
+   },
+   {
+    "name": "GST payable",
+    "code": "NC_EL010",
+    "cy": -51062653,
+    "py": -43055095
+   },
+   {
+    "name": "TDS payable",
+    "code": "NC_EL010",
+    "cy": -7862417,
+    "py": -6528999
+   },
+   {
+    "name": "Outstanding expenses",
+    "code": "NC_EL008",
+    "cy": -59088243,
+    "py": -52010721
+   },
+   {
+    "name": "Advances from contractors",
+    "code": "NC_EL009",
+    "cy": -86093313,
+    "py": -74074483
+   },
+   {
+    "name": "Provision for income tax",
+    "code": "NC_EL011",
+    "cy": -225035043,
+    "py": -190044373
+   },
+   {
+    "name": "Godown building",
+    "code": "PT_AS134",
+    "cy": 890000000,
+    "py": 890000000
+   },
+   {
+    "name": "Racks and lifting tackle",
+    "code": "PT_AS135",
+    "cy": 198023937,
+    "py": 175006187
+   },
+   {
+    "name": "Furniture and counters",
+    "code": "PT_AS136",
+    "cy": 141037264,
+    "py": 132073970
+   },
+   {
+    "name": "Delivery vans",
+    "code": "PT_AS137",
+    "cy": 370084305,
+    "py": 260002071
+   },
+   {
+    "name": "Computers and billing machines",
+    "code": "PT_AS138",
+    "cy": 56086679,
+    "py": 48004729
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "PT_AS001",
+    "cy": -513112405,
+    "py": -430048831
+   },
+   {
+    "name": "Shop rent deposit",
+    "code": "PT_AS141",
+    "cy": 90000000,
+    "py": 90000000
+   },
+   {
+    "name": "Stock-in-trade",
+    "code": "NC_AS017",
+    "cy": 2690089810,
+    "py": 2360098828
+   },
+   {
+    "name": "Sundry debtors - less than six months",
+    "code": "NC_AS018",
+    "cy": 1710083534,
+    "py": 1520010880
+   },
+   {
+    "name": "Sundry debtors - more than six months",
+    "code": "PT_AS005",
+    "cy": 96018626,
+    "py": 84008452
+   },
+   {
+    "name": "Cash in hand",
+    "code": "NC_AS015",
+    "cy": 16527563,
+    "py": 14043989
+   },
+   {
+    "name": "Yamuna Co-operative Bank - current account",
+    "code": "NC_AS016",
+    "cy": 795324449,
+    "py": 241682978
+   },
+   {
+    "name": "Advances to suppliers",
+    "code": "NC_AS019",
+    "cy": 104043861,
+    "py": 91008475
+   },
+   {
+    "name": "Advance tax and TDS",
+    "code": "PT_AS110",
+    "cy": 195044972,
+    "py": 165078826
+   },
+   {
+    "name": "GST input credit",
+    "code": "NC_AS020",
+    "cy": 56021521,
+    "py": 48071759
+   },
+   {
+    "name": "Sales - hardware and tools",
+    "code": "NC_IN001",
+    "cy": -13240081262,
+    "py": -11860008108
+   },
+   {
+    "name": "Sales - paints and sanitaryware",
+    "code": "NC_IN001",
+    "cy": -5270039686,
+    "py": -4630000544
+   },
+   {
+    "name": "Discount received from suppliers",
+    "code": "NC_IN002",
+    "cy": -71054707,
+    "py": -62058729
+   },
+   {
+    "name": "Interest on security deposits",
+    "code": "PT_PL101",
+    "cy": -6049955,
+    "py": -5553053
+   },
+   {
+    "name": "Opening stock",
+    "code": "NC_EX003",
+    "cy": 2360098828,
+    "py": 2140074719
+   },
+   {
+    "name": "Closing stock",
+    "code": "NC_IN005",
+    "cy": -2690089810,
+    "py": -2360098828
+   },
+   {
+    "name": "Purchases - hardware and tools",
+    "code": "NC_EX004",
+    "cy": 11130009255,
+    "py": 9890074945
+   },
+   {
+    "name": "Purchases - paints and sanitaryware",
+    "code": "NC_EX004",
+    "cy": 4460094147,
+    "py": 3880005657
+   },
+   {
+    "name": "Salaries and wages",
+    "code": "NC_EX006",
+    "cy": 840019945,
+    "py": 760014139
+   },
+   {
+    "name": "Interest on term loan and cash credit",
+    "code": "NC_EX007",
+    "cy": 151011837,
+    "py": 148019707
+   },
+   {
+    "name": "Bank charges",
+    "code": "NC_EX007",
+    "cy": 10827067,
+    "py": 9505425
+   },
+   {
+    "name": "Interest on partners capital",
+    "code": "PT_EX005",
+    "cy": 84000000,
+    "py": 84000000
+   },
+   {
+    "name": "Depreciation",
+    "code": "NC_EX008",
+    "cy": 83063574,
+    "py": 69017284
+   },
+   {
+    "name": "Shop rent",
+    "code": "NC_EX009",
+    "cy": 192000000,
+    "py": 180000000
+   },
+   {
+    "name": "Electricity",
+    "code": "NC_EX009",
+    "cy": 46004916,
+    "py": 41061562
+   },
+   {
+    "name": "Freight and cartage",
+    "code": "NC_EX009",
+    "cy": 184082943,
+    "py": 165067953
+   },
+   {
+    "name": "Repairs and maintenance",
+    "code": "NC_EX009",
+    "cy": 42045983,
+    "py": 38038157
+   },
+   {
+    "name": "Insurance",
+    "code": "NC_EX009",
+    "cy": 18017826,
+    "py": 16545108
+   },
+   {
+    "name": "Accounting and audit fees",
+    "code": "NC_EX009",
+    "cy": 16500000,
+    "py": 15000000
+   },
+   {
+    "name": "Telephone and printing",
+    "code": "NC_EX009",
+    "cy": 23532126,
+    "py": 21041512
+   },
+   {
+    "name": "Salary to working partners",
+    "code": "PT_EX004",
+    "cy": 231000000,
+    "py": 210000000
+   },
+   {
+    "name": "Income tax",
+    "code": "PT_EX007",
+    "cy": 225081449,
+    "py": 190083259
+   }
+  ],
+  "entry": {
+   "narration": "Depreciation on the new delivery van for March, not charged in the books",
+   "lines": [
+    {
+     "name": "Depreciation",
+     "code": "NC_EX008",
+     "cy": 4620000
+    },
+    {
+     "name": "Accumulated depreciation",
+     "code": "PT_AS001",
+     "cy": -4620000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 6895274116,
+    "total_other_side": 6895274116,
+    "income": 18587225610,
+    "before_tax": 1405006973,
+    "after_tax": 1179925524,
+    "other_comprehensive": 0,
+    "closing_cash": 811852012,
+    "notes": {
+     "Partners' capital accounts": 700000000,
+     "Trade payables": 1808125722,
+     "Property, plant and equipment": 1142119780,
+     "Inventories": 2690089810,
+     "Trade receivables": 1806102160,
+     "Revenue from operations": 18510120948
+    }
+   },
+   "py": {
+    "total_assets": 5689042313,
+    "total_other_side": 5689042313,
+    "income": 16557620434,
+    "before_tax": 1250253094,
+    "after_tax": 1060169835,
+    "other_comprehensive": 0,
+    "closing_cash": 255726967,
+    "notes": {
+     "Partners' capital accounts": 700000000,
+     "Trade payables": 1605102686,
+     "Property, plant and equipment": 1075038126,
+     "Inventories": 2360098828,
+     "Trade receivables": 1604019332,
+     "Revenue from operations": 16490008652
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 6890654116,
+    "total_other_side": 6890654116,
+    "income": 18587225610,
+    "before_tax": 1400386973,
+    "after_tax": 1175305524,
+    "other_comprehensive": 0,
+    "closing_cash": 811852012,
+    "notes": {
+     "Partners' capital accounts": 700000000,
+     "Trade payables": 1808125722,
+     "Property, plant and equipment": 1137499780,
+     "Inventories": 2690089810,
+     "Trade receivables": 1806102160,
+     "Revenue from operations": 18510120948
+    }
+   },
+   "py": {
+    "total_assets": 5689042313,
+    "total_other_side": 5689042313,
+    "income": 16557620434,
+    "before_tax": 1250253094,
+    "after_tax": 1060169835,
+    "other_comprehensive": 0,
+    "closing_cash": 255726967,
+    "notes": {
+     "Partners' capital accounts": 700000000,
+     "Trade payables": 1605102686,
+     "Property, plant and equipment": 1075038126,
+     "Inventories": 2360098828,
+     "Trade receivables": 1604019332,
+     "Revenue from operations": 16490008652
+    }
+   }
+  },
+  "opening_equity": {
+   "PT_EL002": 164010803
+  },
+  "partners": [
+   {
+    "name": "Mr Rohit Malhotra",
+    "amounts": [
+     1199082701,
+     0,
+     132000000,
+     48000000,
+     705183314,
+     330075072
+    ]
+   },
+   {
+    "name": "Ms Kavita Malhotra",
+    "amounts": [
+     809076470,
+     0,
+     99000000,
+     36000000,
+     470122210,
+     235003277
+    ]
+   }
+  ]
+ },
+ "proprietorship": {
+  "name": "Fernandes Marine Supplies",
+  "entity": "PROPRIETORSHIP",
+  "division": "",
+  "unit": "rupee",
+  "nature": "sells and repairs marine engines, ropes and nets",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Capital account - Mr Anthony Fernandes",
+    "code": "NC_EL001",
+    "cy": -1048799015,
+    "py": -684003557
+   },
+   {
+    "name": "Capital introduced",
+    "code": "PR_EL007",
+    "cy": -75000000,
+    "py": -30000000
+   },
+   {
+    "name": "Drawings",
+    "code": "NC_AS003",
+    "cy": 192038986,
+    "py": 165084972
+   },
+   {
+    "name": "Life insurance premium paid (personal)",
+    "code": "NC_AS003",
+    "cy": 12000000,
+    "py": 12000000
+   },
+   {
+    "name": "Boat loan - Zuari Bank",
+    "code": "PR_EL005",
+    "cy": -220000000,
+    "py": -280000000
+   },
+   {
+    "name": "Loan from Mrs Maria Fernandes (relative)",
+    "code": "PR_EL123",
+    "cy": -60000000,
+    "py": -60000000
+   },
+   {
+    "name": "Overdraft - Zuari Bank",
+    "code": "PR_EL009",
+    "cy": -345080834,
+    "py": -310082184
+   },
+   {
+    "name": "Sundry creditors - micro and small enterprises",
+    "code": "PR_EL011",
+    "cy": -81026032,
+    "py": -72037106
+   },
+   {
+    "name": "Sundry creditors - engines and ropes",
+    "code": "NC_EL007",
+    "cy": -589072147,
+    "py": -524086649
+   },
+   {
+    "name": "GST payable",
+    "code": "NC_EL010",
+    "cy": -24862653,
+    "py": -21555095
+   },
+   {
+    "name": "Outstanding expenses",
+    "code": "NC_EL008",
+    "cy": -34588243,
+    "py": -31010721
+   },
+   {
+    "name": "Advances from boat owners",
+    "code": "NC_EL009",
+    "cy": -52055305,
+    "py": -46045735
+   },
+   {
+    "name": "Service boat",
+    "code": "PR_AS137",
+    "cy": 420000000,
+    "py": 420000000
+   },
+   {
+    "name": "Workshop tools and hoist",
+    "code": "PR_AS135",
+    "cy": 161037564,
+    "py": 138065106
+   },
+   {
+    "name": "Furniture and fixtures",
+    "code": "PR_AS136",
+    "cy": 59056750,
+    "py": 54008820
+   },
+   {
+    "name": "Office equipment",
+    "code": "PR_AS138",
+    "cy": 41045103,
+    "py": 36072389
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "PR_AS005",
+    "cy": -267112405,
+    "py": -215048831
+   },
+   {
+    "name": "Shop deposit",
+    "code": "PR_AS141",
+    "cy": 50000000,
+    "py": 50000000
+   },
+   {
+    "name": "Closing stock of marine goods",
+    "code": "NC_AS017",
+    "cy": 885037095,
+    "py": 790095081
+   },
+   {
+    "name": "Sundry debtors - less than six months",
+    "code": "NC_AS018",
+    "cy": 635083534,
+    "py": 560010880
+   },
+   {
+    "name": "Sundry debtors - more than six months",
+    "code": "PR_AS007",
+    "cy": 36018626,
+    "py": 31008452
+   },
+   {
+    "name": "Cash in hand",
+    "code": "NC_AS015",
+    "cy": 9627563,
+    "py": 8543989
+   },
+   {
+    "name": "Zuari Bank - savings account",
+    "code": "NC_AS016",
+    "cy": 811242148,
+    "py": 453197502
+   },
+   {
+    "name": "Advances to suppliers",
+    "code": "NC_AS019",
+    "cy": 48043861,
+    "py": 42008475
+   },
+   {
+    "name": "Prepaid insurance of boat",
+    "code": "NC_AS020",
+    "cy": 7253329,
+    "py": 6582883
+   },
+   {
+    "name": "GST input credit",
+    "code": "NC_AS020",
+    "cy": 22521521,
+    "py": 19071759
+   },
+   {
+    "name": "Sales - engines and spares",
+    "code": "NC_IN001",
+    "cy": -4390064833,
+    "py": -3840051727
+   },
+   {
+    "name": "Sales - ropes, nets and paints",
+    "code": "NC_IN001",
+    "cy": -1630033328,
+    "py": -1470088154
+   },
+   {
+    "name": "Repair and servicing income",
+    "code": "PR_PL149",
+    "cy": -310061895,
+    "py": -260042217
+   },
+   {
+    "name": "Commission received",
+    "code": "NC_IN002",
+    "cy": -28537855,
+    "py": -24056565
+   },
+   {
+    "name": "Interest on savings account",
+    "code": "PR_PL101",
+    "cy": -4444024,
+    "py": -3824422
+   },
+   {
+    "name": "Opening stock",
+    "code": "NC_EX003",
+    "cy": 790095081,
+    "py": 710074719
+   },
+   {
+    "name": "Closing stock of the year",
+    "code": "NC_IN005",
+    "cy": -885037095,
+    "py": -790095081
+   },
+   {
+    "name": "Purchases",
+    "code": "NC_EX004",
+    "cy": 5160015041,
+    "py": 4510093135
+   },
+   {
+    "name": "Salaries and wages",
+    "code": "NC_EX006",
+    "cy": 328019945,
+    "py": 295014139
+   },
+   {
+    "name": "Interest on boat loan and overdraft",
+    "code": "NC_EX007",
+    "cy": 59045626,
+    "py": 61039452
+   },
+   {
+    "name": "Bank charges",
+    "code": "NC_EX007",
+    "cy": 3627067,
+    "py": 3205425
+   },
+   {
+    "name": "Depreciation",
+    "code": "NC_EX008",
+    "cy": 52063574,
+    "py": 48017284
+   },
+   {
+    "name": "Shop and jetty rent",
+    "code": "NC_EX009",
+    "cy": 104500000,
+    "py": 108000000
+   },
+   {
+    "name": "Electricity and water",
+    "code": "NC_EX009",
+    "cy": 21553748,
+    "py": 19065902
+   },
+   {
+    "name": "Fuel for service boat",
+    "code": "NC_EX009",
+    "cy": 61051372,
+    "py": 54026274
+   },
+   {
+    "name": "Insurance",
+    "code": "NC_EX009",
+    "cy": 13817826,
+    "py": 12545108
+   },
+   {
+    "name": "Repairs",
+    "code": "NC_EX009",
+    "cy": 26087911,
+    "py": 23098289
+   },
+   {
+    "name": "Printing, telephone and internet",
+    "code": "NC_EX009",
+    "cy": 10811256,
+    "py": 9548174
+   },
+   {
+    "name": "Accounting and audit fees",
+    "code": "NC_EX009",
+    "cy": 9000000,
+    "py": 8500000
+   },
+   {
+    "name": "Miscellaneous expenses",
+    "code": "NC_EX009",
+    "cy": 16081137,
+    "py": 14049835
+   }
+  ],
+  "entry": {
+   "narration": "Shop rent of March not provided for",
+   "lines": [
+    {
+     "name": "Shop and jetty rent",
+     "code": "NC_EX009",
+     "cy": 9500000
+    },
+    {
+     "name": "Outstanding expenses",
+     "code": "NC_EL008",
+     "cy": -9500000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 2918854689,
+    "total_other_side": 2918854689,
+    "income": 6363141935,
+    "before_tax": 592409446,
+    "after_tax": 592409446,
+    "other_comprehensive": 0,
+    "closing_cash": 820869711,
+    "notes": {
+     "Trade payables": 670098179,
+     "Property, plant and equipment": 414027012,
+     "Inventories": 885037095,
+     "Trade receivables": 671102160,
+     "Revenue from operations": 6330160056
+    }
+   },
+   "py": {
+    "total_assets": 2393616505,
+    "total_other_side": 2393616505,
+    "income": 5598063085,
+    "before_tax": 511880430,
+    "after_tax": 511880430,
+    "other_comprehensive": 0,
+    "closing_cash": 461741491,
+    "notes": {
+     "Trade payables": 596123755,
+     "Property, plant and equipment": 433097484,
+     "Inventories": 790095081,
+     "Trade receivables": 591019332,
+     "Revenue from operations": 5570182098
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 2918854689,
+    "total_other_side": 2918854689,
+    "income": 6363141935,
+    "before_tax": 582909446,
+    "after_tax": 582909446,
+    "other_comprehensive": 0,
+    "closing_cash": 820869711,
+    "notes": {
+     "Trade payables": 670098179,
+     "Property, plant and equipment": 414027012,
+     "Inventories": 885037095,
+     "Trade receivables": 671102160,
+     "Revenue from operations": 6330160056
+    }
+   },
+   "py": {
+    "total_assets": 2393616505,
+    "total_other_side": 2393616505,
+    "income": 5598063085,
+    "before_tax": 511880430,
+    "after_tax": 511880430,
+    "other_comprehensive": 0,
+    "closing_cash": 461741491,
+    "notes": {
+     "Trade payables": 596123755,
+     "Property, plant and equipment": 433097484,
+     "Inventories": 790095081,
+     "Trade receivables": 591019332,
+     "Revenue from operations": 5570182098
+    }
+   }
+  },
+  "opening_equity": {
+   "NC_EL001": 684003557
+  }
+ },
+ "trust": {
+  "name": "Shantivan Hospital Trust",
+  "entity": "TRUST",
+  "division": "",
+  "unit": "lakh",
+  "nature": "runs a charitable hospital",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Corpus fund - balance brought forward",
+    "code": "TR_EL001",
+    "cy": -4500000000,
+    "py": -4200000000
+   },
+   {
+    "name": "Corpus donations received",
+    "code": "TR_EL027",
+    "cy": -450000000,
+    "py": -300000000
+   },
+   {
+    "name": "Building fund",
+    "code": "TR_EL003",
+    "cy": -2100000000,
+    "py": -1800000000
+   },
+   {
+    "name": "Free treatment fund",
+    "code": "TR_EL028",
+    "cy": -610049979,
+    "py": -520061213
+   },
+   {
+    "name": "General reserve",
+    "code": "TR_EL029",
+    "cy": -750000000,
+    "py": -750000000
+   },
+   {
+    "name": "Income and expenditure account - balance brought forward",
+    "code": "TR_EL002",
+    "cy": -4656899335,
+    "py": -3860036245
+   },
+   {
+    "name": "Capital grant - state health mission",
+    "code": "TR_EL020",
+    "cy": -880000000,
+    "py": -940000000
+   },
+   {
+    "name": "Secured loan - Nilgiri Gramin Bank (diagnostic block)",
+    "code": "TR_EL026",
+    "cy": -1150000000,
+    "py": -1400000000
+   },
+   {
+    "name": "Loan from managing trustee - Dr Meenakshi Raman",
+    "code": "TR_EL005",
+    "cy": -300000000,
+    "py": -300000000
+   },
+   {
+    "name": "Outstanding expenses",
+    "code": "TR_EL006",
+    "cy": -241088243,
+    "py": -214010721
+   },
+   {
+    "name": "Sundry creditors - medicines and supplies",
+    "code": "TR_EL030",
+    "cy": -972042076,
+    "py": -865066990
+   },
+   {
+    "name": "Advances received from patients",
+    "code": "TR_EL031",
+    "cy": -151026027,
+    "py": -132037169
+   },
+   {
+    "name": "Provision for gratuity",
+    "code": "TR_EL101",
+    "cy": -490012921,
+    "py": -430040807
+   },
+   {
+    "name": "Hospital land",
+    "code": "TR_AS007",
+    "cy": 1600000000,
+    "py": 1600000000
+   },
+   {
+    "name": "Hospital building",
+    "code": "TR_AS007",
+    "cy": 6850093672,
+    "py": 6400034110
+   },
+   {
+    "name": "Medical equipment",
+    "code": "TR_AS007",
+    "cy": 5430087879,
+    "py": 4680032469
+   },
+   {
+    "name": "Ambulances",
+    "code": "TR_AS007",
+    "cy": 710033554,
+    "py": 560023000
+   },
+   {
+    "name": "Furniture and beds",
+    "code": "TR_AS007",
+    "cy": 750020463,
+    "py": 690026277
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "TR_AS032",
+    "cy": -4970112405,
+    "py": -4120048831
+   },
+   {
+    "name": "Capital work-in-progress - diagnostic block",
+    "code": "TR_AS101",
+    "cy": 1190062373,
+    "py": 820044523
+   },
+   {
+    "name": "Fixed deposits - corpus",
+    "code": "TR_AS008",
+    "cy": 3300000000,
+    "py": 3000000000
+   },
+   {
+    "name": "Government securities - corpus",
+    "code": "TR_AS021",
+    "cy": 800000000,
+    "py": 800000000
+   },
+   {
+    "name": "Other investments - bonds",
+    "code": "TR_AS022",
+    "cy": 500000000,
+    "py": 500000000
+   },
+   {
+    "name": "Cash in hand",
+    "code": "TR_AS009",
+    "cy": 20527563,
+    "py": 18043989
+   },
+   {
+    "name": "Nilgiri Gramin Bank - savings account",
+    "code": "TR_AS010",
+    "cy": 482798424,
+    "py": 77623006
+   },
+   {
+    "name": "FCRA designated bank account",
+    "code": "TR_AS023",
+    "cy": 310038075,
+    "py": 260072229
+   },
+   {
+    "name": "Receivable from patients and insurers",
+    "code": "TR_AS033",
+    "cy": 895005607,
+    "py": 790089857
+   },
+   {
+    "name": "State grant receivable",
+    "code": "TR_AS024",
+    "cy": 290028118,
+    "py": 240012280
+   },
+   {
+    "name": "Advances to staff",
+    "code": "TR_AS034",
+    "cy": 49041922,
+    "py": 43066324
+   },
+   {
+    "name": "Interest accrued on deposits",
+    "code": "TR_AS011",
+    "cy": 126098920,
+    "py": 110034294
+   },
+   {
+    "name": "Prepaid insurance",
+    "code": "TR_AS035",
+    "cy": 44039362,
+    "py": 39062708
+   },
+   {
+    "name": "Hospital fees - outpatient",
+    "code": "TR_IN015",
+    "cy": -3910038665,
+    "py": -3460020383
+   },
+   {
+    "name": "Hospital fees - inpatient",
+    "code": "TR_IN015",
+    "cy": -8240089573,
+    "py": -7290060227
+   },
+   {
+    "name": "Diagnostic charges",
+    "code": "TR_IN015",
+    "cy": -2130000152,
+    "py": -1820052682
+   },
+   {
+    "name": "State health mission grant",
+    "code": "TR_IN010",
+    "cy": -1090075784,
+    "py": -980094782
+   },
+   {
+    "name": "CSR contribution - dialysis unit",
+    "code": "TR_IN011",
+    "cy": -750000000,
+    "py": -600000000
+   },
+   {
+    "name": "Foreign contribution - Friends of Shantivan",
+    "code": "TR_IN012",
+    "cy": -480013628,
+    "py": -420092658
+   },
+   {
+    "name": "General donations",
+    "code": "TR_IN014",
+    "cy": -590018206,
+    "py": -510066060
+   },
+   {
+    "name": "Interest on fixed deposits",
+    "code": "TR_IN004",
+    "cy": -300038392,
+    "py": -270063466
+   },
+   {
+    "name": "Salaries - doctors and nurses",
+    "code": "TR_EX012",
+    "cy": 6940035753,
+    "py": 6180013235
+   },
+   {
+    "name": "Salaries - office staff",
+    "code": "TR_EX012",
+    "cy": 980095201,
+    "py": 890056315
+   },
+   {
+    "name": "Contribution to PF, ESI and gratuity",
+    "code": "TR_EX013",
+    "cy": 750035765,
+    "py": 670002207
+   },
+   {
+    "name": "Medicines and consumables",
+    "code": "TR_EX010",
+    "cy": 4130055263,
+    "py": 3620045233
+   },
+   {
+    "name": "Patient food and linen",
+    "code": "TR_EX010",
+    "cy": 540027023,
+    "py": 480000793
+   },
+   {
+    "name": "Free treatment camps",
+    "code": "TR_EX011",
+    "cy": 680056330,
+    "py": 590092260
+   },
+   {
+    "name": "Administrative expenses",
+    "code": "TR_EX003",
+    "cy": 350020024,
+    "py": 310069494
+   },
+   {
+    "name": "Repairs to equipment",
+    "code": "TR_EX003",
+    "cy": 305020379,
+    "py": 270031693
+   },
+   {
+    "name": "Insurance",
+    "code": "TR_EX003",
+    "cy": 72017826,
+    "py": 64045108
+   },
+   {
+    "name": "Electricity and water",
+    "code": "TR_EX014",
+    "cy": 590053748,
+    "py": 530065902
+   },
+   {
+    "name": "Audit fees",
+    "code": "TR_EX015",
+    "cy": 20000000,
+    "py": 18000000
+   },
+   {
+    "name": "Professional charges",
+    "code": "TR_EX015",
+    "cy": 48063490,
+    "py": 42073504
+   },
+   {
+    "name": "Interest on secured loan",
+    "code": "TR_EX101",
+    "cy": 108085078,
+    "py": 129074140
+   },
+   {
+    "name": "Depreciation",
+    "code": "TR_EX004",
+    "cy": 850063574,
+    "py": 760017284
+   }
+  ],
+  "entry": {
+   "narration": "Gratuity of the nursing staff for the year, not provided for",
+   "lines": [
+    {
+     "name": "Contribution to PF, ESI and gratuity",
+     "code": "TR_EX013",
+     "cy": 41200000
+    },
+    {
+     "name": "Provision for gratuity",
+     "code": "TR_EL101",
+     "cy": -41200000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 18377763527,
+    "total_other_side": 18377763527,
+    "income": 17490274400,
+    "before_tax": 1126644946,
+    "after_tax": 1126644946,
+    "other_comprehensive": 0,
+    "closing_cash": 813364062,
+    "notes": {
+     "Corpus fund": 4950000000,
+     "Fixed assets": 10370123163,
+     "Programme / activity income": 14280128390
+    }
+   },
+   "py": {
+    "total_assets": 16508116235,
+    "total_other_side": 16508116235,
+    "income": 15350450258,
+    "before_tax": 796863090,
+    "after_tax": 796863090,
+    "other_comprehensive": 0,
+    "closing_cash": 355739224,
+    "notes": {
+     "Corpus fund": 4500000000,
+     "Fixed assets": 9810067025,
+     "Programme / activity income": 12570133292
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 18377763527,
+    "total_other_side": 18377763527,
+    "income": 17490274400,
+    "before_tax": 1085444946,
+    "after_tax": 1085444946,
+    "other_comprehensive": 0,
+    "closing_cash": 813364062,
+    "notes": {
+     "Corpus fund": 4950000000,
+     "Fixed assets": 10370123163,
+     "Programme / activity income": 14280128390
+    }
+   },
+   "py": {
+    "total_assets": 16508116235,
+    "total_other_side": 16508116235,
+    "income": 15350450258,
+    "before_tax": 796863090,
+    "after_tax": 796863090,
+    "other_comprehensive": 0,
+    "closing_cash": 355739224,
+    "notes": {
+     "Corpus fund": 4500000000,
+     "Fixed assets": 9810067025,
+     "Programme / activity income": 12570133292
+    }
+   }
+  },
+  "opening_equity": {
+   "TR_EL001": 4200000000,
+   "TR_EL002": 3860036245
+  },
+  "cash_book": {
+   "TR_RP004": 450000000,
+   "TR_RP003": 890018206,
+   "TR_RP002": 2300062340,
+   "TR_RP014": 358085078,
+   "TR_RP011": 1363074599,
+   "TR_RP010": 5243163530,
+   "TR_RP005": 14194201498,
+   "TR_RP009": 8616170203,
+   "TR_RP012": 1780137562,
+   "TR_RP013": 300000000,
+   "TR_RP006": 283973766
+  }
+ },
+ "npo": {
+  "name": "Himalaya Folk Arts Society",
+  "entity": "NPO",
+  "division": "",
+  "unit": "thousand",
+  "nature": "keeps the folk arts of the hills alive through festivals, classes and a small museum",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Corpus fund - balance brought forward",
+    "code": "TR_EL001",
+    "cy": -275000000,
+    "py": -250000000
+   },
+   {
+    "name": "Corpus donation received during the year",
+    "code": "TR_EL027",
+    "cy": -40000000,
+    "py": -25000000
+   },
+   {
+    "name": "Museum project fund",
+    "code": "TR_EL028",
+    "cy": -145000000,
+    "py": -180000000
+   },
+   {
+    "name": "Income and expenditure account - balance brought forward",
+    "code": "TR_EL002",
+    "cy": -211437564,
+    "py": -196036245
+   },
+   {
+    "name": "Capital grant - ministry of culture",
+    "code": "TR_EL020",
+    "cy": -81000000,
+    "py": -90000000
+   },
+   {
+    "name": "Outstanding expenses",
+    "code": "TR_EL006",
+    "cy": -18788243,
+    "py": -16410721
+   },
+   {
+    "name": "Sundry creditors",
+    "code": "TR_EL030",
+    "cy": -27123901,
+    "py": -23665475
+   },
+   {
+    "name": "Subscriptions received in advance",
+    "code": "TR_EL031",
+    "cy": -9662224,
+    "py": -8838478
+   },
+   {
+    "name": "Gallery building",
+    "code": "TR_AS007",
+    "cy": 210000000,
+    "py": 210000000
+   },
+   {
+    "name": "Musical instruments and costumes",
+    "code": "TR_AS007",
+    "cy": 139579711,
+    "py": 124038337
+   },
+   {
+    "name": "Furniture and display cases",
+    "code": "TR_AS007",
+    "cy": 52040121,
+    "py": 46007511
+   },
+   {
+    "name": "Computers and sound system",
+    "code": "TR_AS007",
+    "cy": 43075022,
+    "py": 38546640
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "TR_AS032",
+    "cy": -139612405,
+    "py": -118048831
+   },
+   {
+    "name": "Fixed deposit - corpus",
+    "code": "TR_AS008",
+    "cy": 275000000,
+    "py": 250000000
+   },
+   {
+    "name": "Fixed deposit - other",
+    "code": "TR_AS022",
+    "cy": 90000000,
+    "py": 90000000
+   },
+   {
+    "name": "Cash in hand",
+    "code": "TR_AS009",
+    "cy": 2927563,
+    "py": 3443989
+   },
+   {
+    "name": "Doon Valley Bank - savings account",
+    "code": "TR_AS010",
+    "cy": 87681136,
+    "py": 102046655
+   },
+   {
+    "name": "Ministry grant receivable",
+    "code": "TR_AS024",
+    "cy": 36588110,
+    "py": 31090928
+   },
+   {
+    "name": "Advances to festival coordinators",
+    "code": "TR_AS025",
+    "cy": 15584656,
+    "py": 14015010
+   },
+   {
+    "name": "Interest accrued on deposits",
+    "code": "TR_AS011",
+    "cy": 10898920,
+    "py": 9634294
+   },
+   {
+    "name": "Prepaid hall rent",
+    "code": "TR_AS035",
+    "cy": 5026887,
+    "py": 4577705
+   },
+   {
+    "name": "Grant - ministry of culture",
+    "code": "TR_IN010",
+    "cy": -240010677,
+    "py": -215059323
+   },
+   {
+    "name": "CSR contribution - craft training",
+    "code": "TR_IN011",
+    "cy": -135000000,
+    "py": -120000000
+   },
+   {
+    "name": "Donations from public",
+    "code": "TR_IN014",
+    "cy": -86028034,
+    "py": -78073836
+   },
+   {
+    "name": "Membership subscriptions",
+    "code": "TR_IN016",
+    "cy": -44539024,
+    "py": -41035582
+   },
+   {
+    "name": "Workshop and class fees",
+    "code": "TR_IN015",
+    "cy": -77054333,
+    "py": -69032051
+   },
+   {
+    "name": "Interest on fixed deposits",
+    "code": "TR_IN004",
+    "cy": -24838392,
+    "py": -22563466
+   },
+   {
+    "name": "Salaries to staff",
+    "code": "TR_EX012",
+    "cy": 161008694,
+    "py": 146073376
+   },
+   {
+    "name": "Contribution to PF",
+    "code": "TR_EX013",
+    "cy": 13796299,
+    "py": 12407865
+   },
+   {
+    "name": "Artists' fees and festival costs",
+    "code": "TR_EX010",
+    "cy": 211045978,
+    "py": 189042640
+   },
+   {
+    "name": "Craft training for villages",
+    "code": "TR_EX011",
+    "cy": 95047976,
+    "py": 86030822
+   },
+   {
+    "name": "Office expenses",
+    "code": "TR_EX003",
+    "cy": 26540826,
+    "py": 24005904
+   },
+   {
+    "name": "Printing of the yearly journal",
+    "code": "TR_EX003",
+    "cy": 19086450,
+    "py": 17555904
+   },
+   {
+    "name": "Rent and electricity",
+    "code": "TR_EX014",
+    "cy": 33602874,
+    "py": 31229144
+   },
+   {
+    "name": "Audit fees",
+    "code": "TR_EX015",
+    "cy": 5000000,
+    "py": 4500000
+   },
+   {
+    "name": "Depreciation",
+    "code": "TR_EX004",
+    "cy": 21563574,
+    "py": 19517284
+   }
+  ],
+  "entry": {
+   "narration": "Artists' fees of the March festival not provided for",
+   "lines": [
+    {
+     "name": "Artists' fees and festival costs",
+     "code": "TR_EX010",
+     "cy": 11850000
+    },
+    {
+     "name": "Outstanding expenses",
+     "code": "TR_EL006",
+     "cy": -11850000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 828789721,
+    "total_other_side": 828789721,
+    "income": 607470460,
+    "before_tax": 20777789,
+    "after_tax": 20777789,
+    "other_comprehensive": 0,
+    "closing_cash": 90608699,
+    "notes": {
+     "Corpus fund": 315000000,
+     "Fixed assets": 305082449
+    }
+   },
+   "py": {
+    "total_assets": 805352238,
+    "total_other_side": 805352238,
+    "income": 545764258,
+    "before_tax": 15401319,
+    "after_tax": 15401319,
+    "other_comprehensive": 0,
+    "closing_cash": 105490644,
+    "notes": {
+     "Corpus fund": 275000000,
+     "Fixed assets": 300543657
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 828789721,
+    "total_other_side": 828789721,
+    "income": 607470460,
+    "before_tax": 8927789,
+    "after_tax": 8927789,
+    "other_comprehensive": 0,
+    "closing_cash": 90608699,
+    "notes": {
+     "Corpus fund": 315000000,
+     "Fixed assets": 305082449
+    }
+   },
+   "py": {
+    "total_assets": 805352238,
+    "total_other_side": 805352238,
+    "income": 545764258,
+    "before_tax": 15401319,
+    "after_tax": 15401319,
+    "other_comprehensive": 0,
+    "closing_cash": 105490644,
+    "notes": {
+     "Corpus fund": 275000000,
+     "Fixed assets": 300543657
+    }
+   }
+  },
+  "opening_equity": {
+   "TR_EL001": 250000000,
+   "TR_EL002": 196036245
+  },
+  "cash_book": {
+   "TR_RP004": 40000000,
+   "TR_RP002": 325513495,
+   "TR_RP011": 82301810,
+   "TR_RP010": 304205174,
+   "TR_RP005": 122417103,
+   "TR_RP012": 26102366,
+   "TR_RP013": 25000000,
+   "TR_RP006": 23573766,
+   "TR_RP003": 86028034,
+   "TR_RP009": 174804993
+  }
+ },
+ "aop": {
+  "name": "Palmgrove Apartment Owners Association",
+  "entity": "AOP_BOI",
+  "division": "",
+  "unit": "rupee",
+  "nature": "looks after the common areas of an apartment block for its members",
+  "public": false,
+  "small": false,
+  "ledgers": [
+   {
+    "name": "Members fund - balance brought forward",
+    "code": "AO_EL001",
+    "cy": -429384503,
+    "py": -315018353
+   },
+   {
+    "name": "Sinking fund",
+    "code": "AO_EL002",
+    "cy": -480000000,
+    "py": -420000000
+   },
+   {
+    "name": "Repairs fund - lifts and painting",
+    "code": "AO_EL017",
+    "cy": -185000000,
+    "py": -160000000
+   },
+   {
+    "name": "Security deposits from members",
+    "code": "AO_EL006",
+    "cy": -96000000,
+    "py": -96000000
+   },
+   {
+    "name": "Maintenance received in advance",
+    "code": "AO_EL008",
+    "cy": -24894922,
+    "py": -21551856
+   },
+   {
+    "name": "Outstanding expenses",
+    "code": "AO_EL007",
+    "cy": -20388243,
+    "py": -18410721
+   },
+   {
+    "name": "Sundry creditors",
+    "code": "AO_EL020",
+    "cy": -36123901,
+    "py": -32665475
+   },
+   {
+    "name": "TDS payable",
+    "code": "AO_EL019",
+    "cy": -2562417,
+    "py": -2228999
+   },
+   {
+    "name": "Provision for income tax",
+    "code": "AO_EL101",
+    "cy": -10835043,
+    "py": -9644373
+   },
+   {
+    "name": "Diesel generator",
+    "code": "AO_AS009",
+    "cy": 145000000,
+    "py": 145000000
+   },
+   {
+    "name": "CCTV and gym equipment",
+    "code": "AO_AS009",
+    "cy": 98528883,
+    "py": 82030337
+   },
+   {
+    "name": "Furniture of the club house",
+    "code": "AO_AS009",
+    "cy": 34081316,
+    "py": 31082606
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "AO_AS016",
+    "cy": -117312405,
+    "py": -96048831
+   },
+   {
+    "name": "Fixed deposits - sinking fund",
+    "code": "AO_AS010",
+    "cy": 480000000,
+    "py": 420000000
+   },
+   {
+    "name": "Electricity deposit",
+    "code": "AO_AS105",
+    "cy": 24000000,
+    "py": 24000000
+   },
+   {
+    "name": "Cash in hand",
+    "code": "AO_AS011",
+    "cy": 2127563,
+    "py": 1843989
+   },
+   {
+    "name": "Vembanad Bank - savings account",
+    "code": "AO_AS012",
+    "cy": 565311322,
+    "py": 421778056
+   },
+   {
+    "name": "Fixed deposit - eight months",
+    "code": "AO_AS103",
+    "cy": 90000000,
+    "py": 80000000
+   },
+   {
+    "name": "Maintenance dues receivable",
+    "code": "AO_AS013",
+    "cy": 64285420,
+    "py": 58522766
+   },
+   {
+    "name": "Advances to contractors",
+    "code": "AO_AS014",
+    "cy": 8223948,
+    "py": 7558742
+   },
+   {
+    "name": "TDS receivable",
+    "code": "AO_AS101",
+    "cy": 5503985,
+    "py": 4859307
+   },
+   {
+    "name": "Prepaid insurance and lift contract",
+    "code": "AO_AS015",
+    "cy": 10155253,
+    "py": 9258955
+   },
+   {
+    "name": "Maintenance charges from members",
+    "code": "AO_IN001",
+    "cy": -686000000,
+    "py": -624000000
+   },
+   {
+    "name": "Water charges recovered",
+    "code": "AO_IN013",
+    "cy": -45233555,
+    "py": -41542465
+   },
+   {
+    "name": "Hall rental income",
+    "code": "AO_IN011",
+    "cy": -21422993,
+    "py": -18628111
+   },
+   {
+    "name": "Car parking charges",
+    "code": "AO_IN010",
+    "cy": -28865147,
+    "py": -26494881
+   },
+   {
+    "name": "Interest on fixed deposits",
+    "code": "AO_IN002",
+    "cy": -37238392,
+    "py": -33863466
+   },
+   {
+    "name": "Late payment charges",
+    "code": "AO_IN014",
+    "cy": -4684096,
+    "py": -4154934
+   },
+   {
+    "name": "Salaries - manager and electrician",
+    "code": "AO_EX001",
+    "cy": 119086993,
+    "py": 108023127
+   },
+   {
+    "name": "Security and housekeeping contract",
+    "code": "AO_EX010",
+    "cy": 237040350,
+    "py": 216031616
+   },
+   {
+    "name": "Electricity - common areas",
+    "code": "AO_EX011",
+    "cy": 107069471,
+    "py": 98589393
+   },
+   {
+    "name": "Water charges - tankers",
+    "code": "AO_EX016",
+    "cy": 50519675,
+    "py": 46209301
+   },
+   {
+    "name": "Lift and pump maintenance",
+    "code": "AO_EX012",
+    "cy": 42160880,
+    "py": 38834838
+   },
+   {
+    "name": "Civil repairs",
+    "code": "AO_EX013",
+    "cy": 64060703,
+    "py": 51098809
+   },
+   {
+    "name": "Garden maintenance",
+    "code": "AO_EX017",
+    "cy": 19038131,
+    "py": 17550477
+   },
+   {
+    "name": "Insurance and office expenses",
+    "code": "AO_EX003",
+    "cy": 22683951,
+    "py": 20822645
+   },
+   {
+    "name": "Printing and postage",
+    "code": "AO_EX014",
+    "cy": 4263169,
+    "py": 3848919
+   },
+   {
+    "name": "Audit fees",
+    "code": "AO_EX015",
+    "cy": 0,
+    "py": 3500000
+   },
+   {
+    "name": "Bank charges",
+    "code": "AO_EX018",
+    "cy": 727067,
+    "py": 605425
+   },
+   {
+    "name": "Depreciation",
+    "code": "AO_EX004",
+    "cy": 21263574,
+    "py": 19517284
+   },
+   {
+    "name": "Income tax on interest",
+    "code": "AO_EX102",
+    "cy": 10813963,
+    "py": 9685873
+   }
+  ],
+  "entry": {
+   "narration": "Audit fee of the year not provided for",
+   "lines": [
+    {
+     "name": "Audit fees",
+     "code": "AO_EX015",
+     "cy": 3500000
+    },
+    {
+     "name": "Outstanding expenses",
+     "code": "AO_EL007",
+     "cy": -3500000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 1409905285,
+    "total_other_side": 1409905285,
+    "income": 823444183,
+    "before_tax": 135530219,
+    "after_tax": 124716256,
+    "other_comprehensive": 0,
+    "closing_cash": 567438885,
+    "notes": {
+     "Property, plant and equipment": 160297794,
+     "Trade receivables": 64285420,
+     "Revenue from operations": 752656548
+    }
+   },
+   "py": {
+    "total_assets": 1189885927,
+    "total_other_side": 1189885927,
+    "income": 748683857,
+    "before_tax": 124052023,
+    "after_tax": 114366150,
+    "other_comprehensive": 0,
+    "closing_cash": 423622045,
+    "notes": {
+     "Property, plant and equipment": 162064112,
+     "Trade receivables": 58522766,
+     "Revenue from operations": 684170576
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 1409905285,
+    "total_other_side": 1409905285,
+    "income": 823444183,
+    "before_tax": 132030219,
+    "after_tax": 121216256,
+    "other_comprehensive": 0,
+    "closing_cash": 567438885,
+    "notes": {
+     "Property, plant and equipment": 160297794,
+     "Trade receivables": 64285420,
+     "Revenue from operations": 752656548
+    }
+   },
+   "py": {
+    "total_assets": 1189885927,
+    "total_other_side": 1189885927,
+    "income": 748683857,
+    "before_tax": 124052023,
+    "after_tax": 114366150,
+    "other_comprehensive": 0,
+    "closing_cash": 423622045,
+    "notes": {
+     "Property, plant and equipment": 162064112,
+     "Trade receivables": 58522766,
+     "Revenue from operations": 684170576
+    }
+   }
+  },
+  "opening_equity": {
+   "AO_EL001": 315018353
+  },
+  "cash_book": {
+   "AO_RP002": 813813967,
+   "AO_RP008": 36527516,
+   "AO_RP007": 280055640,
+   "AO_RP009": 19497256,
+   "AO_RP010": 70000000,
+   "AO_RP003": 92210628,
+   "AO_RP006": 356127343
+  }
+ },
+ "company_small": {
+  "name": "Brightloom Textiles Private Limited",
+  "entity": "COMPANY",
+  "division": "I",
+  "unit": "rupee",
+  "nature": "weaves and sells grey fabric",
+  "public": false,
+  "small": true,
+  "ledgers": [
+   {
+    "name": "Equity share capital - 2,50,000 shares of Rs 10",
+    "code": "CO_EL001",
+    "cy": -250000000,
+    "py": -250000000
+   },
+   {
+    "name": "Profit and loss account - balance brought forward",
+    "code": "CO_EL007",
+    "cy": -367984329,
+    "py": -198046856
+   },
+   {
+    "name": "Term loan - Vaigai Bank (looms)",
+    "code": "CO_EL010",
+    "cy": -360000000,
+    "py": -460000000
+   },
+   {
+    "name": "Unsecured loan from director - Mrs Selvi Murugan",
+    "code": "CO_EL014",
+    "cy": -290000000,
+    "py": -180000000
+   },
+   {
+    "name": "Cash credit - Vaigai Bank",
+    "code": "CO_EL020",
+    "cy": -368054448,
+    "py": -315059490
+   },
+   {
+    "name": "Current maturities of term loan - looms",
+    "code": "CO_EL022",
+    "cy": -100000000,
+    "py": -100000000
+   },
+   {
+    "name": "Selvam Yarns - micro enterprise creditor",
+    "code": "CO_EL025",
+    "cy": -216033847,
+    "py": -124026753
+   },
+   {
+    "name": "Sundry creditors - dyes and others",
+    "code": "CO_EL026",
+    "cy": -214093462,
+    "py": -187082456
+   },
+   {
+    "name": "TDS payable",
+    "code": "CO_EL028",
+    "cy": -4762417,
+    "py": -4228999
+   },
+   {
+    "name": "PF and ESI payable",
+    "code": "CO_EL028",
+    "cy": -6321900,
+    "py": -5881146
+   },
+   {
+    "name": "Wages payable",
+    "code": "CO_EL029",
+    "cy": -32445534,
+    "py": -28665036
+   },
+   {
+    "name": "Expenses payable",
+    "code": "CO_EL031",
+    "cy": -19643417,
+    "py": -17278339
+   },
+   {
+    "name": "Interest payable to MSME suppliers",
+    "code": "CO_EL110",
+    "cy": -3835379,
+    "py": -2400101
+   },
+   {
+    "name": "Power looms",
+    "code": "CO_AS004",
+    "cy": 965053170,
+    "py": 940074456
+   },
+   {
+    "name": "Furniture and fixtures",
+    "code": "CO_AS005",
+    "cy": 32000000,
+    "py": 32000000
+   },
+   {
+    "name": "Computers",
+    "code": "CO_AS008",
+    "cy": 20560608,
+    "py": 18517050
+   },
+   {
+    "name": "Accumulated depreciation",
+    "code": "CO_AS046",
+    "cy": -459112405,
+    "py": -365048831
+   },
+   {
+    "name": "Electricity deposit",
+    "code": "CO_AS022",
+    "cy": 28000000,
+    "py": 28000000
+   },
+   {
+    "name": "Stock of yarn",
+    "code": "CO_AS028",
+    "cy": 238088105,
+    "py": 215010579
+   },
+   {
+    "name": "Stock of grey fabric",
+    "code": "CO_AS030",
+    "cy": 296031180,
+    "py": 264065478
+   },
+   {
+    "name": "Sundry debtors - less than six months",
+    "code": "CO_AS033",
+    "cy": 442083534,
+    "py": 485010880
+   },
+   {
+    "name": "Sundry debtors - more than six months",
+    "code": "CO_AS034",
+    "cy": 61018626,
+    "py": 36008452
+   },
+   {
+    "name": "Cash in hand",
+    "code": "CO_AS035",
+    "cy": 3127563,
+    "py": 3843989
+   },
+   {
+    "name": "Vaigai Bank - current account",
+    "code": "CO_AS036",
+    "cy": 407232598,
+    "py": 332862408
+   },
+   {
+    "name": "Advances to job workers",
+    "code": "CO_AS038",
+    "cy": 18444909,
+    "py": 16511387
+   },
+   {
+    "name": "Prepaid insurance",
+    "code": "CO_AS039",
+    "cy": 4139362,
+    "py": 3662708
+   },
+   {
+    "name": "TDS receivable",
+    "code": "CO_AS040",
+    "cy": 6403985,
+    "py": 7259307
+   },
+   {
+    "name": "GST input tax credit",
+    "code": "CO_AS042",
+    "cy": 28388492,
+    "py": 24828786
+   },
+   {
+    "name": "Sale of grey fabric",
+    "code": "CO_PL001",
+    "cy": -2790004101,
+    "py": -3260092363
+   },
+   {
+    "name": "Job work income",
+    "code": "CO_PL002",
+    "cy": -142070677,
+    "py": -185029991
+   },
+   {
+    "name": "Interest on electricity deposit",
+    "code": "CO_PL005",
+    "cy": -1882006,
+    "py": -1793800
+   },
+   {
+    "name": "Opening stock of yarn",
+    "code": "CO_PL103",
+    "cy": 215010579,
+    "py": 198094933
+   },
+   {
+    "name": "Purchase of yarn",
+    "code": "CO_PL104",
+    "cy": 1875037116,
+    "py": 2090027146
+   },
+   {
+    "name": "Closing stock of yarn",
+    "code": "CO_PL105",
+    "cy": -238088105,
+    "py": -215010579
+   },
+   {
+    "name": "Opening stock of grey fabric",
+    "code": "CO_PL015",
+    "cy": 264065478,
+    "py": 241039147
+   },
+   {
+    "name": "Closing stock of grey fabric",
+    "code": "CO_PL018",
+    "cy": -296031180,
+    "py": -264065478
+   },
+   {
+    "name": "Wages to weavers",
+    "code": "CO_PL021",
+    "cy": 478093273,
+    "py": 465070107
+   },
+   {
+    "name": "Contribution to PF and ESI",
+    "code": "CO_PL023",
+    "cy": 52889485,
+    "py": 51211131
+   },
+   {
+    "name": "Staff welfare",
+    "code": "CO_PL026",
+    "cy": 10242810,
+    "py": 9634896
+   },
+   {
+    "name": "Directors remuneration",
+    "code": "CO_PL027",
+    "cy": 90000000,
+    "py": 90000000
+   },
+   {
+    "name": "Interest on term loan",
+    "code": "CO_PL028",
+    "cy": 47056229,
+    "py": 56099143
+   },
+   {
+    "name": "Interest on cash credit",
+    "code": "CO_PL029",
+    "cy": 39140162,
+    "py": 34246480
+   },
+   {
+    "name": "Interest on delayed payment to MSME",
+    "code": "CO_PL032",
+    "cy": 3855761,
+    "py": 2479911
+   },
+   {
+    "name": "Bank charges",
+    "code": "CO_PL031",
+    "cy": 2127067,
+    "py": 1805425
+   },
+   {
+    "name": "Depreciation",
+    "code": "CO_PL033",
+    "cy": 94063574,
+    "py": 89017284
+   },
+   {
+    "name": "Power charges for looms",
+    "code": "CO_PL035",
+    "cy": 221070900,
+    "py": 214025634
+   },
+   {
+    "name": "Repairs to looms",
+    "code": "CO_PL036",
+    "cy": 46599243,
+    "py": 41061997
+   },
+   {
+    "name": "Rent of shed",
+    "code": "CO_PL039",
+    "cy": 75600000,
+    "py": 72000000
+   },
+   {
+    "name": "Insurance",
+    "code": "CO_PL041",
+    "cy": 6617826,
+    "py": 6245108
+   },
+   {
+    "name": "Freight and cartage",
+    "code": "CO_PL049",
+    "cy": 35282943,
+    "py": 38567953
+   },
+   {
+    "name": "Sales commission",
+    "code": "CO_PL048",
+    "cy": 24645293,
+    "py": 29011119
+   },
+   {
+    "name": "Audit fees",
+    "code": "CO_PL046",
+    "cy": 6500000,
+    "py": 6000000
+   },
+   {
+    "name": "Professional fees",
+    "code": "CO_PL045",
+    "cy": 9212199,
+    "py": 8567489
+   },
+   {
+    "name": "Miscellaneous expenses",
+    "code": "CO_PL057",
+    "cy": 12681137,
+    "py": 11849835
+   }
+  ],
+  "entry": {
+   "narration": "Interest under section 16 of the MSMED Act on dues to Selvam Yarns paid late",
+   "lines": [
+    {
+     "name": "Interest on delayed payment to MSME",
+     "code": "CO_PL032",
+     "cy": 6840000
+    },
+    {
+     "name": "Interest payable to MSME suppliers",
+     "code": "CO_EL110",
+     "cy": -6840000
+    }
+   ]
+  },
+  "before": {
+   "cy": {
+    "total_assets": 2091459727,
+    "total_other_side": 2091459727,
+    "income": 2933956784,
+    "before_tax": -141715006,
+    "after_tax": -141715006,
+    "other_comprehensive": 0,
+    "closing_cash": 410360161,
+    "notes": {
+     "Trade payables": 430127309,
+     "Property, plant and equipment": 558501373,
+     "Inventories": 534119285,
+     "Trade receivables": 503102160,
+     "Revenue from operations": 2932074778
+    }
+   },
+   "py": {
+    "total_assets": 2042606649,
+    "total_other_side": 2042606649,
+    "income": 3446916154,
+    "before_tax": 169937473,
+    "after_tax": 169937473,
+    "other_comprehensive": 0,
+    "closing_cash": 336706397,
+    "notes": {
+     "Trade payables": 311109209,
+     "Property, plant and equipment": 625542675,
+     "Inventories": 479076057,
+     "Trade receivables": 521019332,
+     "Revenue from operations": 3445122354
+    }
+   }
+  },
+  "after": {
+   "cy": {
+    "total_assets": 2091459727,
+    "total_other_side": 2091459727,
+    "income": 2933956784,
+    "before_tax": -148555006,
+    "after_tax": -148555006,
+    "other_comprehensive": 0,
+    "closing_cash": 410360161,
+    "notes": {
+     "Trade payables": 430127309,
+     "Property, plant and equipment": 558501373,
+     "Inventories": 534119285,
+     "Trade receivables": 503102160,
+     "Revenue from operations": 2932074778
+    }
+   },
+   "py": {
+    "total_assets": 2042606649,
+    "total_other_side": 2042606649,
+    "income": 3446916154,
+    "before_tax": 169937473,
+    "after_tax": 169937473,
+    "other_comprehensive": 0,
+    "closing_cash": 336706397,
+    "notes": {
+     "Trade payables": 311109209,
+     "Property, plant and equipment": 625542675,
+     "Inventories": 479076057,
+     "Trade receivables": 521019332,
+     "Revenue from operations": 3445122354
+    }
+   }
+  },
+  "opening_equity": {
+   "CO_EL007": 198046856
+  }
+ }
+}
