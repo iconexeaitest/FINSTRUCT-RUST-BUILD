@@ -4,6 +4,7 @@
 //! from the figures of the statements. An answer that is missing is listed, and shown in the draft as not yet answered.
 mod auditor;
 mod board;
+pub mod dates;
 pub mod decide;
 pub mod doc;
 mod notice;
