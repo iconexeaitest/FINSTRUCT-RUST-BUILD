@@ -1538,6 +1538,7 @@ version = "4.0.0"
 dependencies = [
  "finstruct-engine",
  "krilla",
+ "quick-xml 0.42.0",
  "serde",
  "serde_json",
  "ttf-parser",

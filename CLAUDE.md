@@ -55,6 +55,7 @@ node tests/e2e/formats.mjs http://127.0.0.1:7118/ <pictures>   # every format ou
 node tests/e2e/reports.mjs http://127.0.0.1:7118/ <pictures>   # the three reports, to signed Word files
 node tests/e2e/library.mjs http://127.0.0.1:7118/ <pictures>   # search, quote, recall
 node tests/e2e/v3.mjs http://127.0.0.1:7118/ <pictures>        # version 3, with the owner's own files
+node tests/e2e/v4.mjs http://127.0.0.1:7118/ <pictures> [part]  # version 4, one function for each part
 node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
 python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3>
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
@@ -67,6 +68,8 @@ Version 3 adds: any layout of trial balance with columns matched by a person (C2
 Prototype 2, in this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes (built), open points on F3 and F4 (built). Help menu and the chart of clients by category come last, after the full build.
 
 A report takes every figure and note number from the statements. An unanswered question decides nothing and is marked in the draft. The program only points to signs for a modified opinion; the reviewer confirms the opinion, and it holds only for the figures it was given on. A report is signed only on a locked year, with no open answer and no unexplained difference. Unlocking takes the signatures back. An answer is tested against the books, the notes and the other answers in `decide::conflicts`; when a clause can be false for a client, add a test there, not only a better sample. Questions, wording and limits are in `data/masters/REPORTS.json`, in our own words, each with its source.
+
+A report can carry the office's own wording (`crates/reports/src/format.rs`, `crates/app/src/formats.rs`, tab Format on R2 to R4), read from a Word file or from last year. It changes words only: names, dates, amounts, the opinion, the order and the signatures come from the program. A paragraph is used only while the program's paragraph behind it says the same; one that only the format has is asked about every year. The preparer decides, the reviewer approves each version, and an approved version never changes. Without a format the text is that of version 3, letter for letter (`tests/data/reports/v3_prints.json`; never take these prints again).
 
 A library entry (`data/masters/STUDY.json`) is a summary in our own words with a link to an official site; ids are permanent and a changed entry gets a new version. A quote keeps the entry as it was. Between clients the memory agent shares only the kind of disclosure and the entry id (`crates/app/src/study.rs`).
 

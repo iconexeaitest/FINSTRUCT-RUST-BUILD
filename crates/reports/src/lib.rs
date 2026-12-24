@@ -6,9 +6,11 @@ mod auditor;
 mod board;
 pub mod decide;
 pub mod doc;
+pub mod format;
 mod notice;
 pub mod opinion;
 pub mod pdf;
+pub mod read_docx;
 pub mod statements;
 mod word;
 
@@ -235,6 +237,17 @@ pub struct Report {
 pub const KINDS: [(&str, &str); 3] = [("auditor", "Independent Auditor's Report"), ("board", "Board's Report"), ("notice", "AGM Notice")];
 
 pub fn build(g: &Given, kind: &str) -> Option<Report> {
+    build_with(g, kind, None)
+}
+
+/// The report in the program's own words, without any other wording.
+pub fn standard(g: &Given, kind: &str) -> Option<Doc> {
+    let none = g.answers.iter().filter(|a| !a.0.starts_with("own.")).map(|(k, v)| (k.clone(), v.clone())).collect();
+    build(&Given { answers: &none, ..*g }, kind).map(|r| r.doc)
+}
+
+/// The report with a format of the office's own.
+pub fn build_with(g: &Given, kind: &str, chosen: Option<&format::Chosen>) -> Option<Report> {
     let (kind, title) = *KINDS.iter().find(|k| k.0 == kind)?;
     let f = Facts::new(g);
     let not_needed = decide::not_needed(&f, kind);
@@ -245,7 +258,8 @@ pub fn build(g: &Given, kind: &str) -> Option<Report> {
             "board" => board::write(&f, &mut doc),
             _ => notice::write(&f, &mut doc),
         }
-        doc.own_words(kind, g.answers);
+        let fields = chosen.map(|_| format::Fields::of(g)).unwrap_or_default();
+        f.gaps.borrow_mut().extend(format::apply(&mut doc, kind, g.answers, chosen, &fields));
     }
     let conflicts = if not_needed.is_none() { decide::conflicts(&f, kind) } else { vec![] };
     let mut gaps: Vec<Gap> = Vec::new();

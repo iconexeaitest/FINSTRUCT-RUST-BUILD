@@ -4,6 +4,7 @@ pub mod ai;
 pub mod branches;
 pub mod db;
 pub mod files;
+pub mod formats;
 pub mod intake;
 pub mod model;
 pub mod out;

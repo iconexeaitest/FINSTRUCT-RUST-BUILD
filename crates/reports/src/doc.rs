@@ -1,7 +1,5 @@
 //! A report as a list of blocks. The screen and the Word file are both made from it, so they always say the same.
 use serde::{Deserialize, Serialize};
-use serde_json::Value;
-use std::collections::BTreeMap;
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 #[serde(tag = "is", rename_all = "lowercase")]
@@ -71,6 +69,9 @@ pub struct Own {
 pub struct Doc {
     pub blocks: Vec<Block>,
     pub own: Vec<Own>,
+    /// Paragraphs in the words of the chosen format. One without a standard text is only in that format.
+    #[serde(default)]
+    pub formed: Vec<Own>,
     /// Printed across the page, for tables with many columns.
     #[serde(default)]
     pub wide: bool,
@@ -155,15 +156,6 @@ impl Doc {
         let number = |c: &String| c.is_empty() || c.eq_ignore_ascii_case("nil") || c.chars().all(|x| x.is_ascii_digit() || ",.()-% ".contains(x));
         let figures = (0..n).filter(|i| !rows.is_empty() && rows.iter().all(|r| number(&r[*i])) && rows.iter().any(|r| !r[*i].is_empty())).collect();
         self.blocks.push(Block::Table { widths: vec![1; n], head, rows, figures, bold: vec![] });
-    }
-
-    pub(crate) fn own_words(&mut self, kind: &str, answers: &BTreeMap<String, Value>) {
-        for (i, b) in self.blocks.iter_mut().enumerate() {
-            let (Block::Para { text, .. } | Block::Item { text, .. }) = b else { continue };
-            if let Some(own) = answers.get(&own_key(kind, text)).and_then(Value::as_str) {
-                self.own.push(Own { block: i, standard: std::mem::replace(text, own.into()) });
-            }
-        }
     }
 
     /// Every word of the report, for a check.

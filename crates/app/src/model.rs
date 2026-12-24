@@ -777,6 +777,7 @@ impl Year {
         }
         out["branches"] = branches::view(c, self, &books)?;
         out["types"] = json!(work::types(c)?);
+        out["report_formats"] = crate::formats::waiting(c, self.client.id)?;
         out["openings"] = json!(intake::openings(c, self)?);
         out["steps"] = json!(steps);
         out["gates"] = json!(self.gates(c, cache)?);

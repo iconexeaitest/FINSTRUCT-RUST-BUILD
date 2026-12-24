@@ -1,6 +1,7 @@
 //! The answers behind the reports, the opinion the reviewer confirms, and the signed reports.
 use crate::actions::User;
 use crate::db::{audit, now};
+use crate::formats;
 use crate::model::{dberr, fingerprint, load, Res, Year};
 use finstruct_engine::{build, Books, Pack};
 use finstruct_reports::{self as reports, clean, decide, doc::Doc, opinion, question, Given, Kind, Report, KINDS};
@@ -60,21 +61,23 @@ struct Answer {
     source: String,
 }
 
-struct Work {
+pub(crate) struct Work {
     /// For clause 3(xix), when the client wants ratios printed.
     ratios: Vec<crate::ratios::Ratio>,
-    year: Year,
+    pub(crate) year: Year,
     books: Books,
     pack: Pack,
     answers: BTreeMap<String, Answer>,
-    values: BTreeMap<String, Value>,
+    pub(crate) values: BTreeMap<String, Value>,
     opinion: Option<opinion::Decision>,
     /// The opinion was given on other figures than these.
     stale: bool,
     signed: BTreeMap<String, (String, String, String)>,
+    /// The office's own format of a report, where this year uses one.
+    pub(crate) formats: BTreeMap<String, formats::Row>,
 }
 
-fn work(c: &Connection, id: i64) -> Res<Work> {
+pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
     let year = load(c, id)?;
     if !year.mapped() {
         return Err("Confirm the mapping first".into());
@@ -105,22 +108,29 @@ fn work(c: &Connection, id: i64) -> Res<Work> {
         .map_err(dberr)?;
     let values = answers.iter().map(|(k, a)| (k.clone(), a.value.clone())).collect();
     let ratios = if year.client.print_ratios == "yes" { crate::ratios::view(c, &year, &books)?.into_iter().filter(|r| r.caro || r.set == "own").collect() } else { vec![] };
-    Ok(Work { ratios, year, books, pack, answers, values, opinion, stale, signed })
+    Ok(Work { ratios, year, books, pack, answers, values, opinion, stale, signed, formats: formats::chosen(c, id)? })
 }
 
 impl Work {
-    fn given(&self) -> Given<'_> {
+    pub(crate) fn given(&self) -> Given<'_> {
         Given { books: &self.books, pack: &self.pack, entity: &self.year.client.entity, answers: &self.values, opinion: self.opinion.as_ref().filter(|_| !self.stale) }
     }
     fn report(&self, kind: &str) -> Res<Report> {
         let g = self.given();
-        let mut r = reports::build(&g, kind).ok_or("There is no such report")?;
+        let mut r = reports::build_with(&g, kind, self.formats.get(kind).map(formats::Row::used).as_ref()).ok_or("There is no such report")?;
         // The ratios stand behind the report on clause 3(xix) only when the client wants ratios printed.
         if kind == "auditor" && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
             r.doc.annexure("Ratios considered for clause 3(xix) of the Order");
             r.doc.blocks.push(crate::out::ratio_table(&self.ratios));
         }
         Ok(r)
+    }
+    /// The report as it was signed, or as it stands.
+    pub(crate) fn printed(&self, kind: &str) -> Res<Doc> {
+        match self.signed.get(kind) {
+            Some(s) => serde_json::from_str(&s.2).map_err(|_| "The signed report could not be read".into()),
+            None => self.report(kind).map(|r| r.doc),
+        }
     }
     /// Why the reviewer cannot sign this report yet.
     fn open(&self, r: &Report) -> Vec<String> {
@@ -182,7 +192,7 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
     asked.sort();
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
-        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g),
+        "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?,
     }))
 }
 
@@ -214,7 +224,7 @@ fn offers(c: &Connection, w: &Work, open: &[String]) -> Res<Vec<Value>> {
     Ok(out)
 }
 
-fn put(c: &Connection, id: i64, key: &str, value: Option<&Value>, u: &User, source: &str) -> Res<()> {
+pub(crate) fn put(c: &Connection, id: i64, key: &str, value: Option<&Value>, u: &User, source: &str) -> Res<()> {
     match value {
         None => c.execute("DELETE FROM answers WHERE year=?1 AND key=?2", params![id, key]),
         Some(v) => c.execute(
@@ -326,7 +336,7 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             not_signed(&|r| r.kind == *kind)?;
             let standard = b["standard"].as_str().unwrap_or("");
             let known = w.report(kind)?.doc;
-            let there = known.own.iter().any(|o| o.standard == standard)
+            let there = known.own.iter().chain(&known.formed).any(|o| o.standard == standard)
                 || known.blocks.iter().any(|x| matches!(x, reports::doc::Block::Para { text, .. } | reports::doc::Block::Item { text, .. } if text == standard));
             if !there || standard.is_empty() {
                 return Err("This paragraph has changed since. Open it again".into());
@@ -335,12 +345,22 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
                 return Err("Answer the question first, then change the words".into());
             }
             let text = words("words", 20_000)?;
-            put(c, id, &reports::doc::own_key(kind, standard), (!text.is_empty() && text != standard).then(|| json!(text)).as_ref(), u, "")?;
+            // Where a format is used, the program's words are a choice too. Emptied, the words of the format come back.
+            let chosen = w.formats.contains_key(*kind) && known.own.iter().chain(&known.formed).any(|o| o.standard == standard);
+            put(c, id, &reports::doc::own_key(kind, standard), (!text.is_empty() && (text != standard || chosen)).then(|| json!(text)).as_ref(), u, "")?;
             log(
                 if text.is_empty() || text == standard { "Standard words put back" } else { "Own words in a report" },
                 format!("{title}: {}", short(if text.is_empty() { standard } else { &text })),
             )?;
             Ok(json!({}))
+        }
+        _ if action.starts_with("format_") => {
+            if matches!(action, "format_use" | "format_extra") {
+                not_signed(&|r| b["kind"] == r.kind)?;
+            }
+            let (what, detail, out) = formats::act(c, u, &w, action, b)?;
+            log(&what, detail)?;
+            Ok(out)
         }
         "opinion" => {
             not_signed(&|r| r.kind != "notice")?;

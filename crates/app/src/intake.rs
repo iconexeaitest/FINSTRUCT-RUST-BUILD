@@ -432,6 +432,7 @@ pub fn roll(c: &Connection, u: &str, y: &Year, format: &str) -> Res<i64> {
             &Draft { narration: format!("Reversal of E-{:02} of last year: {}", e.no, e.narration), lines, kind: "reverse".into(), reverses: Some(e.id), ..Default::default() },
         )?;
     }
+    crate::formats::carry(c, y.id, new, u)?;
     crate::work::carry(c, u, y, new)?;
     Ok(new)
 }

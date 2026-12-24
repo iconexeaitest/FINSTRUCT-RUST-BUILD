@@ -4,6 +4,10 @@ use finstruct_reports::{build, clean, decide, docx, opinion, opinion::Decision, 
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Formats of the office's own, on the same invented clients.
+#[path = "format/mod.rs"]
+mod format;
+
 type Answers = BTreeMap<String, Value>;
 
 const ENTITIES: [(&str, Format, &str); 9] = [
