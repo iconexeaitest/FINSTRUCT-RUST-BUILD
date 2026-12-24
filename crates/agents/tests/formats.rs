@@ -73,3 +73,34 @@ fn every_head_of_the_crosswalk_exists_in_its_format() {
         assert!(n > 0, "{id}");
     }
 }
+
+#[test]
+fn a_machine_that_burns_diesel_is_an_asset() {
+    for (format, asset) in [(Format::Aop, "AO_AS009"), (Format::Div1, "CO_AS004"), (Format::Llp, "LL_AS003")] {
+        let k = Knowledge { format, ..Default::default() };
+        let item = |id, name: &str, group: Option<&str>, amount| Item {
+            id,
+            name: name.into(),
+            group: group.map(Into::into),
+            file_code: None,
+            cy: amount,
+            py: amount,
+            hint: Default::default(),
+        };
+        let run = map_ledgers(
+            &[
+                item(1, "Diesel generator", Some("Property, plant and equipment"), 100),
+                item(2, "Diesel generator", None, 100),
+                item(3, "Diesel for generator", Some("Indirect Expenses"), 100),
+                item(4, "Suspense", None, -300),
+            ],
+            &k,
+        );
+        let [with, without, fuel, _] = &run.proposals[..] else { panic!("{:?}", run.proposals.len()) };
+        for p in [with, without] {
+            assert!(p.code.as_deref() == Some(asset) && p.hold.is_none(), "{format:?} {:?} {:?}", p.code, p.hold);
+        }
+        // The fuel is a cost. The same two words must not carry it to the assets unseen.
+        assert!(fuel.hold.is_some() || fuel.code.as_deref().is_some_and(|c| !c.contains("_AS")), "{format:?} {:?} {}", fuel.code, fuel.score);
+    }
+}

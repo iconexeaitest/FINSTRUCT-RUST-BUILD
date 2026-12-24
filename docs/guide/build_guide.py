@@ -1,4 +1,4 @@
-"""Makes the user guide from data/trial.json and the pictures of the five screen walks.
+"""Makes the user guide from data/trial.json and the pictures of the screen walks.
 
     SCALE=2 node tests/e2e/walk.mjs <address> <pictures> stand-ins
     SCALE=2 DATA_TO=<folder> node tests/e2e/formats.mjs <address> <pictures 2>      (on a new, empty data folder)
@@ -131,13 +131,13 @@ def field(p, code):
         p.add_run()._r.append(e)
 
 
-page.header.paragraphs[0].add_run("FinStruct version 3: user guide and test checklist")
+page.header.paragraphs[0].add_run("FinStruct version 4: user guide and test checklist")
 foot = page.footer.paragraphs[0]
 foot.add_run("Every company and figure in the pictures is invented. Page ")
 field(foot, "PAGE")
-doc.core_properties.title, doc.core_properties.author = "FinStruct version 3: user guide and test checklist", "FinStruct"
+doc.core_properties.title, doc.core_properties.author = "FinStruct version 4: user guide and test checklist", "FinStruct"
 
-para("FinStruct version 3: user guide and test checklist", "Title")
+para("FinStruct version 4: user guide and test checklist", "Title")
 para("FinStruct turns a trial balance into financial statements, and prepares the auditor's report, the Board's report and the AGM notice. It does this for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**, from any layout of trial balance, with a working behind each adjustment. Every file comes as Excel, Word or PDF. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
 
 heading("1. Install, first start and sign-in", 1)
@@ -161,12 +161,12 @@ para("**If you have neither a password nor the recovery key**, close FinStruct, 
 heading("2. Who does what, and where", 1)
 table([["Person", "Can do", "Cannot do"],
        ["Preparer", "Add clients, import the trial balance, confirm heads, draft entries, enter facts and notes, answer the report questions, send for review", "Post entries, sign, lock, change settings"],
-       ["Reviewer", "Post or reject entries, confirm the opinion, return the year, sign and lock, sign the reports, unlock with a reason, change settings", "Change the figures or the mapping"]], [2.8, 8.2, 6])
+       ["Reviewer", "Post or reject entries, change workings, notes and policies with a reason, confirm the opinion, return the year, sign and lock, sign the reports, unlock with a reason, change settings", "Draft an entry or change the mapping"]], [2.8, 8.2, 6])
 table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for a person"], ["C1 Client master", "Enter the client, the year and the format"], ["C2 Trial balance import", "Read a file of any layout, TallyPrime or Zoho Books, match the columns, and bring in last year"], ["C3 Branches", "Combine branch trial balances, or prepare them branch by branch"],
        ["M1 Mapping", "Give each ledger its Schedule III head"], ["W1 Working trial balance", "Follow every ledger from opening through transactions and adjustments to final closing"], ["W2 Workings", "Work out depreciation, leases, tax, deferred tax and your own types"], ["M2 Adjustments", "Correct wrong-side balances and pass entries, in seven cases"], ["N1 Notes", "Enter facts and fill the note tables"], ["N2 Accounting policies", "Word each policy, and accept it as the reviewer"],
        ["F1 to F4", "Read the balance sheet, profit and loss and cash flow, and for Ind AS companies the changes in equity"], ["F5 Ratios", "See every ratio, and decide whether the files print them"], ["O1 Files", "Save every file of the year as Excel, Word or PDF"], ["R1 to R4", "Answer the questions, confirm the opinion and sign the auditor's report, the Board's report and the AGM notice"], ["G1 Agent run", "See what each built-in agent did"], ["G2 Review and lock", "Send, sign, lock, and read the audit trail"],
        ["L1 Reference library", "Find a provision in simple words, open its official text and quote it beside a note"], ["S1 Settings", "Set rounding, limits, AI and backups"], ["T1 Test tracker", "Record the result of each test in this guide"]], [6, 11])
-para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back and **F1** lists the rest.")
+para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back, **Ctrl +** and **Ctrl -** change the size, and **F1** lists the rest.")
 
 heading("3. One full year, step by step", 1)
 para("Use the files in the **Test files** folder, or the sample company, before you load a real client. All their figures are invented.")
@@ -198,10 +198,11 @@ for s in ["Compare every total with the signed statements of that year before yo
           "Read each report in full before it is issued. The wording is our own summary of what the Standards on Auditing and the Companies Act ask for, and the person who signs answers for it.",
           "The library summarises the law in simple words. Read the official text before you rely on an entry.",
           "The contents list of a Word report has no page numbers. The PDF has them.",
+          "The due dates come from the law as we read it in December 2026. Check a date with the official notice before you rely on it.",
           "One legal entity at a time. Statements of a group are not built yet.",
           "Sheets for the physical verification of assets are not built yet."]:
     para(s, "List Bullet")
 
-out = HERE / "FinStruct version 3 - User guide.docx"
+out = HERE / "FinStruct version 4 - User guide.docx"
 doc.save(out)
 print(out, out.stat().st_size // 1024, "KB")

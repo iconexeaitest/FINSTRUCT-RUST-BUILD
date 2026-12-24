@@ -12,7 +12,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 6. Receipts and Payments is for AOPs and not-for-profit clients, from the cash book, never worked out from the trial balance. An Ind AS company always gets a cash flow statement. Any other client may leave it out, only with a reason a person gives (fact `cf.omit`).
 7. The client decides the format (`own_format` in `crates/app/src/model.rs`), and for an Ind AS company the financial year does (`formats`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
 8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view. One main panel at full width; details slide over it only when opened; a name is never cut; the command bar has the main button, one more, and the rest under More. Check 900, 1,100, 1,280 and 1,440 px. Every screen can be made larger, fitted or shown without the menu (`setZoom`, `S.whole` in `ui/app.js`); widths are container queries, and `innerWidth` is divided by `zoomed()`.
-9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. An official text opens in the person's own browser, only from a link in the library. The port exists only in the development server.
+9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. An official text opens in the person's own browser, only from a link in the library or on a reference template. The port exists only in the development server.
 10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place. Version 4 stands beside version 3: version 3 data comes in only as a copy (`bring_copy`), and its files and its key are never written.
 11. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
 12. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`); the formats outside Ind AS follow the captions in `data/masters/FORMATS.json`. A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
@@ -57,11 +57,15 @@ node tests/e2e/library.mjs http://127.0.0.1:7118/ <pictures>   # search, quote, 
 node tests/e2e/v3.mjs http://127.0.0.1:7118/ <pictures>        # version 3, with the owner's own files
 node tests/e2e/v4.mjs http://127.0.0.1:7118/ <pictures> [part]  # version 4, one function for each part
 node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
-python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3>
+python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3> <pictures of v4>
+node tests/e2e/entities.mjs http://127.0.0.1:7118/ <folder> <case>   # ten kinds of client, trial balance to locked year
+node tests/e2e/help.mjs http://127.0.0.1:7118/   # takes the pictures of the help again; build afterwards
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
-## Scope: version 3, on top of prototype 2
+## Scope: version 4, on top of version 3
+
+Version 4 adds: own report formats, reference templates and look (R2 to R4, tab Format), due dates (R1, tab Dates; data in `data/masters/DATES.json`), help menu and assistant (H2), preparation run (`prepare.rs`), changes by the reviewer with a reason, size and full view on every screen, installation beside version 3. A push whose head commit says `[publish 4.0]` puts the tested installer into `installers/FinStruct-4.0/`. ICAI text never enters the repository: a reference file is the office's own copy.
 
 Version 3 adds: any layout of trial balance with columns matched by a person (C2), the sixteen-column working trial balance (W1), workings and own types (W2), seven adjustment cases (M2), policies (N2), ratios (F5), branches (C3), roll-over (C1), files as Excel, Word and PDF (O1). Next: consolidation, and physical verification sheets for the asset register.
 

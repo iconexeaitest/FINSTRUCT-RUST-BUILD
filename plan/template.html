@@ -45,7 +45,7 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <body>
 <header class="top"><div class="w g">
 <div><h1>FinStruct in Rust: build plan and tracker</h1>
-<p>Version 3 is being built. It reads your trial balance as it stands, carries it through adjustments with working notes, and gives statements and reports as Excel, Word and PDF.</p>
+<p>Version 4 adds your own report formats, a template agent, due dates, a help menu with an assistant, and changes by the reviewer on record. It installs beside version 3 and changes none of its functions.</p>
 <div class="big"><b id="pct"></b><span id="pctl"></span></div><div class="bar" id="bar" aria-hidden="true"></div></div>
 <img id="hero" alt="Home dashboard of FinStruct">
 </div></header>
@@ -128,11 +128,11 @@ table{border-collapse:collapse;width:100%;margin-top:18px;font-size:15px}th{text
 <script>
 {
 const P=__PROGRESS__,S=__SCREENS__,$=i=>document.getElementById(i),e=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const L={done:'Done',now:'Building',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===3).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
-$('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of version 3 are done';$('upd').textContent=P.updated;
+const L={done:'Done',now:'Now',next:'Next',later:'Later'},one=P.stages.filter(s=>s.prototype===4).flatMap(s=>s.steps),d=one.filter(s=>s.s==='done').length;
+$('pct').textContent=d+' of '+one.length;$('pctl').textContent='steps of version 4 are done';$('upd').textContent=P.updated;
 $('bar').innerHTML=one.map(s=>`<i class="${s.s}"></i>`).join('');
 $('hero').src=S.find(s=>s.ref==='H1').img;
-$('stages').innerHTML=[3,2,1,4].map(p=>`<div class="pg">${['','Prototype 1','Prototype 2','Version 3','After version 3'][p]}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
+$('stages').innerHTML=[4,3,2,1,5].map(p=>`<div class="pg">${['','Prototype 1','Prototype 2','Version 3','Version 4','After version 4'][p]}</div>`+P.stages.filter(s=>s.prototype===p).map(s=>{const k=s.steps.every(x=>x.s==='done')?'done':s.steps.some(x=>x.s==='done'||x.s==='now')?'now':'';return `<div class="st ${k}"><div class="n">${s.id}</div><div><h3>${e(s.name)}</h3><small>Gate: ${e(s.gate)}</small></div><ul>${s.steps.map(x=>`<li><span class="tag ${x.s}">${L[x.s]}</span><span>${e(x.t)}${x.e?`<small style="color:var(--ink2);display:block">${e(x.e)}</small>`:''}</span></li>`).join('')}</ul></div>`}).join('')).join('');
 $('shots').innerHTML=[1,2].map(n=>`<div class="pg">${n===1?'Trial balance to statements':'Entries, notes, agents and review'}</div><div class="shots">${S.filter(s=>s.step===n).map(s=>`<figure style="margin:0"><button data-r="${s.file}" aria-label="Enlarge ${e(s.title)}"><img loading="lazy" src="${s.img}" alt="${e(s.title)} screen"></button><figcaption class="cap"><b>${s.ref} ${e(s.title)}</b> <span class="tag ${s.built?'done':''}" style="display:inline-block">${s.built?'Built':'Design'}</span><small>${e(s.caption)}</small></figcaption></figure>`).join('')}</div>`).join('');
 $('shots').addEventListener('click',v=>{const b=v.target.closest('button');if(!b)return;const s=S.find(x=>x.file===b.dataset.r);$('di').src=s.img;$('di').alt=s.title;$('dt').textContent=s.ref+' '+s.title;$('dlg').showModal()});
 $('dc').onclick=()=>$('dlg').close();$('di').onclick=()=>$('dlg').close();

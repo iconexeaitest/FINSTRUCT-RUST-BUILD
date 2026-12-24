@@ -1,5 +1,5 @@
 {
- "updated": "23-12-2026",
+ "updated": "24-12-2026",
  "stages": [
   {
    "id": "0",
@@ -519,9 +519,96 @@
    ]
   },
   {
+   "id": "X1",
+   "name": "Report formats and the template agent",
+   "prototype": 4,
+   "gate": "With no format every report equals version 3, letter for letter",
+   "steps": [
+    {
+     "t": "Own format or last year's report for the auditor's report, Board's report and AGM notice",
+     "s": "done",
+     "e": "Read from Word; compared paragraph by paragraph; approved by the reviewer. 405 report cases equal version 3"
+    },
+    {
+     "t": "Template agent with reference files of the office",
+     "s": "done",
+     "e": "Suggests a kind of report from the client's type and figures, with reasons. Tried with the ICAI files of the office; no ICAI text is in the program"
+    },
+    {
+     "t": "Letters, letterhead and order of sections",
+     "s": "done",
+     "e": "Chosen by a person. The order of the auditor's report stays as SA 700 sets it"
+    }
+   ]
+  },
+  {
+   "id": "X2",
+   "name": "Assistant, preparation run and dates",
+   "prototype": 4,
+   "gate": "An answer names its source or says that it does not know",
+   "steps": [
+    {
+     "t": "Assistant, on this computer only",
+     "s": "done",
+     "e": "Answers from the help, the library and the figures of the open year"
+    },
+    {
+     "t": "Prepared for you: one run of all agents, in order",
+     "s": "done",
+     "e": "Proposes; confirms, posts and signs nothing"
+    },
+    {
+     "t": "Due dates by law",
+     "s": "done",
+     "e": "Companies Act, LLP Act and Income-tax Act; a missed date is a warning. A Chartered Accountant still has to check the dates"
+    }
+   ]
+  },
+  {
+   "id": "X3",
+   "name": "Review by the reviewer, and size of the screen",
+   "prototype": 4,
+   "gate": "The audit trail holds the reason, the old and the new value",
+   "steps": [
+    {
+     "t": "Reviewer changes workings, notes and policies with a reason",
+     "s": "done",
+     "e": "Tests in crates/app/tests/override.rs and part `reviewer` of v4.mjs"
+    },
+    {
+     "t": "Smaller, larger, Fit and Full view on every screen",
+     "s": "done",
+     "e": "Part `size` of v4.mjs: every screen in Fit and in full view; 900, 1,100, 1,280 and 1,440 px"
+    }
+   ]
+  },
+  {
+   "id": "X4",
+   "name": "Version 4 beside version 3, and its installer",
+   "prototype": 4,
+   "gate": "Installs on a clean Windows machine and leaves version 3 as it is",
+   "steps": [
+    {
+     "t": "Own folder and key; version 3 data only as a copy",
+     "s": "done",
+     "e": "bring_copy; tests/beside.rs"
+    },
+    {
+     "t": "Ten kinds of client from trial balance to locked year",
+     "s": "done",
+     "e": "tests/e2e/entities.mjs and crates/app/tests/v4.rs, with an answer key for each"
+    },
+    {
+     "t": "FinStruct-4.0-setup-x64.exe in installers/FinStruct-4.0",
+     "s": "done",
+     "e": "Built, installed, opened and removed by the Windows job, which then puts the file into the folder"
+    }
+   ]
+  },
+  {
    "id": "7",
    "name": "Release",
-   "prototype": 4,
+   "prototype": 5,
    "gate": "Installer runs on a clean Windows PC",
    "steps": [
     {
@@ -536,6 +623,15 @@
      "t": "Signed program, so that Windows shows no warning",
      "s": "later",
      "e": "Needs a code signing certificate in the firm's name"
+    },
+    {
+     "t": "Clients by category on Home as a chart",
+     "s": "later",
+     "e": "To be evaluated once the full build is complete: a pie chart or another visual view instead of the table"
+    },
+    {
+     "t": "Physical verification sheets for the asset register",
+     "s": "later"
     }
    ]
   },
@@ -547,13 +643,8 @@
    "steps": [
     {
      "t": "Help menu with screenshots of all screens",
-     "s": "later",
-     "e": "Comes last, once the full build is complete, so that the pictures match the program"
-    },
-    {
-     "t": "Clients by category on Home as a chart",
-     "s": "later",
-     "e": "To be evaluated once the full build is complete: a pie chart or another visual view instead of the table"
+     "s": "done",
+     "e": "Every screen, nine kinds of client, and a card beside the menu; tests/e2e/help.mjs"
     }
    ]
   }

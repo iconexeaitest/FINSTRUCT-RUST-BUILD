@@ -278,7 +278,7 @@ let fitSoon;
 addEventListener('resize', ev => { if (ev.isTrusted) { clearTimeout(fitSoon); fitSoon = setTimeout(() => S.fit ? fitNow() : zoomTo(zoomed()), 120); } });
 /* The reviewer may change the preparer's workings and notes. The reason goes with every change into the audit trail. */
 function overriding() { return S.state?.user?.role === 'reviewer' && S.y && S.over?.year === S.y.id ? S.over.why : ''; }
-const canOverride = () => S.state?.user?.role === 'reviewer' && S.y?.pack && !S.y.locked && ['W2', 'N1', 'N2'].includes(S.screen);
+const canOverride = () => S.state?.user?.role === 'reviewer' && S.y?.pack && !S.y.locked && ['W2', 'N1', 'N2'].includes(S.screen) && S.tab[S.screen] !== 'types';
 const overBar = () => `<div class="overbar"><b>Changing as the reviewer</b><span>${esc(S.over.why)}</span><button class="btn" data-over="off">Stop</button></div>`;
 function startOver() {
   dialog('Change as the reviewer', `<p>This is the preparer's work. Each change is recorded in the audit trail with your name, the old and the new value, and this reason. The entry from a changed working is still drafted by the preparer and posted by you.</p><div class="form">${field('Reason', '<textarea name="why" maxlength="500" required autofocus></textarea>', true)}</div>`, 'Start', f => { if (!val(f, 'why')) throw new Error('A reason is needed'); S.over = { year: S.y.id, why: val(f, 'why') }; shut(); draw(); });

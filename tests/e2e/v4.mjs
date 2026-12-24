@@ -171,7 +171,17 @@ async function size() {
   for (const s of await js('screens()')) { await js(`go('${s}')`); await click('.zoom [data-whole]'); await is("[...document.querySelectorAll('.rail,.top,.head')].some(e=>e.offsetParent)", false, `${s} full view`); if (s === 'M1') await shot('whole', 'Full view is on every screen: the menu goes and the work gets the window.'); await click('.zoom [data-whole]'); }
 }
 
-const PARTS = { format, templates, reviewer, size };
+/* Help: the card beside the menu, the help screen, a question, and the dates of the year. */
+async function helpMenu() {
+  await goTo('F1'); await js("document.querySelector('.rail [data-go=N1]').focus({focusVisible:true})"); await until("document.querySelector('#hint')");
+  await p.shot(join(out, `${String(stages.length + 1).padStart(2, '0')}-help-card.png`)); stages.push({ file: `${String(stages.length + 1).padStart(2, '0')}-help-card.png`, text: 'The card says what a screen is for and what is open there for this client.' });
+  await js('hintOff();document.activeElement.blur()');
+  await goTo('H2'); await tab('A full year'); await wait(300); await shot('help-walk', 'A full year for each type of client, with pictures and simple words.');
+  await tab('Screens'); await type('[data-ask]', 'How do I post an entry?'); await p.key('Enter'); await until("document.querySelector('.pagebody')?.innerText.includes('Source: Help')"); await shot('help-ask', 'An answer names its source. It comes from the help, the library and the figures of the open year.');
+  await goTo('R1'); await tab('Dates'); await shot('dates', 'The due dates of the client, each with its section.');
+}
+
+const PARTS = { format, templates, helpMenu, reviewer, size };
 try {
   await start();
   for (const [name, f] of Object.entries(PARTS)) if (!only.length || only.includes(name)) await f();

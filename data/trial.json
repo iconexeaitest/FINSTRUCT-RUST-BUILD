@@ -818,6 +818,123 @@
   ]
  },
  {
+  "id": "P1",
+  "area": "New in version 4",
+  "title": "Use your own report format, or last year's",
+  "who": "Both",
+  "do": [
+   "On R2, tab Format, choose Bring in a Word file and pick your auditor's report of last year.",
+   "Read each paragraph that the program matched, and answer the ones it asks about. Send it.",
+   "As the reviewer, approve it. Then open the report."
+  ],
+  "see": [
+   "The report uses your words. Names, dates, amounts, the opinion and the order still come from the program.",
+   "A paragraph is used only while it says the same as the facts of this year.",
+   "Without the approval of the reviewer the program keeps its own wording."
+  ],
+  "pictures": [
+   "format-found",
+   "format-compare"
+  ]
+ },
+ {
+  "id": "P2",
+  "area": "New in version 4",
+  "title": "Let the template agent suggest a format",
+  "who": "Both",
+  "do": [
+   "On R2, tab Format, read the suggestion.",
+   "Add your own copy of an ICAI template with Add a reference file.",
+   "Choose the look of the report: font, letterhead and, for the Board's report, the order of the sections."
+  ],
+  "see": [
+   "The suggestion follows the client's type, size and figures, and gives its reasons. It decides nothing.",
+   "A file that is not a report format is refused with a reason."
+  ],
+  "pictures": [
+   "template-suggested",
+   "look"
+  ]
+ },
+ {
+  "id": "P3",
+  "area": "New in version 4",
+  "title": "Change a working or a note as the reviewer",
+  "who": "Reviewer",
+  "do": [
+   "Open W2, N1 or N2 as the reviewer and choose Change as the reviewer.",
+   "Give a reason, change something and save it. Choose Stop.",
+   "Open G2, tab Audit trail."
+  ],
+  "see": [
+   "Without a reason nothing can be changed.",
+   "The audit trail shows your name, the reason, the old value and the new value.",
+   "The entry from a changed working is still drafted by the preparer."
+  ],
+  "pictures": [
+   "override-reason",
+   "override-working",
+   "override-trail"
+  ]
+ },
+ {
+  "id": "P4",
+  "area": "New in version 4",
+  "title": "Change the size of the screen",
+  "who": "Both",
+  "do": [
+   "Use the buttons at the bottom of the window: smaller, larger, Fit and Full view.",
+   "Open Home, a statement and Workings in each size."
+  ],
+  "see": [
+   "Fit shows the screen without scrolling, as long as the letters can be read. A long list still scrolls.",
+   "Full view takes the menu away on every screen. Esc brings it back."
+  ],
+  "pictures": [
+   "size-fit",
+   "size-large",
+   "whole"
+  ]
+ },
+ {
+  "id": "P5",
+  "area": "New in version 4",
+  "title": "Use the help menu and ask a question",
+  "who": "Both",
+  "do": [
+   "Rest the pointer on a name in the menu and read the card.",
+   "Open H2 Help and read the walk for the type of client that you have.",
+   "Choose Ask and type a question, such as: where do I enter the UDIN?"
+  ],
+  "see": [
+   "The card says what the screen does and what is open there for this client.",
+   "The walk shows pictures for that type of client.",
+   "The answer names its source. If the program has no answer, it says so."
+  ],
+  "pictures": [
+   "help-card",
+   "help-walk",
+   "help-ask"
+  ]
+ },
+ {
+  "id": "P6",
+  "area": "New in version 4",
+  "title": "Read the dates of the year",
+  "who": "Both",
+  "do": [
+   "On R1, tab Dates, read the due dates of the client.",
+   "Enter the date of the meeting and look again."
+  ],
+  "see": [
+   "Each date gives its section. A company follows the Companies Act, an LLP the LLP Act and others the Income-tax Act.",
+   "A date that has passed is a warning. It does not stop signing."
+  ],
+  "pictures": [
+   "dates"
+  ]
+ },
+ {
   "id": "J1",
   "area": "Your own client",
   "title": "Run one Ind AS client and compare it with the signed statements",

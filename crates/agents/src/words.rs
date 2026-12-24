@@ -12,6 +12,8 @@ pub fn words(text: &str) -> Vec<String> {
             ("non", n @ ("current" | "operating")) => Some(format!("non{n}")),
             ("long", "term") => Some("longterm".into()),
             ("short", "term") => Some("shortterm".into()),
+            // "Diesel for generator" is fuel, "Diesel generator" is a machine.
+            ("diesel", "for") => Some("dieselfor".into()),
             ("co", "operative") => Some("cooperative".into()),
             _ => None,
         };
@@ -37,6 +39,7 @@ fn full(w: &str) -> Vec<String> {
         "cust" => &["customer"],
         "depn" | "deprn" | "depre" => &["depreciation"],
         "cwip" => &["capital", "work", "progress"],
+        "dieselfor" => &["diesel", "fuel"],
         "dir" => &["director"],
         "disc" => &["discount"],
         "div" => &["dividend"],

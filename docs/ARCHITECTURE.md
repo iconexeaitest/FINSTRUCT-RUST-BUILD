@@ -29,6 +29,11 @@ window (crates/desktop)
 
 - **Library.** The entries are data in the program. A quote (`quotes`) keeps a copy of the entry, the note, the person and a remark. `study::view` gives the quotes, the entries that fit each note by its caption, and what was quoted before for the same kind of note. The official text opens by entry and link number, so the page cannot name an address.
 
+- **Formats and templates.** `reports/format.rs` compares the paragraphs of a Word file with the program's own and keeps words only. `look.rs` sets letters, letterhead and order. `templates.rs` reads the traits of a reference file, compares them with the client and suggests; the file stays in the office's database.
+- **Assistant.** `assist.rs` finds the best entry in the help (`data/help/HELP.json`), the library and the open year, on this computer and without a model. It answers with a source or says that it does not know. It can change nothing.
+- **Preparation run.** `prepare.rs` calls the agents in a fixed order after an import and lists what each one found and who has to act.
+- **Change by the reviewer.** `act` keeps the work before and after such a change and writes both into the audit row with the reason. The year stays with the reviewer.
+
 ## Decisions
 | Decision | Reason |
 |---|---|
