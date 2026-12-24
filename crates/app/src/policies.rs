@@ -28,6 +28,12 @@ fn list() -> &'static [Policy] {
     LIST.get_or_init(|| serde_json::from_str(include_str!("../../../data/masters/POLICIES.json")).expect("POLICIES.json is part of the program"))
 }
 
+/// Every wording that comes with the program, with its title and source: for Ind AS, or for the Accounting Standards.
+pub fn texts(ind: bool) -> Vec<(String, String, String)> {
+    let one = |p: &Policy| if ind { (p.title.clone(), p.ind.clone(), p.source_ind.clone()) } else { (p.title.clone(), p.other.clone(), p.source_other.clone()) };
+    list().iter().map(one).filter(|p| !p.1.is_empty()).collect()
+}
+
 #[derive(Serialize)]
 pub struct Row {
     pub subject: String,

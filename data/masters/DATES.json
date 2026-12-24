@@ -1,0 +1,535 @@
+{
+ "rows": [
+  {
+   "id": "agm",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Annual general meeting",
+   "condition": "Six months from the year end. The Registrar can allow up to three months more for a special reason",
+   "rule": {
+    "after": "close",
+    "months": 6
+   },
+   "when": "not_first",
+   "against": "agm_date",
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 96(1)",
+   "url": "https://ca2013.com/annual-general-meeting/",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "agm_first",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "First annual general meeting",
+   "condition": "Nine months from the end of the first financial year",
+   "rule": {
+    "after": "close",
+    "months": 9
+   },
+   "when": "first",
+   "against": "agm_date",
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 96(1)",
+   "url": "https://ca2013.com/annual-general-meeting/",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "agm_gap",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Meeting within 15 months of the last one",
+   "condition": "Counts from the date of the last annual general meeting",
+   "rule": {
+    "after": "previous_agm",
+    "months": 15
+   },
+   "when": "not_first",
+   "against": "agm_date",
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 96(1)",
+   "url": "https://ca2013.com/annual-general-meeting/",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "notice",
+   "entities": [
+    "COMPANY"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Notice of the meeting",
+   "condition": "21 clear days before the meeting, unless enough members agree to a shorter notice",
+   "rule": {
+    "before": "agm",
+    "clear": 21
+   },
+   "when": "meeting",
+   "against": "notice_date",
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 101(1)",
+   "url": "https://ca2013.com/notice-of-meeting/",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "notice_s8",
+   "entities": [
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Notice of the meeting",
+   "condition": "14 clear days before the meeting for a section 8 company, unless enough members agree to a shorter notice",
+   "rule": {
+    "before": "agm",
+    "clear": 14
+   },
+   "when": "meeting",
+   "against": "notice_date",
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 101(1), as changed for section 8 companies by G.S.R. 466(E) of 5 June 2015",
+   "url": "https://ca2013.com/notice-of-meeting/",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "aoc4",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Financial statements filed with the Registrar (AOC-4)",
+   "condition": "30 days from the annual general meeting",
+   "rule": {
+    "after": "agm",
+    "days": 30
+   },
+   "when": "meeting",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-12-31",
+     "fee_only": true,
+     "source": "MCA General Circular 05/2026 of 24 October 2026. It gives no more time for the meeting itself",
+     "url": "https://www.india-briefing.com/news/india-mca-extends-fy-2025-26-aoc4-mgt7-filing-deadlines-47708.html/"
+    }
+   ],
+   "source": "Companies Act 2013, section 137(1)",
+   "url": "https://www.incometaxindia.gov.in/w/section-137-79",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "aoc4_opc",
+   "entities": [
+    "COMPANY"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Financial statements of a one person company filed with the Registrar (AOC-4)",
+   "condition": "180 days from the year end",
+   "rule": {
+    "after": "close",
+    "days": 180
+   },
+   "when": "opc",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-12-31",
+     "fee_only": true,
+     "source": "MCA General Circular 05/2026 of 24 October 2026. It gives no more time for the meeting itself",
+     "url": "https://www.india-briefing.com/news/india-mca-extends-fy-2025-26-aoc4-mgt7-filing-deadlines-47708.html/"
+    }
+   ],
+   "source": "Companies Act 2013, section 137(1), for a one person company",
+   "url": "https://www.incometaxindia.gov.in/w/section-137-79",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "mgt7",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Annual return (MGT-7, or MGT-7A for a small company)",
+   "condition": "60 days from the annual general meeting",
+   "rule": {
+    "after": "agm",
+    "days": 60
+   },
+   "when": "meeting",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2027-01-31",
+     "fee_only": true,
+     "source": "MCA General Circular 05/2026 of 24 October 2026. It gives no more time for the meeting itself",
+     "url": "https://www.india-briefing.com/news/india-mca-extends-fy-2025-26-aoc4-mgt7-filing-deadlines-47708.html/"
+    }
+   ],
+   "source": "Companies Act 2013, section 92(4)",
+   "url": "https://www.incometaxindia.gov.in/w/section-92-92",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "adt1",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Companies Act 2013",
+   "what": "Appointment of the auditor told to the Registrar (ADT-1)",
+   "condition": "15 days from the meeting. Only when this meeting appointed the auditor",
+   "rule": {
+    "after": "agm",
+    "days": 15
+   },
+   "when": "meeting",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "Companies Act 2013, section 139(1)",
+   "url": "https://www.incometaxindia.gov.in/w/section-139-80",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "llp11",
+   "entities": [
+    "LLP"
+   ],
+   "law": "LLP Act 2008",
+   "what": "Annual return (Form 11)",
+   "condition": "60 days from the year end",
+   "rule": {
+    "after": "close",
+    "days": 60
+   },
+   "when": "",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "LLP Act 2008, section 35; LLP Rules 2009, rule 25(1)",
+   "url": "https://www.mca.gov.in/content/dam/mca/mca-forms-instruction-kit/Instruction%20Kit_LLP%20Form%20No.%2011_clean%20copy.pdf",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "llp_sas",
+   "entities": [
+    "LLP"
+   ],
+   "law": "LLP Act 2008",
+   "what": "Statement of Account and Solvency prepared",
+   "condition": "Six months from the year end",
+   "rule": {
+    "after": "close",
+    "months": 6
+   },
+   "when": "",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "LLP Act 2008, section 34(2)",
+   "url": "https://www.caclubindia.com/acts/29852-section-34-limited-liability-partnership-act-2008.asp",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "llp8",
+   "entities": [
+    "LLP"
+   ],
+   "law": "LLP Act 2008",
+   "what": "Statement of Account and Solvency filed (Form 8)",
+   "condition": "30 days from the end of those six months",
+   "rule": {
+    "day": [
+     10,
+     30
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": null,
+   "to": null,
+   "extended": [],
+   "source": "LLP Act 2008, section 34(3); LLP Rules 2009, rule 24(4)",
+   "url": "https://navimumbai.icai.org/detail/11637.aspx",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "tax_audit",
+   "entities": [
+    "COMPANY",
+    "SECTION8",
+    "LLP",
+    "PARTNERSHIP",
+    "AOP_BOI",
+    "PROPRIETORSHIP"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Tax audit report (Form 3CA or 3CB, with 3CD)",
+   "condition": "Only when section 44AB asks for a tax audit, and no transfer pricing report is needed",
+   "rule": {
+    "day": [
+     9,
+     30
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-10-21",
+     "fee_only": false,
+     "source": "CBDT Circular 07/2026 of 28 September 2026",
+     "url": "https://taxguru.in/?p=1083337"
+    }
+   ],
+   "source": "Income-tax Act 1961, section 44AB, Explanation (ii): one month before the due date of the return",
+   "url": "https://www.incometaxindia.gov.in/w/section-44ab-43",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "trust_audit",
+   "entities": [
+    "TRUST",
+    "NPO"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Audit report of the trust or institution (Form 10B or 10BB)",
+   "condition": "Only when the income before the exemption is above the limit that needs an audit",
+   "rule": {
+    "day": [
+     9,
+     30
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-10-21",
+     "fee_only": false,
+     "source": "CBDT Circular 07/2026 of 28 September 2026",
+     "url": "https://www.incometaxindia.gov.in/w/furnishing-of-audit-report-in-form-no.-10b/10bb-income-tax-rules-1962-by-a-fund-or-trust-or-institution-or-any-university-or-other-educational-institution-or-any-hospital-or-other-medical-institution-1"
+    }
+   ],
+   "source": "Income-tax Rules 1962, Form 10B and 10BB",
+   "url": "https://www.incometaxindia.gov.in/w/furnishing-of-audit-report-in-form-no.-10b/10bb-income-tax-rules-1962-by-a-fund-or-trust-or-institution-or-any-university-or-other-educational-institution-or-any-hospital-or-other-medical-institution-1",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "return_company",
+   "entities": [
+    "COMPANY",
+    "SECTION8"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Income-tax return",
+   "condition": "Every company, unless a transfer pricing report is needed",
+   "rule": {
+    "day": [
+     10,
+     31
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-11-21",
+     "fee_only": false,
+     "source": "CBDT Circular 07/2026 of 28 September 2026",
+     "url": "https://taxguru.in/?p=1083337"
+    }
+   ],
+   "source": "Income-tax Act 1961, section 139(1), Explanation 2, serial no. 2, as replaced by section 5 of the Finance Act 2026",
+   "url": "https://www.incometaxindia.gov.in/w/section-5-255",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "return_audited",
+   "entities": [
+    "LLP",
+    "PARTNERSHIP",
+    "AOP_BOI",
+    "PROPRIETORSHIP",
+    "TRUST",
+    "NPO"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Income-tax return, accounts audited",
+   "condition": "Only when the income-tax law or another law asks for an audit of the accounts",
+   "rule": {
+    "day": [
+     10,
+     31
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [
+    {
+     "year_end": 2026,
+     "date": "2026-11-21",
+     "fee_only": false,
+     "source": "CBDT Circular 07/2026 of 28 September 2026",
+     "url": "https://taxguru.in/?p=1083337"
+    }
+   ],
+   "source": "Income-tax Act 1961, section 139(1), Explanation 2, serial no. 2, as replaced by section 5 of the Finance Act 2026",
+   "url": "https://www.incometaxindia.gov.in/w/section-5-255",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "return_unaudited",
+   "entities": [
+    "LLP",
+    "PARTNERSHIP",
+    "AOP_BOI",
+    "PROPRIETORSHIP",
+    "TRUST",
+    "NPO"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Income-tax return, business without an audit",
+   "condition": "Only when there is income from a business or profession and no law asks for an audit",
+   "rule": {
+    "day": [
+     8,
+     31
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [],
+   "source": "Income-tax Act 1961, section 139(1), Explanation 2, serial no. 3, as replaced by section 5 of the Finance Act 2026",
+   "url": "https://www.incometaxindia.gov.in/w/section-5-255",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "return_other",
+   "entities": [
+    "AOP_BOI",
+    "PROPRIETORSHIP",
+    "TRUST",
+    "NPO"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Income-tax return, no business and no audit",
+   "condition": "Only when there is no income from a business or profession and no law asks for an audit",
+   "rule": {
+    "day": [
+     7,
+     31
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [],
+   "source": "Income-tax Act 1961, section 139(1), Explanation 2, serial no. 4, as replaced by section 5 of the Finance Act 2026",
+   "url": "https://www.incometaxindia.gov.in/w/section-5-255",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "tp_report",
+   "entities": [
+    "COMPANY",
+    "SECTION8",
+    "LLP",
+    "PARTNERSHIP",
+    "AOP_BOI",
+    "PROPRIETORSHIP"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Transfer pricing report (Form 3CEB), and the tax audit report of the same client",
+   "condition": "Only when there are international or specified domestic transactions (section 92E)",
+   "rule": {
+    "day": [
+     10,
+     31
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [],
+   "source": "Income-tax Act 1961, sections 92E and 44AB. Circular 07/2026 does not extend it",
+   "url": "https://taxguru.in/income-tax/transfer-pricing-report-form-3ceb-filing-requirements-due-dates-ay-2026-27.html",
+   "checked_on": "2026-12-24"
+  },
+  {
+   "id": "return_tp",
+   "entities": [
+    "COMPANY",
+    "SECTION8",
+    "LLP",
+    "PARTNERSHIP",
+    "AOP_BOI",
+    "PROPRIETORSHIP"
+   ],
+   "law": "Income-tax Act 1961",
+   "what": "Income-tax return with a transfer pricing report",
+   "condition": "Only when there are international or specified domestic transactions (section 92E)",
+   "rule": {
+    "day": [
+     11,
+     30
+    ]
+   },
+   "when": "",
+   "against": null,
+   "from": "2026-03-31",
+   "to": "2026-03-31",
+   "extended": [],
+   "source": "Income-tax Act 1961, section 139(1), Explanation 2, serial no. 1, as replaced by section 5 of the Finance Act 2026",
+   "url": "https://www.incometaxindia.gov.in/w/section-5-255",
+   "checked_on": "2026-12-24"
+  }
+ ],
+ "not_listed": "Income-tax dates are listed for FY 2025-26 only. From 1 April 2026 the Income-tax Act 2025 applies. Look up the dates of this year on the income-tax site."
+}

@@ -2,7 +2,7 @@
 use crate::db;
 use crate::settings::{self, Settings};
 use crate::work::{self, Done};
-use crate::{branches, files, intake, policies, ratios};
+use crate::{assist, branches, files, intake, policies, prepare, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
 use finstruct_engine::{
@@ -780,8 +780,10 @@ impl Year {
         out["report_formats"] = crate::formats::waiting(c, self.client.id)?;
         out["openings"] = json!(intake::openings(c, self)?);
         out["steps"] = json!(steps);
-        out["gates"] = json!(self.gates(c, cache)?);
-        let s = self.stage(c)?;
+        let (gates, s) = (self.gates(c, cache)?, self.stage(c)?);
+        out["hints"] = assist::hints(self, &gates, &s);
+        out["prepared"] = prepare::view(c, self)?;
+        out["gates"] = json!(gates);
         out["stage"] = json!({"key": s.key, "next": s.next, "with": s.with, "screen": s.screen});
         let list = |sql: &str| -> Res<Vec<Value>> {
             c.prepare(sql)

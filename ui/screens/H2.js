@@ -1,0 +1,86 @@
+'use strict';
+/* Help: every screen in simple words, a full year for each type of client, and an assistant that answers from what the
+   program holds. The help card beside the menu is here too. */
+const HELP = { q: '', answer: null, at: null };
+function helpText() {
+  if (!HELP.all && !HELP.asked) {
+    HELP.asked = true;
+    api('help').then(v => { HELP.all = v; if (S.screen === 'H2') draw(); }).catch(() => { HELP.asked = false; });
+  }
+  return HELP.all;
+}
+const helpPic = (name, alt) => `<img class="hpic" src="/ui/help/${esc(name)}" alt="${esc(alt)}" loading="lazy">`;
+/* The walk that fits the open client comes first. */
+const myWalk = () => S.y && HELP.all.walks.find(w => w.entity === S.y.client.entity && (!w.division || w.division === S.y.client.division || w.entity === 'SECTION8'));
+const KINDS = { help: 'Help', library: 'Reference library', policy: 'Accounting policy', question: 'Question of the reports', date: 'Date under the law', check: 'Check', figure: 'Figure in the statements', next: 'This client' };
+const answerView = p => `<div class="ans"><small>${esc(KINDS[p.kind] || '')}</small><h3 class="eh">${esc(p.title)}</h3><p>${esc(p.text)}</p>${p.points.length ? `<ul class="lib">${p.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p class="nay">Source: ${esc(p.source)}</p>${p.entry ? btn('Read it in the library', 'readentry', { arg: p.entry }) : p.screen && p.screen !== 'H2' ? btn(`Open ${p.screen} ${SCREENS[p.screen].title}`, 'go', { arg: p.screen }) : ''}</div>`;
+function screenHelp(code) {
+  const h = HELP.all.screens[code], hint = S.y?.hints?.[code], open = OFFICE.includes(code) || (S.y && screens().includes(code));
+  return `<h3 class="eh">${code} ${esc(SCREENS[code].title)}</h3><p>${esc(h.what)}</p>${hint?.next ? `<div class="msg">Now for ${esc(S.y.client.name)}: ${esc(hint.next)}</div>` : ''}${code !== 'H2' && open ? btn('Open this screen', 'go', { arg: code }) : ''}
+<h3 class="eh">What to do</h3><ol class="lib">${h.steps.map(t => `<li>${esc(t)}</li>`).join('')}</ol><h3 class="eh">Good to know</h3><ul class="lib">${h.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul>${helpPic(h.picture, `The screen ${SCREENS[code].title} with an invented client`)}<p class="nay">The client in the picture is invented.</p>`;
+}
+const walkHelp = w => `<h3 class="eh">${esc(w.title)}</h3><p>${esc(w.lead)}</p>${w.steps.map((s, i) => `<section class="wk"><h3 class="eh">${i + 1}. ${s.screen} ${esc(SCREENS[s.screen].title)}</h3><p>${esc(s.text)}</p>${s.picture ? helpPic(s.picture, `${SCREENS[s.screen].title} of an invented client: ${w.title}`) : ''}</section>`).join('')}<p class="nay">The client in the pictures is invented.</p>`;
+async function askNow(q) {
+  HELP.q = q;
+  if (!q.trim()) throw new Error('Type a question first');
+  HELP.answer = await api('ask', { question: q, year: S.y?.id });
+  S.tab.H2 = 'answer';
+  draw();
+}
+SCREENS.H2 = {
+  title: 'Help', sub: 'Every screen in simple words, a full year for each type of client, and answers with their source',
+  draw() {
+    if (!helpText()) return { body: '<div class="grid"><div class="empty"><p>Opening the help…</p></div></div>' };
+    const a = HELP.answer, all = RAIL.flatMap(r => r[1]), mine = myWalk();
+    if (HELP.at) { S.sel.H2 = HELP.at; S.tab.H2 = 'screens'; HELP.at = null; }
+    const tabs = [{ id: 'screens', t: 'Screens', n: all.length }, { id: 'walks', t: 'A full year', n: HELP.all.walks.length }, ...(a ? [{ id: 'answer', t: 'Answer' }] : [])], tab = tabOf(tabs);
+    const cmd = `<input data-ask value="${esc(HELP.q)}" maxlength="300" placeholder="Ask, for example: how do I post an entry?" aria-label="Ask a question" class="askbox">${btn('Ask', 'ask', { main: true })}` + why(S.y ? `Also answers about ${S.y.client.name}` : 'Open a client to ask about it as well');
+    if (tab === 'answer') return { tabs, tab, cmd, body: `<div class="pagebody">${a.known ? answerView(a.best) + (a.others.length ? `<details class="ds"><summary>Other passages that fit</summary>${a.others.map(answerView).join('')}</details>` : '') : `<div class="ans"><h3 class="eh">No answer</h3><p>${esc(a.says)}</p></div>`}<p class="nay">The assistant works on this computer. It shows passages as they stand and changes nothing.</p></div>` };
+    const list = tab === 'walks' ? [...(mine ? [mine] : []), ...HELP.all.walks.filter(w => w !== mine)].map(w => [w.key, w.title, w === mine ? 'Like the client that is open' : w.lead]) : all.map(c => [c, SCREENS[c].title, '']);
+    const cur = list.some(x => x[0] === S.sel.H2) ? S.sel.H2 : list[0][0];
+    const rows = list.map(([k, t, more]) => `<tr data-row="${k}" class="${k === cur ? 'sel' : ''}"><td>${tab === 'walks' ? '' : `<span class="mono">${k}</span> `}${esc(t)}${more ? `<br><small class="nay">${esc(more)}</small>` : ''}</td></tr>`);
+    return { tabs, tab, cmd, body: `<div class="n2"><div class="grid wrap" style="border-right:1px solid var(--line)">${table([[tab === 'walks' ? 'Type of client' : 'Screen']], rows)}</div><div id="note" class="pagebody">${tab === 'walks' ? walkHelp(HELP.all.walks.find(w => w.key === cur)) : screenHelp(cur)}</div></div>` };
+  },
+  on: {
+    ask: () => askNow($('[data-ask]').value),
+    readentry: id => { LIB.q = ''; LIB.from = 'all'; S.sel.L1 = id; go('L1'); $('#liblist .sel')?.scrollIntoView({ block: 'center' }); },
+  },
+};
+Object.assign(COMMON, {
+  askbar: () => { go('H2'); $('[data-ask]')?.select(); },
+  helphere: () => { shut(); HELP.at = S.screen; go('H2'); },
+});
+document.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.ctrlKey && ev.target.matches?.('[data-ask]')) { ev.preventDefault(); guard(() => askNow(ev.target.value)); } });
+
+/* ---------- the help card beside the menu ---------- */
+let hintTimer;
+function hintOff() {
+  clearTimeout(hintTimer);
+  $('#hint')?.remove();
+  $$('.ri[aria-describedby]').forEach(e => e.removeAttribute('aria-describedby'));
+}
+function hintOn(el) {
+  hintOff();
+  const h = helpText()?.screens[el.dataset.go], now = S.y?.hints?.[el.dataset.go];
+  if (!h || !el.isConnected) return;
+  const d = document.createElement('div');
+  d.id = 'hint'; d.setAttribute('role', 'tooltip');
+  d.innerHTML = `<b>${el.dataset.go} ${esc(SCREENS[el.dataset.go].title)}</b><p>${esc(h.what)}</p>${now?.next ? `<p><small>Now for this client</small>${esc(now.next)}</p>` : ''}${now?.entry ? `<p><small>From the library</small>${esc(now.entry.title)}<br><span class="nay">${esc(now.entry.provision)}</span></p>` : ''}<p class="nay">F1 for more help</p>`;
+  document.body.append(d);
+  const r = el.getBoundingClientRect(), rail = $('.rail').getBoundingClientRect();
+  d.style.left = rail.right + 8 + 'px';
+  d.style.top = Math.max(8, Math.min(r.top, innerHeight - d.offsetHeight - 8)) + 'px';
+  el.setAttribute('aria-describedby', 'hint');
+}
+const hintSoon = (el, ms) => { clearTimeout(hintTimer); hintTimer = setTimeout(() => hintOn(el), ms); };
+document.addEventListener('mouseover', ev => {
+  const e = ev.target.closest?.('.ri');
+  if (!e) { if (!document.activeElement?.matches('.ri')) hintOff(); else clearTimeout(hintTimer); return; }
+  if (e.getAttribute('aria-describedby') !== 'hint') hintSoon(e, 450);
+});
+document.addEventListener('focusin', ev => { if (ev.target.matches('.ri:focus-visible')) hintSoon(ev.target, 0); else hintOff(); });
+// The menu itself scrolls to a line that the keyboard reaches; the card then moves with it.
+document.addEventListener('scroll', () => { const e = document.activeElement; if (e?.matches('.ri:focus-visible')) hintSoon(e, 0); else hintOff(); }, true);
+document.addEventListener('mousedown', hintOff);
+// Before the other handler, so that Esc closes the card first.
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && $('#hint')) { ev.stopImmediatePropagation(); hintOff(); } }, true);

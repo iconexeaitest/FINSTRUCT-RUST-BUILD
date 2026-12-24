@@ -4,7 +4,7 @@ use crate::db::{audit, now};
 use crate::formats;
 use crate::model::{dberr, fingerprint, load, Res, Year};
 use finstruct_engine::{build, Books, Pack};
-use finstruct_reports::{self as reports, clean, decide, doc::Doc, opinion, question, Given, Kind, Report, KINDS};
+use finstruct_reports::{self as reports, clean, dates, decide, doc::Doc, opinion, question, Given, Kind, Report, KINDS};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::BTreeMap;
@@ -152,6 +152,30 @@ impl Work {
     }
 }
 
+fn today() -> dates::Day {
+    use chrono::Datelike;
+    let t = chrono::Local::now();
+    (t.year(), t.month(), t.day())
+}
+
+/// The dates under the law for one year.
+pub fn due(c: &Connection, y: &Year) -> Res<Vec<dates::Due>> {
+    Ok(dates::dates(&work(c, y.id)?.given(), today()))
+}
+
+/// The answers that a person may take, with where each comes from.
+pub fn offered(c: &Connection, id: i64) -> Res<Vec<Value>> {
+    let w = work(c, id)?;
+    let mut keys: Vec<String> = decide::profile(&w.year.client.entity).iter().map(|k| k.to_string()).collect();
+    for (kind, _) in KINDS {
+        keys.extend(w.report(kind)?.asked.into_iter().map(|a| a.0));
+    }
+    keys.sort();
+    keys.dedup();
+    keys.retain(|k| !w.answers.contains_key(k));
+    offers(c, &w, &keys)
+}
+
 /// What the screens show.
 pub fn view(c: &Connection, id: i64) -> Res<Value> {
     let w = work(c, id)?;
@@ -193,6 +217,7 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
         "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?,
+        "dates": dates::dates(&g, today()), "dates_not_listed": dates::not_listed(&g),
     }))
 }
 

@@ -67,7 +67,7 @@ fn full(w: &str) -> Vec<String> {
     words.iter().map(|w| w.to_string()).collect()
 }
 
-fn singular(w: &str) -> String {
+pub(crate) fn singular(w: &str) -> String {
     match w {
         "software" | "gst" | "less" | "cess" | "loss" | "gross" | "business" | "goods" | "canvas" | "gas" | "premises" | "bonus" | "surplus" => return w.into(),
         "losses" => return "loss".into(),

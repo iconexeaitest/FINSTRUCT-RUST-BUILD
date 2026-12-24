@@ -78,6 +78,17 @@ const REPORT = {
   pdf: kind => save(kind, 'pdf'),
   open: kind => go({ auditor: 'R2', board: 'R3', notice: 'R4' }[kind]),
 };
+/* The dates under each law. A date that a person entered is compared; nothing is stopped by it. */
+function datesTable(list) {
+  const day = d => d ? d.split('-').reverse().join('-') : '', days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
+  const state = d => d.late ? ['r', `${days(d.late)} late`] : d.entered ? ['g', 'In time'] : d.left === null ? ['', 'Not known yet'] : d.left < 0 ? ['', `Passed ${days(-d.left)} ago`] : ['o', d.left ? `In ${days(d.left)}` : 'Today'];
+  let law = '';
+  const rows = list.map(d => {
+    const [c, t] = state(d), head = d.law === law ? '' : `<tr class="hd sd"><td colspan="5">${esc(law = d.law)}</td><td class="fo"></td></tr>`;
+    return `${head}<tr><td><b>${esc(d.what)}</b><br><span class="nay">${esc(d.condition)}</span></td><td>${day(d.due) || '–'}${d.extended ? `<br><span class="nay">${d.extended.fee_only ? 'No extra fee up to' : 'Extended to'} ${day(d.extended.date)}</span>` : ''}</td><td>${day(d.entered) || '–'}</td><td>${c ? dot(c) + ' ' : ''}${esc(t)}</td><td class="nay">${esc(d.assumed || '')}</td><td class="fo">${esc(d.source)}${d.extended ? '. ' + esc(d.extended.source) : ''}<br><span class="nay">${esc(d.url)}. Checked ${day(d.checked_on)}</span></td></tr>`;
+  });
+  return table([['What'], ['Last day', 170], ['Entered', 100], ['State', 150], ['Note', 210], ['Law and page', 340, '', true]], rows);
+}
 SCREENS.R1 = {
   title: 'Reports', sub: 'Which reports this client needs, why, and how far each one is',
   draw() {
@@ -87,9 +98,10 @@ SCREENS.R1 = {
     if (!r) return waiting;
     const mine = r.reports.filter(x => x.kind === 'auditor' || isCompany()), about = r.profile.map(k => [k, false]);
     const open = r.questions.filter(q => r.profile.includes(q.key) && !q.answer).length;
-    const tabs = [{ id: 'list', t: 'Reports', n: mine.length }, { id: 'about', t: 'About the client', n: open, hot: true }, { id: 'why', t: 'What applies', n: r.decisions.length }], tab = tabOf(tabs);
+    const tabs = [{ id: 'list', t: 'Reports', n: mine.length }, { id: 'about', t: 'About the client', n: open, hot: true }, { id: 'why', t: 'What applies', n: r.decisions.length }, { id: 'dates', t: 'Dates', n: r.dates.length }], tab = tabOf(tabs);
     if (tab === 'about') return { tabs, tab, cmd: saveCmd(answerOff()) + why('These answers decide which reports and annexures apply'), body: questionPage(about, answerOff()) };
     if (tab === 'why') return { tabs, tab, cmd: btn('Answer the questions', 'about', { main: true }), body: gridWrap('What applies', table([['', 26], ['Question', 210], ['Result', 130], ['Why'], ['Source', 260, '', true]], r.decisions.map(d => `<tr><td>${dot(d.yes === null ? 'r' : 'g')}</td><td><b>${esc(d.title)}</b></td><td>${esc(d.result)}</td><td>${esc(d.why)}${d.missing.length ? `<br><span class="nay">Needs: ${esc(d.missing.map(k => r.questions.find(q => q.key === k)?.label || k).join('; '))}</span>` : ''}</td><td class="fo">${esc(d.source)}</td></tr>`)), 'Full view shows the law behind each result', 'wrap') };
+    if (tab === 'dates') return { tabs, tab, cmd: why('Dates only remind and warn. The last day after an extension is shown under the day in the Act'), body: gridWrap('Dates under the law', datesTable(r.dates), esc(r.dates_not_listed || 'Full view shows the law behind each date and the day it was checked'), 'wrap') };
     const state = x => x.signed ? ['g', `Signed by ${x.signed.by}, ${x.signed.at.slice(0, 10)}`] : x.not_needed ? ['', x.not_needed] : x.open.length ? ['r', x.open[0]] : ['g', 'Ready for the reviewer to sign'];
     const rows = mine.map(x => { const [d, t] = state(x), id = { auditor: 'R2', board: 'R3', notice: 'R4' }[x.kind]; return `<tr><td>${d ? dot(d) : ''}</td><td><b>${esc(x.title)}</b></td><td>${esc(t)}</td><td class="num">${x.not_needed ? '' : `<button class="btn" data-act="open" data-arg="${x.kind}">Open ${id}</button>`}</td></tr>`; });
     return { tabs, tab, cmd: btn('About the client', 'about', { main: true }) + why(open ? `${open} questions about the client are open` : 'The questions about the client are answered'), body: gridWrap('Reports', table([['', 26], ['Report', 230], ['State'], ['', 110]], rows), 'The figures come from the statements, the rest from answers a person gave', 'wrap') };
