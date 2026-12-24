@@ -162,13 +162,9 @@ async fn an_own_format_is_decided_approved_used_and_kept_next_year() {
     assert_eq!(call(&o.app, "POST", "/api/do/format_read", "", Some(json!({"year": y})), &[]).await.0, 401);
 
     // A signed report holds its format and its answers.
-    o.app = axum::Router::new();
-    let c = finstruct::db::open(&o.file).unwrap();
-    c.execute("INSERT INTO signed(year,kind,by_whom,at,doc) VALUES(?1,'auditor','V','x','{\"blocks\":[]}')", [y]).unwrap();
-    o.app = finstruct::web::router(finstruct::web::App::new(c, 7118));
-    let maker = call(&o.app, "POST", "/api/login", "", Some(json!({"name": "Asha", "password": "prepare-2026"})), &[]).await.2;
+    o.state.db.lock().unwrap().execute("INSERT INTO signed(year,kind,by_whom,at,doc) VALUES(?1,'auditor','V','x','{\"blocks\":[]}')", [y]).unwrap();
     for (action, b) in [("format_use", json!({"year": y, "kind": "auditor", "id": null})), ("format_extra", answer(y, Value::Null))] {
-        assert!(o.act(&maker, action, b).await.unwrap_err().1.contains("is signed"), "{action}");
+        assert!(o.act(&o.maker, action, b).await.unwrap_err().1.contains("is signed"), "{action}");
     }
 }
 
