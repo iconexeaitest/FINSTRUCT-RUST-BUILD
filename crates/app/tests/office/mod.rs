@@ -15,6 +15,12 @@ pub struct Office {
     pub checker: String,
 }
 
+/// A file as the screen sends it.
+pub fn sent(bytes: impl AsRef<[u8]>) -> Value {
+    use base64::Engine;
+    json!(base64::engine::general_purpose::STANDARD.encode(bytes))
+}
+
 pub async fn call(app: &Router, method: &str, path: &str, cookie: &str, body: Option<Value>, extra: &[(&str, &str)]) -> (u16, Value, String) {
     let mut r = Request::builder().method(method).uri(path);
     let given = |k: &str| extra.iter().any(|e| e.0 == k);

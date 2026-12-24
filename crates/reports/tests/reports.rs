@@ -487,3 +487,33 @@ fn the_word_file_is_whole() {
         }
     }
 }
+
+/// G.S.R. 466(E) of 5 June 2015 puts 14 days in place of 21 in section 101(1) for a section 8 company.
+#[test]
+fn a_section_8_company_needs_fourteen_clear_days_of_notice() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let says = |entity: &str, notice: &str| {
+        let mut a = full(&day);
+        a.insert("notice_date".into(), json!(notice));
+        build(&given(&b, &p, entity, &a, None), "notice").unwrap().conflicts.into_iter().find(|c| c.id == "notice_days").map(|c| c.text)
+    };
+    // The meeting is on 9 September 2026.
+    assert_eq!(says("SECTION8", "2026-08-25"), None);
+    assert!(says("SECTION8", "2026-08-26").unwrap().contains("fewer than 14 clear days"));
+    assert_eq!(says("COMPANY", "2026-08-18"), None);
+    assert!(says("COMPANY", "2026-08-25").unwrap().contains("fewer than 21 clear days"));
+}
+
+/// Fifteen months from the end of August end with November, as the tab Dates says too.
+#[test]
+fn fifteen_months_end_on_a_day_that_exists() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let mut a = full(&day);
+    a.insert("previous_agm_date".into(), json!("2025-08-31"));
+    for (agm, late) in [("2026-11-30", false), ("2026-12-01", true)] {
+        a.insert("agm_date".into(), json!(agm));
+        assert_eq!(build(&given(&b, &p, "COMPANY", &a, None), "notice").unwrap().conflicts.iter().any(|c| c.id == "agm_gap"), late, "{agm}");
+    }
+}

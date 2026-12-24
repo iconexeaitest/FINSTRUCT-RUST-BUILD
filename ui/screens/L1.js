@@ -17,7 +17,6 @@ function findEntries(q, list) {
   const rank = e => w.every(x => (e.id + ' ' + e.title).toLowerCase().includes(x)) ? 0 : w.every(x => [e.provision, ...e.supports, ...e.heads].join(' ').toLowerCase().includes(x)) ? 1 : 2;
   return list.filter(e => w.every(x => text(e).includes(x))).map((e, i) => [rank(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]);
 }
-const isoDate = d => d ? d.split('-').reverse().join('-') : '';
 function entryView(e) {
   const list = t => `<ul class="lib">${t.map(x => `<li>${esc(x)}</li>`).join('')}</ul>`;
   const when = [e.applies_from && 'From ' + isoDate(e.applies_from), e.applies_to && 'up to ' + isoDate(e.applies_to), e.amended_by].filter(Boolean).join(', ');

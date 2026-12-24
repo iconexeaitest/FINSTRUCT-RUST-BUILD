@@ -291,6 +291,36 @@ fn an_extra_paragraph_waits_for_its_answer_and_stands_in_its_place() {
     assert!(gaps == base && !t.contains("Our team visited") && t == doc.text());
 }
 
+/// A heading of the file is printed with its paragraph, so it brings in words only, as the paragraph does.
+#[test]
+fn a_heading_of_the_file_brings_in_no_name_or_date() {
+    let (b, p) = company();
+    let (a, d) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&d));
+    let (doc, f) = (standard(&g, "auditor").unwrap(), Fields::of(&g));
+    let mut read = f.clone();
+    read.company.push("Purana Udyog Private Limited".into());
+    read.year_end = 2025;
+    let at = pieces(&doc).iter().position(|p| p.text.starts_with("We conducted our audit")).unwrap();
+    for (head, want) in [
+        ("Visits to factories", Some("Visits to factories")),
+        ("Visits to factories of Purana Udyog Private Limited", Some("Visits to factories of {company}")),
+        ("Visits with Mr. Rao during 14 May 2024", None),
+    ] {
+        let mut file = pieces(&doc);
+        file.insert(at + 1, Piece { head: false, text: "Our team visited every factory of the Company during the audit.".into() });
+        file.insert(at + 1, Piece { head: true, text: head.into() });
+        let mut s = compare("auditor", file, &doc, &read, &f);
+        assert_eq!((s.extras.len(), s.extras[0].under.as_str()), (1, want.unwrap_or("")), "{head}");
+        s.extras[0].used = true;
+        let mut a = a.clone();
+        a.insert(extra_key("own1", &s.extras[0].id), json!("true"));
+        let t = text(&build_with(&Given { answers: &a, ..g }, "auditor", Some(&chosen(&s))).unwrap());
+        assert!(t.contains("Our team visited") && !["Purana", "Rao", "{company}"].iter().any(|w| t.contains(w)), "{head}");
+        assert_eq!(t.contains("Visits to factories"), want.is_some(), "{head}");
+    }
+}
+
 #[test]
 fn a_figure_a_name_or_an_old_phrase_stops_a_wording() {
     let (b, p) = company();
@@ -394,6 +424,13 @@ fn a_broken_or_swollen_file_is_refused() {
     ] {
         assert!(read(name, &bytes).is_err(), "{name} {}", bytes.len());
     }
+}
+
+#[test]
+fn a_long_row_of_weekdays_is_read_to_its_end() {
+    let f = Fields { company: vec!["A B Limited".into()], year_end: 2026, answers: vec![] };
+    assert_eq!(split(&"Monday ".repeat(200_000), &f).pattern.len(), 1_400_000);
+    assert_eq!(split("Met on Monday, 4 May 2026", &f).pattern, "Met on {date 1}");
 }
 
 #[test]

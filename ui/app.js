@@ -138,6 +138,8 @@ const why = t => `<span class="why">${esc(t)}</span>`;
 const part = (title, html, open = true) => `<details class="ds"${open ? ' open' : ''}><summary>${esc(title)}</summary>${html}</details>`;
 const fullBtn = '<button class="fb" data-full-btn title="View on the full screen (Alt+Enter)">⤢ Full view</button>';
 const empty = (title, text, buttons = '') => `<div class="grid"><div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts">${buttons}</div></div></div>`;
+/* A date that is kept as 2026-03-31, as a person reads it. */
+const isoDate = d => d ? d.split('-').reverse().join('-') : '';
 const preparer = () => S.state.user.role === 'preparer';
 const canEdit = () => preparer() && !S.y?.locked;
 const noEdit = () => S.y?.locked ? 'The year is locked' : preparer() ? '' : 'Only the preparer can change this';

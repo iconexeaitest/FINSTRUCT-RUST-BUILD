@@ -6,7 +6,7 @@
 //! answer or the opinion changes that text, the other wording no longer applies and the program's text comes back.
 use crate::doc::{own_key, Block, Doc, Own};
 use crate::read_docx::Piece;
-use crate::{long_date, Gap, Given, Kind, GAP};
+use crate::{long_date, Gap, Given, Kind, DAYS, GAP, MONTHS};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::{BTreeMap, BTreeSet};
@@ -55,7 +55,6 @@ pub struct Item {
     pub words: String,
     #[serde(rename = "use")]
     pub used: bool,
-    pub score: u32,
     /// What reading the file left unsure. It stays until a person changes or takes the words.
     #[serde(default)]
     pub warn: Vec<String>,
@@ -95,6 +94,9 @@ pub struct Spec {
     /// The names and the year the file was read with.
     #[serde(default)]
     pub read_as: Vec<String>,
+    /// Meant for every client of the office. It stays with the client it was read for until it is approved.
+    #[serde(default)]
+    pub office: bool,
 }
 
 impl Spec {
@@ -302,8 +304,6 @@ fn find_any_case(s: &str, needle: &str) -> Option<(usize, usize)> {
     })
 }
 
-const MONTHS: [&str; 12] = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
-const DAYS: [&str; 7] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 const COUNTS: [&str; 14] = ["no", "nil", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"];
 
 /// Reads forward over letters. Every step that fits returns the place after it.
@@ -330,7 +330,7 @@ impl Look<'_> {
     }
     fn month(&self, i: usize) -> Option<(u32, usize)> {
         let (w, e) = self.word(i);
-        let m = MONTHS.iter().position(|m| *m == w || (w.len() >= 3 && w.len() <= 4 && m.starts_with(&w)))?;
+        let m = MONTHS.iter().position(|m| m.eq_ignore_ascii_case(&w) || ((3..=4).contains(&w.len()) && m.get(..w.len()).is_some_and(|m| m.eq_ignore_ascii_case(&w))))?;
         Some((m as u32 + 1, self.is(e, &['.'])))
     }
     /// A year, or a place left open for one in a blank format.
@@ -359,9 +359,11 @@ impl Look<'_> {
     }
     fn date(&self, i: usize) -> Option<((Option<i32>, u32, u32), usize)> {
         let (w, e) = self.word(i);
-        if DAYS.contains(&w.as_str()) {
+        if DAYS.iter().any(|d| d.eq_ignore_ascii_case(&w)) {
             let at = self.spaces(self.is(self.spaces(self.is(e, &[','])), &[',']));
-            return self.date(at).filter(|_| at > e);
+            // A second weekday is no date, and following a long row of them would never end.
+            let again = DAYS.iter().any(|d| d.eq_ignore_ascii_case(&self.word(at).0));
+            return if at > e && !again { self.date(at) } else { None };
         }
         if let Some((d, e)) = self.day(i) {
             let mut at = self.spaces(self.is(e, &[',', '-']));
@@ -1214,7 +1216,13 @@ pub fn compare(kind: &str, pieces: Vec<Piece>, doc: &Doc, f: &Fields, now: &Fiel
             }
             let bag = Bag::new(&pattern);
             if p.head && !std.iter().zip(&bags).any(|(s, b)| s.part == part && !s.answer && b.like(&bag) >= 0.6) {
-                (section, under) = (None, body.trim_end_matches(':').into());
+                let head = body.trim_end_matches(':');
+                (section, under) = (None, as_fields(head, f, None).0);
+                // It is printed as it stands, so it is held to the same rules as the words below it.
+                if !against(&under, None, now).stops.is_empty() {
+                    spec.not_taken.push(format!("The heading “{head}”"));
+                    under.clear();
+                }
                 continue;
             }
         }
@@ -1301,7 +1309,6 @@ pub fn compare(kind: &str, pieces: Vec<Piece>, doc: &Doc, f: &Fields, now: &Fiel
                     standard: s.split.pattern.clone(),
                     used: warn.is_empty() && a.stops.is_empty() && a.asks.is_empty(),
                     words,
-                    score: (score * 100.0) as u32,
                     warn,
                 });
             }
@@ -1388,15 +1395,8 @@ pub fn from_own(kind: &str, doc: &Doc, f: &Fields) -> Spec {
         let (words, sure) = as_fields(text, f, Some(&s));
         let a = against(&words, Some(&s), f);
         let warn = if sure { vec![] } else { vec![BY_ORDER.to_string()] };
-        let item = Item {
-            part: p.part.into(),
-            key: key_of(kind, &s.pattern),
-            standard: s.pattern.clone(),
-            used: warn.is_empty() && a.stops.is_empty() && a.asks.is_empty(),
-            words,
-            score: 100,
-            warn,
-        };
+        let item =
+            Item { part: p.part.into(), key: key_of(kind, &s.pattern), standard: s.pattern.clone(), used: warn.is_empty() && a.stops.is_empty() && a.asks.is_empty(), words, warn };
         if !spec.items.iter().any(|x| x.part == item.part && x.key == item.key) {
             spec.items.push(item);
         }
@@ -1483,7 +1483,7 @@ pub(crate) fn apply(doc: &mut Doc, kind: &str, answers: &BTreeMap<String, Value>
         });
         let mut blocks = Vec::new();
         if !e.under.is_empty() && e.under != under {
-            blocks.push(Block::Heading { level: 2, text: e.under.clone() });
+            blocks.push(Block::Heading { level: 2, text: preview(&e.under, None, f) });
         }
         under = e.under.clone();
         blocks.push(Block::Para { text, level: 0, style: Default::default() });

@@ -108,7 +108,8 @@ fn text(b: &Value, key: &str, what: &str, max: usize) -> Res<String> {
     Ok(t)
 }
 
-fn bytes(b: &Value) -> Res<Vec<u8>> {
+/// A file that the screen sent.
+pub(crate) fn bytes(b: &Value) -> Res<Vec<u8>> {
     use base64::Engine;
     base64::engine::general_purpose::STANDARD.decode(b["data"].as_str().unwrap_or("")).map_err(|_| "The file did not arrive whole. Try again".into())
 }

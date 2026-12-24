@@ -318,7 +318,6 @@ td.files{overflow:visible}.files .btn{padding:3px 10px}
 .figs{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 24px;max-width:560px;font-size:12.5px}.figs span:nth-child(even){text-align:right;font:700 13px var(--f-num)}
 .types input,.types select{width:100%;border:1px solid var(--line);border-radius:4px;padding:5px 7px;background:var(--surface);color:var(--ink)}
 @media (max-width:1000px){.n2{grid-template-columns:260px minmax(0,1fr)}.asks{grid-template-columns:1fr}}
-.fo-in,.fullv .fo-out{display:none}.fullv .fo-in{display:inline}
 td .btn{font-family:var(--f-body)}
 .n2.two{grid-template-columns:330px minmax(0,1fr)}
 .wk td input:not([type=checkbox]){field-sizing:content}
