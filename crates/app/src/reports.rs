@@ -236,7 +236,12 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
 pub fn kinds(c: &Connection, id: i64) -> Res<Vec<String>> {
     let w = work(c, id)?;
     let g = w.given();
-    Ok(KINDS.iter().filter(|k| reports::standard(&g, k.0).is_some_and(|d| !d.blocks.is_empty())).filter_map(|k| templates::suggest(&g, k.0).template).map(|t| t.title).collect())
+    Ok(KINDS
+        .iter()
+        .filter(|k| reports::standard(&g, k.0).is_some_and(|d| !d.blocks.is_empty()))
+        .filter_map(|k| reports::templates::suggest(&g, k.0).template)
+        .map(|t| t.title)
+        .collect())
 }
 
 /// Answers from the statements, the client file and earlier years that a person may take. None is taken by itself.

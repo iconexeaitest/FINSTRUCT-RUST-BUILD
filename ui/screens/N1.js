@@ -5,7 +5,7 @@ SCREENS.N1 = {
   draw() {
     const y = S.y, c = closed();
     if (c) return { body: c };
-    const need = y.asks.filter(a => (a.value === null && !a.optional) || a.problem), off = noEdit();
+    const need = y.asks.filter(a => (a.value === null && !a.optional) || a.problem), off = noOver();
     const tabs = [{ id: 'facts', t: 'Facts to enter', n: need.length, hot: true }, { id: 'done', t: 'Facts entered', n: y.asks.filter(a => a.value !== null && !a.problem).length }, { id: 'notes', t: 'Notes', n: y.pack.notes.length + 3 }, { id: 'place', t: 'Placeholders', n: y.pack.notes.flatMap(n => n.tables || []).filter(tableOpen).length, hot: true }];
     const bare = y.asks.filter(a => a.optional && a.value === null);
     if (!S.tab.N1 && !need.length) S.tab.N1 = 'notes';

@@ -15,7 +15,7 @@ use finstruct_engine::{
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Deserialize;
 use serde_json::{json, Value};
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 use std::sync::PoisonError;
 
 pub struct User {
@@ -27,6 +27,8 @@ pub enum Need {
     Preparer,
     Reviewer,
     Either,
+    /// The preparer's work, which the reviewer may change with a reason. What it was and what it became goes on record.
+    Override,
 }
 
 /// The Ind AS 118 category a person chose for the same ledger and head in this client's nearest other year is carried over.
@@ -52,10 +54,11 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" | "type_approve" => (Reviewer, false),
         "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "fill_moves" | "tally_tb" | "zoho_tb" | "zoho_reports"
-        | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "fact" | "entry_save" | "entry_drop" | "entry_passed"
-        | "keep_side" | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "quote" | "unquote" | "quote_aside" | "openings_why" | "work_open"
-        | "work_save" | "work_drop" | "work_draft" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save" | "policy_drop" | "branch_mode" | "branch_add"
-        | "branch_drop" | "branch_combine" | "pair_save" | "pair_drop" | "prepare" => (Preparer, true),
+        | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "entry_save" | "entry_drop" | "entry_passed" | "keep_side"
+        | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "openings_why" | "work_draft" | "branch_mode" | "branch_add" | "branch_drop"
+        | "branch_combine" | "pair_save" | "pair_drop" | "prepare" => (Preparer, true),
+        "fact" | "quote" | "unquote" | "quote_aside" | "work_open" | "work_save" | "work_drop" | "work_assets" | "work_notes" | "paper_add" | "paper_drop" | "policy_save"
+        | "policy_drop" => (Override, true),
         "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" | "policy_accept" | "ratio_save" | "ratio_drop" => (Reviewer, true),
         "unlock" | "udin" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
         // They change no figure, so they stay open after the year is locked.
@@ -72,6 +75,10 @@ pub fn guard(c: &Connection, u: &User, action: &str, b: &Value) -> Res<Option<i6
         Need::Preparer => Some("preparer"),
         Need::Reviewer => Some("reviewer"),
         Need::Either => None,
+        Need::Override if u.role == "reviewer" && b["why"].as_str().is_none_or(|t| t.trim().is_empty()) => {
+            return Err("This is the preparer's work. Give a reason to change it as the reviewer".into());
+        }
+        Need::Override => None,
     };
     if let Some(role) = role.filter(|r| u.role != *r) {
         return Err(format!("Only the {role} can do this"));
@@ -299,6 +306,67 @@ fn zoho_open(c: &Connection) -> Res<ZohoKey> {
 /// Carries out one action inside a transaction. `out` is what `outside` brought back.
 pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache) -> Res<Value> {
     let year = guard(c, u, action, b)?;
+    let (Some(id), "reviewer", Some((Need::Override, _))) = (year, u.role.as_str(), permit(action)) else {
+        return carry_out(c, u, action, b, out, pending, cache, year);
+    };
+    // The reviewer changes the preparer's work. The year stays with the reviewer, and both versions go on record.
+    let why = text(b, "why", "A reason", 500)?;
+    let was = work_of(c, id)?;
+    let sent: (Option<String>, Option<String>) = c.query_row("SELECT submitted_by,submitted_at FROM years WHERE id=?1", [id], |r| Ok((r.get(0)?, r.get(1)?))).map_err(dberr)?;
+    let v = carry_out(c, u, action, b, out, pending, cache, year)?;
+    if action == "policy_save" {
+        policies::by_reviewer(c, &u.name, &load(c, id)?)?;
+    }
+    c.execute("UPDATE years SET submitted_by=?2,submitted_at=?3 WHERE id=?1", params![id, sent.0, sent.1]).map_err(dberr)?;
+    let changes = differences(&was, &work_of(c, id)?);
+    if !changes.is_empty() {
+        audit(c, &u.name, year, "Changed by the reviewer", &format!("Reason: {why}. {}", changes.join("; "))).map_err(dberr)?;
+    }
+    Ok(v)
+}
+
+/// Every cell of the preparer's work in workings, notes, policies, quotes and papers, by name.
+fn work_of(c: &Connection, id: i64) -> Res<BTreeMap<String, String>> {
+    let mut out = BTreeMap::new();
+    for sql in [
+        "SELECT 'Fact '||key,value FROM facts WHERE year=?1",
+        "SELECT 'Policy '||title,text FROM policies WHERE year=?1",
+        "SELECT 'Quote beside '||note,entry FROM quotes WHERE year=?1 AND used=1",
+        "SELECT 'Paper '||id,name FROM papers WHERE year=?1",
+    ] {
+        let rows: Vec<(String, String)> = c.prepare(sql).and_then(|mut q| q.query_map([id], |r| Ok((r.get(0)?, r.get(1)?)))?.collect()).map_err(dberr)?;
+        out.extend(rows);
+    }
+    let pages: Vec<(i64, String, String)> =
+        c.prepare("SELECT id,title,data FROM workings WHERE year=?1").and_then(|mut q| q.query_map([id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect()).map_err(dberr)?;
+    for (n, title, data) in pages {
+        let page = format!("Working {n}, {title}");
+        cells(&page, &serde_json::from_str(&data).unwrap_or(Value::Null), &mut out);
+        out.insert(page, "open".into());
+    }
+    Ok(out)
+}
+fn cells(at: &str, v: &Value, out: &mut BTreeMap<String, String>) {
+    match v {
+        Value::Object(m) => m.iter().for_each(|(k, v)| cells(&format!("{at}, {k}"), v, out)),
+        Value::Array(l) => l.iter().enumerate().for_each(|(i, v)| cells(&format!("{at}, row {}", i + 1), v, out)),
+        Value::Null => {}
+        v => {
+            let t = v.as_str().map_or_else(|| v.to_string(), Into::into);
+            if !t.is_empty() {
+                out.insert(at.into(), t);
+            }
+        }
+    }
+}
+fn differences(was: &BTreeMap<String, String>, now: &BTreeMap<String, String>) -> Vec<String> {
+    let names: std::collections::BTreeSet<&String> = was.keys().chain(now.keys()).collect();
+    let show = |v: Option<&String>| v.map_or("empty".into(), |t| format!("\u{201c}{t}\u{201d}"));
+    names.into_iter().filter(|k| was.get(*k) != now.get(*k)).map(|k| format!("{k}: was {}, now {}", show(was.get(k)), show(now.get(k)))).collect()
+}
+
+#[allow(clippy::too_many_arguments)]
+fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache, year: Option<i64>) -> Res<Value> {
     let id = year.unwrap_or(0);
     let log = |what: &str, detail: String| audit(c, &u.name, year, what, &detail).map_err(dberr);
     let ledger = |y: &Year, id: i64| y.ledgers.iter().position(|l| l.id == id).ok_or_else(|| "That ledger is not in this year".to_string());

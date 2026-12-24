@@ -49,7 +49,7 @@ SCREENS.W2 = {
   draw() {
     const y = S.y, c = closed();
     if (c) return { body: c };
-    const off = noEdit(), all = y.work.list, sent = y.types.filter(t => t.status === 'sent').length;
+    const off = noOver(), all = y.work.list, sent = y.types.filter(t => t.status === 'sent').length;
     const tabs = [{ id: 'list', t: 'Workings', n: all.length }, { id: 'types', t: 'Own types', n: sent || y.types.length, hot: sent > 0 }];
     if (!S.tab.W2 && sent && !preparer()) S.tab.W2 = 'types';
     const tab = tabOf(tabs);
@@ -59,7 +59,7 @@ SCREENS.W2 = {
     if (!current()) S.sel.W2 = String((all.find(w => WST[w.state][0] === 'r') || all[0]).id);
     const w = current(), dirty = S.wk?.id === w.id, reg = ['fa', 'itdep'].includes(w.spec.id);
     const rows = all.map(x => `<tr data-row="${x.id}" class="${x === w ? 'sel' : ''}"><td title="${esc(x.title)}">${esc(x.title)}</td><td title="${esc(x.says)}">${dot(WST[x.state][0])} ${WST[x.state][1]}</td></tr>`);
-    const cmd = (off ? why(off) : dirty || w.state === 'open' ? btn('Save and work out', 'save', { main: true }) : btn('Draft the entry', 'draft', { main: true, off: ['ready', 'stale'].includes(w.state) ? '' : w.state === 'draft' ? 'It waits for the reviewer' : w.spec.lines.length ? 'The books agree' : 'This page has no entry of its own' }))
+    const cmd = (off ? why(off) : dirty || w.state === 'open' ? btn('Save and work out', 'save', { main: true }) : btn('Draft the entry', 'draft', { main: true, off: overriding() ? 'The preparer drafts it' : ['ready', 'stale'].includes(w.state) ? '' : w.state === 'draft' ? 'It waits for the reviewer' : w.spec.lines.length ? 'The books agree' : 'This page has no entry of its own' }))
       + (off ? '' : open) + more(!off && reg && btn('Read an asset register', 'register'), !off && y.work.fills && btn(`Fill ${y.work.fills} cells of the notes`, 'notes'), !off && btn('Attach a paper', 'attach'), !off && w.spec.asks.concat(w.spec.tables.flatMap(t => t.cols)).some(f => f.kind === 'ledger') && btn('Use a new ledger', 'newledger'), !off && btn('Rename', 'rename'), btn('Save workings as Excel', 'file', { arg: 'xlsx' }), btn('Save workings as PDF', 'file', { arg: 'pdf' }), !off && btn('Remove this working', 'drop'));
     return { tabs, tab, cmd, body: `<div class="n2 two"><div class="grid" style="border-right:1px solid var(--line)">${table([['Working'], ['State', 130]], rows)}</div><div id="note" class="pagebody">${workPage(w, off)}</div></div>`, side: papersPart('w' + w.id, off) + part('Who', `<div class="kv"><span>Last saved</span><span>${esc(w.by)}<br>${esc(w.at)}</span><span>Law and rates</span><span>${esc(w.spec.source || 'As typed')}</span></div>`) };
   },

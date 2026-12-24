@@ -121,7 +121,6 @@ async fn each_person_does_only_their_part() {
         "confirm_agreed",
         "category",
         "flow",
-        "fact",
         "entry_save",
         "keep_side",
         "reclass_add",

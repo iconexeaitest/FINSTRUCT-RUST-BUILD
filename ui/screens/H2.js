@@ -67,9 +67,9 @@ function hintOn(el) {
   d.id = 'hint'; d.setAttribute('role', 'tooltip');
   d.innerHTML = `<b>${el.dataset.go} ${esc(SCREENS[el.dataset.go].title)}</b><p>${esc(h.what)}</p>${now?.next ? `<p><small>Now for this client</small>${esc(now.next)}</p>` : ''}${now?.entry ? `<p><small>From the library</small>${esc(now.entry.title)}<br><span class="nay">${esc(now.entry.provision)}</span></p>` : ''}<p class="nay">F1 for more help</p>`;
   document.body.append(d);
-  const r = el.getBoundingClientRect(), rail = $('.rail').getBoundingClientRect();
+  const r = el.getBoundingClientRect(), rail = $('.rail').getBoundingClientRect(), high = innerHeight / zoomed();
   d.style.left = rail.right + 8 + 'px';
-  d.style.top = Math.max(8, Math.min(r.top, innerHeight - d.offsetHeight - 8)) + 'px';
+  d.style.top = Math.max(8, Math.min(r.top, high - d.offsetHeight - 8)) + 'px';
   el.setAttribute('aria-describedby', 'hint');
 }
 const hintSoon = (el, ms) => { clearTimeout(hintTimer); hintTimer = setTimeout(() => hintOn(el), ms); };

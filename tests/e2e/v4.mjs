@@ -138,7 +138,40 @@ async function templates() {
   await is("S.rep.reports[1].doc.blocks.find(b=>b.is==='heading').text", '1. ' + top, 'the moved section comes first');
 }
 
-const PARTS = { format, templates };
+/* The reviewer changes the preparer's workings and notes with a reason; and the size of the screen. */
+async function reviewer() {
+  await as(CHECKER, 'W2');
+  await is("document.querySelector('.cmd .btn.pri').disabled", true, 'the reviewer cannot change by accident');
+  await click('.cmd .btn', 'Change as the reviewer'); await type('.dlg [name=why]', 'Lease terms checked with the agreement'); await shot('override-reason', 'The reviewer gives a reason before changing the work of the preparer.');
+  await ok(); await until("document.querySelector('.overbar')");
+  await click('.cmd .btn', 'Open a working'); await ok(); await until("S.y.work.list.length===1"); await shot('override-working', 'The reviewer works on the page. The bar shows the reason until the reviewer stops.');
+  await goTo('N1'); await js("(()=>{const t=document.querySelector('.factbox textarea[data-v]');t.value='Reworded by the reviewer';})()"); await click('.cmd .btn.pri', 'Save all'); await said('1 saved');
+  await goTo('N2'); await type('#policy textarea', 'Revenue is recognised when control passes to the buyer.'); await click('.cmd .btn.pri', 'Save my change'); await said('Saved');
+  await is("S.y.policies.filter(p=>p.status==='accepted').length", 1, 'the policy the reviewer worded');
+  await click('.overbar .btn', 'Stop'); await goTo('G2'); await tab('Audit trail');
+  await until("document.querySelector('.work').textContent.includes('Changed by the reviewer')"); await shot('override-trail', 'The audit trail shows who changed it, why, and the old and the new value.');
+}
+async function size() {
+  await goTo('H1'); const z = "document.documentElement.style.getPropertyValue('--z')||'1'";
+  await click('.zoom [data-zoom="+"]'); await is(z, '1.1', 'larger'); await click('.zoom [data-zoom="-"]'); await is(z, '1', 'back');
+  await click('.zoom [data-zoom=fit]');
+  for (const s of await js('screens()')) {
+    await js(`go('${s}')`); if (/^R/.test(s)) await until('S.rep?.of===S.y && !busy'); await wait(30);
+    await is("(e=>Math.abs(e.getBoundingClientRect().bottom-(e.getBoundingClientRect().bottom>innerHeight*1.02?innerHeight/zoomed():innerHeight))<4)(document.querySelector('.status'))", true, `${s}: the bar at the bottom stays at the bottom`);
+    await is(`(${CUT}).length`, 0, `${s} cut names in Fit`);
+  }
+  await goTo('H1'); await shot('size-fit', 'Fit shows a screen without scrolling, as long as it can be read.');
+  await click('.zoom [data-zoom=fit]');
+  for (const n of ['+', '-']) {
+    await js(`for(let i=0;i<9;i++)setZoom('${n}')`);
+    for (const w of [900, 1100, 1280, 1440]) for (const s of ['H1', 'W1', 'F1', 'N1']) { await width(w); await wait(200); await js(`go('${s}')`); await is("[...document.querySelectorAll('.zoom button')].every(b=>b.getBoundingClientRect().right<=document.querySelector('.status').getBoundingClientRect().right+1)&&document.documentElement.scrollWidth<=innerWidth+1", true, `${s} at ${w} px, size ${n}`); }
+    await js("setZoom('0')");
+  }
+  await js("for(let i=0;i<9;i++)setZoom('+')"); await js("go('F1')"); await shot('size-large', 'Larger letters for easier reading.'); await js("setZoom('0')");
+  for (const s of await js('screens()')) { await js(`go('${s}')`); await click('.zoom [data-whole]'); await is("[...document.querySelectorAll('.rail,.top,.head')].some(e=>e.offsetParent)", false, `${s} full view`); if (s === 'M1') await shot('whole', 'Full view is on every screen: the menu goes and the work gets the window.'); await click('.zoom [data-whole]'); }
+}
+
+const PARTS = { format, templates, reviewer, size };
 try {
   await start();
   for (const [name, f] of Object.entries(PARTS)) if (!only.length || only.includes(name)) await f();

@@ -39,6 +39,7 @@ const dot = c => `<span class="dot ${c}"></span>`;
 
 /* ---------- server ---------- */
 async function api(path, body) {
+  if (body && path.startsWith('do/') && overriding() && !body.why) body = { ...body, why: overriding() };
   let r;
   try {
     r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', 'x-finstruct': '1' }, body: JSON.stringify(body) });
@@ -142,6 +143,8 @@ const empty = (title, text, buttons = '') => `<div class="grid"><div class="empt
 const isoDate = d => d ? d.split('-').reverse().join('-') : '';
 const preparer = () => S.state.user.role === 'preparer';
 const canEdit = () => preparer() && !S.y?.locked;
+/* On the screens where the reviewer may change the preparer's work with a reason. */
+const noOver = () => S.y?.locked ? 'The year is locked' : preparer() || overriding() ? '' : 'The preparer does this. You can change it with a reason';
 const noEdit = () => S.y?.locked ? 'The year is locked' : preparer() ? '' : 'Only the preparer can change this';
 /* A table that rows can be chosen in. cols: [title, width, class, only in full view] */
 function table(cols, rows, foot = '') {
@@ -221,9 +224,9 @@ function foot() {
     if (y.ledgers.length) out.push(`<span><b>${c}</b> of ${y.ledgers.length} confirmed</span>`);
     if (y.pack) out.push(`<span>Checks: <b>${y.gates.filter(g => g.ok).length}</b> of ${y.gates.length} pass</span>`);
     out.push(`<span>${y.locked ? 'Signed and locked' : 'Draft, not signed'}</span>`);
-    out.push(`<span>Next: ${esc(y.stage.next)}</span>`);
+    out.push(`<span class="next" title="${esc(y.stage.next)}">Next: ${esc(y.stage.next)}</span>`);
   }
-  return out.join('') + '<button class="ghost" data-keys>Shortcuts <span class="kbd">F1</span></button>';
+  return out.join('') + `<span class="zoom"><button data-whole aria-pressed="${!!S.whole}" title="This screen without the menu">${S.whole ? 'Close full view' : '⤢ Full view'}</button><button data-zoom="-" title="Smaller (Ctrl -)" aria-label="Smaller">−</button><output>${Math.round(zoomed() * 100)}%</output><button data-zoom="+" title="Larger (Ctrl +)" aria-label="Larger">+</button><button data-zoom="fit" aria-pressed="${!!S.fit}" title="Show each screen without scrolling where it can be read. Ctrl 0 for 100%">Fit</button></span>` + '<button class="ghost" data-keys>Shortcuts <span class="kbd">F1</span></button>';
 }
 const shutSide = '<button class="dx" data-hide aria-label="Close details">✕</button>';
 const detailsBtn = v => v.side ? `<button class="btn" data-hide aria-pressed="${S.side}">Details</button>` : '';
@@ -236,17 +239,49 @@ function draw() {
   if (!screens().includes(S.screen)) S.screen = 'F1';
   const sc = SCREENS[S.screen], keep = $$('.grid,.pagebody,.drawer').map(e => e.scrollTop), v = sc.draw();
   const tabs = v.tabs || [];
-  root.innerHTML = `<div class="app"><header class="top"><span class="mark">FinStruct</span>${st.practice ? '<span class="chip practice">Practice office</span>' : ''}<button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
+  root.innerHTML = `<div class="app${S.whole ? ' whole' : ''}"><header class="top"><span class="mark">FinStruct</span>${st.practice ? '<span class="chip practice">Practice office</span>' : ''}<button class="ws" data-act="go" data-arg="H1">${S.y ? `<b>${esc(S.y.client.name)}</b> · ${fy(S.y.year_end)}` : '<b>All clients</b>'}</button>
 <label class="search"><span>⌕</span><input data-pal placeholder="Go to screen…" readonly aria-label="Go to screen"><span class="kbd">Ctrl K</span></label><button class="tb" data-act="askbar" title="Ask a question. The answer names its source">Ask</button><span class="grow"></span>
 <span class="pill"><i${st.office.settings.ai.mode === 'off' ? ' class="off"' : ''}></i>AI · ${{ off: 'off', local: 'local model', cloud: 'cloud, masked' }[st.office.settings.ai.mode]}</span><span class="pill"><i${st.audit_ok ? '' : ' style="background:var(--open)"'}></i>Audit chain${st.audit_ok ? '' : ' broken'}</span>
 <button class="tb" data-theme-btn>${document.documentElement.dataset.theme === 'dark' ? 'Light' : 'Dark'}</button><button class="tb" data-act="who">${esc(st.user.name)} · ${st.user.role}</button></header>
 <div class="body"><nav class="rail">${rail()}</nav><main class="main"><div class="head"><span class="stamp">${S.screen}</span><div class="title"><h1>${sc.title}</h1><p>${sc.sub}</p></div><div class="sign">${signBox()}</div></div>
-<div class="cmd">${v.cmd || ''}${detailsBtn(v)}</div>
+<div class="cmd">${v.cmd || ''}${canOverride() && !overriding() ? '<button class="btn" data-over="on">Change as the reviewer</button>' : ''}${detailsBtn(v)}</div>${canOverride() && overriding() ? overBar() : ''}
 <div class="strip"${tabs.length ? '' : ' hidden'}>${tabs.map(t => `<button data-tab="${t.id}" aria-selected="${t.id === v.tab}"${t.hot && t.n ? ' class="flag"' : ''}>${esc(t.t)}${t.n === undefined ? '' : `<b>${t.n}</b>`}</button>`).join('')}</div>
 <div class="work${v.side && S.side ? '' : ' nodrawer'}">${v.body}${v.side ? `<aside class="drawer" aria-label="Details">${shutSide}${v.side}</aside>` : ''}</div></main></div><footer class="status">${foot()}</footer></div>`;
   $$('.grid,.pagebody,.drawer').forEach((e, i) => { if (S.last === S.screen + v.tab) e.scrollTop = keep[i] || 0; });
   S.last = S.screen + v.tab;
+  if (S.fit) fitNow();
   if (S.find) applyFind();
+}
+/* ---------- the size of the screen: chosen, or fitted to what stands on it ---------- */
+const SMALLEST = 0.7, LARGEST = 1.6;
+function zoomed() { return +document.documentElement.style.getPropertyValue('--z') || 1; }
+function zoomTo(z) {
+  // Below 900 px of width the screens no longer have room.
+  const room = Math.max(1, Math.floor(innerWidth / 900 * 20) / 20), v = Math.min(LARGEST, room, Math.max(SMALLEST, Math.round(z * 20) / 20));
+  document.documentElement.style.setProperty('--z', v);
+  const o = $('.zoom output'); if (o) o.textContent = Math.round(v * 100) + '%';
+}
+/* The largest size up to 100% that shows the whole screen without scrolling. A long list stays readable and scrolls. */
+function fitNow() {
+  const over = () => $$('.work .grid,.work .pagebody,.work .hw').some(e => e.scrollHeight > e.clientHeight + 2 && getComputedStyle(e).overflowY !== 'visible');
+  for (let n = 20; n >= SMALLEST * 20; n--) { zoomTo(n / 20); if (!over()) return; }
+}
+function setZoom(how) {
+  S.fit = how === 'fit' && !S.fit;
+  if (S.fit) fitNow(); else zoomTo('+-'.includes(how) ? zoomed() + (how === '+' ? 0.1 : -0.1) : 1);
+  $('[data-zoom=fit]')?.setAttribute('aria-pressed', S.fit);
+  try { localStorage.setItem('zoom', S.fit ? 'fit' : zoomed()); } catch { /* the choice lasts until the window closes */ }
+  dispatchEvent(new Event('resize'));
+}
+try { const z = localStorage.getItem('zoom'); if (z === 'fit') S.fit = true; else if (+z) zoomTo(+z); } catch { /* first use */ }
+let fitSoon;
+addEventListener('resize', ev => { if (ev.isTrusted) { clearTimeout(fitSoon); fitSoon = setTimeout(() => S.fit ? fitNow() : zoomTo(zoomed()), 120); } });
+/* The reviewer may change the preparer's workings and notes. The reason goes with every change into the audit trail. */
+function overriding() { return S.state?.user?.role === 'reviewer' && S.y && S.over?.year === S.y.id ? S.over.why : ''; }
+const canOverride = () => S.state?.user?.role === 'reviewer' && S.y?.pack && !S.y.locked && ['W2', 'N1', 'N2'].includes(S.screen);
+const overBar = () => `<div class="overbar"><b>Changing as the reviewer</b><span>${esc(S.over.why)}</span><button class="btn" data-over="off">Stop</button></div>`;
+function startOver() {
+  dialog('Change as the reviewer', `<p>This is the preparer's work. Each change is recorded in the audit trail with your name, the old and the new value, and this reason. The entry from a changed working is still drafted by the preparer and posted by you.</p><div class="form">${field('Reason', '<textarea name="why" maxlength="500" required autofocus></textarea>', true)}</div>`, 'Start', f => { if (!val(f, 'why')) throw new Error('A reason is needed'); S.over = { year: S.y.id, why: val(f, 'why') }; shut(); draw(); });
 }
 function go(r) {
   if (!SCREENS[r]) return;
@@ -365,7 +400,7 @@ function find() {
 }
 
 /* ---------- shortcuts ---------- */
-const KEYS = [['Ctrl K', 'Go to a screen: type its name or its reference, such as M1'], ['Ctrl F', 'Find a client, ledger or figure on this screen'], ['F1', 'Show these shortcuts, and the help for this screen'], ['Alt ↑  Alt ↓', 'Previous or next screen'], ['↑  ↓', 'Move through the rows'], ['Ctrl ↑  Ctrl ↓', 'First or last row'], ['Shift ↑  Shift ↓', 'Select several rows'], ['Space', 'Tick or untick the row'], ['Enter', 'Open the row'], ['F2', 'Change the head, or edit the fact'], ['Ctrl Enter', 'Press the main button on the screen'], ['Alt Enter', 'View this part on the full screen'], ['Esc', 'Go back, close a panel or cancel']];
+const KEYS = [['Ctrl K', 'Go to a screen: type its name or its reference, such as M1'], ['Ctrl F', 'Find a client, ledger or figure on this screen'], ['F1', 'Show these shortcuts, and the help for this screen'], ['Alt ↑  Alt ↓', 'Previous or next screen'], ['↑  ↓', 'Move through the rows'], ['Ctrl ↑  Ctrl ↓', 'First or last row'], ['Shift ↑  Shift ↓', 'Select several rows'], ['Space', 'Tick or untick the row'], ['Enter', 'Open the row'], ['F2', 'Change the head, or edit the fact'], ['Ctrl Enter', 'Press the main button on the screen'], ['Ctrl +  Ctrl -', 'Larger or smaller'], ['Ctrl 0', 'Back to 100%'], ['Alt Enter', 'View this part on the full screen'], ['Esc', 'Go back, close a panel or cancel']];
 const keysHelp = () => dialog('Keyboard shortcuts', `<table class="legs keys">${KEYS.map(k => `<tr><td>${k[0].split('  ').map(x => `<span class="kbd">${x}</span>`).join('')}</td><td>${k[1]}</td></tr>`).join('')}</table><p class="nt">Signing, locking and unlocking a year have no shortcut.</p><div class="acts">${btn('Help for this screen', 'helphere')}</div>`);
 const shut = () => $$('.pal,.scrim').forEach(x => x.remove());
 function palette() {
@@ -443,6 +478,9 @@ document.addEventListener('click', ev => {
   if (!on('.pal')) $$('.pal:not(.findbar)').forEach(x => x.remove());
   if (on('[data-pal]')) return palette();
   if (on('[data-keys]')) return keysHelp();
+  if ((e = on('[data-zoom]'))) return setZoom(e.dataset.zoom);
+  if (on('[data-whole]')) { S.whole = !S.whole; return draw(); }
+  if ((e = on('[data-over]'))) { if (e.dataset.over === 'on') return startOver(); S.over = null; S.wk = null; return draw(); }
   if ((e = on('[data-part]'))) return full(e.closest('.fp'), e.dataset.part);
   if ((e = on('[data-full-btn]'))) return full(e.closest('.fp'));
   if (on('[data-hide]')) { S.side = !S.side; return draw(); }
@@ -463,12 +501,13 @@ document.addEventListener('drop', ev => { ev.preventDefault(); $('.drop')?.class
 document.addEventListener('keydown', ev => {
   const k = ev.key, c = ev.ctrlKey || ev.metaKey, sc = SCREENS[S.screen];
   if (!S.state?.user) return;
-  if (k === 'Escape') { if ($('.pal,.scrim')) { shut(); if (S.find) { S.find = ''; applyFind(); } } else if ($('.fullv')) unfull(); else if (S.side) { S.side = false; draw(); } return; }
+  if (k === 'Escape') { if ($('.pal,.scrim')) { shut(); if (S.find) { S.find = ''; applyFind(); } } else if ($('.fullv')) unfull(); else if (S.whole) { S.whole = false; draw(); } else if (S.side) { S.side = false; draw(); } return; }
+  if (c && ['+', '=', '-', '0'].includes(k)) { ev.preventDefault(); return setZoom(k === '=' ? '+' : k); }
   if (k === 'F1') { ev.preventDefault(); return keysHelp(); }
   if (c && k.toLowerCase() === 'k') { ev.preventDefault(); return palette(); }
   if ($('.scrim')) return;
   if (c && k.toLowerCase() === 'f') { ev.preventDefault(); return find(); }
-  if (ev.altKey && k === 'Enter') { ev.preventDefault(); if ($('.fullv')) return unfull(); const p = $('.work .fp'); return p && full(p); }
+  if (ev.altKey && k === 'Enter') { ev.preventDefault(); if ($('.fullv')) return unfull(); const p = $('.work .fp'); if (p) return full(p); S.whole = !S.whole; return draw(); }
   if (ev.altKey && (k === 'ArrowUp' || k === 'ArrowDown')) { ev.preventDefault(); const all = screens(), i = all.indexOf(S.screen) + (k === 'ArrowDown' ? 1 : -1); return all[i] && go(all[i]); }
   if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b) { ev.preventDefault(); b.click(); } return; }
   if (ev.target.closest('input,select,textarea') && !ev.target.closest('.findbar')) return;

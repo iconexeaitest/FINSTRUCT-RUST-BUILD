@@ -26,10 +26,10 @@ function entryView(e) {
 }
 const noteKey = n => n.key === 'note.policies' ? 'Accounting policies' : n.title;
 const quotable = () => ['Corporate information', 'Accounting policies', ...S.y.pack.notes.map(n => n.title), 'Contingent liabilities and commitments'];
-const quoteWhy = () => !S.y ? 'Open a client year to quote it' : !S.y.pack ? 'Confirm the mapping first' : noEdit();
+const quoteWhy = () => !S.y ? 'Open a client year to quote it' : !S.y.pack ? 'Confirm the mapping first' : noOver();
 /* What stands beside one note: the quotes, and what the memory agent recalls. It is working paper evidence and is not printed. */
 function quotesOf(title) {
-  const mine = S.y.study.quotes.filter(q => q.note === title), before = library() ? S.y.study.recalled[title] || [] : [], off = noEdit();
+  const mine = S.y.study.quotes.filter(q => q.note === title), before = library() ? S.y.study.recalled[title] || [] : [], off = noOver();
   if (!mine.length && off) return '';
   const line = (t, sub, b) => `<div class="phl plain"><span><b>${esc(t)}</b><br><small>${esc(sub)}</small></span>${b}</div>`;
   return `<div class="quotes"><div class="nthead"><h3 class="eh">Provisions quoted</h3>${off ? '' : `<button class="tb" data-act="quote" data-arg="${esc(title)}">Quote a provision</button>`}</div>${mine.length ? '' : '<p class="nt">None yet. A quote is evidence for the reviewer. It is not printed with the note.</p>'}

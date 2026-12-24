@@ -114,6 +114,12 @@ fn write_note(c: &Connection, u: &str, y: &Year, books: &Books) -> Res<()> {
     Ok(())
 }
 
+/// What the reviewer worded needs no second look by the reviewer. The record shows who changed it and why.
+pub fn by_reviewer(c: &Connection, u: &str, y: &Year) -> Res<()> {
+    c.execute("UPDATE policies SET status='accepted',checker=?2 WHERE year=?1 AND status='draft' AND maker=?2", params![y.id, u]).map_err(dberr)?;
+    write_note(c, u, y, &y.books())
+}
+
 pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(String, String)> {
     let word = |k: &str, what: &str, max: usize| -> Res<String> {
         let t = b[k].as_str().unwrap_or("").trim().to_string();

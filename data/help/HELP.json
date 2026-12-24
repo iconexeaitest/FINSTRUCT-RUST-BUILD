@@ -9,7 +9,8 @@
    ],
    "tips": [
     "The stage of a year comes from the checks. Nobody can type a stage.",
-    "The practice office has two ready sign-ins and is for made-up figures only. Never enter a client's data there."
+    "The practice office has two ready sign-ins and is for made-up figures only. Never enter a client's data there.",
+    "The buttons at the bottom change the size on every screen. Fit shows the screen without scrolling as long as it can be read. Full view takes the menu away."
    ],
    "subjects": [
     "new client",
@@ -17,7 +18,11 @@
     "sample company",
     "practice office",
     "dashboard",
-    "open a client"
+    "open a client",
+    "zoom",
+    "larger letters",
+    "full view",
+    "fit to screen"
    ],
    "picture": "screen-H1.webp"
   },
@@ -166,7 +171,8 @@
    "tips": [
     "Do the workings for tax and deferred tax last, because other entries change the profit.",
     "A working that is out of date stops signing. Open it and work it out again.",
-    "Bills and other papers can be attached to a working."
+    "Bills and other papers can be attached to a working.",
+    "The reviewer can change the work here: choose Change as the reviewer and give a reason. The audit trail keeps the old and the new value. The preparer still drafts the entry."
    ],
    "subjects": [
     "working",
@@ -181,7 +187,9 @@
     "gratuity",
     "expected credit loss",
     "own working type",
-    "create a new working type"
+    "create a new working type",
+    "reviewer changes",
+    "override"
    ],
    "picture": "screen-W2.webp"
   },
@@ -223,7 +231,8 @@
     "A fact is never invented. It shows as missing until a person answers.",
     "A table must come to the balance in the books. If it does not, the note stays open and shows the difference.",
     "A quoted provision is evidence for the reviewer. It is not printed with the note.",
-    "For a trust, a society or an AOP, the receipts and payments account is filled here from the cash book."
+    "For a trust, a society or an AOP, the receipts and payments account is filled here from the cash book.",
+    "The reviewer can change the work here: choose Change as the reviewer and give a reason. The audit trail keeps the old and the new value."
    ],
    "subjects": [
     "note",
@@ -236,7 +245,9 @@
     "missing",
     "receipts and payments",
     "note does not tie",
-    "quote a provision"
+    "quote a provision",
+    "reviewer changes",
+    "override"
    ],
    "picture": "screen-N1.webp"
   },
@@ -249,14 +260,17 @@
    ],
    "tips": [
     "Only subjects with a balance in the books are offered.",
-    "A policy that is sent back shows the reviewer's reason."
+    "A policy that is sent back shows the reviewer's reason.",
+    "The reviewer can change the work here: choose Change as the reviewer and give a reason. The audit trail keeps the old and the new value."
    ],
    "subjects": [
     "accounting policy",
     "policies",
     "note 2",
     "significant accounting policies",
-    "revenue recognition policy"
+    "revenue recognition policy",
+    "reviewer changes",
+    "override"
    ],
    "picture": "screen-N2.webp"
   },
