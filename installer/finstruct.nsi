@@ -1,20 +1,23 @@
 ; The FinStruct installer for 64-bit Windows, for the signed-in user (no administrator needed).
-; Build: makensis -DVER=0.3.0 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
+; Version 4 stands beside version 3: its own folder, registry keys and shortcuts. Nothing of version 3 is written or removed.
+; Build: makensis -DVER=4.0.0 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
 Unicode true
 !include "x64.nsh"
 !include "MUI2.nsh"
 Name "FinStruct ${VER}"
 OutFile "${OUT}"
 RequestExecutionLevel user
-InstallDir "$LOCALAPPDATA\Programs\FinStruct"
-InstallDirRegKey HKCU "Software\FinStruct" "Program"
+!define APP "FinStruct 4.0"
+!define OWN "Software\FinStruct 4"
+InstallDir "$LOCALAPPDATA\Programs\FinStruct 4"
+InstallDirRegKey HKCU "${OWN}" "Program"
 SetCompressor /SOLID lzma
 VIProductVersion "${VER}.0"
-VIAddVersionKey "ProductName" "FinStruct"
-VIAddVersionKey "FileDescription" "FinStruct installer"
+VIAddVersionKey "ProductName" "${APP}"
+VIAddVersionKey "FileDescription" "${APP} installer"
 VIAddVersionKey "FileVersion" "${VER}"
 VIAddVersionKey "LegalCopyright" " "
-!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinStruct"
+!define KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\FinStruct 4"
 
 !define MUI_ICON "..\crates\desktop\icons\icon.ico"
 !define MUI_UNICON "..\crates\desktop\icons\icon.ico"
@@ -35,9 +38,23 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
-; The data folder of a person can be the usual one, $LOCALAPPDATA\FinStruct. The program is never put there.
+; The program is never put into a data folder, nor over version 3, wherever version 3 was installed.
+Function TakenFolder
+  StrCpy $1 "yes"
+  StrCmp $INSTDIR "$LOCALAPPDATA\FinStruct" done
+  StrCmp $INSTDIR "$LOCALAPPDATA\FinStruct 4" done
+  StrCmp $INSTDIR "$LOCALAPPDATA\Programs\FinStruct" done
+  ReadRegStr $0 HKCU "Software\FinStruct" "Program"
+  StrCmp $0 "" free
+  StrCmp $INSTDIR $0 done
+  free:
+  StrCpy $1 ""
+  done:
+FunctionEnd
+
 Function .onVerifyInstDir
-  StrCmp $INSTDIR "$LOCALAPPDATA\FinStruct" 0 +2
+  Call TakenFolder
+  StrCmp $1 "" +2
     Abort
 FunctionEnd
 
@@ -60,14 +77,21 @@ FunctionEnd
 !insertmacro NOT_RUNNING "un."
 
 Section "FinStruct"
+  ; Without its pages (/S /D=folder) the installer has not looked at the folder yet.
+  Call TakenFolder
+  StrCmp $1 "" fine
+    MessageBox MB_ICONSTOP "This folder belongs to version 3 or holds client data. Choose another one." /SD IDOK
+    SetErrorLevel 2
+    Abort
+  fine:
   Call NotRunning
   SetOutPath "$INSTDIR"
   File "/oname=FinStruct.exe" "${EXE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
-  CreateShortcut "$SMPROGRAMS\FinStruct.lnk" "$INSTDIR\FinStruct.exe"
-  CreateShortcut "$DESKTOP\FinStruct.lnk" "$INSTDIR\FinStruct.exe"
-  WriteRegStr HKCU "Software\FinStruct" "Program" "$INSTDIR"
-  WriteRegStr HKCU "${KEY}" "DisplayName" "FinStruct"
+  CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\FinStruct.exe"
+  CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\FinStruct.exe"
+  WriteRegStr HKCU "${OWN}" "Program" "$INSTDIR"
+  WriteRegStr HKCU "${KEY}" "DisplayName" "${APP}"
   WriteRegStr HKCU "${KEY}" "DisplayVersion" "${VER}"
   WriteRegStr HKCU "${KEY}" "DisplayIcon" "$INSTDIR\FinStruct.exe"
   WriteRegStr HKCU "${KEY}" "InstallLocation" "$INSTDIR"
@@ -82,8 +106,8 @@ Section "Uninstall"
   Delete "$INSTDIR\FinStruct.exe"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
-  Delete "$SMPROGRAMS\FinStruct.lnk"
-  Delete "$DESKTOP\FinStruct.lnk"
+  Delete "$SMPROGRAMS\${APP}.lnk"
+  Delete "$DESKTOP\${APP}.lnk"
   DeleteRegKey HKCU "${KEY}"
-  DeleteRegKey HKCU "Software\FinStruct"
+  DeleteRegKey HKCU "${OWN}"
 SectionEnd

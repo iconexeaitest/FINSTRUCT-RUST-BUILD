@@ -13,7 +13,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 7. The client decides the format (`own_format` in `crates/app/src/model.rs`), and for an Ind AS company the financial year does (`formats`): Division II to FY 2025-26, a choice for FY 2026-27, Ind AS 118 from FY 2027-28. Ind AS 118 pages are drafts and cannot be signed until the law check in `docs/IND_AS_118.md` is closed.
 8. Statements are vertical: particulars, note, this year, last year. A screen shows one thing at a time, and detail goes to full view. One main panel at full width; details slide over it only when opened; a name is never cut; the command bar has the main button, one more, and the rest under More. Check 900, 1,100, 1,280 and 1,440 px.
 9. The installed program opens no port and no browser. Its window hands requests to the server code in memory (`crates/app/src/window.rs`). Never add a listener, a remote page or a Tauri command to it. An official text opens in the person's own browser, only from a link in the library. The port exists only in the development server.
-10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place.
+10. A person chooses the data folder (`crates/app/src/place.rs`). A move copies, compares, then changes over; it never deletes the old file. When the folder is away, stop and ask; never make an empty database in its place. Version 4 stands beside version 3: version 3 data comes in only as a copy (`bring_copy`), and its files and its key are never written.
 11. Every ledger has one cash flow class. It follows from the head and a person may change it. The cash flow must still tie to cash.
 12. A note follows the layout that listed companies publish (`crates/engine/src/notes.rs`); the formats outside Ind AS follow the captions in `data/masters/FORMATS.json`. A cell the trial balance cannot fill is asked for. Never work a figure backwards to make a table tie. Take layouts from published annual reports, never their text.
 13. Every adjustment can have a working (`crates/engine/src/workings.rs`, `data/masters/WORKINGS.json`). A working proposes an entry; the preparer drafts it and the reviewer posts it. Tax and deferred tax come last. One that is out of date stops signing. A type made by the office needs the reviewer's approval before its first use.
@@ -36,7 +36,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 | `crates/workbook` | Linked Excel writer and its recalculation check |
 | `crates/app` | Routes, database, sign-in, guard, audit chain, data folder. Builds `finstruct`, the development server |
 | `crates/desktop` | The program for users: `FinStruct.exe`, one Tauri 2 window around `crates/app` |
-| `installer/` | NSIS script, and the check that installs, opens and removes the program on Windows |
+| `installer/` | NSIS script, the check that installs, opens and removes the program on Windows, and `publish.sh` for `installers/FinStruct-4.0/` |
 | `ui/` | Screens: plain HTML, CSS and JavaScript, one file per screen |
 | `data/` | Masters and rules as data. Each rule carries its source. `trial.json` is the test list of T1 and of the user guide |
 | `docs/`, `plan/` | Architecture, setup, law notes, build plan and tracker |

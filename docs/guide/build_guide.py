@@ -144,19 +144,19 @@ heading("1. Install, first start and sign-in", 1)
 para("**To try FinStruct, use the practice office.** Its sign-ins are ready:", keep=True)
 table([["Name", "Password", "Part"], ["Preparer", "Prepare@2026", "Prepares the work"], ["Reviewer", "Review@2026", "Checks and signs"]], [4, 5, 8])
 para("Everybody who has this guide knows these passwords. Use the practice office for the sample company and the test files only. Your **own office** has your own names and passwords, and the two never share a client.")
-numbered(["Unzip the download and open **FinStruct-0.3.0-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+numbered(["Unzip the download and open **FinStruct-4.0-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
           "Open FinStruct from the desktop or the Start menu. It opens in its own window. It uses no browser and opens no web address on your computer.",
           "Choose **Open the practice office**, then **Sign in** beside Preparer or Reviewer. To change the person, click the name at the top right and sign out."])
 picture("practice")
 para("**To set up your own office**, before you load a real client:", keep=True)
-numbered(["If you used an earlier version on this computer, your sign-ins and clients are already there. The sign-in screen shows the two names.",
+numbered(["If you used version 3 on this computer, close it and choose **Bring in a copy of version 3 data**. Your sign-ins, clients and signed years come over, and version 3 stays as it is. Skip the next steps and sign in.",
           "Enter a name and a password for the **preparer**, and another name and another password for the **reviewer**. Each password needs at least 10 characters.",
           "Under **Where the data is kept**, choose the folder for your client data. The reviewer can change it later in Settings.",
           "Choose **Save and start**, then sign in as the preparer."])
 para("Write both passwords down and keep them safe. Click your name at the top right to change your password.")
 picture("first-start")
 para("**If you forget a password**, choose **Forgot the password** on the sign-in screen and give the recovery key. The reviewer finds the key in Settings, under Office and security. Note it on the first day and keep it away from this computer: whoever has it can set a new password.")
-para("**If you have neither a password nor the recovery key**, close FinStruct, press Windows and R, open **%LOCALAPPDATA%** and rename the folder **FinStruct** to **FinStruct old**. The next start is a first start. Do not delete the folder: it holds your clients, and it opens again under its old name.")
+para("**If you have neither a password nor the recovery key**, close FinStruct, press Windows and R, open **%LOCALAPPDATA%** and rename the folder **FinStruct 4** to **FinStruct 4 old**. The next start is a first start. Do not delete the folder: it holds your clients, and it opens again under its old name.")
 
 heading("2. Who does what, and where", 1)
 table([["Person", "Can do", "Cannot do"],

@@ -1,6 +1,7 @@
 //! Zoho's client secret and refresh token. On Windows they are kept in Credential Manager under
-//! "FinStruct/<name>"; elsewhere they live in memory and are gone when the program closes.
-//! They are never written to the database, a log or the audit trail.
+//! "FinStruct4/<name>"; elsewhere they live in memory and are gone when the program closes.
+//! They are never written to the database, a log or the audit trail. Version 3 keeps its own under "FinStruct/<name>":
+//! its database key is only read, to bring in a copy of its data.
 
 #[cfg(windows)]
 mod store {
@@ -68,11 +69,28 @@ mod store {
 }
 
 pub fn put(name: &str, secret: &str) -> Result<(), String> {
-    store::put(&format!("FinStruct/{name}"), secret.trim())
+    store::put(&format!("FinStruct4/{name}"), secret.trim())
+}
+/// The database key of version 3, which is never written or deleted here.
+pub fn old_key() -> Option<String> {
+    store::get("FinStruct/database_key")
 }
 pub fn get(name: &str) -> Option<String> {
-    store::get(&format!("FinStruct/{name}"))
+    store::get(&format!("FinStruct4/{name}"))
 }
 pub fn delete(name: &str) {
-    store::delete(&format!("FinStruct/{name}"));
+    store::delete(&format!("FinStruct4/{name}"));
+}
+
+// Not on Windows, where it would write to the Credential Manager of whoever runs the tests.
+#[cfg(all(test, not(windows)))]
+mod tests {
+    #[test]
+    fn the_key_of_version_3_is_only_read() {
+        super::store::put("FinStruct/database_key", "version 3").unwrap();
+        super::put("database_key", "version 4").unwrap();
+        assert_eq!((super::get("database_key").as_deref(), super::old_key().as_deref()), (Some("version 4"), Some("version 3")));
+        super::delete("database_key");
+        assert_eq!((super::get("database_key"), super::old_key().as_deref()), (None, Some("version 3")));
+    }
 }

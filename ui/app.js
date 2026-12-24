@@ -274,7 +274,7 @@ function signIn(root) {
 <table class="ready"><thead><tr><th>Name</th><th>Password</th><th></th></tr></thead><tbody>${st.sign_ins.map(p => `<tr><td>${esc(p.name)}</td><td class="mono">${esc(p.password)}</td><td><button type="button" class="btn pri" data-enter="${esc(p.name)}">Sign in</button></td></tr>`).join('')}</tbody></table>
 <div class="msg err" hidden></div><button type="button" class="btn" data-practice="">Back to my own office</button>`
     : setup
-      ? `<h1>FinStruct</h1><div class="gate"><p>Only trying it out? The practice office has its sign-ins ready. You can set up your own office later.</p><button type="button" class="btn" data-practice="1">Open the practice office</button></div><p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>${RULE} Write both down.</p>${place}<div class="msg err" hidden></div><button class="btn pri">Save and start</button><button type="button" class="btn" data-existing>Use data already in this folder</button>`
+      ? `<h1>FinStruct</h1><div class="gate"><p>Only trying it out? The practice office has its sign-ins ready. You can set up your own office later.</p><button type="button" class="btn" data-practice="1">Open the practice office</button></div><p>Two people work on every client. One prepares, the other checks and signs. Neither can do the other's part.</p><h2>Preparer</h2><div class="form">${field('Name', input('p', '', 'required autofocus'), true)}${pass('pp', 'Password')}</div><h2>Reviewer</h2><div class="form">${field('Name', input('r', '', 'required'), true)}${pass('rp', 'Password')}</div><p>${RULE} Write both down.</p>${place}<div class="msg err" hidden></div><button class="btn pri">Save and start</button><button type="button" class="btn" data-existing>Use data already in this folder</button><button type="button" class="btn" data-bring>Bring in a copy of version 3 data</button>`
       : `<h1>FinStruct</h1><p>Sign in to your office. The people set up on this computer are ${people}.</p><div class="form">${field('Name', input('p', '', 'required autofocus autocomplete="username"'), true)}${pass('pp', 'Password')}</div><div class="msg err" hidden></div><button class="btn pri">Sign in</button><button type="button" class="btn" data-forgot>Forgot the password</button><div class="gate"><p>Only trying it out? The practice office has its sign-ins ready, for sample data only.</p><button type="button" class="btn" data-practice="1">Open the practice office</button></div>`;
   root.innerHTML = `<div class="gate-in"><form>${body}</form></div>`;
   const f = $('form', root), wrong = e => { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; };
@@ -291,6 +291,7 @@ function signIn(root) {
   on('[data-forgot]', () => forgot());
   // After a new computer or a new installation: the people and their passwords are in that data.
   on('[data-existing]', async () => { await api('open_data', { folder: val(f, 'folder') }); await refresh(); say('The data is open. Sign in with a name and password from that office'); });
+  on('[data-bring]', () => bring(val(f, 'folder')));
   f.onsubmit = ev => {
     ev.preventDefault();
     if (st.practice) return;
@@ -304,6 +305,12 @@ function signIn(root) {
     });
   };
 }
+// The copy goes into the folder that the first screen shows.
+const bring = folder => dialog('Bring in a copy of version 3 data', `<p>Close version 3 first. Its program and data stay as they are, and you can go on using it. The copy goes into <b>${esc(folder)}</b>. Work done in one version later does not reach the other.</p><div class="form">${folderField(S.state.version_3 || '', 'The data folder that version 3 shows in Settings.')}${field('Recovery key of version 3', input('key', '', 'class="mono" autocomplete="off" spellcheck="false"'), true, 'Leave it empty if you use version 3 on this computer with this Windows sign-in.')}</div><p>Names, passwords, clients and signed years come over. Enter the keys of Zoho Books and AI again, and choose the client and backup folders again.</p>`, 'Bring in the copy', async f => {
+  await api('bring_data', { from: val(f, 'folder'), key: val(f, 'key'), folder });
+  await refresh();
+  say('The copy is ready. Sign in with your name and password of version 3');
+});
 const newTwice = secretField('a', 'New password', 'autocomplete="new-password"', RULE) + secretField('b', 'New password again', 'autocomplete="new-password"');
 const forgot = () => dialog('Set a new password', `<p>This needs the recovery key of this office: 64 letters and digits, which the reviewer finds in Settings under Office and security. The clients and their work stay as they are, and the change goes into the audit trail.</p><div class="form">${field('Whose password', select('name', S.state.people.map(p => [p.name, `${p.name} (${p.role})`])), true)}${field('Recovery key', input('key', '', 'required class="mono" autocomplete="off" spellcheck="false"'), true)}${newTwice}</div>`, 'Save the new password', async f => {
   await api('reset', { name: val(f, 'name'), key: val(f, 'key'), password: twice(f, 'a', 'b') });

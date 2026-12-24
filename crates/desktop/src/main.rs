@@ -32,7 +32,7 @@ fn start() -> Result<(), String> {
     let home = place::usual();
     find_data(&home)?;
     let db = place::open(&home)?;
-    let app = App::in_window(db, home, Box::new(|| ask::folder("Where should FinStruct keep its data?")), Box::new(ask::show));
+    let app = App::in_window(db, home, Box::new(|| ask::folder("Choose the folder")), Box::new(ask::show));
 
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol(SCHEME, |ctx, ask, reply| {
@@ -49,7 +49,7 @@ fn start() -> Result<(), String> {
             #[cfg(all(windows, feature = "driven"))]
             let window = window.additional_browser_args("--disable-features=msSmartScreenProtection --remote-debugging-port=9222");
             window
-                .title("FinStruct")
+                .title("FinStruct 4.0")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)
                 .center()
@@ -72,6 +72,8 @@ fn find_data(home: &std::path::Path) -> Result<(), String> {
             Some(true) => {}
             Some(false) => {
                 if let Some(folder) = ask::folder("Where is the FinStruct data now?").filter(|f| place::holds_data(f)) {
+                    // Version 3 data would be remembered and then refused at every start.
+                    place::try_open(&folder)?;
                     place::remember(home, &folder)?;
                 }
             }

@@ -108,6 +108,19 @@ jobs:
           Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
           Start-Sleep 5
           exit $failed
+      # What version 4 added.
+      - shell: pwsh
+        if: hashFiles('tests/e2e/v4.mjs') != ''
+        env:
+          FINSTRUCT_DATA: ${{ runner.temp }}\version 4 data
+          ATTACH: "9222"
+        run: |
+          $p = Start-Process "$env:RUNNER_TEMP\driven.exe" -PassThru
+          node tests/e2e/v4.mjs window "$env:RUNNER_TEMP\pictures\version-4"
+          $failed = $LASTEXITCODE
+          Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+          Start-Sleep 5
+          exit $failed
       # A person's work in the program's own window: every format, and a change of the data folder.
       - shell: pwsh
         env:
@@ -141,7 +154,8 @@ jobs:
         run: |
           if (-not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress | Select-Object -Last 3 }
           $version = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          $setup = "$PWD\package\FinStruct-$version-setup-x64.exe"
+          # 4.0.0 is given out as 4.0.
+          $setup = "$PWD\package\FinStruct-$($version -replace '\.\d+$')-setup-x64.exe"
           & 'C:\Program Files (x86)\NSIS\makensis.exe' /V2 "/DVER=$version" "/DEXE=$env:RUNNER_TEMP\FinStruct.exe" "/DOUT=$setup" installer\finstruct.nsi
           if ($LASTEXITCODE) { exit 1 }
           installer\check.ps1 -Setup $setup
@@ -157,3 +171,20 @@ jobs:
           name: FinStruct-Windows
           path: package
           if-no-files-found: error
+  # Puts the tested installer into its folder in the repository, when the last commit of the push asks for it.
+  publish:
+    needs: [test, windows]
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[publish 4.0]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v4
+        with:
+          name: FinStruct-Windows
+          path: ${{ runner.temp }}/package
+      - run: bash installer/publish.sh "$RUNNER_TEMP/package" "$GITHUB_REF_NAME" "$GITHUB_SHA"

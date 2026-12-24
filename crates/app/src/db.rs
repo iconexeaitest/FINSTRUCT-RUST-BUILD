@@ -2,7 +2,10 @@
 use rusqlite::{params, Connection, OptionalExtension};
 use sha2::{Digest, Sha256};
 
+/// The first row says which program made the file. Version 3 has no such row; see `not_version_3`.
 const SCHEMA: &str = "
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+INSERT OR IGNORE INTO settings(key,value) VALUES('program','4');
 CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, role TEXT NOT NULL CHECK(role IN('preparer','reviewer')), secret TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS clients(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE COLLATE NOCASE, cin TEXT NOT NULL DEFAULT '', entity TEXT NOT NULL, division TEXT NOT NULL DEFAULT '', lending INTEGER NOT NULL DEFAULT 0, sample INTEGER NOT NULL DEFAULT 0, ai INTEGER NOT NULL DEFAULT 0, blanks TEXT NOT NULL DEFAULT '', changed TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS years(id INTEGER PRIMARY KEY, client INTEGER NOT NULL REFERENCES clients(id), year_end INTEGER NOT NULL, unit TEXT NOT NULL, format TEXT NOT NULL DEFAULT 'DIV2', kept TEXT, source TEXT NOT NULL DEFAULT '', tb_notes TEXT NOT NULL DEFAULT '[]', tb_problem TEXT, submitted_by TEXT, submitted_at TEXT, locked_by TEXT, locked_at TEXT, fingerprint TEXT, changed TEXT NOT NULL, UNIQUE(client, year_end));
@@ -28,7 +31,6 @@ CREATE TABLE IF NOT EXISTS branches(id INTEGER PRIMARY KEY, year INTEGER NOT NUL
 CREATE TABLE IF NOT EXISTS pairs(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), kind TEXT NOT NULL CHECK(kind IN('balance','trade')), a INTEGER NOT NULL REFERENCES branches(id) ON DELETE CASCADE, a_ledger TEXT NOT NULL, b INTEGER NOT NULL REFERENCES branches(id) ON DELETE CASCADE, b_ledger TEXT NOT NULL, reason TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS ratios(id INTEGER PRIMARY KEY, client INTEGER REFERENCES clients(id), name TEXT NOT NULL, over TEXT NOT NULL, under TEXT NOT NULL, percent INTEGER NOT NULL DEFAULT 0, by_whom TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS versions(year INTEGER NOT NULL REFERENCES years(id), what TEXT NOT NULL, no INTEGER NOT NULL, print TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(year, what, no));
-CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, year INTEGER, action TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, print TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
@@ -36,7 +38,7 @@ CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT
 
 const KEY: &str = "database_key";
 
-fn valid(key: &str) -> bool {
+pub fn valid(key: &str) -> bool {
     key.len() == 64 && key.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
@@ -45,7 +47,7 @@ pub fn key() -> Option<String> {
     crate::secrets::get(KEY).filter(|k| valid(k))
 }
 
-fn unlocks(path: &std::path::Path, key: &str) -> rusqlite::Result<Connection> {
+pub fn unlocks(path: &std::path::Path, key: &str) -> rusqlite::Result<Connection> {
     let c = Connection::open(path)?;
     c.execute_batch(&format!("PRAGMA key = \"x'{key}'\";"))?;
     // A wrong key shows only when the first page is read.
@@ -53,13 +55,28 @@ fn unlocks(path: &std::path::Path, key: &str) -> rusqlite::Result<Connection> {
     Ok(c)
 }
 
+/// Version 3 goes on working with its own data, so its file is never changed here, only copied (`place::bring_copy`).
+pub const VERSION_3: &str = "This data belongs to version 3, which still uses it. Choose Bring in a copy of version 3 data on the first screen";
+
+pub fn is_version_3(c: &Connection) -> bool {
+    let has = |sql: &str| c.prepare(sql).and_then(|mut q| q.exists([])).unwrap_or(false);
+    has("SELECT 1 FROM sqlite_master WHERE name='users'") && !has("SELECT 1 FROM settings WHERE key='program'")
+}
+
+fn not_version_3(c: Connection) -> Result<Connection, String> {
+    if is_version_3(&c) {
+        return Err(VERSION_3.into());
+    }
+    Ok(c)
+}
+
 const OPEN_ALREADY: &str = "FinStruct is already open with this data, here or on another computer. Close it there first";
 
-fn in_use(e: &rusqlite::Error) -> bool {
+pub fn in_use(e: &rusqlite::Error) -> bool {
     matches!(e.sqlite_error_code(), Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked))
 }
 
-fn is_plain(path: &std::path::Path) -> bool {
+pub fn is_plain(path: &std::path::Path) -> bool {
     use std::io::Read;
     let mut head = [0u8; 16];
     std::fs::File::open(path).and_then(|mut f| f.read_exact(&mut head)).is_ok() && &head == b"SQLite format 3\0"
@@ -73,19 +90,25 @@ pub fn open(path: &std::path::Path) -> Result<Connection, String> {
     let plain = exists && is_plain(path);
     if exists && !plain {
         match key().map(|k| unlocks(path, &k)) {
-            Some(Ok(c)) => return prepare(c),
+            Some(Ok(c)) => return prepare(not_version_3(c)?),
             Some(Err(e)) if in_use(&e) => return Err(OPEN_ALREADY.into()),
             _ => {}
         }
         let note = path.with_file_name("recovery-key.txt");
         let given = std::fs::read_to_string(&note).unwrap_or_default().trim().to_lowercase();
         if valid(&given) {
-            let c = unlocks(path, &given).map_err(|_| failed("the key in recovery-key.txt does not belong to it".into()))?;
+            let c = not_version_3(unlocks(path, &given).map_err(|_| failed("the key in recovery-key.txt does not belong to it".into()))?)?;
             crate::secrets::put(KEY, &given)?;
             let _ = std::fs::remove_file(note);
             return prepare(c);
         }
+        if crate::secrets::old_key().filter(|k| valid(k)).is_some_and(|k| unlocks(path, &k).is_ok()) {
+            return Err(VERSION_3.into());
+        }
         return Err(failed(format!("its key is not on this computer. Save the recovery key as {}, then start FinStruct again", note.display())));
+    }
+    if plain {
+        Connection::open(path).map_err(|e| failed(e.to_string())).and_then(not_version_3)?;
     }
     static MAKING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let making = MAKING.lock();

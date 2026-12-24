@@ -91,3 +91,38 @@ impl Drop for Office {
 pub fn figure(year: &Value, sheet: &str, key: &str, column: &str) -> i64 {
     year["pack"][sheet]["lines"].as_array().unwrap().iter().find(|l| l["key"] == key).unwrap()[column].as_i64().unwrap()
 }
+
+/// Answers every open fact of the sample so that last year ties too.
+pub async fn answer(o: &Office, y: i64) {
+    for a in o.year(y).await["asks"].as_array().unwrap() {
+        let v = match (a["key"].as_str().unwrap(), a["kind"].as_str().unwrap()) {
+            ("py:soce.IA_EL001.open", _) => "10,00,00,000",
+            ("py:soce.IA_EL002.open", _) => "5,00,00,000",
+            ("py:soce.IA_EL003.open", _) => "2,00,00,000",
+            ("py:soce.IA_EL006.open", _) => "2,16,00,000",
+            (_, "text") => "Nil",
+            (_, "count") => "100000",
+            _ => "0",
+        };
+        o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": v})).await.unwrap();
+    }
+    // The MSMED Act table is entered whole. The rest do not apply to this invented company.
+    let v = o.year(y).await;
+    for t in v["pack"]["notes"].as_array().unwrap().iter().flat_map(|n| n["tables"].as_array().cloned().unwrap_or_default()) {
+        if t["id"] == "msmed" {
+            let cells: serde_json::Map<String, Value> =
+                t["rows"].as_array().unwrap().iter().flat_map(|r| r["cells"].as_array().unwrap()).filter_map(|c| c["fact"].as_str()).map(|k| (k.into(), json!("0"))).collect();
+            let mut wrong = cells.clone();
+            wrong.insert("t.msmed.late.0".into(), json!("ten"));
+            assert!(o.act(&o.maker, "fact", json!({"year": y, "cells": wrong})).await.is_err(), "one bad cell saves none");
+            o.act(&o.maker, "fact", json!({"year": y, "cells": cells})).await.unwrap();
+        } else if t["needed"] != 0 {
+            o.act(&o.maker, "fact", json!({"year": y, "key": format!("skip:{}", t["id"].as_str().unwrap()), "value": "Invented company"})).await.unwrap();
+        }
+    }
+    // Last year's cash flow has to end at last year's cash.
+    let v = o.year(y).await;
+    let gap = figure(&v, "cfs", "cf.open", "cy") - figure(&v, "cfs", "cf.close", "py");
+    let text = format!("{}{}.{:02}", if gap < 0 { "-" } else { "" }, gap.abs() / 100, gap.abs() % 100);
+    o.act(&o.maker, "fact", json!({"year": y, "key": "py:cf.wc.payables", "value": text})).await.unwrap();
+}

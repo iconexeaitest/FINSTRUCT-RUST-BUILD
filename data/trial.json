@@ -5,9 +5,10 @@
   "title": "Install the program and sign in",
   "who": "Both",
   "do": [
-   "Unzip the download and open FinStruct-0.3.0-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Unzip the download and open FinStruct-4.0-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
    "Open FinStruct and choose Open the practice office. Choose Sign in beside Preparer (password Prepare@2026) or Reviewer (password Review@2026).",
    "Do the tests with invented figures there. For the tests that need your own office, sign out and choose Back to my own office.",
+   "To go on with version 3 work, close version 3 and choose Bring in a copy of version 3 data. Then sign in with your version 3 name and password.",
    "If your own office is new, enter a name and a password of 10 or more characters for the preparer and for the reviewer, choose a folder, and choose Save and start."
   ],
   "see": [

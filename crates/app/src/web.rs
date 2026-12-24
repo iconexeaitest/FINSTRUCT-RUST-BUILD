@@ -146,6 +146,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/state", get(state))
         .route("/api/setup", post(setup))
         .route("/api/open_data", post(open_data))
+        .route("/api/bring_data", post(bring_data))
         .route("/api/pick_folder", post(pick_folder))
         .route("/api/move_data", post(move_data))
         .route("/api/login", post(login))
@@ -242,6 +243,8 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
         let mut out = json!({"setup": users == 0, "version": env!("CARGO_PKG_VERSION"), "today": chrono::Local::now().format("%d-%m-%Y").to_string(), "window": app.pick.is_some(), "practice": practice});
         if users == 0 {
             out["folder"] = json!(folder_of(&c));
+            // The folder of version 3, when this computer has it.
+            out["version_3"] = json!(Some(place::chosen(&place::old_home())).filter(|f| place::holds_data(f)).map(|f| f.display().to_string()));
         }
         if practice {
             out["sign_ins"] = json!(people::PRACTICE.map(|(name, role, password)| json!({"name": name, "role": role, "password": password})));
@@ -329,6 +332,15 @@ fn new_office(app: &App) -> Result<bool, Fail> {
 /// Before the first sign-in: works with data that is already in a folder.
 async fn open_data(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
     block(move || place::use_existing(&app, b["folder"].as_str().unwrap_or("")).map(|()| Json(json!({}))).map_err(bad)).await
+}
+
+/// Before the first sign-in: brings in a copy of version 3 data, with its people, clients and signed years.
+async fn bring_data(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let text = |k: &str| b[k].as_str().unwrap_or("");
+        place::bring_copy(&app, text("from"), text("key"), text("folder")).map(|()| Json(json!({}))).map_err(bad)
+    })
+    .await
 }
 
 async fn pick_folder(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
