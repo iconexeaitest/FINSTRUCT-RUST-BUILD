@@ -1,0 +1,58 @@
+{
+  "about": "What the program watches for when a person brings in a report format of their own. Own words, each with its source. Checked on 24-12-2026.",
+  "order": {
+    "text": "The opinion stands after the responsibilities in this file. That is the layout from before SA 700 (Revised). The program puts the opinion first and its basis second",
+    "source": "SA 700 (Revised), for audits of periods beginning on or after 1 April 2018; ICAI, Implementation Guide on Reporting Standards (2018), chapter 3",
+    "url": "https://kb.icai.org/pdfs/PDFFile5b276ce6ab86c5.67356187.pdf"
+  },
+  "headings": [
+    { "words": "Other information", "is": "Information Other than" },
+    { "words": "Going concern", "is": "Material Uncertainty Related to Going Concern" },
+    { "words": "Auditor's responsibility", "is": "Auditor's Responsibilities for the Audit" },
+    { "words": "Management's responsibility", "is": "Responsibilities for the" }
+  ],
+  "superseded": [
+    {
+      "phrases": ["auditor's report) order, 2016", "auditor's report) order 2016", "auditor's report) order, 2015", "auditor's report) order, 2003", "caro 2016", "caro, 2016", "caro 2015", "caro 2003"],
+      "text": "Names an earlier Order. The Order of 2020 took its place",
+      "source": "Companies (Auditor's Report) Order, 2020, notified on 25 February 2020",
+      "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1604390"
+    },
+    {
+      "phrases": ["register maintained under section 189"],
+      "text": "Clause (iii) of the earlier Orders was limited to parties in the register under section 189. Clause 3(iii) of the Order of 2020 is not",
+      "source": "Companies (Auditor's Report) Order, 2020, clause 3(iii)",
+      "url": "https://pib.gov.in/PressReleasePage.aspx?PRID=1604390"
+    },
+    {
+      "phrases": ["rule 7 of the companies (accounts) rules"],
+      "text": "Rule 7 was the bridge until the Companies (Accounting Standards) Rules, 2021 came into force",
+      "source": "Companies (Accounting Standards) Rules, 2021, for years beginning on or after 1 April 2021",
+      "url": "https://egazette.gov.in/WriteReadData/2021/227890.pdf#page=329"
+    },
+    {
+      "phrases": ["internal financial controls over financial reporting of the company", "adequate internal financial controls system in place", "adequate internal financial controls system over financial reporting"],
+      "text": "Section 143(3)(i) now speaks of internal financial controls with reference to financial statements",
+      "source": "Companies (Amendment) Act, 2017, section 43",
+      "url": "https://ibbi.gov.in/webadmin/pdf/legalframwork/2018/Jan/181439_2018-01-04%2021:34:07.pdf"
+    },
+    {
+      "phrases": ["specified bank notes"],
+      "text": "The report on specified bank notes, clause (d) of rule 11, was taken out",
+      "source": "Companies (Audit and Auditors) Amendment Rules, 2021",
+      "url": "https://ca2013.com/wp-content/uploads/2021/03/226082.pdf"
+    },
+    {
+      "phrases": ["mgt-9", "mgt 9", "extract of the annual return", "extract of annual return"],
+      "text": "The extract in Form MGT-9 is no longer attached to the Board's report. The report gives the web address of the annual return",
+      "source": "Companies (Management and Administration) Amendment Rules, 2021, from 5 March 2021; section 92(3)",
+      "url": "https://icai.org/post/announcement-regarding-amendment-in-companies"
+    },
+    {
+      "phrases": ["ratification by members at every", "ratification by the members at every", "ratified at every annual general meeting", "ratification at every annual general meeting", "ratification of the appointment of the statutory auditors"],
+      "text": "Members no longer ratify the appointment of the auditors every year",
+      "source": "Companies (Amendment) Act, 2017, section 40, which took out the first proviso of section 139(1)",
+      "url": "https://ibbi.gov.in/webadmin/pdf/legalframwork/2018/Jan/181439_2018-01-04%2021:34:07.pdf"
+    }
+  ]
+}

@@ -9,6 +9,8 @@ function repData() {
   }
   return S.rep;
 }
+/* Waits until the reports of the year on the screen are read again. */
+const reread = async () => { for (let i = 0; i < 200 && (repData()?.of !== S.y); i++) await new Promise(f => setTimeout(f, 50)); };
 const waiting = { body: '<div class="grid"><div class="empty"><p>Reading the reports…</p></div></div>' };
 const repOf = kind => S.rep.reports.find(r => r.kind === kind);
 /* What is typed but not yet saved is kept while the person moves between groups and screens. */

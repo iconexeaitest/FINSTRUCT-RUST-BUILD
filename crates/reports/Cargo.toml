@@ -9,6 +9,7 @@ finstruct-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 zip = { version = "9", default-features = false, features = ["deflate"] }
+quick-xml = "0.42"
 krilla = { version = "0.8", default-features = false, features = ["simple-text"] }
 ttf-parser = "0.25"
 

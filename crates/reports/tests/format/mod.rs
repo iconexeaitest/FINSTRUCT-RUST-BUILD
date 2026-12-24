@@ -1,0 +1,417 @@
+use super::*;
+use finstruct_reports::doc::{own_key, Block, Doc};
+use finstruct_reports::format::{against, compare, extra_key, found_in, from_own, kept, rules, split, standards, Chosen, Fields, Spec};
+use finstruct_reports::read_docx::{read, Piece};
+use finstruct_reports::{build_with, standard};
+use std::io::Write;
+
+const OPINIONS: [&str; 5] = ["", "unmodified", "qualified", "adverse", "disclaimer"];
+
+/// Every report of every entity, with and without answers, under every opinion.
+fn all(mut f: impl FnMut(&str, &Given, &str)) {
+    for (entity, format, file) in ENTITIES {
+        let b = books(format, file);
+        let p = pack_of(&b);
+        for (name, a) in [("none", Answers::new()), ("full", full(&day)), ("listed", listed())] {
+            for o in OPINIONS {
+                let d = decision(o);
+                let g = given(&b, &p, entity, &a, (!o.is_empty()).then_some(&d));
+                for (kind, _) in KINDS {
+                    f(&format!("{entity} {file} {name} {o} {kind}"), &g, kind);
+                }
+            }
+        }
+    }
+}
+
+fn print(t: &str) -> String {
+    own_key("x", t).split_off(6)
+}
+
+/// Keys in order of the alphabet: the order serde_json keeps depends on what else is built with it.
+fn sorted(v: serde_json::Value) -> serde_json::Value {
+    match v {
+        serde_json::Value::Object(m) => {
+            let m: BTreeMap<String, serde_json::Value> = m.into_iter().map(|(k, v)| (k, sorted(v))).collect();
+            serde_json::Value::Object(m.into_iter().collect())
+        }
+        serde_json::Value::Array(a) => a.into_iter().map(sorted).collect(),
+        v => v,
+    }
+}
+
+/// The prints were taken from version 3, before formats were there.
+#[test]
+fn without_a_format_every_report_is_that_of_version_3() {
+    let mut now = BTreeMap::new();
+    all(|name, g, kind| {
+        let mut own = g.answers.clone();
+        let r = build(g, kind).unwrap();
+        // One paragraph in own words, as version 3 keeps it.
+        if let Some(t) = r.doc.blocks.iter().find_map(|b| if let Block::Para { text, .. } = b { Some(text) } else { None }) {
+            own.insert(own_key(kind, t), json!("Own words."));
+        }
+        let o = build(&Given { answers: &own, ..*g }, kind).unwrap();
+        let say = |r: &Report| format!("{}{}{}{:?}", sorted(json!(r.doc.blocks)), sorted(json!(r.doc.own)), sorted(json!(r.gaps)), r.asked);
+        now.insert(name.to_string(), print(&(say(&r) + &say(&o))));
+    });
+    let file = format!("{}/../../tests/data/reports/v3_prints.json", env!("CARGO_MANIFEST_DIR"));
+    if std::env::var("TAKE_PRINTS").is_ok() {
+        std::fs::write(&file, serde_json::to_string_pretty(&now).unwrap() + "\n").unwrap();
+    }
+    let saved: BTreeMap<String, String> = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
+    assert_eq!(saved.len(), 9 * 3 * 5 * 3);
+    for (k, v) in saved {
+        assert_eq!(now[&k], v, "{k}");
+    }
+}
+
+fn word(doc: &Doc) -> Vec<u8> {
+    docx(doc, "Report", "Test & Co <Limited>", Some("DRAFT")).unwrap()
+}
+fn pieces(doc: &Doc) -> Vec<Piece> {
+    read("report.docx", &word(doc)).unwrap().pieces
+}
+/// A Word file with this body, as another program would write it.
+fn raw(body: &str, before: &str) -> Vec<u8> {
+    let mut z = zip::ZipWriter::new(std::io::Cursor::new(Vec::new()));
+    z.start_file("word/document.xml", zip::write::SimpleFileOptions::default()).unwrap();
+    let w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    z.write_all(format!(r#"<?xml version="1.0"?>{before}<w:document xmlns:w="{w}"><w:body>{body}</w:body></w:document>"#).as_bytes()).unwrap();
+    z.finish().unwrap().into_inner()
+}
+fn lines_of(text: &str) -> Vec<Piece> {
+    text.lines().map(|l| Piece { head: l.starts_with('#'), text: l.trim_start_matches('#').into() }).collect()
+}
+fn chosen(spec: &Spec) -> Chosen {
+    Chosen { code: "own1".into(), spec: spec.clone() }
+}
+/// Changes words in every paragraph that is the program's, the way an office would.
+fn reworded(doc: &Doc) -> Doc {
+    let mut d = doc.clone();
+    for b in &mut d.blocks {
+        if let Block::Para { text, .. } | Block::Item { text, .. } = b {
+            for (a, b) in [
+                ("We have ", "We, the auditors, have "),
+                ("In our opinion", "In our considered opinion"),
+                ("The Company has", "The Company, on our enquiry, has"),
+                ("Your Directors", "The Directors of your Company"),
+            ] {
+                *text = text.replace(a, b);
+            }
+        }
+    }
+    d
+}
+
+#[test]
+fn our_own_word_file_read_back_changes_nothing() {
+    let mut seen = 0;
+    all(|name, g, kind| {
+        let doc = standard(g, kind).unwrap();
+        if doc.blocks.is_empty() {
+            return;
+        }
+        let f = Fields::of(g);
+        let s = compare(kind, pieces(&doc), &doc, &f, &f);
+        assert!(s.items.is_empty(), "{name}: {:#?}", s.items);
+        assert!(s.extras.is_empty(), "{name}: {:#?}", s.extras);
+        assert!(s.warnings.is_empty() && s.same.len() > 5, "{name}: {:?} {}", s.warnings, s.same.len());
+        seen += 1;
+    });
+    assert!(seen > 200, "{seen}");
+}
+
+/// Every paragraph of the program passes its own checks, so a stop is always about the person's words.
+#[test]
+fn the_programs_own_words_have_nothing_against_them() {
+    let mut keys = BTreeSet::new();
+    all(|name, g, kind| {
+        let (doc, f) = (standard(g, kind).unwrap(), Fields::of(g));
+        for s in standards(kind, &doc, &f).iter().filter(|s| !s.answer) {
+            let a = against(&s.split.pattern, Some(&s.split), &f);
+            assert!(a.stops.is_empty() && a.asks.is_empty(), "{name}: {:?}\n{}", a, s.split.pattern);
+            assert!(!s.split.pattern.contains("2026") && !s.split.pattern.contains("Test & Co"), "{name}: {}", s.split.pattern);
+            keys.insert(s.key.clone());
+        }
+    });
+    assert!(keys.len() > 250, "{}", keys.len());
+}
+
+#[test]
+fn last_years_name_date_and_amount_never_come_in() {
+    for (entity, format, file) in ENTITIES {
+        let (now, mut old) = (books(format, file), books(format, file));
+        old.company = "Purana Udyog Private Limited".into();
+        old.year_end = 2025;
+        let (pack, pack_old) = (pack_of(&now), pack_of(&old));
+        let a = listed();
+        let mut b: Answers = serde_json::from_str(&json!(a).to_string().replace("2026-", "2025-").replace("Words of", "Old facts of")).unwrap();
+        b.insert("agm_number".into(), json!(16));
+        b.insert("csr_spent".into(), json!(777_700_000));
+        let d = decision("unmodified");
+        let (g, h) = (given(&now, &pack, entity, &a, Some(&d)), given(&old, &pack_old, entity, &b, Some(&d)));
+        for (kind, _) in KINDS {
+            let doc = standard(&g, kind).unwrap();
+            if doc.blocks.is_empty() {
+                continue;
+            }
+            let file = pieces(&reworded(&standard(&h, kind).unwrap()));
+            // The file says whose it is and for which year. Last year's answers are in the program or are not.
+            for known in [false, true] {
+                let (names, year) = found_in(&file);
+                assert_eq!(year, Some(2025), "{entity} {kind}");
+                assert!(kind == "board" || names.iter().any(|n| n == "Purana Udyog Private Limited"), "{entity} {kind}: {names:?}");
+                let mut f = Fields::of(&g);
+                f.company = [f.company, vec!["Purana Udyog Private Limited".into()]].concat();
+                f.year_end = 2025;
+                if known {
+                    f.add_answers(&b);
+                }
+                let mut s = compare(kind, file.clone(), &doc, &f, &Fields::of(&g));
+                // The notice has none of the sentences that the test words in another way.
+                assert_eq!(kind != "notice", s.items.iter().any(|i| i.used), "{entity} {kind}: {:#?}", s.items);
+                // Whatever may be used is used, extras too.
+                for e in &mut s.extras {
+                    e.used = against(&e.words, None, &Fields::of(&g)).stops.is_empty();
+                }
+                let mut a = a.clone();
+                s.extras.iter().for_each(|e| drop(a.insert(extra_key("own1", &e.id), json!("true"))));
+                let r = build_with(&Given { answers: &a, ..g }, kind, Some(&chosen(&s))).unwrap();
+                let t = text(&r);
+                assert!(kind == "notice" || !r.doc.formed.is_empty());
+                for old in ["Purana", "2025-05-16", "16 May 2025", "9 September 2025", "77.77", "16th", "31 March 2024"] {
+                    assert!(!t.contains(old), "{entity} {kind} {known}: {old} in {}", t.lines().find(|l| l.contains(old)).unwrap());
+                }
+                if known {
+                    assert!(!t.contains("Old facts"), "{entity} {kind}: {}", t.lines().find(|l| l.contains("Old facts")).unwrap());
+                }
+            }
+        }
+    }
+}
+
+fn company() -> (Books, Pack) {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    (b, p)
+}
+
+#[test]
+fn a_not_is_never_matched_to_its_opposite() {
+    let (b, p) = company();
+    let (a, d) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&d));
+    let doc = standard(&g, "auditor").unwrap();
+    let f = Fields::of(&g);
+    let mut tried = 0;
+    for (from, to) in [
+        ("does not have any pending", "has pending"),
+        ("proper books of account as required by law have been kept", "proper books of account as required by law have not been kept"),
+        ("none of the directors is disqualified", "the directors are disqualified"),
+        ("give a true and fair view in conformity", "give, except for the matter below, a true and fair view in conformity"),
+        ("There has been no delay", "There has been a delay"),
+        ("There were no amounts which were required", "There were amounts which were required"),
+    ] {
+        let mut file = doc.clone();
+        let mut hit = false;
+        for b in &mut file.blocks {
+            if let Block::Para { text, .. } | Block::Item { text, .. } = b {
+                hit |= text.contains(from);
+                *text = text.replace(from, to);
+            }
+        }
+        if !hit {
+            continue;
+        }
+        tried += 1;
+        let s = compare("auditor", pieces(&file), &doc, &f, &f);
+        assert_eq!(s.items.len(), 1, "{to}: {:#?}", s.items);
+        assert!(!s.items[0].used, "{to}");
+        let r = build_with(&g, "auditor", Some(&chosen(&s))).unwrap();
+        assert!(text(&r).contains(from) && r.doc.formed.is_empty());
+    }
+    assert!(tried >= 4, "{tried}");
+}
+
+#[test]
+fn another_opinion_brings_the_programs_words_back() {
+    let (b, p) = company();
+    let a = full(&day);
+    let (clean, bad) = (decision("unmodified"), decision("qualified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&clean));
+    let (doc, f) = (standard(&g, "auditor").unwrap(), Fields::of(&g));
+    let s = compare("auditor", pieces(&reworded(&doc)), &doc, &f, &f);
+    let own = text(&build_with(&g, "auditor", Some(&chosen(&s))).unwrap());
+    assert!(own.contains("In our considered opinion and to the best"));
+    let q = given(&b, &p, "COMPANY", &a, Some(&bad));
+    let t = text(&build_with(&q, "auditor", Some(&chosen(&s))).unwrap());
+    assert!(t.contains("In our opinion and to the best of our information and according to the explanations given to us, except for the effects"), "{t}");
+    assert!(!t.contains("In our considered opinion and to the best of our information and according to the explanations given to us, the aforesaid"));
+    // A person's words for this year alone come before the format.
+    let r = build_with(&g, "auditor", Some(&chosen(&s))).unwrap();
+    let o = &r.doc.formed[0];
+    let mut a = a.clone();
+    a.insert(own_key("auditor", &o.standard), json!("This year only."));
+    let r2 = build_with(&Given { answers: &a, ..g }, "auditor", Some(&chosen(&s))).unwrap();
+    assert_eq!((r2.doc.own.len(), r2.doc.formed.len()), (1, r.doc.formed.len() - 1));
+    assert!(text(&r2).contains("This year only."));
+}
+
+#[test]
+fn an_extra_paragraph_waits_for_its_answer_and_stands_in_its_place() {
+    let (b, p) = company();
+    let (a, d) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&d));
+    let (doc, f) = (standard(&g, "auditor").unwrap(), Fields::of(&g));
+    let mut file = pieces(&doc);
+    let at = file.iter().position(|p| p.text.starts_with("We conducted our audit")).unwrap();
+    file.insert(at + 1, Piece { head: false, text: "Our team visited every factory of the Company during the audit.".into() });
+    let mut s = compare("auditor", file, &doc, &f, &f);
+    assert_eq!((s.items.len(), s.extras.len()), (0, 1), "{s:#?}");
+    assert!(!s.extras[0].used, "an extra is taken only by a person");
+    s.extras[0].used = true;
+    let of = |v: Option<&str>| {
+        let mut a = a.clone();
+        v.map(|v| a.insert(extra_key("own1", &s.extras[0].id), json!(v)));
+        let r = build_with(&Given { answers: &a, ..g }, "auditor", Some(&chosen(&s))).unwrap();
+        (text(&r), r.gaps.len(), r.doc)
+    };
+    // The invented answer on key audit matters leaves one question open.
+    let base = build(&g, "auditor").unwrap().gaps.len();
+    let (t, gaps, _) = of(None);
+    assert!(gaps == base + 1 && t.contains("[Not yet answered: Is this paragraph of your format true this year?"));
+    let (t, gaps, d) = of(Some("true"));
+    assert_eq!(gaps, base);
+    let l: Vec<&str> = t.lines().collect();
+    let i = l.iter().position(|l| l.starts_with("Our team visited")).unwrap();
+    assert!(l[i - 1].starts_with("We conducted our audit"), "{}", l[i - 1]);
+    assert!(matches!(&d.blocks[d.formed[0].block], Block::Para { text, .. } if text.starts_with("Our team")));
+    let (t, gaps, _) = of(Some("out"));
+    assert!(gaps == base && !t.contains("Our team visited") && t == doc.text());
+}
+
+#[test]
+fn a_figure_a_name_or_an_old_phrase_stops_a_wording() {
+    let (b, p) = company();
+    let (a, d) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&d));
+    let (doc, f) = (standard(&g, "auditor").unwrap(), Fields::of(&g));
+    let all = standards("auditor", &doc, &f);
+    let std = all.iter().find(|s| s.text.contains("Our objectives are to obtain")).unwrap();
+    let stops = |t: &str| !against(&format!("{} {t}", std.split.pattern), Some(&std.split), &f).stops.is_empty();
+    for bad in [
+        "The loss was 45 per cent.",
+        "Turnover rose to ₹ 12.40 crore.",
+        "This was so on 31 March 2024.",
+        "Refer Note 12.",
+        "Mr. B. Kumar was met.",
+        "Sunrise Traders Ltd was visited.",
+        "We counted 240 bags.",
+        "As required by the Companies (Auditor's Report) Order, 2016.",
+        "On ____ we met.",
+        "Test & Co <Limited> agreed.",
+        "See {date 3}.",
+        "The members, 25 directors in all.",
+        "FY 2023-24 was better.",
+    ] {
+        assert!(stops(bad), "{bad}");
+    }
+    for good in [
+        "See section 143(10) and sections 177 and 188 of the Act.",
+        "SA 700 (Revised) and SA 701 apply.",
+        "See Rule 11(g) of the Companies (Audit and Auditors) Rules, 2014.",
+        "The Order means the Companies (Auditor's Report) Order, 2020.",
+        "It is limited to {company} at {year end}.",
+        "Limited Liability Partnerships are not covered by paragraphs 3 and 4 of the Order.",
+    ] {
+        assert!(!stops(good), "{good}: {:?}", against(good, None, &f).stops);
+    }
+}
+
+#[test]
+fn an_older_layout_and_older_words_are_named() {
+    let (b, p) = company();
+    let (a, d) = (full(&day), decision("unmodified"));
+    let g = given(&b, &p, "COMPANY", &a, Some(&d));
+    let (doc, f) = (standard(&g, "auditor").unwrap(), Fields::of(&g));
+    // Invented words in the order that was usual before SA 700 (Revised).
+    let file = lines_of("#INDEPENDENT AUDITOR'S REPORT\nTo the Members of ABC PRIVATE LIMITED\n#Management's Responsibility for the Financial Statements\nThe Board of Directors of the Company answers for these financial statements and for the records behind them.\n#Auditor's Responsibility\nIt is for us to give an opinion on these financial statements after our audit of them.\n#Opinion\nIn our opinion and to the best of our information and according to the explanations given to us, the financial statements give the information required by the Act and give a true and fair view of the state of affairs of the Company as at 31st March, 2024 and of its profit for the year ended on that date.\n#Report on Other Legal and Regulatory Requirements\nAs required by the Companies (Auditor's Report) Order, 2016 (\"the Order\") issued by the Central Government of India in terms of section 143(11) of the Act, we give in the Annexure a statement on the matters specified in paragraphs 3 and 4 of the Order.\nFor XYZ & Co\nChartered Accountants\nPlace: Pune");
+    let (names, year) = found_in(&file);
+    assert_eq!((names, year), (vec!["ABC PRIVATE LIMITED".to_string()], Some(2024)));
+    let read = Fields { company: vec![f.company[0].clone(), "ABC PRIVATE LIMITED".into()], year_end: 2024, ..f.clone() };
+    let s = compare("auditor", file, &doc, &read, &f);
+    assert!(s.warnings[0].contains("SA 700"), "{:?}", s.warnings);
+    let old = s.items.iter().find(|i| i.words.contains("2016")).unwrap();
+    assert!(!old.used && against(&old.words, Some(&kept(&old.standard, None)), &f).old);
+    assert!(!s.items.iter().any(|i| i.words.contains("XYZ")) && !s.extras.iter().any(|e| e.words.contains("XYZ") || e.words.contains("Pune")));
+}
+
+#[test]
+fn own_words_of_last_year_become_a_format() {
+    let (b, p) = company();
+    let (mut a, d) = (full(&day), decision("unmodified"));
+    let mut old = books(Format::Div1, "formats/div1_two_years.csv");
+    old.year_end = 2025;
+    let first = given(&old, &p, "COMPANY", &a, Some(&d));
+    let t = standard(&first, "auditor")
+        .unwrap()
+        .blocks
+        .iter()
+        .find_map(|b| if let Block::Para { text, .. } = b { text.starts_with("We have audited").then(|| text.clone()) } else { None })
+        .unwrap();
+    let a_now = a.clone();
+    a.insert(own_key("auditor", &t), json!(t.replace("We have audited", "We examined and audited")));
+    let first = given(&old, &p, "COMPANY", &a, Some(&d));
+    let r = build(&first, "auditor").unwrap();
+    let s = from_own("auditor", &r.doc, &Fields::of(&first));
+    assert!(s.items.len() == 1 && s.items[0].used && s.items[0].words.contains("{year end}"), "{s:#?}");
+    let g = given(&b, &p, "COMPANY", &a_now, Some(&d));
+    let now = text(&build_with(&g, "auditor", Some(&chosen(&s))).unwrap());
+    assert!(now.contains("We examined and audited") && now.contains("as at 31 March 2026") && !now.contains("31 March 2025"));
+}
+
+#[test]
+fn a_broken_or_swollen_file_is_refused() {
+    let p = |t: &str| format!("<w:p><w:r><w:t>{t}</w:t></w:r></w:p>");
+    let ok = read("a.docx", &raw(&format!("{}<w:p><w:del><w:r><w:t>gone</w:t></w:r></w:del><w:ins><w:r><w:t>kept &amp; well</w:t></w:r></w:ins><w:r><w:instrText>PAGE</w:instrText></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r></w:p><w:tbl><w:tr><w:tc>{}</w:tc></w:tr></w:tbl>", p("One"), p("In a table")), "")).unwrap();
+    assert_eq!(ok.pieces.iter().map(|p| p.text.as_str()).collect::<Vec<_>>(), ["One", "kept & well"]);
+    assert_eq!(ok.tables, ["In a table"]);
+    let body = p("x");
+    for (name, bytes) in [
+        ("a.doc", raw(&body, "")),
+        ("a.docm", raw(&body, "")),
+        ("a.docx", b"not a zip".to_vec()),
+        ("a.docx", raw(&body, "")[..60].to_vec()),
+        ("a.docx", raw(&body, r#"<!DOCTYPE w [<!ENTITY a "aaaa">]>"#)),
+        ("a.docx", raw("<w:p><w:r><w:t>&a;</w:t></w:r></w:p>", "")),
+        ("a.docx", raw("<w:p><w:r><w:t>open", "")),
+        ("a.docx", raw("", "")),
+        ("a.docx", raw(&p(&"x".repeat(21 * 1024 * 1024)), "")),
+        ("a.docx", raw(&p("y").repeat(5001), "")),
+        ("a.docx", raw(&"<w:sdt>".repeat(400), "")),
+        ("a.docx", vec![0; 10 * 1024 * 1024 + 1]),
+    ] {
+        assert!(read(name, &bytes).is_err(), "{name} {}", bytes.len());
+    }
+}
+
+#[test]
+fn a_report_signed_in_version_3_still_opens() {
+    let d: Doc = serde_json::from_value(json!({"blocks": [{"is": "para", "text": "Signed."}], "own": []})).unwrap();
+    assert!(d.formed.is_empty());
+}
+
+#[test]
+fn every_old_phrase_has_its_source() {
+    let r = rules();
+    assert!(r.order.url.starts_with("https://") && r.superseded.len() >= 6);
+    for s in &r.superseded {
+        assert!(s.url.starts_with("https://") && !s.source.is_empty() && s.phrases.iter().all(|p| *p == p.to_lowercase()), "{}", s.text);
+    }
+    let f = Fields { company: vec!["A B Limited".into()], year_end: 2026, answers: vec![] };
+    assert_eq!(
+        split("For A B LIMITED, 31st March, 2026 and March 31, 2025, FY 2025-26, note 12, ₹ 5.20 crore, four (4) times", &f).pattern,
+        "For {company}, {year end} and {last year end}, FY {fy}, note {note 1}, {amount 1}, {count 1} times"
+    );
+}

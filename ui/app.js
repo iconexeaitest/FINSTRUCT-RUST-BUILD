@@ -196,6 +196,7 @@ function rail() {
     if (w) n.W2 = w;
     const p = (y.policies || []).filter(x => x.status === (preparer() ? 'returned' : 'draft')).length;
     if (p) n.N2 = p;
+    for (const [k, r] of [['auditor', 'R2'], ['board', 'R3'], ['notice', 'R4']]) n[r] = y.report_formats?.[preparer() ? 'returned' : 'sent']?.[k];
   }
   const todo = S.state.trial.filter(t => t.result !== 'passed').length;
   if (todo) n.T1 = todo;
