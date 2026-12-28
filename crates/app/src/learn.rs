@@ -335,7 +335,7 @@ fn at_lock(c: &Connection, u: &User, y: &Year) -> Res<()> {
         .prepare("SELECT a.key FROM answers a JOIN answers b ON b.key=a.key AND b.value=a.value AND b.year=?2 WHERE a.year=?1 AND a.key NOT LIKE 'why.%' ORDER BY a.key")
         .and_then(|mut q| q.query_map([y.id, before], |r| r.get(0))?.collect())
         .map_err(dberr)?;
-    let there: HashSet<String> = list(c)?.iter().filter(|l| l.kind == "report" && l.client == Some(client)).flat_map(|l| keys(l)).collect();
+    let there: HashSet<String> = list(c)?.iter().filter(|l| l.kind == "report" && l.client == Some(client)).flat_map(keys).collect();
     let new: Vec<String> = same.into_iter().filter(|k| !there.contains(k) && !reports::offered_anyway(k) && finstruct_reports::question(k).is_some()).collect();
     if !new.is_empty() {
         told(c, u, y.id, "report", offer(c, "report", Some(client), json!({"keys": new}), json!({"years": years}), None)?)?;
