@@ -24,16 +24,19 @@ const LEADING: f32 = 1.28;
 /// A table up to this part of a page is never cut.
 const SHORT: f32 = 0.34;
 
-/// Margins at the sides and at the bottom, in points, and the height of a line in a table.
+/// Margins at the sides and at the bottom, in points, the height of a line in a text and in a table, and the space above
+/// and below a row.
 #[derive(Clone, Copy)]
 struct Sheet {
     side: f32,
     bottom: f32,
+    line: f32,
     row: f32,
+    pad: f32,
 }
-const PDF: Sheet = Sheet { side: 56.0, bottom: 60.0, row: LEADING };
+const PDF: Sheet = Sheet { side: 56.0, bottom: 60.0, line: LEADING, row: LEADING, pad: PAD };
 /// The page of the Word file, so that its list of contents can name the pages.
-const WORD: Sheet = Sheet { side: 72.0, bottom: 72.0, row: 1.15 };
+const WORD: Sheet = Sheet { side: 72.0, bottom: 72.0, line: 1.265, row: 1.15, pad: 3.5 };
 
 const BLACK: [u8; 3] = [0, 0, 0];
 const GREY: [u8; 3] = [64, 64, 64];
@@ -111,6 +114,8 @@ impl Faces {
 
 /// Text with **bold** parts and marked gaps, cut into lines of a width.
 fn wrap(faces: &Faces, text: &str, size: f32, width: f32, bold: bool, italic: bool) -> Lines {
+    // An amount is not parted from its rupee sign.
+    let text = &text.replace("₹ ", "₹\u{a0}");
     let mut lines: Lines = vec![vec![]];
     let mut used = 0.0;
     let mut put = |text: &str, face: usize, marked: bool| {
@@ -173,7 +178,7 @@ enum Side {
 impl Paper<'_> {
     /// Space above and below the text of a row. It gives way before the letters do.
     fn pad(&self) -> f32 {
-        PAD * self.scale.powi(3)
+        self.sheet.pad * self.scale.powi(3)
     }
     fn wide(&self) -> f32 {
         self.size.0 - 2.0 * self.sheet.side
@@ -227,8 +232,8 @@ impl Paper<'_> {
             // No single line of a paragraph stands alone, at the foot of a page or at the top of the next.
             let pair = i + 2 == lines.len() || (i == 0 && lines.len() > 1);
             let all = if i == 0 && lines.len() == 3 { 3.0 } else { f32::from(1 + u8::from(pair)) };
-            self.room(all * size * LEADING);
-            self.y += size * LEADING;
+            self.room(all * size * self.sheet.line);
+            self.y += size * self.sheet.line;
             self.line(l, x, self.y - size * 0.28, width, size, side);
         }
         self.y += after;
@@ -366,10 +371,12 @@ pub(crate) fn pages(doc: &Doc) -> Result<Pages, String> {
     let faces = Faces::load()?;
     let scale = scales(doc, &faces);
     let p = laid(doc, &faces, WORD, &scale);
-    let short = |b: &Block| matches!(b, Block::Table { head, rows, widths, figures, bold } if {
-        let g = p.grid(head, rows, widths, figures, bold);
-        p.start_of(&g) >= p.tall(&g.top, g.size) + g.rows.iter().map(|r| p.tall(r, g.size)).sum::<f32>()
-    });
+    let short = |b: &Block| {
+        matches!(b, Block::Table { head, rows, widths, figures, bold } if {
+            let g = p.grid(head, rows, widths, figures, bold);
+            p.start_of(&g) >= p.tall(&g.top, g.size) + g.rows.iter().map(|r| p.tall(r, g.size)).sum::<f32>()
+        })
+    };
     let short = doc.blocks.iter().enumerate().filter(|(_, b)| short(b)).map(|(i, _)| i).collect();
     Ok(Pages { scale, short, starts: p.starts })
 }
@@ -377,9 +384,11 @@ pub(crate) fn pages(doc: &Doc) -> Result<Pages, String> {
 /// Text that opens what follows: the title of a table, or words that end in a colon.
 pub(crate) fn opens(b: &Block, next: Option<&Block>) -> bool {
     match b {
+        // The title of a policy is a line in bold.
+        Block::Para { text, .. } if text.len() > 4 && text.starts_with("**") && text.ends_with("**") && text.matches("**").count() == 2 => next.is_some(),
         Block::Para { text, style, .. } => match next {
             Some(Block::Table { .. }) => *style != Style::Plain || text.trim_end().ends_with(':'),
-            Some(Block::Item { .. } | Block::Para { .. }) => text.trim_end().ends_with(':') || *style == Style::Bold,
+            Some(Block::Item { .. } | Block::Para { .. } | Block::Heading { .. }) => text.trim_end().ends_with(':') || *style == Style::Bold,
             _ => false,
         },
         Block::Item { text, style, .. } => *style == Style::Bold || text.trim_end().ends_with(':'),
@@ -389,7 +398,7 @@ pub(crate) fn opens(b: &Block, next: Option<&Block>) -> bool {
 
 /// The least height that has to stand together from a block on, so that no heading is left alone at the foot of a page.
 fn lead(doc: &Doc, i: usize, p: &Paper) -> f32 {
-    let (faces, full, line) = (p.faces, p.wide(), BODY * p.scale * LEADING);
+    let (faces, full, line) = (p.faces, p.wide(), BODY * p.scale * p.sheet.line);
     let Some(b) = doc.blocks.get(i) else { return 0.0 };
     let next = doc.blocks.get(i + 1);
     let text = |t: &str, level: u8, strong: bool, more: f32| wrap(faces, t, BODY * p.scale, full - f32::from(level) * 31.0 - more, strong, false).len() as f32;
@@ -398,7 +407,7 @@ fn lead(doc: &Doc, i: usize, p: &Paper) -> f32 {
     let height = match b {
         Block::Heading { level, text: t } => {
             let size = if *level == 1 { HEAD } else { BODY };
-            wrap(faces, t, size, full, true, false).len() as f32 * size * LEADING + 13.0 + lead(doc, i + 1, p)
+            wrap(faces, t, size, full, true, false).len() as f32 * size * p.sheet.line + 13.0 + lead(doc, i + 1, p)
         }
         Block::Para { text: t, level, style } => match next {
             Some(Block::Sign { .. }) => text(t, *level, false, 0.0) * line + 7.0 + lead(doc, i + 1, p),
@@ -407,7 +416,11 @@ fn lead(doc: &Doc, i: usize, p: &Paper) -> f32 {
         },
         Block::Item { text: t, level, style, .. } => {
             let n = text(t, *level, *style == Style::Bold, 31.0);
-            if opens(b, next) { n * line + 6.0 + lead(doc, i + 1, p) } else { some(n) }
+            if opens(b, next) {
+                n * line + 6.0 + lead(doc, i + 1, p)
+            } else {
+                some(n)
+            }
         }
         Block::Table { head, rows, widths, figures, bold } => p.start_of(&p.grid(head, rows, widths, figures, bold)),
         Block::Sign { left, right } => 26.0 + left.len().max(right.len()) as f32 * line,
@@ -425,7 +438,7 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
         match b {
             Block::Title { text, .. } => {
                 let l = wrap(faces, text, HEAD, full, true, false);
-                p.room(HEAD * LEADING * l.len() as f32 + 60.0);
+                p.room(HEAD * p.sheet.line * l.len() as f32 + 60.0);
                 p.starts.insert(i, p.pages.len());
                 p.y += 6.0;
                 p.para(&l, side_at, full, HEAD, Side::Centre, 8.0);
@@ -455,12 +468,12 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
                 let l = wrap(faces, text, BODY, full - (x - side_at) - 31.0, bold, false);
                 p.room(lead(doc, i, p));
                 let m = wrap(faces, mark, BODY, 60.0, bold, false);
-                p.line(&m[0], x, p.y + BODY * LEADING - BODY * 0.28, 60.0, BODY, Side::Left);
+                p.line(&m[0], x, p.y + BODY * p.sheet.line - BODY * 0.28, 60.0, BODY, Side::Left);
                 p.para(&l, x + 31.0, full - (x - side_at) - 31.0, BODY, Side::Left, 6.0);
             }
             Block::Table { head, rows, widths, figures, bold } => {
                 let below = match doc.blocks.get(i + 1) {
-                    Some(Block::Sign { left, right }) => 36.0 + left.len().max(right.len()) as f32 * body * LEADING,
+                    Some(Block::Sign { left, right }) => 36.0 + left.len().max(right.len()) as f32 * body * p.sheet.line,
                     _ => 0.0,
                 };
                 p.table(&p.grid(head, rows, widths, figures, bold), figures, below);
@@ -470,7 +483,7 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
                 let half = full / 2.0 - 10.0;
                 let side = |t: &[String]| -> Lines { t.iter().flat_map(|t| wrap(faces, t, body, half, false, false)).collect() };
                 let (l, r) = (side(left), side(right));
-                let tall = l.len().max(r.len()) as f32 * body * LEADING;
+                let tall = l.len().max(r.len()) as f32 * body * p.sheet.line;
                 p.room(tall);
                 let y = p.y;
                 if left.len() == right.len() {
@@ -486,7 +499,7 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
                     return;
                 }
                 // The place and the date stand level with the last line of the signature.
-                p.y = y + (r.len().saturating_sub(l.len())) as f32 * body * LEADING;
+                p.y = y + (r.len().saturating_sub(l.len())) as f32 * body * p.sheet.line;
                 p.para(&l, side_at, half, body, Side::Left, 0.0);
                 p.y = y;
                 p.para(&r, side_at + full / 2.0 + 10.0, half, body, Side::Left, 0.0);

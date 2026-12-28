@@ -60,6 +60,7 @@ try {
     if (r === 'R4') await shot('notice-questions', 'The questions of the AGM notice.');
     await tab('Report'); await shot(name, text);
   }
+  await is("S.rep.reports[1].gaps.map(g=>g.key||g.label.slice(0,17))", ['The audit opinion'], "the Board's report waits for the opinion");
   await is("S.rep.reports.map(r=>r.gaps.length)", [1, 1, 0], 'only the opinion is open');
   await is("S.rep.reports.flatMap(r=>r.conflicts).map(c=>c.id)", [], 'the dates agree');
 

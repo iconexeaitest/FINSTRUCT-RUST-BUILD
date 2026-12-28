@@ -36,8 +36,10 @@ fn run(text: &str, bold: bool, italic: bool, marked: bool) -> String {
     if marked {
         p.push_str(r#"<w:highlight w:val="yellow"/>"#);
     }
-    let body: Vec<String> =
-        text.split('\n').map(|l| l.split('\t').map(|t| format!(r#"<w:t xml:space="preserve">{}</w:t>"#, esc(t))).collect::<Vec<_>>().join("<w:tab/>")).collect();
+    let body: Vec<String> = text
+        .split('\n')
+        .map(|l| l.split('\t').map(|t| format!(r#"<w:t xml:space="preserve">{}</w:t>"#, esc(&t.replace("₹ ", "₹\u{a0}")))).collect::<Vec<_>>().join("<w:tab/>"))
+        .collect();
     format!("<w:r><w:rPr>{p}</w:rPr>{}</w:r>", body.join("<w:br/>"))
 }
 
@@ -77,7 +79,7 @@ fn cell(width: u32, props: &str, inner: &str) -> String {
     format!(r#"<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{props}</w:tcPr>{inner}</w:tc>"#)
 }
 
-fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32, one_page: Option<f32>, short: bool) -> String {
+fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32, (one_page, short): (Option<f32>, bool)) -> String {
     let (scale, keep_all) = (one_page.unwrap_or(1.0), one_page.is_some());
     let whole: u32 = widths.iter().sum::<u32>().max(1);
     let w: Vec<u32> = widths.iter().map(|x| x * width / whole).collect();
@@ -194,7 +196,8 @@ fn contents(doc: &Doc, starts: &HashMap<usize, usize>) -> String {
                 &format!(
                     r#"<w:hyperlink w:anchor="part{i}" w:history="1">{}<w:r><w:tab/></w:r>{}</w:hyperlink>"#,
                     runs(text, false, false),
-                    field(&format!("PAGEREF part{i} \\h"), &page)
+                    // Marked to be worked out again when the file is opened.
+                    field(&format!("PAGEREF part{i} \\h"), &page).replacen(r#""begin""#, r#""begin" w:dirty="true""#, 1)
                 ),
             ));
         }
@@ -234,7 +237,9 @@ fn body(doc: &Doc) -> Result<String, String> {
                     &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
                 )
             }
-            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }, small.get(&i).copied(), pages.short.contains(&i)),
+            Block::Table { head, rows, widths, figures, bold } => {
+                table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }, (small.get(&i).copied(), pages.short.contains(&i)))
+            }
             Block::Sign { left, right } => sign(left, right, scale),
             // The part after it begins on a new page by itself, or is sent to one here.
             Block::Contents if matches!(doc.blocks.get(i + 1), Some(Block::Break)) => contents(doc, &pages.starts),

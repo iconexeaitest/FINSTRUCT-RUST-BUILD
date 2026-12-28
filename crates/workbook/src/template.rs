@@ -37,6 +37,11 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
     Ok(ws)
 }
 
+/// A long name takes a second line; it is never cut.
+fn wrapped(f: Format) -> Format {
+    f.set_text_wrap().set_align(FormatAlign::Top)
+}
+
 fn count(kind: Kind) -> usize {
     Master::of(kind).lines.iter().filter(|m| m.mappable()).count()
 }
@@ -90,8 +95,8 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     let num = base().set_num_format("#,##0.00;(#,##0.00);\"-\"");
     let input = num.clone().set_background_color("FFFAE8");
     // A figure that is there is grouped the Indian way. What is typed later follows the settings of the computer.
-    let grouped = |v: Paise| base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
-    let words = base().set_background_color("FFFAE8");
+    let grouped = |v: Paise| base().set_num_format(amount(v, Unit::Rupee, &Look::default())).set_align(FormatAlign::Top);
+    let words = base().set_background_color("FFFAE8").set_align(FormatAlign::Top);
     let last = TOP + (rows.len() + 100).max(500) as u32 - 1;
     let master = Master::of(kind);
     for r in TOP..=last {
@@ -99,7 +104,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         let cells = row.and_then(|w| master.get(&w.code)).map(|m| wtb::head_cells(master, m));
         for (c, f) in lookups(kind, r).into_iter().filter(|x| x.0 < 6) {
             let shown = cells.as_ref().map_or("", |x| x[c as usize].as_str());
-            ws.write_formula_with_format(r, c, Formula::new(f).set_result(shown), &base())?;
+            ws.write_formula_with_format(r, c, Formula::new(f).set_result(shown), &if row.is_some() { wrapped(base()) } else { base() })?;
         }
         let x = r + 1;
         let fin = row.map_or(0, |w| w.fin);
@@ -118,8 +123,8 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
             }
             continue;
         };
-        ws.write_string_with_format(r, 5, &w.sub, &words)?;
-        ws.write_string_with_format(r, 6, &w.name, &words)?;
+        ws.write_string_with_format(r, 5, &w.sub, &wrapped(words.clone()))?;
+        ws.write_string_with_format(r, 6, &w.name, &wrapped(words.clone()))?;
         for (c, v) in [(7, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book)), (11, Some(w.file_adj[0] + w.our_adj[0])), (12, Some(w.file_adj[1] + w.our_adj[1])), (14, Some(w.py))]
         {
             match v {
@@ -127,7 +132,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
                 None => ws.write_blank(r, c, &input)?,
             };
         }
-        ws.write_string_with_format(r, 15, &w.flow, &words)?;
+        ws.write_string_with_format(r, 15, &w.flow, &words.clone().set_align(FormatAlign::Left).set_indent(1))?;
     }
     dropdowns(&mut ws, kind, TOP, last)?;
     // A balance without a mapping stands out, as in the office's own tool.
@@ -215,7 +220,7 @@ impl Writer<'_> {
     pub(crate) fn trial_balance(&self, wb: &mut Workbook) -> Result<(), XlsxError> {
         let kind = self.books.format;
         let num = |v: Paise, input: bool| {
-            let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
+            let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default())).set_align(FormatAlign::Top);
             if input {
                 f.set_background_color("FFFAE8")
             } else {
@@ -233,7 +238,7 @@ impl Writer<'_> {
         for r in TB_TOP..end {
             let x = r + 1;
             for (c, f) in lookups(kind, r) {
-                ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &f), &base())?;
+                ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &f), &wrapped(base()))?;
             }
             let row = self.tb.get((r - TB_TOP) as usize);
             let ours = |sign: &str| format!("SUMIFS(EN_CY,EN_ROW,{x},EN_CY,\"{sign}0\")");
@@ -252,9 +257,9 @@ impl Writer<'_> {
                 }
                 continue;
             };
-            ws.write_string_with_format(r, 5, &w.sub, &self.st.input)?;
+            ws.write_string_with_format(r, 5, &w.sub, &wrapped(self.st.input.clone()))?;
             // Names come from client files. Written as text, so a name that starts with "=" stays a name.
-            ws.write_string_with_format(r, 6, &w.name, &base())?;
+            ws.write_string_with_format(r, 6, &w.name, &wrapped(base()))?;
             for (c, v) in [(7u16, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book))] {
                 // Closing follows from opening and transactions, as long as they lead to it.
                 if c == 10 && wtb::leads(w) && w.dr.or(w.cr).or(w.open).is_some() {
@@ -266,7 +271,7 @@ impl Writer<'_> {
                     None => ws.write_blank(r, c, &self.st.input)?,
                 };
             }
-            ws.write_string_with_format(r, 15, &w.flow, &self.st.input)?;
+            ws.write_string_with_format(r, 15, &w.flow, &self.st.input.clone().set_align(FormatAlign::Top).set_align(FormatAlign::Left).set_indent(1))?;
             for (c, v) in [(17u16, w.file_adj[0]), (18, w.file_adj[1]), (19, w.file_py)] {
                 ws.write_with_format(r, c, v as f64 / 100.0, &num(v, false))?;
             }

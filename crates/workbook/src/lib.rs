@@ -851,7 +851,8 @@ impl<'a> Writer<'a> {
     fn policies(&self) -> Result<Option<Worksheet>, XlsxError> {
         let Some(text) = self.books.facts.get("note.policies").filter(|t| t.contains("**")) else { return Ok(None) };
         let mut ws = Worksheet::new();
-        ws.set_name("Policies")?.set_column_width(0, 110)?;
+        // One column can not be split over pages: it has the width of the paper.
+        ws.set_name("Policies")?.set_column_width(0, 88)?;
         ws.write_with_format(0, 0, &self.books.company, &self.st.bold)?;
         ws.write_with_format(1, 0, "Accounting policies", &self.st.bold)?;
         ws.set_paper_size(9).set_print_fit_to_pages(1, 0).set_repeat_rows(0, 1)?.set_print_area(0, 0, text.lines().count() as u32 + 3, 0)?;
@@ -860,7 +861,7 @@ impl<'a> Writer<'a> {
             let row = i as u32 + 3;
             match l.strip_prefix("**").and_then(|l| l.strip_suffix("**")) {
                 Some(title) => ws.write_with_format(row, 0, title, &self.st.group)?,
-                None => ws.write_with_format(row, 0, l, &self.st.wrap)?.set_row_height(row, (l.chars().count() / 105 + 1) as f64 * 16.0)?,
+                None => ws.write_with_format(row, 0, l, &self.st.wrap)?.set_row_height(row, (l.chars().count() / 84 + 1) as f64 * 16.0)?,
             };
         }
         Ok(Some(ws))

@@ -328,7 +328,9 @@ fn highlights(f: &Facts, doc: &mut Doc, fy: &str, before: &str, first: bool) {
         }
         let mut r = vec![label.to_string(), f.amount(now)];
         if !first {
-            r.push(published.iter().find(|p| p.0.replace("surplus", "profit").starts_with(key)).map(|p| p.1.clone()).unwrap_or_else(|| last.map(|l| f.amount(l)).unwrap_or_default()));
+            r.push(
+                published.iter().find(|p| p.0.replace("surplus", "profit").starts_with(key)).map(|p| p.1.clone()).unwrap_or_else(|| last.map(|l| f.amount(l)).unwrap_or_default()),
+            );
         }
         out.push(r);
     }
@@ -440,7 +442,8 @@ fn csr_annexure(f: &Facts, doc: &mut Doc, fy: &str) {
         no += 1;
         doc.sub(format!("{no}. {title}"));
     };
-    let none = |k: &str| crate::decide::speaks(&f.text(k), &["committee", "member"]) == Some(false);
+    // The question itself says "none": before an answer the chairperson is asked for with the rest.
+    let none = |k: &str| Some(f.text(k)).filter(|t| !t.starts_with(GAP)).is_some_and(|t| crate::decide::speaks(&t, &["committee", "member"]) == Some(false));
     part(doc, "Outline of the CSR policy");
     doc.words(&f.text("csr_policy"), 0);
     part(doc, "Composition of the CSR committee");
@@ -538,7 +541,8 @@ fn csr_annexure(f: &Facts, doc: &mut Doc, fy: &str) {
     }
     let board = vec!["".into(), "".into(), format!("**{}**", f.text("chairman_name")), f.text("chairman_designation"), format!("DIN: {}", f.text("chairman_din"))];
     let chair = if alone { "The Board performs the functions of the CSR committee".to_string() } else { format!("**{}**", f.text("csr_chair")) };
-    let right = if alone { vec!["".into(), "".into(), chair, "".into(), "".into()] } else { vec!["".into(), "".into(), chair, "Chairperson of the CSR committee".into(), "".into()] };
+    let right =
+        if alone { vec!["".into(), "".into(), chair, "".into(), "".into()] } else { vec!["".into(), "".into(), chair, "Chairperson of the CSR committee".into(), "".into()] };
     doc.sign(board, right);
 }
 

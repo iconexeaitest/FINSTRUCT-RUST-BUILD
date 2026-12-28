@@ -97,6 +97,14 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             }
         }
     }
+    let office = f.g.answers.get("notice_signatory_designation").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+    let number = if office.contains("secretary") {
+        "Membership No."
+    } else if office.contains("director") {
+        "DIN"
+    } else {
+        "Membership No. / DIN"
+    };
     doc.sign(
         vec![format!("Place: {}", f.text("board_place")), format!("Date: {}", f.date("notice_date"))],
         vec![
@@ -106,7 +114,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             String::new(),
             format!("**{}**", f.text("notice_signatory")),
             f.text("notice_signatory_designation"),
-            format!("Membership No. / DIN: {}", f.text("notice_signatory_membership")),
+            format!("{}: {}", number, f.text("notice_signatory_membership")),
         ],
     );
 

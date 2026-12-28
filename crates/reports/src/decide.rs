@@ -179,7 +179,15 @@ pub fn decide(g: &Given) -> Vec<Decision> {
     } else {
         (None, "A one person, small or dormant company and a private start-up may leave it out")
     };
-    add("cash_flow", if g.books.format == Format::Div2 { "Statement of Cash Flows" } else { "Cash Flow Statement" }, cf, word(cf, "Needed", "May be left out"), why, "Section 2(40), Companies Act, 2013".into(), [miss(&light), small_open()].concat());
+    add(
+        "cash_flow",
+        if g.books.format == Format::Div2 { "Statement of Cash Flows" } else { "Cash Flow Statement" },
+        cf,
+        word(cf, "Needed", "May be left out"),
+        why,
+        "Section 2(40), Companies Act, 2013".into(),
+        [miss(&light), small_open()].concat(),
+    );
 
     // ---- CARO 2020
     let hard = ["is_bank_or_insurance", "is_section8", "is_opc"];
@@ -449,7 +457,7 @@ pub(crate) fn speaks(text: &str, of: &[&str]) -> Option<bool> {
         }
         // "Registration No. 12" ends a part with "no" and denies nothing.
         let end = words.len() - usize::from(words.last() == Some(&"no"));
-        let denied = words[..end].iter().any(|w| ["no", "not", "nil", "none", "never", "neither", "nor", "without", "cannot"].contains(w));
+        let denied = words[..end].iter().any(|w| ["no", "not", "nil", "none", "nothing", "never", "neither", "nor", "without", "cannot"].contains(w));
         said = Some(said == Some(true) || !denied);
     }
     said
@@ -487,7 +495,8 @@ fn across(f: &Facts, notice: bool) -> Vec<(&'static str, String)> {
             if named {
                 "The Board's report names a director who retires by rotation. The notice has no item on it".into()
             } else {
-                "The notice has no item on a director who retires by rotation. In a public company one third of those liable retire at each annual general meeting (section 152(6))".into()
+                "The notice has no item on a director who retires by rotation. In a public company one third of those liable retire at each annual general meeting (section 152(6))"
+                    .into()
             },
         );
         if result("board_full") {
@@ -617,7 +626,11 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             // Clauses (c) to (f) deal with loans that stand or were given in the year. The balance sheet answers both ways.
             for key in ["caro_iii_c", "caro_iii_d", "caro_iii_e", "caro_iii_f"] {
                 let clause = wording().caro.iter().find(|c| c.key == key).map(|c| c.cited()).unwrap_or_default();
-                add(key, caro && said(key, "negative") && fig.loans != 0, format!("Clause {clause} says that no loans were given. The balance sheet has loans of {}", rs(fig.loans)));
+                add(
+                    key,
+                    caro && said(key, "negative") && fig.loans != 0,
+                    format!("Clause {clause} says that no loans were given. The balance sheet has loans of {}", rs(fig.loans)),
+                );
                 add(
                     key,
                     caro && said(key, "affirmative") && now == 0 && last == 0 && !said("caro_iii_a", "affirmative"),
@@ -636,9 +649,23 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 format!("Clause 3(iii)(b) says that no investment was made. Investments rose from {} to {}", rs(before), rs(held)),
             );
             let covered = now != 0 || last != 0 || held != 0 || before != 0;
-            add("caro_iv", caro && said("caro_iv", "affirmative") && !covered, "Clause 3(iv) reports on loans, investments, guarantees and security. The balance sheet has none".into());
-            add("caro_iv", caro && said("caro_iv", "negative") && covered, format!("Clause 3(iv) says there were no loans or investments. The balance sheet has {}", rs((now + held).max(last + before))));
-            let limits: Paise = g.books.ledgers.iter().filter(|l| ["cash credit", "overdraft", "working capital"].iter().any(|w| l.name.to_lowercase().contains(w))).map(|l| (-l.cy).max(-l.py).max(0)).sum();
+            add(
+                "caro_iv",
+                caro && said("caro_iv", "affirmative") && !covered,
+                "Clause 3(iv) reports on loans, investments, guarantees and security. The balance sheet has none".into(),
+            );
+            add(
+                "caro_iv",
+                caro && said("caro_iv", "negative") && covered,
+                format!("Clause 3(iv) says there were no loans or investments. The balance sheet has {}", rs((now + held).max(last + before))),
+            );
+            let limits: Paise = g
+                .books
+                .ledgers
+                .iter()
+                .filter(|l| ["cash credit", "overdraft", "working capital"].iter().any(|w| l.name.to_lowercase().contains(w)))
+                .map(|l| (-l.cy).max(-l.py).max(0))
+                .sum();
             add(
                 "caro_ii_b",
                 caro && said("caro_ii_b", "negative") && limits > 5_00_00_000_00,
@@ -650,7 +677,11 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 "Clause 3(xiv)(a) says that no internal audit is required. The size of the Company or its loans reach a limit of Rule 13 (section 138)".into(),
             );
             let dealt = ["list.dealings", "list.owed"].iter().any(|k| g.books.facts.get(*k).is_some_and(|t| !t.trim().is_empty()));
-            add("caro_xiii", caro && said("caro_xiii", "negative") && dealt, "Clause 3(xiii) says there were no transactions with related parties. The note on related parties lists them".into());
+            add(
+                "caro_xiii",
+                caro && said("caro_xiii", "negative") && dealt,
+                "Clause 3(xiii) says there were no transactions with related parties. The note on related parties lists them".into(),
+            );
             for (id, text) in across(f, false) {
                 add(id, true, text);
             }
@@ -746,6 +777,7 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
         "board" => {
             let charged = heads(g, &["corporate social responsibility"])[0];
             let amount = |k: &str| g.answers.get(k).and_then(Value::as_i64);
+            let words = |k: &str| g.answers.get(k).and_then(Value::as_str).map(str::to_lowercase).unwrap_or_default();
             let applies = f.yes("csr_applicable") == Some(true);
             if let Some(why) = csr_reached(g).filter(|_| f.yes("csr_applicable") == Some(false)) {
                 add("csr_applicable", true, format!("The report says that section 135 does not apply. {why}"));
@@ -766,9 +798,21 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 full && none && traded,
                 "The report shows no foreign exchange earned or spent. The books have exchange differences or balances in foreign currency".into(),
             );
+            let owed = director_loans(g).iter().fold([0; 2], |a, l| [a[0] + l.1[0], a[1] + l.1[1]]);
+            add(
+                "director_loans",
+                owed[0] > owed[1] && speaks(&words("director_loans"), &["accept", "receiv", "nil", "none", "nothing"]) == Some(false),
+                format!("The report says that no money came from a director in the year. What the Company owes its directors rose from {} to {}", rs(owed[1]), rs(owed[0])),
+            );
+            add(
+                "chair_signs",
+                g.answers.get("board_signing").is_some_and(|v| v == "chair") && !words("chairman_designation").is_empty() && !words("chairman_designation").contains("chair"),
+                "One person signs the Board's report, and the designation is not that of the chairperson. Without a chairperson whom the Board authorised, two directors sign (section 134(6))".into(),
+            );
             add(
                 "forex_none",
-                full && !none && ["forex_earnings", "forex_outgo"].iter().any(|k| amount(k).is_some_and(|v| v != 0))
+                full && !none
+                    && ["forex_earnings", "forex_outgo"].iter().any(|k| amount(k).is_some_and(|v| v != 0))
                     && !traded
                     && !names(&["export", "import", "foreign", "forex", "overseas", "abroad", "exchange", "usd", "euro", "customs"]),
                 "The report shows foreign exchange earned or spent. No ledger and no note of the year is about a foreign currency, an import or an export".into(),
@@ -778,7 +822,12 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             add(
                 "loans_186",
                 full && ((lent == Some(true) && !covered) || (lent == Some(false) && covered)),
-                format!("The report says that there are {} loans or investments under section 186. The balance sheet {}", if covered { "no" } else { "" }, if covered { "has them" } else { "has none" }).replace("  ", " "),
+                format!(
+                    "The report says that there are {} loans or investments under section 186. The balance sheet {}",
+                    if covered { "no" } else { "" },
+                    if covered { "has them" } else { "has none" }
+                )
+                .replace("  ", " "),
             );
             // Goods or services sold abroad earn foreign exchange, unless they are paid for in rupees.
             let sold: Paise = g
@@ -797,7 +846,6 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                 full && amount("forex_earnings") == Some(0) && sold != 0,
                 format!("The report shows no foreign exchange earned. The books have export income of {}", rs(sold)),
             );
-            let words = |k: &str| g.answers.get(k).and_then(Value::as_str).map(str::to_lowercase).unwrap_or_default();
             // The annual report on CSR and the page for Form MR-3 are the program's own annexures.
             let printed = ["related_party_aoc2", "managerial_remuneration_ratio", "subsidiaries_jv", "energy_conservation", "technology_absorption"];
             add(
@@ -807,11 +855,19 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             );
             if let (true, Some(due), Some(average)) = (full && applies, amount("csr_obligation"), amount("csr_average_profit")) {
                 let two = average / 50;
-                add("must.csr_average", (due - two).abs() > 1_000_00, format!("Two per cent of the average net profit is {}. The report gives an obligation of {}", rs(two), rs(due)));
+                add(
+                    "must.csr_average",
+                    (due - two).abs() > 1_000_00,
+                    format!("Two per cent of the average net profit is {}. The report gives an obligation of {}", rs(two), rs(due)),
+                );
                 let spent = amount("csr_spent").unwrap_or(0);
                 let [admin, study] = ["csr_admin", "csr_impact_spent"].map(|k| amount(k).unwrap_or(0));
                 add("must.csr_parts", admin + study > spent, format!("Overheads and impact assessment come to {}, more than the {} spent on CSR", rs(admin + study), rs(spent)));
-                add("csr_admin", admin > spent / 20, "The administrative overheads of CSR are above five per cent of what was spent (Rule 7(1) of the Companies (CSR Policy) Rules, 2014)".into());
+                add(
+                    "csr_admin",
+                    admin > spent / 20,
+                    "The administrative overheads of CSR are above five per cent of what was spent (Rule 7(1) of the Companies (CSR Policy) Rules, 2014)".into(),
+                );
                 add(
                     "must.csr_committee",
                     two > 50_00_000_00 && speaks(&words("csr_committee"), &["committee", "member"]) == Some(false),

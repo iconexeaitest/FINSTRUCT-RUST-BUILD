@@ -707,12 +707,22 @@ fn the_reports_ask_for_what_the_law_wants_in_them() {
     a.extend([("csr_applicable".to_string(), json!(true)), ("secretarial_standards".to_string(), json!(true))]);
     let r = of(&a, "board");
     let t = text(&r);
-    for k in ["director_loans", "secretarial_standards", "mr3_report", "csr_policy", "csr_average_profit", "csr_committee"] {
+    for k in ["director_loans", "secretarial_standards", "mr3_report", "csr_policy", "csr_average_profit", "csr_committee", "csr_chair"] {
         assert!(asked(&r, k), "{k}");
     }
     assert!(t.contains("complied with the applicable Secretarial Standards") && !t.contains("except as follows"));
     assert!(t.contains("Mr K Venkatesan") && t.contains("450.00") && t.contains("Rule 2(1)(c)(viii)"));
     assert!(t.contains("Annual Report on CSR Activities for the Financial Year 2025-26") && t.contains("Secretarial Audit Report in Form MR-3"));
+    // ₹ 450 lakh against ₹ 350 lakh a year ago: something came from the director. And one person signs only as the chairperson.
+    let against = |a: &Answers, id: &str| of(a, "board").conflicts.iter().any(|c| c.id == id);
+    assert!(!against(&a, "director_loans") && !against(&a, "chair_signs"));
+    a.insert("director_loans".into(), json!("Nothing was accepted in the year."));
+    a.insert("chairman_designation".into(), json!("Director"));
+    assert!(against(&a, "director_loans") && against(&a, "chair_signs"));
+    a.insert("board_signing".into(), json!("two"));
+    assert!(!against(&a, "chair_signs"));
+    a.insert("notice_signatory_designation".into(), json!("Director"));
+    assert!(text(&of(&a, "notice")).contains("\nDIN: "));
     // The report stays open until the page for the secretarial audit report is filled.
     a.remove("mr3_report");
     assert!(of(&a, "board").gaps.iter().any(|g| g.key.as_deref() == Some("mr3_report")));

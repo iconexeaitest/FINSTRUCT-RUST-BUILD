@@ -98,7 +98,12 @@ pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     }
     let mut head = vec!["Particulars".to_string()];
     head.extend(t.cols.iter().cloned());
-    let first = if n > 5 { 20 } else { 34 };
+    // Two columns of figures leave room for whole words in the first one.
+    let first = match n {
+        1 | 2 if !(0..n).any(words) => 60,
+        0..=5 => 34,
+        _ => 20,
+    };
     let mut widths = vec![first];
     widths.extend((0..n).map(|i| if words(i) { 100 * 3 / (2 * n as u32) } else { 100 / n as u32 }.min(26)));
     Block::Table { head, rows, widths, figures: (0..n).filter(|i| !words(*i)).map(|i| i + 1).collect(), bold }
