@@ -126,8 +126,24 @@ fn cannot_join(y: &Year, group: &Year) -> Option<String> {
 
 /// The words of a name that tell it from others: "Sterling" of "Sterling Components Private Limited".
 fn marks(name: &str) -> Vec<String> {
-    const PLAIN: [&str; 16] =
-        ["private", "limited", "india", "indian", "company", "group", "holdings", "holding", "industries", "international", "services", "enterprises", "solutions", "trading", "global", "the"];
+    const PLAIN: [&str; 16] = [
+        "private",
+        "limited",
+        "india",
+        "indian",
+        "company",
+        "group",
+        "holdings",
+        "holding",
+        "industries",
+        "international",
+        "services",
+        "enterprises",
+        "solutions",
+        "trading",
+        "global",
+        "the",
+    ];
     let all: Vec<String> = name.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| w.len() > 2 && *w != "pvt" && *w != "ltd").map(Into::into).collect();
     let own: Vec<String> = all.iter().filter(|w| !PLAIN.contains(&w.as_str())).cloned().collect();
     let own = if own.is_empty() { all } else { own };
@@ -141,7 +157,17 @@ fn names(ledger: &str, entity: &str) -> bool {
 /// Accounts that look like two sides of the same thing and are not paired yet.
 fn offers(s: &Stand) -> Vec<Value> {
     let used = |part: i64, l: &str| s.pairs.iter().any(|p| (p.a == part && p.a_ledger == l) || (p.b == part && p.b_ledger == l));
-    let kind = |code: &str| Master::find(code).map_or("", |m| if m.is_fund() { "fund" } else if m.statement == "BS" { "BS" } else { "PL" });
+    let kind = |code: &str| {
+        Master::find(code).map_or("", |m| {
+            if m.is_fund() {
+                "fund"
+            } else if m.statement == "BS" {
+                "BS"
+            } else {
+                "PL"
+            }
+        })
+    };
     let held = |c: &engine::Cell| s.members.iter().any(|m| m.part.invest.contains(&c.name));
     let cells: Vec<&engine::Cell> = s.outcome.cells.iter().filter(|c| c.inr != [0, 0] && !held(c) && !used(s.members[c.part].part.id, &c.name)).collect();
     let mut out: Vec<(Paise, usize, usize, &str)> = Vec::new();
@@ -272,7 +298,9 @@ pub fn open(c: &Connection, y: &Year) -> Res<Option<String>> {
 pub fn view(c: &Connection, y: &Year) -> Res<Value> {
     let Some(s) = &y.group else {
         let of: Option<(i64, String)> = c
-            .query_row("SELECT y.id,g.name FROM clients g JOIN years y ON y.client=g.id WHERE g.group_of=?1 AND y.year_end=?2", params![y.client.id, y.year_end], |r| Ok((r.get(0)?, r.get(1)?)))
+            .query_row("SELECT y.id,g.name FROM clients g JOIN years y ON y.client=g.id WHERE g.group_of=?1 AND y.year_end=?2", params![y.client.id, y.year_end], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })
             .optional()
             .map_err(dberr)?;
         return Ok(json!({"is": false, "may": y.kind().is_company() && y.client.pack.is_empty(), "of": of}));
@@ -284,11 +312,24 @@ pub fn view(c: &Connection, y: &Year) -> Res<Value> {
         p["ledgers"] = json!(m.part.rows.iter().map(|r| json!([r.name, r.code, r.cy, r.py])).collect::<Vec<_>>());
         p["at_count"] = json!(m.part.at.len());
         // Its ledgers, to choose from: investments of the parent, equity on the day of joining, and what holds a profit.
-        p["names"] = json!(m.part.rows.iter().map(|r| {
-            let l = Master::find(&r.code);
-            let kind = if l.is_some_and(|l| l.is_fund()) { "fund" } else if l.is_some_and(|l| l.heading.to_lowercase().contains("investments")) { "invest" } else if l.is_some_and(|l| l.statement == "BS") { "bs" } else { "pl" };
-            json!([r.name, r.cy, kind, r.py])
-        }).collect::<Vec<_>>());
+        p["names"] = json!(m
+            .part
+            .rows
+            .iter()
+            .map(|r| {
+                let l = Master::find(&r.code);
+                let kind = if l.is_some_and(|l| l.is_fund()) {
+                    "fund"
+                } else if l.is_some_and(|l| l.heading.to_lowercase().contains("investments")) {
+                    "invest"
+                } else if l.is_some_and(|l| l.statement == "BS") {
+                    "bs"
+                } else {
+                    "pl"
+                };
+                json!([r.name, r.cy, kind, r.py])
+            })
+            .collect::<Vec<_>>());
         if let Some(o) = p.as_object_mut() {
             o.remove("rows");
             o.remove("at");
@@ -358,7 +399,8 @@ fn worksheet(y: &Year, s: &Stand, at: usize) -> Vec<Value> {
         put(&l.name, &l.code, n + 1, [l.cy, l.py][at]);
     }
     rows.retain(|r| r.2.iter().any(|v| *v != 0));
-    let place = |c: &str| master.lines.iter().position(|m| m.code == c).map_or((9, 0), |i| (["BS", "PL", "OCI"].iter().position(|s| *s == master.lines[i].statement).unwrap_or(8), i));
+    let place =
+        |c: &str| master.lines.iter().position(|m| m.code == c).map_or((9, 0), |i| (["BS", "PL", "OCI"].iter().position(|s| *s == master.lines[i].statement).unwrap_or(8), i));
     rows.sort_by_key(|r| place(&r.1));
     rows.into_iter().map(|(name, code, v)| json!({"name": name, "head": master.get(&code).map(model::head), "code": code, "cells": v})).collect()
 }
@@ -515,7 +557,8 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             }
             save(c, u, id, &p)?;
             let (was, now) = (json!(Part { rows: vec![], at: vec![], ..m.part.clone() }), json!(Part { rows: vec![], at: vec![], ..p.clone() }));
-            let changed: Vec<String> = now.as_object().into_iter().flatten().filter(|(k, v)| was[k.as_str()] != **v).map(|(k, v)| format!("{k} {} to {v}", was[k.as_str()])).collect();
+            let changed: Vec<String> =
+                now.as_object().into_iter().flatten().filter(|(k, v)| was[k.as_str()] != **v).map(|(k, v)| format!("{k} {} to {v}", was[k.as_str()])).collect();
             done("Entity of the group", format!("{}: {}", p.name, if changed.is_empty() { "no change".into() } else { changed.join(", ") }))
         }
         "group_part_drop" => {
@@ -551,12 +594,22 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                     }
                     // A ledger may stand in several pairs only when each pair says how much of it is meant.
                     let clash = |of: i64, l: &str, part: bool| {
-                        s.pairs.iter().filter(|q| q.id != id).any(|q| (q.a == of && q.a_ledger == l && !(part && q.a_part.is_some())) || (q.b == of && q.b_ledger == l && !(part && q.b_part.is_some())))
+                        s.pairs
+                            .iter()
+                            .filter(|q| q.id != id)
+                            .any(|q| (q.a == of && q.a_ledger == l && !(part && q.a_part.is_some())) || (q.b == of && q.b_ledger == l && !(part && q.b_part.is_some())))
                     };
                     if clash(p.a, &p.a_ledger, p.a_part.is_some()) || clash(p.b, &p.b_ledger, p.b_part.is_some()) {
                         return Err("One of these ledgers is already in a pair. Give the amount that is with the other entity in each".into());
                     }
-                    let says = format!("\"{}\" of {} with \"{}\" of {}{}", p.a_ledger, a.part.name, p.b_ledger, x.part.name, if p.reason.trim().is_empty() { String::new() } else { format!(". Difference: {}", p.reason) });
+                    let says = format!(
+                        "\"{}\" of {} with \"{}\" of {}{}",
+                        p.a_ledger,
+                        a.part.name,
+                        p.b_ledger,
+                        x.part.name,
+                        if p.reason.trim().is_empty() { String::new() } else { format!(". Difference: {}", p.reason) }
+                    );
                     (json!(p), says)
                 }
                 "gain" => {
@@ -594,11 +647,20 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 c.execute("DELETE FROM group_items WHERE year=?1 AND kind='answers'", [y.id]).map_err(dberr)?;
             }
             if id > 0 && kind != "answers" {
-                c.execute("UPDATE group_items SET data=?3,by_whom=?4,at=?5 WHERE id=?1 AND year=?2 AND kind=?6", params![id, y.id, text.to_string(), u, now(), kind]).map_err(dberr)?;
+                c.execute("UPDATE group_items SET data=?3,by_whom=?4,at=?5 WHERE id=?1 AND year=?2 AND kind=?6", params![id, y.id, text.to_string(), u, now(), kind])
+                    .map_err(dberr)?;
             } else {
                 c.execute("INSERT INTO group_items(year,kind,data,by_whom,at) VALUES(?1,?2,?3,?4,?5)", params![y.id, kind, text.to_string(), u, now()]).map_err(dberr)?;
             }
-            done(match kind.as_str() { "pair" => "Accounts within the group paired", "gain" => "Profit within the group", "out" => "Entity left out of the group", _ => "Answer about the group" }, says)
+            done(
+                match kind.as_str() {
+                    "pair" => "Accounts within the group paired",
+                    "gain" => "Profit within the group",
+                    "out" => "Entity left out of the group",
+                    _ => "Answer about the group",
+                },
+                says,
+            )
         }
         "group_item_drop" => {
             c.execute("DELETE FROM group_items WHERE id=?1 AND year=?2", [id, y.id]).map_err(dberr)?;
@@ -631,7 +693,11 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 .map_err(dberr)?;
             }
             let drafted = if s.outcome.needs.is_empty() { draft(c, u, y.id)? } else { 0 };
-            Ok(("Entities added up".into(), format!("{source}. {} ledgers, {drafted} entries drafted", t.rows.len()), json!({"ledgers": t.rows.len(), "drafted": drafted, "needs": s.outcome.needs.len()})))
+            Ok((
+                "Entities added up".into(),
+                format!("{source}. {} ledgers, {drafted} entries drafted", t.rows.len()),
+                json!({"ledgers": t.rows.len(), "drafted": drafted, "needs": s.outcome.needs.len()}),
+            ))
         }
         "group_draft" => {
             if let Some(n) = s.outcome.needs.first() {
@@ -662,7 +728,8 @@ fn draft(c: &Connection, u: &str, id: i64) -> Res<usize> {
     let mut n = 0;
     for x in steps(&y, s).into_iter().filter(|x| !x.rest.is_empty()) {
         // A draft that no longer fits gives way. A posted entry stays, and the change to it is drafted.
-        c.execute("UPDATE entries SET status='rejected',checker=?3,reason='Replaced by a newer draft' WHERE year=?1 AND step=?2 AND status='draft'", params![id, x.key, u]).map_err(dberr)?;
+        c.execute("UPDATE entries SET status='rejected',checker=?3,reason='Replaced by a newer draft' WHERE year=?1 AND step=?2 AND status='draft'", params![id, x.key, u])
+            .map_err(dberr)?;
         let y = load(c, id)?;
         let Some(s) = &y.group else { continue };
         let Some(now) = steps(&y, s).into_iter().find(|z| z.key == x.key).filter(|z| !z.rest.is_empty()) else { continue };
@@ -704,7 +771,8 @@ pub fn pack(c: &Connection, y: &Year, b: &Value) -> Res<(i64, String)> {
     c.execute("INSERT INTO clients(name,entity,division,changed,print_ratios,pack) VALUES(?1,'COMPANY',?2,?3,'no',?4)", params![name, s.division, now(), currency])
         .map_err(|e| if e.to_string().contains("UNIQUE") { "There is already a client with this name".into() } else { dberr(e) })?;
     let client = c.last_insert_rowid();
-    c.execute("INSERT INTO years(client,year_end,unit,format,changed) VALUES(?1,?2,?3,?4,?5)", params![client, y.year_end, model::unit_name(y.unit), y.format, now()]).map_err(dberr)?;
+    c.execute("INSERT INTO years(client,year_end,unit,format,changed) VALUES(?1,?2,?3,?4,?5)", params![client, y.year_end, model::unit_name(y.unit), y.format, now()])
+        .map_err(dberr)?;
     let id = c.last_insert_rowid();
     let own = model::clients(c)?.into_iter().find(|x| x.id == client).ok_or("This client does not exist")?;
     files::make(c, &own, Some(y.year_end))?;
@@ -744,11 +812,8 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
             Some(x) => c.query_row("SELECT id FROM years WHERE client=?1 AND year_end=?2", params![x, from.year_end + 1], |r| r.get(0)).optional().map_err(dberr)?,
             None => None,
         };
-        c.execute(
-            "INSERT INTO group_parts(year,of_client,of_year,data,by_whom,at) VALUES(?1,?2,?3,?4,?5,?6)",
-            params![to, m.client, next, json!(p).to_string(), u, now()],
-        )
-        .map_err(dberr)?;
+        c.execute("INSERT INTO group_parts(year,of_client,of_year,data,by_whom,at) VALUES(?1,?2,?3,?4,?5,?6)", params![to, m.client, next, json!(p).to_string(), u, now()])
+            .map_err(dberr)?;
         ids.insert(old.id, c.last_insert_rowid());
     }
     let put = |kind: &str, v: Value| {

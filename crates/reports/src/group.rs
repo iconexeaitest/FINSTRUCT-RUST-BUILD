@@ -10,7 +10,10 @@ fn count(l: &[&Shown]) -> String {
         1 => Some(format!("one {one}")),
         n => Some(format!("{n} {many}")),
     };
-    and(&[n(Relation::Subsidiary, "subsidiary", "subsidiaries"), n(Relation::Associate, "associate", "associates"), n(Relation::Joint, "joint venture", "joint ventures")].into_iter().flatten().collect::<Vec<_>>())
+    and(&[n(Relation::Subsidiary, "subsidiary", "subsidiaries"), n(Relation::Associate, "associate", "associates"), n(Relation::Joint, "joint venture", "joint ventures")]
+        .into_iter()
+        .flatten()
+        .collect::<Vec<_>>())
 }
 fn names(l: &[&Shown]) -> String {
     and(&l.iter().map(|s| s.name.clone()).collect::<Vec<_>>())
@@ -98,7 +101,19 @@ pub(crate) fn caro(f: &Facts, g: &Printed, doc: &mut Doc, close: &str) {
     };
     doc.blocks.push(Block::Table {
         head: ["No.", "Name", "CIN", "Relation", "Clause and remark"].map(String::from).to_vec(),
-        rows: with.iter().enumerate().map(|(i, p)| vec![(i + 1).to_string(), p.name.clone(), if p.cin.is_empty() { f.gap(format!("CIN of {} (C4, Entities)", p.name)) } else { p.cin.clone() }, kind(p).into(), p.caro.clone()]).collect(),
+        rows: with
+            .iter()
+            .enumerate()
+            .map(|(i, p)| {
+                vec![
+                    (i + 1).to_string(),
+                    p.name.clone(),
+                    if p.cin.is_empty() { f.gap(format!("CIN of {} (C4, Entities)", p.name)) } else { p.cin.clone() },
+                    kind(p).into(),
+                    p.caro.clone(),
+                ]
+            })
+            .collect(),
         widths: vec![1, 5, 5, 3, 7],
         figures: vec![],
         bold: vec![],
@@ -142,7 +157,13 @@ pub(crate) fn board(f: &Facts, g: &Printed) -> String {
         l.push(if p.by_equity() {
             format!("{} ({kind}, {}%): the Group's share of its {word} for the year was {}.", p.name, p.share, f.money(v))
         } else {
-            format!("{} ({kind}, {}%): total income of {} and a {word} after tax of {} for the year, before consolidation adjustments.", p.name, p.share, f.money(p.size[1]), f.money(v))
+            format!(
+                "{} ({kind}, {}%): total income of {} and a {word} after tax of {} for the year, before consolidation adjustments.",
+                p.name,
+                p.share,
+                f.money(p.size[1]),
+                f.money(v)
+            )
         });
     }
     l.extend(g.left_out.iter().map(|(name, why)| format!("{name} is not consolidated: {why}")));

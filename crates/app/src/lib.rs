@@ -1,14 +1,14 @@
 //! FinStruct behind its screens: the database, the rules on who may do what, and the routes.
 pub mod actions;
-mod aoc1;
 pub mod ai;
+mod aoc1;
 pub mod assist;
 pub mod branches;
-pub mod group;
 pub mod db;
 pub mod erase;
 pub mod files;
 pub mod formats;
+pub mod group;
 pub mod intake;
 pub mod model;
 pub mod out;

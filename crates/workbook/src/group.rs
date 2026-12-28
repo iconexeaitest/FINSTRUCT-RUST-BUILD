@@ -29,11 +29,22 @@ pub fn worksheet(company: &str, year_end: i32, parts: &[Part], o: &Outcome, rows
     let mut want = Vec::new();
     let raw = write(company, year_end, parts, o, rows, entries, &Results::new(), &mut want).map_err(fail)?;
     let calc = formualizer::workbook::recalculate_xlsx_bytes(&raw, Default::default()).map_err(|e| format!("The worksheet could not be recalculated: {e:?}"))?;
-    let mut book: calamine::Xlsx<_> = calamine::open_workbook_from_rs(std::io::Cursor::new(calc.bytes)).map_err(|e| format!("The recalculated worksheet could not be read: {e}"))?;
+    let mut book: calamine::Xlsx<_> =
+        calamine::open_workbook_from_rs(std::io::Cursor::new(calc.bytes)).map_err(|e| format!("The recalculated worksheet could not be read: {e}"))?;
     let mut results = Results::new();
     let mut differences = Vec::new();
     for (sheet, row, col, v) in &want {
-        let got = book.worksheet_range(sheet).ok().and_then(|r| r.get_value((*row, u32::from(*col))).and_then(|d| if let Data::Float(f) = d { Some(*f) } else if let Data::Int(i) = d { Some(*i as f64) } else { None }));
+        let got = book.worksheet_range(sheet).ok().and_then(|r| {
+            r.get_value((*row, u32::from(*col))).and_then(|d| {
+                if let Data::Float(f) = d {
+                    Some(*f)
+                } else if let Data::Int(i) = d {
+                    Some(*i as f64)
+                } else {
+                    None
+                }
+            })
+        });
         match got {
             Some(g) if (g * 100.0 - *v as f64).abs() < 0.51 => {
                 results.insert((sheet.clone(), *row, *col), g.to_string());
@@ -98,8 +109,20 @@ fn write(company: &str, year_end: i32, parts: &[Part], o: &Outcome, rows: &[Grou
         ws.write_with_format(r, 7, &x.source, &plain)?;
     }
 
-    let head = [s(&["Ledger of the entity", "Entity", "Column", "Line", "Rate"]), fy.iter().map(|d| format!("{d}, own currency")).collect(), fy.iter().map(|d| format!("{d}, ₹")).collect()].concat();
-    let ws = sheet(&mut wb, "Entities", "Each ledger of each entity, its rate, and the line of the group it goes to. Debits are positive", company, &head, &[44.0, 34.0, 10.0, 8.0, 12.0, 20.0])?;
+    let head = [
+        s(&["Ledger of the entity", "Entity", "Column", "Line", "Rate"]),
+        fy.iter().map(|d| format!("{d}, own currency")).collect(),
+        fy.iter().map(|d| format!("{d}, ₹")).collect(),
+    ]
+    .concat();
+    let ws = sheet(
+        &mut wb,
+        "Entities",
+        "Each ledger of each entity, its rate, and the line of the group it goes to. Debits are positive",
+        company,
+        &head,
+        &[44.0, 34.0, 10.0, 8.0, 12.0, 20.0],
+    )?;
     let mut last = 4;
     for c in &o.cells {
         let Some(at) = own.iter().position(|i| *i == c.part) else { continue };

@@ -146,7 +146,12 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     let second = second_calculation(b);
     let mine = |y: usize| {
         let g = |k: &str| if y == 0 { p.cy(k) } else { p.py(k).unwrap_or(0) };
-        [g("bs.assets"), g("bs.el"), g(if p.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" }), g(if p.values.contains_key("oci.owners") { "oci.owners" } else { "oci.total" })]
+        [
+            g("bs.assets"),
+            g("bs.el"),
+            g(if p.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" }),
+            g(if p.values.contains_key("oci.owners") { "oci.owners" } else { "oci.total" }),
+        ]
     };
     let ok = second[0] == mine(0) && second[1] == mine(1);
     v.push(check(

@@ -318,24 +318,25 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
             })
         },
     )?;
-    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason,kind,working,reverses,reverse_next,asked,step FROM entries WHERE year=?1 ORDER BY no", id, |r| {
-        Ok(EntryRow {
-            id: r.get(0)?,
-            no: r.get(1)?,
-            narration: r.get(2)?,
-            lines: parsed(r, 3)?,
-            status: r.get(4)?,
-            maker: r.get(5)?,
-            checker: r.get(6)?,
-            reason: r.get(7)?,
-            kind: r.get(8)?,
-            working: r.get(9)?,
-            reverses: r.get(10)?,
-            reverse_next: r.get(11)?,
-            asked: r.get(12)?,
-            step: r.get(13)?,
-        })
-    })?;
+    let entries =
+        all(c, "SELECT id,no,narration,lines,status,maker,checker,reason,kind,working,reverses,reverse_next,asked,step FROM entries WHERE year=?1 ORDER BY no", id, |r| {
+            Ok(EntryRow {
+                id: r.get(0)?,
+                no: r.get(1)?,
+                narration: r.get(2)?,
+                lines: parsed(r, 3)?,
+                status: r.get(4)?,
+                maker: r.get(5)?,
+                checker: r.get(6)?,
+                reason: r.get(7)?,
+                kind: r.get(8)?,
+                working: r.get(9)?,
+                reverses: r.get(10)?,
+                reverse_next: r.get(11)?,
+                asked: r.get(12)?,
+                step: r.get(13)?,
+            })
+        })?;
     let reclass = all(c, "SELECT id,description,from_line,to_line,amount,reason FROM reclass WHERE year=?1 ORDER BY id", id, |r| {
         Ok(ReclassRow { id: r.get(0)?, item: Reclass { description: r.get(1)?, from_line: r.get(2)?, to_line: r.get(3)?, amount: r.get(4)?, reason: r.get(5)? } })
     })?;

@@ -366,7 +366,8 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
             names.extend([("oci", "Share of other comprehensive income"), ("tci", "Share of total comprehensive income")]);
         }
         let cols = names.iter().flat_map(|n| [n.1.to_string(), "% of the whole".into()]).collect();
-        let mut m = Make::new(b, id, &format!("What each entity brings, {} 31 March {}", if ind_as { "year ended" } else { "as at and for the year ended" }, b.year_end - y as i32), cols);
+        let mut m =
+            Make::new(b, id, &format!("What each entity brings, {} 31 March {}", if ind_as { "year ended" } else { "as at and for the year ended" }, b.year_end - y as i32), cols);
         let share = |m: &Make, row: &str, col: &str| calc(How::Share { over: m.key(row, col), under: m.key("all", col) });
         let mut rows: Vec<String> = Vec::new();
         for (i, p) in g.parts.iter().enumerate() {
@@ -419,7 +420,11 @@ pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
     let ind_as = b.format == Format::Div2;
     let mut s = Say::new(b, "segments", if ind_as { "Operating segments (Ind AS 108)" } else { "Business and geographical segments (AS 17)" }, "Details");
     s.row(true, "operating", "Segments, and how the business is looked at when resources are given");
-    s.row(true, "customers", if ind_as { "Customers with ten per cent of the revenue or more, both years" } else { "Geographical segments, and how prices between segments are set" });
+    s.row(
+        true,
+        "customers",
+        if ind_as { "Customers with ten per cent of the revenue or more, both years" } else { "Geographical segments, and how prices between segments are set" },
+    );
     let mut out = vec![s.m.t];
     for y in 0..2 {
         let id = ["group-seg", "group-seg1"][y];
@@ -428,7 +433,13 @@ pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
         let n = crate::disclosures::list(b, &mut m, &[]);
         let assets = |t: Vec<Term>| t;
         let last = |key: &str| if y == 0 { line(key, 1) } else { line_prev(key, 1) };
-        let whole = [balance(&sales(b), y, -1), vec![], vec![last("pl.pbt")], assets(vec![last("bs.assets")]), vec![last("bs.assets"), if y == 0 { line("bs.equity", -1) } else { line_prev("bs.equity", -1) }]];
+        let whole = [
+            balance(&sales(b), y, -1),
+            vec![],
+            vec![last("pl.pbt")],
+            assets(vec![last("bs.assets")]),
+            vec![last("bs.assets"), if y == 0 { line("bs.equity", -1) } else { line_prev("bs.equity", -1) }],
+        ];
         let mut left = Vec::new();
         let mut total = Vec::new();
         for (c, t) in whole.into_iter().enumerate() {

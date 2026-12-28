@@ -8,7 +8,11 @@ use finstruct_reports::doc::{Block, Doc, Style};
 const BLANK: &str = "……………";
 
 fn or_blank(t: &str) -> String {
-    if t.trim().is_empty() { BLANK.into() } else { t.trim().into() }
+    if t.trim().is_empty() {
+        BLANK.into()
+    } else {
+        t.trim().into()
+    }
 }
 fn rows_of(facts: Vec<(&str, Vec<String>)>) -> Vec<Vec<String>> {
     facts.into_iter().enumerate().map(|(i, (label, v))| [vec![format!("{}", i + 1), label.to_string()], v].concat()).collect()
@@ -53,7 +57,16 @@ pub fn doc(y: &Year, s: &Stand, mut d: Doc) -> Res<Doc> {
                 let cells = s.outcome.cells.iter().filter(|c| c.part == *i);
                 let ledgers = cells
                     .enumerate()
-                    .map(|(n, c)| Ledger { id: n as i64 + 1, name: c.name.clone(), code: c.code.clone(), category: None, flow: None, cy: c.inr[0], py: c.inr[1], moves: Default::default() })
+                    .map(|(n, c)| Ledger {
+                        id: n as i64 + 1,
+                        name: c.name.clone(),
+                        code: c.code.clone(),
+                        category: None,
+                        flow: None,
+                        cy: c.inr[0],
+                        py: c.inr[1],
+                        moves: Default::default(),
+                    })
                     .collect();
                 let b = Books { company: p.name.clone(), ledgers, entries: vec![], reclass: vec![], facts: Default::default(), group: None, ..y.books() };
                 let pack = build(&b);
@@ -62,30 +75,44 @@ pub fn doc(y: &Year, s: &Stand, mut d: Doc) -> Res<Doc> {
                 };
                 let capital = -sum(&|st, h, _| st == "BS" && h.contains("share capital"));
                 let equity = pack.cy("bs.assets") + sum(&|st, _, code| st == "BS" && code.contains("_EL") && !master.get(code).is_some_and(|m| m.is_fund()));
-                [capital, equity - capital, pack.cy("bs.assets"), pack.cy("bs.assets") - equity, sum(&|st, h, _| st == "BS" && h.contains("investments")), -sum(&|st, h, _| st == "PL" && h.contains("revenue from operations")), pack.cy("pl.pbt"), pack.cy("pl.pbt") - pack.cy("pl.pat"), pack.cy("pl.pat")]
+                [
+                    capital,
+                    equity - capital,
+                    pack.cy("bs.assets"),
+                    pack.cy("bs.assets") - equity,
+                    sum(&|st, h, _| st == "BS" && h.contains("investments")),
+                    -sum(&|st, h, _| st == "PL" && h.contains("revenue from operations")),
+                    pack.cy("pl.pbt"),
+                    pack.cy("pl.pbt") - pack.cy("pl.pat"),
+                    pack.cy("pl.pat"),
+                ]
             })
             .collect();
         let each = |f: &dyn Fn(&Part) -> String| subs.iter().map(|(_, p)| f(p)).collect::<Vec<_>>();
         let figure = |k: usize| own.iter().map(|v| show(v[k])).collect::<Vec<_>>();
         let abroad = |p: &Part| !p.currency.is_empty() && p.currency != "INR";
         let who: Vec<&Part> = subs.iter().map(|x| x.1).collect();
-        put(&mut d, &who, rows_of(vec![
-            ("Date since when it is a subsidiary", each(&|p| or_blank(&p.acquired))),
-            ("Reporting period, if different", each(&period)),
-            ("Reporting currency", each(&|p| if abroad(p) { p.currency.clone() } else { "INR".into() })),
-            ("Exchange rate on the last day of the year, ₹", each(&|p| if abroad(p) { or_blank(&p.rates.close) } else { "Not applicable".into() })),
-            ("Share capital", figure(0)),
-            ("Reserves and surplus", figure(1)),
-            ("Total assets", figure(2)),
-            ("Total liabilities", figure(3)),
-            ("Investments", figure(4)),
-            ("Turnover", figure(5)),
-            ("Profit before taxation", figure(6)),
-            ("Provision for taxation", figure(7)),
-            ("Profit after taxation", figure(8)),
-            ("Proposed dividend", each(&|p| p.proposed.map_or(BLANK.into(), show))),
-            ("Extent of shareholding, %", each(&|p| or_blank(&p.share))),
-        ]));
+        put(
+            &mut d,
+            &who,
+            rows_of(vec![
+                ("Date since when it is a subsidiary", each(&|p| or_blank(&p.acquired))),
+                ("Reporting period, if different", each(&period)),
+                ("Reporting currency", each(&|p| if abroad(p) { p.currency.clone() } else { "INR".into() })),
+                ("Exchange rate on the last day of the year, ₹", each(&|p| if abroad(p) { or_blank(&p.rates.close) } else { "Not applicable".into() })),
+                ("Share capital", figure(0)),
+                ("Reserves and surplus", figure(1)),
+                ("Total assets", figure(2)),
+                ("Total liabilities", figure(3)),
+                ("Investments", figure(4)),
+                ("Turnover", figure(5)),
+                ("Profit before taxation", figure(6)),
+                ("Provision for taxation", figure(7)),
+                ("Profit after taxation", figure(8)),
+                ("Proposed dividend", each(&|p| p.proposed.map_or(BLANK.into(), show))),
+                ("Extent of shareholding, %", each(&|p| or_blank(&p.share))),
+            ]),
+        );
     }
     d.para(format!("Subsidiaries that have not commenced operations: {BLANK}"));
     d.para(format!("Subsidiaries liquidated or sold during the year: {BLANK}"));
@@ -99,24 +126,47 @@ pub fn doc(y: &Year, s: &Stand, mut d: Doc) -> Res<Doc> {
         let parent = s.members.iter().find(|m| m.part.relation == Relation::Parent);
         let held = |p: &Part| parent.map_or(0, |m| m.part.rows.iter().filter(|r| p.invest.contains(&r.name)).map(|r| r.cy).sum::<Paise>());
         let who: Vec<&Part> = others.iter().map(|x| x.1).collect();
-        put(&mut d, &who, rows_of(vec![
-            ("Latest audited balance sheet date", each(&|p| if p.audited == "ours" || p.audited == "other" { if p.year_end.trim().is_empty() { format!("31-03-{}", y.year_end) } else { p.year_end.clone() } } else { BLANK.into() })),
-            ("Date since when it is an associate or a joint venture", each(&|p| or_blank(&p.acquired))),
-            ("Number of shares held on the last day of the year", each(&|p| or_blank(&p.shares_held))),
-            ("Amount of investment", each(&|p| show(held(p)))),
-            ("Extent of holding, %", each(&|p| or_blank(&p.share))),
-            ("How there is significant influence", each(&|p| or_blank(&p.control))),
-            ("Reason why it is not consolidated", each(&|_| "Accounted for using the equity method".into())),
-            ("Net worth attributable to shareholding", each(&|p| worth(p).map_or(BLANK.into(), show))),
-            ("Profit or loss for the year, considered in consolidation", each(&|p| share(p).map_or(BLANK.into(), show))),
-            ("Profit or loss for the year, not considered in consolidation", each(&|p| share(p).zip(p.profit[0]).map_or(BLANK.into(), |(a, all)| show(all - a)))),
-        ]));
+        put(
+            &mut d,
+            &who,
+            rows_of(vec![
+                (
+                    "Latest audited balance sheet date",
+                    each(&|p| {
+                        if p.audited == "ours" || p.audited == "other" {
+                            if p.year_end.trim().is_empty() {
+                                format!("31-03-{}", y.year_end)
+                            } else {
+                                p.year_end.clone()
+                            }
+                        } else {
+                            BLANK.into()
+                        }
+                    }),
+                ),
+                ("Date since when it is an associate or a joint venture", each(&|p| or_blank(&p.acquired))),
+                ("Number of shares held on the last day of the year", each(&|p| or_blank(&p.shares_held))),
+                ("Amount of investment", each(&|p| show(held(p)))),
+                ("Extent of holding, %", each(&|p| or_blank(&p.share))),
+                ("How there is significant influence", each(&|p| or_blank(&p.control))),
+                ("Reason why it is not consolidated", each(&|_| "Accounted for using the equity method".into())),
+                ("Net worth attributable to shareholding", each(&|p| worth(p).map_or(BLANK.into(), show))),
+                ("Profit or loss for the year, considered in consolidation", each(&|p| share(p).map_or(BLANK.into(), show))),
+                ("Profit or loss for the year, not considered in consolidation", each(&|p| share(p).zip(p.profit[0]).map_or(BLANK.into(), |(a, all)| show(all - a)))),
+            ]),
+        );
     }
     d.para(format!("Associates or joint ventures that have not commenced operations: {BLANK}"));
     d.para(format!("Associates or joint ventures liquidated or sold during the year: {BLANK}"));
     if !s.left_out.is_empty() {
         d.sub("Entities that are not consolidated");
-        d.blocks.push(Block::Table { head: vec!["Entity".into(), "Reason".into()], rows: s.left_out.iter().map(|x| vec![x.1.clone(), x.2.clone()]).collect(), widths: vec![40, 60], figures: vec![], bold: vec![] });
+        d.blocks.push(Block::Table {
+            head: vec!["Entity".into(), "Reason".into()],
+            rows: s.left_out.iter().map(|x| vec![x.1.clone(), x.2.clone()]).collect(),
+            widths: vec![40, 60],
+            figures: vec![],
+            bold: vec![],
+        });
     }
     let [left, right] = [0, 1].map(|i| y.books().signatures().into_iter().map(|l| l[i].clone()).collect::<Vec<_>>());
     d.blocks.push(Block::Sign { left, right });

@@ -86,7 +86,11 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     let shows = format!("{} for the year ended on that date", and(&shows));
     let told = "to the best of our information and according to the explanations given to us";
     let relies = group.is_some_and(crate::group::relies);
-    let told = if relies { format!("{told}, and based on the consideration of the reports of the other auditors on the entities named in the Other Matter section below") } else { told.to_string() };
+    let told = if relies {
+        format!("{told}, and based on the consideration of the reports of the other auditors on the entities named in the Other Matter section below")
+    } else {
+        told.to_string()
+    };
     let (gives, gives_not) = match act {
         Some(act) => (
             format!("give the information required by {act} in the manner so required and give a true and fair view"),
@@ -220,8 +224,17 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         Some(false) => "In our opinion and according to the information and explanations given to us, the Companies (Auditor's Report) Order, 2020 (\"the Order\"), issued by the Central Government of India in terms of sub-section (11) of section 143 of the Act, is not applicable to the Company.".into(),
         None => format!("{}whether CARO 2020 applies]", crate::GAP),
     }, 0);
-    let heard = if relies { ", based on our audit and on the consideration of the reports of the other auditors on the entities named in the Other Matter section above" } else { "" };
-    doc.item("2.", if group.is_some() { format!("As required by section 143(3) of the Act{heard}, we report, to the extent applicable, that:") } else { "As required by section 143(3) of the Act, we report that:".into() }, 0);
+    let heard =
+        if relies { ", based on our audit and on the consideration of the reports of the other auditors on the entities named in the Other Matter section above" } else { "" };
+    doc.item(
+        "2.",
+        if group.is_some() {
+            format!("As required by section 143(3) of the Act{heard}, we report, to the extent applicable, that:")
+        } else {
+            "As required by section 143(3) of the Act, we report that:".into()
+        },
+        0,
+    );
     let except = if o.kind == "qualified" { "except for the effects of the matter described in the Basis for Qualified Opinion section above, " } else { "" };
     let std = if ind_as { "Ind AS" } else { "Accounting Standards" };
     let mut l: Vec<String> = vec![
@@ -378,6 +391,9 @@ fn responsibilities(f: &Facts, doc: &mut Doc, o: &Opinion, title: &str, fs: &str
         format!("Evaluate the overall presentation, structure and content of the {fs}, including the disclosures, and whether the {fs} represent the underlying transactions and events in a manner that achieves fair presentation."),
     ] {
         doc.item("•", t, 0);
+    }
+    if f.g.books.group.is_some() {
+        doc.item("•", "Obtain sufficient appropriate audit evidence regarding the financial information of the entities within the Group and its associates and joint ventures to express an opinion on the consolidated financial statements. We direct, supervise and perform the audit of those entities of which we are the auditors. For the others, their auditors remain responsible for the direction, supervision and performance of their audits. We remain solely responsible for our audit opinion.", 0);
     }
     doc.para("We communicate with those charged with governance regarding, among other matters, the planned scope and timing of the audit and significant audit findings, including any significant deficiencies in internal control that we identify during our audit.");
     if company {

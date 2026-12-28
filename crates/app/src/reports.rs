@@ -123,7 +123,14 @@ pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
 
 impl Work {
     pub(crate) fn given(&self) -> Given<'_> {
-        Given { books: &self.books, pack: &self.pack, entity: &self.year.client.entity, answers: &self.values, opinion: self.opinion.as_ref().filter(|_| !self.stale), family: self.family.as_ref() }
+        Given {
+            books: &self.books,
+            pack: &self.pack,
+            entity: &self.year.client.entity,
+            answers: &self.values,
+            opinion: self.opinion.as_ref().filter(|_| !self.stale),
+            family: self.family.as_ref(),
+        }
     }
     fn report(&self, kind: &str) -> Res<Report> {
         let g = self.given();

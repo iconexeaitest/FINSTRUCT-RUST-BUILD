@@ -261,7 +261,12 @@ fn result(books: &Books, heads: &[Heading]) -> Sheet {
         }
     };
     let associates = of(crate::master::ASSOCIATES);
-    let before = [(!associates.is_empty(), "share of associates"), (!exceptional.is_empty(), "exceptional items"), (!extraordinary.is_empty(), "extraordinary items"), (!partners.is_empty(), "partners' remuneration")];
+    let before = [
+        (!associates.is_empty(), "share of associates"),
+        (!exceptional.is_empty(), "exceptional items"),
+        (!extraordinary.is_empty(), "extraordinary items"),
+        (!partners.is_empty(), "partners' remuneration"),
+    ];
     let name = |from: usize| {
         let mut left: Vec<&str> = before[from..].iter().filter(|b| b.0).map(|b| b.1).collect();
         left.extend(has_tax(format).then_some("tax"));

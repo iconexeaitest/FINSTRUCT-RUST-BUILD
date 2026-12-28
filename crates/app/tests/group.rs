@@ -58,7 +58,9 @@ async fn fill(o: &Office, y: i64, two: bool, lines: &[Line], unit: i64) {
     }
 }
 async fn company(o: &Office, name: &str, two: bool) -> i64 {
-    let c = o.act(&o.maker, "client_save", json!({"name": name, "entity": "COMPANY", "division": if two { "II" } else { "I" }, "year_end": 2026, "unit": "lakh"})).await.unwrap()["client"].clone();
+    let c = o.act(&o.maker, "client_save", json!({"name": name, "entity": "COMPANY", "division": if two { "II" } else { "I" }, "year_end": 2026, "unit": "lakh"})).await.unwrap()
+        ["client"]
+        .clone();
     o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap()
 }
 async fn save(o: &Office, y: i64, name: &str, data: Value) {
@@ -140,7 +142,9 @@ async fn the_answer_key_comes_out_of_the_office() {
         let g = group(&o, two).await;
         post(&o, g.year).await;
         let v = o.year(g.year).await;
-        for (sheet, key, one, two_) in [("bs", "bs.assets", 2614, 2619), ("pl", "pl.pat", 592, 597), ("cfs", "cf.a", 271, 271), ("cfs", "cf.fx", 13, 13), ("cfs", "cf.close", 994, 994)] {
+        for (sheet, key, one, two_) in
+            [("bs", "bs.assets", 2614, 2619), ("pl", "pl.pat", 592, 597), ("cfs", "cf.a", 271, 271), ("cfs", "cf.fx", 13, 13), ("cfs", "cf.close", 994, 994)]
+        {
             assert_eq!(figure(&v, sheet, key, "cy"), if two { two_ } else { one } * LAKH, "{two} {key}");
         }
         assert!(v["group"]["proofs"].as_array().unwrap().iter().all(|p| p["ok"] == true), "{}", v["group"]["proofs"]);
@@ -155,7 +159,13 @@ async fn the_answer_key_comes_out_of_the_office() {
             }
         }
         // The auditor's report speaks of the group, and the Board's report of the parent tells of its entities.
-        save(&o, g.year, "Sterling", json!({"audited": "other", "auditor": "Sample & Co", "caro": "3(vii)(a): a delay in paying provident fund in two months", "cin": "U00000KA2000PTC000000"})).await;
+        save(
+            &o,
+            g.year,
+            "Sterling",
+            json!({"audited": "other", "auditor": "Sample & Co", "caro": "3(vii)(a): a delay in paying provident fund in two months", "cin": "U00000KA2000PTC000000"}),
+        )
+        .await;
         save(&o, g.year, "Arcadia", json!({"audited": "unaudited", "caro": "none"})).await;
         o.act(&o.maker, "answers", json!({"year": g.year, "answers": {"group_unaudited": "no", "is_public": true, "is_listed": false, "is_opc": false, "is_bank_or_insurance": false, "special_act": false, "holding_or_subsidiary": true}, "source": "Client's letter"})).await.unwrap();
         o.act(&o.maker, "answers", json!({"year": g.parent, "answers": {"has_group": true, "is_public": true}, "source": "Client's letter"})).await.unwrap();

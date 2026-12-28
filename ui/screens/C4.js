@@ -1,7 +1,9 @@
 'use strict';
 /* A group: the parent and its entities, added up into a year of its own. Each entity keeps its own year; what stands here says how it belongs. */
 const RELATION = { parent: 'Parent', subsidiary: 'Subsidiary', associate: 'Associate', joint: 'Joint venture' };
+const RATE = ['close', 'close_last', 'average', 'average_last', 'date', 'prior', 'before', 'source', 'fctr_before'];
 const PAIR = { balance: 'Balance', trade: 'Billing', dividend: 'Dividend' };
+const tickBox = (name, text, on) => `<label style="display:flex;flex-direction:row;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" name="${name}" style="width:auto"${on ? ' checked' : ''}> ${esc(text)}</label>`;
 const entity = id => S.y.group.parts.find(p => p.id === +id);
 /* Typed rupees as paise. Empty stays empty, and nothing is guessed. */
 const inPaise = (t, what = 'The amount') => {
@@ -11,8 +13,8 @@ const inPaise = (t, what = 'The amount') => {
   if (!m) throw new Error(`${what} is not an amount. Write rupees, such as 12,50,000`);
   return (m[1] ? -1 : 1) * (+m[2] * 100 + +(m[3] || '').padEnd(2, '0'));
 };
-const typed = v => v === null || v === undefined ? '' : (v < 0 ? '-' : '') + rs(v);
-const amount = (k, v, more = '') => input(k, typed(v), `inputmode="decimal" ${more}`);
+const asTyped = v => v === null || v === undefined ? '' : (v < 0 ? '-' : '') + rs(v);
+const amount = (k, v, more = '') => input(k, asTyped(v), `inputmode="decimal" ${more}`);
 const foreign = p => p.currency && p.currency !== 'INR';
 const byEquity = p => ['associate', 'joint'].includes(p.relation);
 const ledgersOf = (p, kinds) => p.names.filter(n => kinds.includes(n[2]) && (n[1] || n[3])).map(n => [n[0], `${n[0]}, ${side(n[1])}`]);
@@ -42,7 +44,7 @@ SCREENS.C4 = {
     add() {
       const g = S.y.group, can = g.more.filter(m => !m.why_not), no = g.more.filter(m => m.why_not);
       dialog('Add an entity', `<div class="form">${group('What it is', seg('what', [['client', 'A company open here'], ['pack', 'A company abroad'], ['associate', 'Associate'], ['joint', 'Joint venture']], can.length ? 'client' : 'pack').replaceAll('type="radio"', 'type="radio" data-change="what"'))}
-        <div class="f full" data-what="client">${can.length ? can.map(m => `<label class="ck"><input type="checkbox" name="y${m.year}" checked> ${esc(m.name)}${m.pack ? ', ' + esc(m.pack) : ''}</label>`).join('') : '<p>No other company of this year and format is ready. Open it on C1, read its trial balance and confirm its heads.</p>'}${no.map(m => `<p class="nt">${esc(m.name)} ${esc(m.why_not)}</p>`).join('')}</div>
+        <div class="f full" data-what="client">${can.length ? can.map(m => `${tickBox('y' + m.year, m.name + (m.pack ? ', ' + m.pack : ''), true)}`).join('') : '<p>No other company of this year and format is ready. Open it on C1, read its trial balance and confirm its heads.</p>'}${no.map(m => `<p class="nt">${esc(m.name)} ${esc(m.why_not)}</p>`).join('')}</div>
         <div class="f full" data-what="named" hidden>${field('Name', input('name', '', 'maxlength="160"'))}<div data-what="pack">${field('Currency of its books', input('currency', '', 'maxlength="3" placeholder="USD"'), false, 'It opens as a reporting pack. Read its trial balance there in this currency, confirm the heads, then add it here.')}</div></div></div>`, 'Add', async f => {
         const what = pick(f, 'what');
         if (what === 'client') {
@@ -71,7 +73,7 @@ SCREENS.C4 = {
       if (n.field === 'rows') return p.of_year ? openYear(p.of_year) : editEntity(p);
       if (n.field === 'at') return SCREENS.C4.on.dayfile(p.id);
       if (n.field === 'equity') return dayDialog(p);
-      if (['close', 'close_last', 'average', 'average_last', 'date', 'prior', 'before', 'source', 'fctr_before'].includes(n.field) && foreign(p)) return rateDialog(p, n.field);
+      if (RATE.includes(n.field) && foreign(p)) return rateDialog(p, n.field);
       editEntity(p, n.field);
     },
     take: i => { const { kind, a, a_ledger, b, b_ledger } = S.y.group.offers[i]; return act('group_item_save', { kind: 'pair', data: { kind, a, a_ledger, b, b_ledger } }, 'Paired'); },
@@ -96,13 +98,20 @@ SCREENS.C4 = {
 const TABS4 = {
   who(g, off, add) {
     const state = p => `${dot({ signed: 'g', accepted: 'g', typed: 'g', open: 'o', changed: 'r' }[p.state])} ${esc(p.says || { signed: 'Signed and locked', accepted: 'Accepted by the reviewer', typed: 'Facts typed here' }[p.state] || '')}`;
-    const rows = g.parts.map(p => `<tr><td><b>${esc(p.name)}</b>${foreign(p) ? `<br><span class="nay">Books in ${esc(p.currency)}</span>` : ''}</td><td>${RELATION[p.relation]}</td><td class="num">${p.relation === 'parent' ? '' : p.share ? esc(p.share) + ' %' : '<span class="susp">Missing</span>'}</td><td>${esc(p.acquired)}</td><td>${state(p)}</td><td class="num">${p.of_year ? btn('Open', 'part', { arg: p.of_year }) : ''} ${off ? '' : `${btn('Facts', 'edit', { arg: p.id })} ${p.relation === 'parent' ? '' : btn('Remove', 'drop', { arg: p.id })}`}${p.state === 'open' && !preparer() && !S.y.locked ? btn('Accept', 'accept', { arg: p.id }) : ''}</td></tr>`);
-    const out = g.left_out.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>Left out</td><td></td><td></td><td>${esc(x.reason)}</td><td class="num">${off ? '' : btn('Undo', 'undo', { arg: x.id })}</td></tr>`);
+    const about = p => [RELATION[p.relation], p.share && p.relation !== 'parent' ? `${p.share} %` : '', p.acquired ? `since ${p.acquired}` : '', foreign(p) ? `books in ${p.currency}` : ''].filter(Boolean).join(', ');
+    const rows = g.parts.map(p => `<tr><td><b>${esc(p.name)}</b><br><span class="nay">${esc(about(p))}</span></td><td>${state(p)}</td><td class="num">${p.of_year ? btn('Open', 'part', { arg: p.of_year }) : ''} ${off ? '' : `${btn('Facts', 'edit', { arg: p.id })} ${p.relation === 'parent' ? '' : btn('Remove', 'drop', { arg: p.id })}`}${p.state === 'open' && !preparer() && !S.y.locked ? btn('Accept', 'accept', { arg: p.id }) : ''}</td></tr>`);
+    const out = g.left_out.map(x => `<tr><td><b>${esc(x.name)}</b></td><td>Left out: ${esc(x.reason)}</td><td class="num">${off ? '' : btn('Undo', 'undo', { arg: x.id })}</td></tr>`);
+    // One line for each entity, with everything that is asked about it. The rates have a dialog of their own.
+    const missing = Object.values(g.needs.reduce((m, n, i) => {
+      const p = entity(n.part), rate = RATE.includes(n.field) && p && foreign(p), t = p && n.says.startsWith(p.name + ': ') ? n.says.slice(p.name.length + 2) : n.says;
+      (m[`${n.part}/${rate ? 'rate' : ['gain', 'pair', 'equity', 'at', 'rows'].includes(n.field) ? n.field + i : ''}`] ??= [p ? p.name + (rate ? ', rates' : '') : 'The group', []])[1].push({ t, i });
+      return m;
+    }, {}));
     const said = (cls, l) => l.length ? `<div class="msg ${cls}">${l.join('')}</div>` : '';
     const smc = S.y.kind !== 'div1' ? '' : `<div class="bar"><span class="nt">Is the parent a small and medium-sized company under the Companies (Accounting Standards) Rules, 2021? If not, AS 17 asks for segments</span> ${seg('smc', [['yes', 'Yes'], ['no', 'No']], g.answers.smc || '', !!off).replaceAll('type="radio"', 'type="radio" data-change="smc"')}</div>`;
     return {
       cmd: add + btn('Add an entity', 'add', { off }) + more(off ? '' : btn('An entity left out', 'leave')),
-      body: `<div class="stack">${said('err', g.refused.map(x => `<div>${esc(x)}</div>`))}${said('warn', g.needs.length ? ['<b>Still missing</b>', ...g.needs.map((n, i) => `<div>${esc(n.says)} ${off ? '' : `<button class="tb" data-act="need" data-arg="${i}">Give it</button>`}</div>`)] : [])}${smc}${gridWrap('Entities', table([['Entity'], ['Is', 110], ['Share', 80, 'num'], ['Since', 100], ['Figures', 230], ['', 220, 'num']], [...rows, ...out]), 'The figures of an entity come from its own year. When that year changes, the group says so and cannot be signed until it is added up again', 'wrap')}</div>`,
+      body: `<div class="pagebody">${said('err', g.refused.map(x => `<div>${esc(x)}</div>`))}${said('warn', missing.length ? ['<b>Still missing</b>', ...missing.map(([who, l]) => `<div style="margin-top:6px"><b>${esc(who)}</b>: ${esc(l.map(x => x.t).join('; '))} ${off ? '' : `<button class="tb" data-act="need" data-arg="${l[0].i}">Give ${l.length > 1 ? 'them' : 'it'}</button>`}</div>`)] : [])}${smc}<h3 class="eh">Entities</h3>${table([['Entity'], ['Figures', 230], ['', 270, 'num']], [...rows, ...out])}<p class="nt">The figures of an entity come from its own year. When that year changes, the group says so and cannot be signed until it is added up again.</p></div>`,
     };
   },
   rates(g, off, add) {
@@ -131,7 +140,7 @@ const TABS4 = {
     let was = null;
     const body = rows.map(r => { const h = r.head || 'No head yet, M1'; const top = h !== was ? `<tr class="gh"><td colspan="${cols.length + 1}"><b>${esc(h)}</b></td></tr>` : ''; was = h; return `${top}<tr><td>${esc(r.name)}</td>${r.cells.map(v => `<td class="num">${v ? side(v) : '–'}</td>`).join('')}</tr>`; });
     const sum = cols.map((_, i) => rows.reduce((a, r) => a + r.cells[i], 0));
-    return { cmd: add, body: `<div class="stack"><div class="bar">${seg('last', [['0', 'This year'], ['1', 'Last year']], S.last4 ? '1' : '0').replaceAll('type="radio"', 'type="radio" data-change="last"')}</div><div class="grid"><div class="fp pagebody" data-full="Worksheet" style="overflow:visible">${fullBtn}<div class="scrollx"><table class="legs eg rtab"><tr class="hd"><td style="min-width:220px">Ledger, ₹</td>${cols.map(c => `<td class="num">${esc(c)}</td>`).join('')}</tr>${body.join('')}<tr class="t"><td>Sum, which must be nil</td>${sum.map(v => `<td class="num">${v ? side(v) : 'Nil'}</td>`).join('')}</tr></table></div></div></div></div>` };
+    return { cmd: add, body: `<div class="stack"><div class="bar">${seg('last', [['0', 'This year'], ['1', 'Last year']], S.last4 ? '1' : '0').replaceAll('type="radio"', 'type="radio" data-change="last"')}</div><div class="grid"><div class="fp pagebody" data-full="Worksheet" style="overflow:visible">${fullBtn}<h3 class="eh">In rupees, with the posted entries. A draft is not in it yet</h3><div class="scrollx"><table class="legs eg rtab"><tr class="hd"><td style="min-width:220px">Ledger, ₹</td>${cols.map(c => `<td class="num" style="white-space:normal;min-width:120px">${esc(c)}</td>`).join('')}</tr>${body.join('')}<tr class="t"><td>Sum, which must be nil</td>${sum.map(v => `<td class="num">${v ? side(v) : 'Nil'}</td>`).join('')}</tr></table></div></div></div></div>` };
   },
 };
 /* ---------- facts of one entity ---------- */
@@ -141,7 +150,7 @@ function editEntity(p, at) {
   const eq = byEquity(p), parent = S.y.group.parts[0], own = ledgersOf(parent, ['invest']), T = (k, label, hint, more = 'maxlength="300"') => field(label, input(k, p[k], more), false, hint);
   const f = dialog(p.name, `<div class="form">${T('share', 'Share of the group, %', 'For example 80')}${T('share_last', 'Share last year, %', 'Empty when it was the same')}${T('acquired', 'Joined on', 'dd-mm-yyyy')}${T('country', 'Country')}
     ${T('control', eq ? 'Influence rests on' : 'Control rests on', eq ? 'For example: 30 % of the votes' : 'For example: 80 % of the votes')}${T('policy', 'Differences in accounting policy', 'Write none and why, or what an entry corrects')}
-    ${group('Ledger of the parent that holds the investment', own.map(([n, t], i) => `<label class="ck"><input type="checkbox" name="inv${i}"${p.invest.includes(n) ? ' checked' : ''}> ${esc(t)}</label>`).join('') || '<p>The parent has no ledger under investments.</p>')}
+    ${group('Ledger of the parent that holds the investment', own.map(([n, t], i) => `${tickBox('inv' + i, t, p.invest.includes(n))}`).join('') || '<p>The parent has no ledger under investments.</p>')}
     ${eq ? `${field('Net assets on the day it joined ₹', amount('net', p.net), false, 'All of it, not the share')}${field('Profit after tax this year ₹', amount('profit', p.profit[0]), false, 'All of it. A loss is negative')}${field('Profit after tax last year ₹', amount('profit_last', p.profit[1]))}${field('Other comprehensive income this year ₹', amount('oci', p.oci[0]))}${field('Other comprehensive income last year ₹', amount('oci_last', p.oci[1]))}${field('Dividend the parent received this year ₹', amount('received', p.received[0]))}${field('Dividend received last year ₹', amount('received_last', p.received[1]))}${field('Ledger with the dividend', select('received_in', [['', 'None'], ...ledgersOf(parent, ['pl'])], p.received_in))}${field('Share of results before last year ₹', amount('before', p.before), false, 'Since it joined, up to the start of last year')}` : `${field('Preference dividend to others this year ₹', amount('pref', p.pref[0]))}${field('Same, last year ₹', amount('pref_last', p.pref[1]))}`}
     ${T('year_end', 'Year end, if another', 'dd-mm-yyyy. Empty when it is that of the group')}${T('events', 'What happened between the two year ends')}
     ${field('Audited by', select('audited', [['', 'Choose'], ['ours', 'The auditor of the parent'], ['other', 'Another auditor'], ['unaudited', 'Not audited']], p.audited))}${T('auditor', 'Name of the other auditor')}${T('audit_date', 'Date of the other audit report', 'dd-mm-yyyy')}

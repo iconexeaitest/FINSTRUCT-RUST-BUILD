@@ -430,7 +430,11 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
                 Ok(d) if d != ends[0] => {
                     let most = if ind_as { 3 } else { 6 };
                     if months(d, ends[0]) > most {
-                        out.refused.push(format!("{}: its year ends more than {} months from that of the group. Ask for statements to 31 March {year_end}", p.name, ["", "", "", "three", "", "", "six"][most as usize]));
+                        out.refused.push(format!(
+                            "{}: its year ends more than {} months from that of the group. Ask for statements to 31 March {year_end}",
+                            p.name,
+                            ["", "", "", "three", "", "", "six"][most as usize]
+                        ));
                     } else if p.events.trim().is_empty() {
                         need(p, "events", "what of weight happened between the two year ends, or none");
                     }
@@ -458,7 +462,8 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
         if when[0] == When::Out {
             out.refused.push(format!("{}: it joined the group after this year ended", p.name));
         }
-        let mut u = Unit { p, i, when, held: share, nci: if equity_method || p.relation == Relation::Joint { 0 } else { ONE - share }, cells: vec![], start: vec![], acquired: vec![] };
+        let mut u =
+            Unit { p, i, when, held: share, nci: if equity_method || p.relation == Relation::Joint { 0 } else { ONE - share }, cells: vec![], start: vec![], acquired: vec![] };
         if equity_method {
             for (v, field, says) in [(p.net, "net", "its net assets on the day it joined"), (p.profit[0], "profit", "its profit or loss after tax this year")] {
                 if v.is_none() {
@@ -489,10 +494,8 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
         };
         let had = when[1] != When::Out;
         let close = [say(&r.close, "close", "the closing rate this year", true), say(&r.close_last, "close_last", "the closing rate last year", had)];
-        let average = [
-            say(&r.average, "average", "the average rate this year", d != ends[0]),
-            say(&r.average_last, "average_last", "the average rate last year", had && d != ends[1]),
-        ];
+        let average =
+            [say(&r.average, "average", "the average rate this year", d != ends[0]), say(&r.average_last, "average_last", "the average rate last year", had && d != ends[1])];
         let date = say(&r.date, "date", "the rate on the day it joined the group", !is_parent);
         if abroad && r.source.trim().is_empty() {
             need(p, "source", "where the rates come from");
@@ -587,7 +590,13 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
                         ONE
                     })
                 };
-                let last = if let Some(v) = known.filter(|_| had) { v } else if had { on[1] + times(rest, by) } else { 0 };
+                let last = if let Some(v) = known.filter(|_| had) {
+                    v
+                } else if had {
+                    on[1] + times(rest, by)
+                } else {
+                    0
+                };
                 let (closed, closed_inr) = if *n == takes { (last_result, last_inr) } else { (0, 0) };
                 let now = if had { last + closed_inr + times(v[0] - v[1] - closed, average[0]) } else { on[1] + times(v[0] - on[0], average[0]) };
                 cell.inr = [now, last];
@@ -632,7 +641,11 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             out.proofs.push(Proof {
                 label: format!("{}: exchange difference of the year", p.name),
                 ok,
-                says: if ok { format!("₹ {} both from the balances and from the rates", show(first)) } else { format!("₹ {} from the balances, ₹ {} from the rates", show(first), show(second)) },
+                says: if ok {
+                    format!("₹ {} both from the balances and from the rates", show(first))
+                } else {
+                    format!("₹ {} from the balances, ₹ {} from the rates", show(first), show(second))
+                },
             });
         }
         for y in 0..2 {
@@ -701,7 +714,8 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
 
     // ---- entries
     let p0 = &units[parent];
-    let own_surplus = p0.cells.iter().find(|c| c.code == h.surplus).map_or_else(|| ("Retained earnings of the group".to_string(), h.surplus.to_string()), |c| (c.into.clone(), c.code.clone()));
+    let own_surplus =
+        p0.cells.iter().find(|c| c.code == h.surplus).map_or_else(|| ("Retained earnings of the group".to_string(), h.surplus.to_string()), |c| (c.into.clone(), c.code.clone()));
     let surplus_of = |u: &Unit| u.cells.iter().find(|c| c.code == h.surplus).map_or(own_surplus.clone(), |c| (c.into.clone(), c.code.clone()));
     let live = |c: &str| units.iter().flat_map(|u| &u.cells).any(|x| x.code == c && x.inr != [0, 0]);
     let mut entry = |key: String, title: String, narration: String, lines: Vec<EntryLine>, working: Vec<(String, [Paise; 2])>| {
@@ -788,7 +802,11 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
         }
         let cost = p.cost.unwrap_or(on_books);
         if cost != on_books {
-            out.needs.push(Need { part: p.id, field: "cost", says: format!("{}: the cost given, {}, is not what the parent's ledger holds, {}", p.name, show(cost), show(on_books)) });
+            out.needs.push(Need {
+                part: p.id,
+                field: "cost",
+                says: format!("{}: the cost given, {}, is not what the parent's ledger holds, {}", p.name, show(cost), show(on_books)),
+            });
         }
         if in_year(1, 1) == 1 && held.iter().map(|c| c.inr[1]).sum::<Paise>() != cost {
             out.refused.push(format!("{}: the investment changed since last year. Buying in steps is not consolidated in this version", p.name));
@@ -841,7 +859,12 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             if lost != [0, 0] {
                 out.unrecognised.push((p.name.clone(), lost));
             }
-            out.shown.push(shown(p, [0, 1].map(|y| if carried[y] == 0 { 0 } else { carried[y] - cost }), [0, 1].map(|y| -l.iter().filter(|x| x.code == h.share).map(|x| if y == 0 { x.cy } else { x.py }).sum::<Paise>()), [0, 1].map(|y| if ind_as { in_year(y, share(p.oci[y])) } else { 0 })));
+            out.shown.push(shown(
+                p,
+                [0, 1].map(|y| if carried[y] == 0 { 0 } else { carried[y] - cost }),
+                [0, 1].map(|y| -l.iter().filter(|x| x.code == h.share).map(|x| if y == 0 { x.cy } else { x.py }).sum::<Paise>()),
+                [0, 1].map(|y| if ind_as { in_year(y, share(p.oci[y])) } else { 0 }),
+            ));
             entry(
                 format!("equity:{}", p.id),
                 format!("Equity method: {}", p.name),
@@ -979,9 +1002,19 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             proofs.push(Proof {
                 label: format!("{}: share of others", p.name),
                 ok,
-                says: if ok { format!("{} is their share of the net assets at the end", show(nci_close[0])) } else { format!("The ledger holds {}, their share of the net assets is {}", show(nci_close[0]), show(want)) },
+                says: if ok {
+                    format!("{} is their share of the net assets at the end", show(nci_close[0]))
+                } else {
+                    format!("The ledger holds {}, their share of the net assets is {}", show(nci_close[0]), show(want))
+                },
             });
-            entry(format!("nci:{}", p.id), format!("Share of others in {}", p.name), format!("Share of non-controlling interests in reserves and result of {} since it joined", p.name), l, work);
+            entry(
+                format!("nci:{}", p.id),
+                format!("Share of others in {}", p.name),
+                format!("Share of non-controlling interests in reserves and result of {} since it joined", p.name),
+                l,
+                work,
+            );
         }
 
         // ---- cash flow: a business bought this year, and exchange rates
@@ -1026,11 +1059,18 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
     for e in &out.entries {
         let t = e.lines.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py]);
         if t != [0, 0] {
-            out.needs.push(Need { part: 0, field: "entry", says: format!("\"{}\" does not balance: {} this year, {} last year. Look at the cost and the equity on the day", e.title, show(t[0]), show(t[1])) });
+            out.needs.push(Need {
+                part: 0,
+                field: "entry",
+                says: format!("\"{}\" does not balance: {} this year, {} last year. Look at the cost and the equity on the day", e.title, show(t[0]), show(t[1])),
+            });
         }
     }
     out.proofs.extend(proofs);
     out.needs.splice(0..0, needs);
+    // Several ledgers can wait for the same fact. It is asked for once.
+    let mut asked = std::collections::BTreeSet::new();
+    out.needs.retain(|n| asked.insert(n.says.clone()));
     out.flows = flows;
     out.sums.retain(|s| (s.cy, s.py) != (0, 0) || s.off != [0, 0]);
     out.cells = units.into_iter().flat_map(|u| u.cells).filter(|c| c.inr != [0, 0] || c.own != [0, 0]).collect();
