@@ -88,7 +88,7 @@ async function one(d) {
     await tab('Entities'); while (await js("!!document.querySelector('[data-act=accept]')")) { await click('[data-act=accept]'); await type('.dlg [name=reason]', 'Its audited accounts are signed and agree with this trial balance; its own year here is locked together with that of the parent'); await ok(); await wait(100); await until('!busy'); }
     await both('accepted');
     await js("(async()=>{for(const x of S.y.policies.filter(x=>x.status==='draft'))await api('do/policy_accept',{year:S.y.id,subject:x.subject,accept:true}).catch(e=>console.log(e.message));await refresh()})()"); await until('!busy');
-    for (const [s, k, v] of [['bs', 'bs.assets', two ? 2630.3256 : 2614], ['pl', 'pl.pbt', 772], ['pl', 'pl.pat', two ? 598.2584 : 592], ['cfs', 'cf.a', 271], ['cfs', 'cf.fx', 13], ['cfs', 'cf.close', 994]]) check(`${k} as in the key, ₹ lakh`, v, await figure(s, k));
+    for (const [s, k, v] of [['bs', 'bs.assets', two ? 2630.3256 : 2625.3256], ['pl', 'pl.pbt', 772], ['pl', 'pl.pat', two ? 598.2584 : 593.2584], ['cfs', 'cf.a', 271], ['cfs', 'cf.fx', 13], ['cfs', 'cf.close', 994]]) check(`${k} as in the key, ₹ lakh`, v, await figure(s, k));
     check('Every proof holds', [], await js('S.y.group.proofs.filter(p=>!p.ok).map(p=>p.label)'));
 
     // What the auditor answers, then the opinion, the lock and the report.

@@ -66,7 +66,7 @@ fn text(t: impl Into<String>) -> String {
 fn front(y: &Year, title: &str) -> Doc {
     let mut d = Doc::default();
     d.title(title);
-    d.styled(format!("{}, year ended 31 March {}", y.client.name, y.year_end), Style::Centre);
+    d.styled(format!("{}, year ended 31 March {}", y.client.prints, y.year_end), Style::Centre);
     d
 }
 
@@ -372,9 +372,9 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
     let written = |doc: &Doc, title: &str, signed: bool, mark: &str| -> Res<Out> {
         let mark = (!signed).then_some(mark);
         let (mime, bytes) = match form {
-            "docx" => (DOCX, paper::docx(doc, title, &y.client.name, mark)?),
-            "pdf" => ("application/pdf", paper::pdf(doc, title, &y.client.name, mark)?),
-            _ => (XLSX, finstruct_workbook::lists(&y.client.name, &sheets(doc))?),
+            "docx" => (DOCX, paper::docx(doc, title, &y.client.prints, mark)?),
+            "pdf" => ("application/pdf", paper::pdf(doc, title, &y.client.prints, mark)?),
+            _ => (XLSX, finstruct_workbook::lists(&y.client.prints, &sheets(doc))?),
         };
         // Rounded or full rupees is a choice of the reader, not another version.
         let says = if matches!(what, "statements" | "tb" | "branches") { of_books() } else { format!("{} {signed}", serde_json::json!(doc)) };
@@ -406,13 +406,13 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
             return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes: x.bytes, signed: locked, folder });
         }
         ("tb", "xlsx") => {
-            let bytes = finstruct_workbook::template(y.kind(), &y.client.name, y.year_end, &wtb::rows(&books))?;
+            let bytes = finstruct_workbook::template(y.kind(), &y.client.prints, y.year_end, &wtb::rows(&books))?;
             return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes, signed: locked, folder });
         }
         ("group", "xlsx") => {
             let s = y.group.as_ref().ok_or("This year is not a group")?;
             let (rows, entries) = crate::group::for_file(&y, s);
-            let x = finstruct_workbook::worksheet(&y.client.name, y.year_end, &s.parts(), &s.outcome, &rows, &entries)?;
+            let x = finstruct_workbook::worksheet(&y.client.prints, y.year_end, &s.parts(), &s.outcome, &rows, &entries)?;
             if !x.differences.is_empty() {
                 return Err(format!("The worksheet does not agree with the group in {} cells, so it was not given out. First: {}", x.differences.len(), x.differences[0]));
             }

@@ -298,7 +298,10 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
     let (assets, debts) = (instruments(true), instruments(false));
     let codes = |g: &[(&'static str, Vec<&'static str>)]| g.iter().flat_map(|a| a.1.clone()).collect::<Vec<_>>();
     if any(&codes(&assets)) || any(&codes(&debts)) {
-        let tables = (0..2).map(|y| categories(b, live, y, &assets, &debts)).collect();
+        let mut tables: Vec<Table> = (0..2).map(|y| categories(b, live, y, &assets, &debts)).collect();
+        if b.new_layout() {
+            tables.push(more::near(b));
+        }
         put("Financial instruments", &[("Total financial assets", &codes(&assets), 1), ("Total financial liabilities", &codes(&debts), -1)], None, tables);
         let (borrowings, leases, cash) = (heads(&["Borrowings"], None), heads(&["Lease liabilities"], None), heads(&["Cash and cash equivalents"], None));
         let lines: [(&str, &[&str], i64); 3] = [("Borrowings", &borrowings, -1), ("Lease liabilities", &leases, -1), ("Less: cash and cash equivalents", &cash, -1)];
@@ -629,6 +632,20 @@ pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table
     let mut m = Make::new(b, "ratios", "Ratios, Schedule III", cols);
     let Heads { debt, stock, buyers, sellers, invested, finance, wear, .. } = h;
     let (owes, stocks, sells, buys, invests) = (any(debt), any(stock), any(buyers), any(sellers), any(invested));
+    // In a group the return on equity is that of the owners: their profit on their equity. All who gave capital count in the other.
+    let ind_as = b.format == Format::Div2;
+    let (share, theirs) = if ind_as { ("IA_GP002", "IA_GE001") } else { ("CO_GP002", "CO_GE002") };
+    let others = b.group.is_some() && (live(share) || live(theirs));
+    let bought = if ind_as { "IA_AS014" } else { "CO_GA001" };
+    let goodwill = b.new_layout() && live(bought);
+    let (own, mean_of) = if others { ("own", "Average equity of the owners of the parent") } else { ("result", "Average equity") };
+    let own_result = if others { "Profit after tax before exceptional items, of the owners of the parent" } else { "Profit after tax before exceptional items" };
+    let capital = match (others, goodwill) {
+        (true, true) => "Equity and non-controlling interests, less goodwill and other intangible assets, with borrowings and deferred tax liabilities",
+        (true, false) => "Equity and non-controlling interests, less intangible assets, with borrowings and deferred tax liabilities",
+        (false, true) => "Equity less goodwill and other intangible assets, with borrowings and deferred tax liabilities",
+        _ => "Equity less intangible assets, with borrowings and deferred tax liabilities",
+    };
     let list: [(&str, &str, &str, &str, &str, bool, bool); 11] = [
         ("Current ratio, times", "Current assets", "Current liabilities", "ca", "cl", false, true),
         ("Debt-equity ratio, times", "Total borrowings", "Total equity", "debt", "equity", false, owes),
@@ -641,21 +658,13 @@ pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table
             false,
             owes,
         ),
-        ("Return on equity", "Profit after tax before exceptional items", "Average equity", "result", "equity-mean", true, true),
+        ("Return on equity", own_result, mean_of, own, "equity-mean", true, true),
         ("Inventory turnover, times", "Revenue from operations", "Average inventories", "sales", "stock-mean", false, stocks),
         ("Trade receivables turnover, times", "Revenue from operations", "Average trade receivables before the allowance", "sales", "buyers-mean", false, sells),
         ("Trade payables turnover, times", "Purchases", "Average trade payables", "bought", "sellers-mean", false, buys),
         ("Net capital turnover, times", "Revenue from operations", "Current assets less current liabilities", "sales", "working", false, true),
         ("Net profit ratio", "Profit after tax before exceptional items", "Revenue from operations", "result", "sales", true, true),
-        (
-            "Return on capital employed",
-            "Profit before finance costs, tax and exceptional items",
-            "Equity less intangible assets, with borrowings and deferred tax liabilities",
-            "ebit",
-            "employed",
-            true,
-            true,
-        ),
+        ("Return on capital employed", "Profit before finance costs, tax and exceptional items", capital, "ebit", "employed", true, true),
         ("Return on investment", "Income from investments and deposits", "Average investments and deposits", "gains", "invested", true, invests),
     ];
     for (i, (label, over, under, a, d, percent, used)) in list.iter().enumerate() {
@@ -687,12 +696,32 @@ pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table
     } else {
         [figure(&k("equity-open", "0"), vec![line_prev("bs.equity", 1)]), ask("equity-open", "1")]
     };
-    put("Total equity, opening", opening);
-    put("Average equity", mean("equity-mean", "equity", "equity-open"));
+    if others && ind_as {
+        // Total equity holds the share of others here; in Division I it stands outside equity.
+        let less = |c: &str, was: bool| if was { line_prev(c, -1) } else { line(c, -1) };
+        put("Non-controlling interests", of("nci", &[theirs], -1));
+        put("Equity of the owners of the parent", parts("owners", &[("equity", 1), ("nci", -1)]));
+        let key = format!("soce.{theirs}.open");
+        put(
+            "Equity of the owners of the parent, opening",
+            from("equity-open", vec![line("soce.total.open", 1), less(&key, false)], vec![line_prev("soce.total.open", 1), less(&key, true)]),
+        );
+        put(mean_of, mean("equity-mean", "owners", "equity-open"));
+    } else {
+        put("Total equity, opening", opening);
+        put(mean_of, mean("equity-mean", "equity", "equity-open"));
+        if others {
+            put("Minority interest", of("nci", &[theirs], -1));
+        }
+    }
     put("Total borrowings", of("debt", debt, -1));
     put("Revenue from operations", of("sales", &h.sales, -1));
     let exceptional = |y: usize| balance(&h.exceptional, y, 1);
     put("Profit after tax before exceptional items", from("result", [vec![line("pl.pat", 1)], exceptional(0)].concat(), [vec![line_prev("pl.pat", 1)], exceptional(1)].concat()));
+    if others {
+        put("Share of others in the profit", of("shared", &[share], 1));
+        put(own_result, parts("own", &[("result", 1), ("shared", -1)]));
+    }
     put("Finance costs, with interest on leases", of("finance", finance, 1));
     if owes {
         put("Depreciation and amortisation", of("wear", wear, 1));
@@ -716,9 +745,13 @@ pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table
     }
     let ebit = |y: usize| [vec![if y == 0 { line("pl.pbt", 1) } else { line_prev("pl.pbt", 1) }], exceptional(y), balance(finance, y, 1)].concat();
     put("Profit before finance costs, tax and exceptional items", from("ebit", ebit(0), ebit(1)));
-    put("Other intangible assets, with those under development", of("soft", &h.soft, 1));
+    let soft = if goodwill { [vec![bought], h.soft.clone()].concat() } else { h.soft.clone() };
+    put(
+        if goodwill { "Goodwill and other intangible assets, with those under development" } else { "Other intangible assets, with those under development" },
+        of("soft", &soft, 1),
+    );
     put("Deferred tax liabilities", of("deferred", &h.deferred, -1));
-    put("Capital employed", parts("employed", &[("equity", 1), ("soft", -1), ("debt", 1), ("deferred", 1)]));
+    put("Capital employed", parts("employed", &[&[("equity", 1), ("soft", -1), ("debt", 1), ("deferred", 1)][..], if others && !ind_as { &[("nci", 1)] } else { &[] }].concat()));
     if invests {
         put("Income from investments and deposits", [ask("gains", "0"), ask("gains", "1")]);
         put("Average investments and deposits", [ask("invested", "0"), ask("invested", "1")]);

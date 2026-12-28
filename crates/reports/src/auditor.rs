@@ -138,7 +138,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     // ---- key audit matters, SA 701
     let mut matters = Vec::new();
     if company && o.kind != "disclaimer" {
-        let given = if f.listed() { Some(f.text("key_audit_matters")) } else { f.may_text("key_audit_matters") };
+        let given =
+            if f.listed() { Some(f.text("key_audit_matters")) } else { f.may_text("key_audit_matters").filter(|t| !["none", "nil"].contains(&t.trim().to_lowercase().as_str())) };
         if let Some(text) = given {
             matters = if ["none", "nil"].contains(&text.trim().to_lowercase().as_str()) || text.starts_with(crate::GAP) { vec![] } else { key_matters(f, &text) };
             doc.sub("Key Audit Matters");

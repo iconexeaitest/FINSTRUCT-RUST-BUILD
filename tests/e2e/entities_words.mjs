@@ -96,8 +96,8 @@ export const WORDS = {
 for (const [k, w] of Object.entries(WORDS)) Object.assign(w, { date: DATED[k], loans: LOANS, regulatory: REGULATORY });
 
 // The words in square brackets of a policy, in the order in which they are looked for.
-export const methods = company => [
-  [/\[straight line.*?\]/, 'straight line'], [/\[first in.*?\]/, 'weighted average'], [/\[the useful lives in Schedule II to.*?\]/, 'the useful lives in Schedule II to the Companies Act, 2013'], [/\[the useful.*?\]/, company ? 'the useful lives in Schedule II to the Companies Act, 2013' : 'the useful lives that the management expects'],
+export const methods = (company, lives) => [
+  [/\[straight line.*?\]/, 'straight line'], [/\[first in.*?\]/, 'weighted average'], [/\[the useful lives in Schedule II to.*?\]/, 'the useful lives in Schedule II to the Companies Act, 2013'], [/\[the useful.*?\]/, company ? 'the useful lives in Schedule II to the Companies Act, 2013' : lives],
   [/\[an actuarial.*?\]/, 'an actuarial valuation'], [/\[fair value.*?\]/, 'fair value'], [/\[treated.*?\]/, 'treated as deferred income and taken to income over the life of the asset'], [/\[when they are received.*?\]/, 'when they are received'],
   [/\[charged to the fund.*?\]/, 'charged to the fund'], [/\[added to the fund.*?\]/, 'taken to the income and expenditure account'],
   [/\[say why: such as that the income.*?\]/, 'the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects'],

@@ -72,8 +72,11 @@ function sampleRecords() {
   for (const [id, k, codes] of [['dtl', -1, ['IA_EL029']], ['dta', 1, ['IA_AS030', 'IA_AS081']]]) if (tables[id]) {
     // The charge is the one in profit and loss. The rest of the movement went through other comprehensive income.
     const [now, was] = [total(codes, 0, k), total(codes, 1, k)], taxed = [0, 1].map(n => total(['IA_PL043', 'IA_PL058'], n, -k)), oci = now - was - taxed[0], other = total(['IA_OC005', 'IA_OC009'], 1, -k);
-    out['list.' + id] = `Property, plant and equipment|${rupees(was + 2000000)}|${rupees(taxed[0])}|0\nEmployee benefits|${rupees(-2000000)}|0|${rupees(oci)}`;
-    out[`list.${id}1`] = `Property, plant and equipment|${rupees(was + 2000000 - taxed[1])}|${rupees(taxed[1])}|0\nEmployee benefits|${rupees(-2000000 - other)}|0|${rupees(other)}`;
+    // The loss allowance and the warranty are allowed for tax later, so each has its own item; the rest stands on fixed assets.
+    const later = [['Allowance for credit losses', l => /^IA_AS0(45|77)$/.test(l.code)], ['Provision for warranty', l => /_EL/.test(l.code) && /warrant/i.test(l.name)]].map(([what, w]) => [what, ...['cy', 'py'].map(f => Math.round(-k * y.ledgers.filter(w).reduce((a, l) => a - l[f], 0) * -0.25168))]).filter(v => v[1] || v[2]);
+    const less = later.reduce((a, v) => a + v[2], 0), grew = later.reduce((a, v) => a + v[1] - v[2], 0), items = f => later.map(f).join('');
+    out['list.' + id] = `Property, plant and equipment|${rupees(was + 2000000 - less)}|${rupees(taxed[0] - grew)}|0\nEmployee benefits|${rupees(-2000000)}|0|${rupees(oci)}` + items(v => `\n${v[0]}|${rupees(v[2])}|${rupees(v[1] - v[2])}|0`);
+    out[`list.${id}1`] = `Property, plant and equipment|${rupees(was + 2000000 - taxed[1] - less)}|${rupees(taxed[1])}|0\nEmployee benefits|${rupees(-2000000 - other)}|0|${rupees(other)}` + items(v => `\n${v[0]}|${rupees(v[2])}|0|0`);
   }
   const words = (k, v) => { if (asked(k)) out[k] = v; }, both = (id, row, v) => [0, 1].forEach(n => put(`t.${id}.${row}.${n}`, v(n)));
   if (tables.leasemove) {
@@ -89,7 +92,8 @@ function sampleRecords() {
     put('t.gratuity.open.1', held(1) - leave(1) - g('booked', 1) - g('oci-booked', 1)); put('t.gratuity.paid.0', held(1) - leave(1) + g('booked', 0) + g('oci-booked', 0) - owed); nilRest('gratuity');
     for (const [k, v] of [['discount', '7.1%'], ['growth', '6%'], ['leave', '5% to 10%'], ['mortality', 'IALM 2012-14']]) for (const n of [0, 1]) words(`t.assumptions.${k}.${n}`, v);
     for (const [k, v] of [['discount-up', 0.93], ['discount-down', 1.08], ['growth-up', 1.08], ['growth-down', 0.93]]) both('sensitivity', k, () => Math.round(owed * v));
-    for (const [k, v] of [['one', 0.1], ['five', 0.5], ['ten', 0.6], ['later', 0.8]]) both('payouts', k, () => Math.round(owed * v));
+    // The books of the sample hold the whole provision as non-current: nobody leaves within the year.
+    for (const [k, v] of [['one', 0], ['five', 0.6], ['ten', 0.6], ['later', 0.8]]) both('payouts', k, () => Math.round(owed * v));
   }
   for (const n of [0, 1]) {
     for (const r of ['fvtpl:l1', 'fvoci:l3']) { const [from, to] = r.split(':'); put(`t.fair${n}.a0.${to}`, cy(`t.fair${n}.a0.${from}`) || 0); }
@@ -132,7 +136,8 @@ function sampleRecords() {
   if (tables.sundry) out['list.sundry'] = `Small items of the factory and the office|${rupees(cy('t.sundry.total.0'))}|${rupees(cy('t.sundry.total.1'))}`;
   nilRest('places');
   const said = {
-    'control.parent': 'Aarav Holdings Private Limited, the holding company, incorporated in India. It is also the ultimate holding company', 'provwhy.nature': 'The provision is the expected cost of repairs under warranty, from the claims of earlier years. It is expected to be used within two years. No refund is expected',
+    'control.parent': 'Aarav Holdings Private Limited, the holding company, incorporated in India. It is also the ultimate holding company', 'promise.when': 'Goods: at a point in time, when they are handed to the customer or the carrier. Services: when the work is done', 'promise.pay': 'Payment is due within 30 to 60 days of the invoice. Defective goods are repaired or replaced under the usual warranty', 'promise.rest': 'Every order is for delivery within a year, so the amount of orders in hand is not given', 'fairnear.near': 'The carrying amounts are close to the fair values, because the items fall due within a short time or carry the rate of the market',
+    'provwhy.nature': 'The provision is the expected cost of repairs under warranty, from the claims of earlier years. It is expected to be used within two years. No refund is expected',
     'segments.operating': 'The Managing Director looks at the results of the business as a whole, so there is one operating segment', 'segments.customers': 'No customer gives a tenth of the revenue', 'approval.date': `16-05-${y.year_end}`, 'approval.by': 'The Board of Directors',
     'regulatory.returns': 'The quarterly returns given to the bank agree with the books', 'regulatory.deeds': 'The title deeds are held in the name of the Company',
   };

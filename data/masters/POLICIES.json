@@ -174,8 +174,8 @@
    "plant and machinery",
    "furniture"
   ],
-  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II to the Companies Act, 2013, or those lives with the assets for which the management's technical estimate differs and the life used for each]. Residual value does not exceed five per cent of cost.",
-  "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II, or the rates used].",
+  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II to the Companies Act, 2013, by class, such as: buildings 30 years, plant 15 years; with the reason for each life that differs from the Schedule]. Residual value does not exceed five per cent of cost.",
+  "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful life or the rate of each class, such as: buildings 30 years, computers 3 years; a company follows Schedule II or gives its reason].",
   "source_ind": "Ind AS 16; Schedule II",
   "source_other": "AS 10; Schedule II for companies"
  },

@@ -552,3 +552,80 @@ fn risks_small_suppliers_and_the_sharing_of_profit_are_asked_for() {
     let p = build(&b);
     assert!(p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == "exposure0").unwrap().problem.is_some());
 }
+
+/// The third independent score: what the notes ask for and what the program questions.
+#[test]
+fn the_funds_come_to_the_balance_sheet() {
+    for case in ["trust", "npo", "aop"] {
+        let mut b = books(case, true);
+        nil(&mut b, &["funds0", "funds1"]);
+        let p = build(&b);
+        for (y, all) in [(0, p.cy("bs.equity")), (1, p.py("bs.equity").unwrap())] {
+            assert_eq!(p.values[&format!("t.funds{y}.total.close")][0], Some(all), "{case}, {y}");
+            let v = |c: &str| p.values[&format!("t.funds{y}.free.{c}")][0].unwrap_or(0);
+            assert_eq!(v("open") + v("in") - v("out"), v("close"), "{case}, {y}");
+            assert_eq!(v("in"), if y == 0 { p.cy("pl.pat") } else { p.py("pl.pat").unwrap() }, "{case}, {y}");
+        }
+        assert_eq!(p.values["t.funds0.free.open"][0], p.values["t.funds1.free.close"][0], "{case}");
+        assert!(!tables(&build(&books(case, false))).contains(&"funds0"), "{case}");
+    }
+}
+
+#[test]
+fn revenue_stands_by_product_and_the_promise_is_asked_for() {
+    let p = build(&books("company_indas", true));
+    let t = p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == "products").unwrap();
+    assert_eq!(p.values["t.products.total.0"][0], Some(339000035756 + 74200038035 + 5200004615 + 4190080531));
+    assert!(t.problem.is_none() && t.needed == 0);
+    let shown = |name: &str| t.rows.iter().find(|r| r.label.contains(name)).map(|r| r.label.clone());
+    assert!(shown("couplers").is_some() && shown("wheel sets").is_some() && shown("Machining").is_some());
+    let has = tables(&p);
+    assert!(has.contains(&"promise") && has.contains(&"fairnear"));
+    let old = build(&books("company_indas", false));
+    assert!(["products", "promise", "fairnear"].iter().all(|t| !tables(&old).contains(t)));
+}
+
+#[test]
+fn an_unsuitable_answer_is_questioned() {
+    // An allowance and a warranty carry deferred tax, or the reason why not.
+    let mut b = books("company_indas", true);
+    say(&mut b, &[("list.dtl", "Fixed assets|1|1|0\nProvision for gratuity|1|1|0")]);
+    assert!(raises(&b, "deferred-allowance") && raises(&b, "deferred-warranty"));
+    say(&mut b, &[("list.dtl", "Fixed assets|1|1|0\nProvision for gratuity|1|1|0\nAllowance for credit losses|1|1|0\nProvision for warranty|1|1|0")]);
+    assert!(!raises(&b, "deferred-allowance") && !raises(&b, "deferred-warranty"));
+
+    // Debts of two to three years were one to two years old a year ago.
+    nil(&mut b, &["receivables0", "receivables1"]);
+    say(&mut b, &[("t.receivables0.good0.4", "15600"), ("t.receivables1.good0.4", "14200")]);
+    assert!(raises(&b, "receivables-age-4"));
+    say(&mut b, &[("t.receivables1.good0.3", "15600")]);
+    assert!(!raises(&b, "receivables-age-4") && !raises(&b, "receivables-age-5"));
+
+    // Prudence does not leave out a deferred tax asset that profits will use.
+    let mut b = books("company_as", true);
+    say(&mut b, &[("note.policies", "Income tax\nThe deferred tax asset on gratuity is left out as a matter of prudence.")]);
+    assert!(raises(&b, "deferred-prudence"));
+    say(&mut b, &[("note.policies", "Basis\nThe accounts follow prudence.\nIncome tax\nDeferred tax is recognised on timing differences.")]);
+    assert!(!raises(&b, "deferred-prudence"));
+
+    // Gratuity that is paid within the year is current.
+    let mut b = books("company_indas", true);
+    let now = b.ledgers.iter().position(|l| l.name.to_lowercase().contains("gratuity") && l.code == "IA_EL048");
+    if let Some(i) = now {
+        b.ledgers[i].code = "IA_EL027".into();
+    }
+    nil(&mut b, &["payouts"]);
+    assert!(!raises(&b, "gratuity-soon"));
+    say(&mut b, &[("t.payouts.one.0", "40000000")]);
+    assert!(raises(&b, "gratuity-soon"));
+
+    // Lives are told by class, and the straight-line charge on one cost stays the same.
+    let mut b = books("npo", true);
+    say(&mut b, &[("note.policies", "Depreciation is charged by the straight line method over the useful lives that the management expects.")]);
+    assert!(raises(&b, "lives-told"));
+    nil(&mut b, &["ppe"]);
+    say(&mut b, &[("t.ppe.gross0.TR_AS103", "210000000"), ("t.ppe.charge1.TR_AS103", "4952000"), ("t.ppe.charge2.TR_AS103", "5471000")]);
+    assert!(raises(&b, "charge-same"));
+    say(&mut b, &[("t.ppe.charge2.TR_AS103", "4952000"), ("note.policies", "Depreciation is charged by the straight line method: buildings 42 years.")]);
+    assert!(!raises(&b, "charge-same") && !raises(&b, "lives-told"));
+}

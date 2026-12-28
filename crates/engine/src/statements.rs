@@ -420,7 +420,7 @@ fn build_own(books: &Books) -> Pack {
                     let key = format!("{}.{}", n.id, l.code);
                     let mut terms = vec![code(&l.code, k)];
                     terms.extend(named.iter().map(|x| by_name(books, x, -k)));
-                    n.add(RowKind::Line, &key, if h.first.statement == "BS" { "Others" } else { "Miscellaneous expenses (each item within the Schedule III limit)" }, None, terms);
+                    n.add(RowKind::Line, &key, if h.first.statement == "BS" { "Others" } else { crate::plain::small_rest(books) }, None, terms);
                     total.push(line(key, 1));
                 }
                 continue;
@@ -440,7 +440,9 @@ fn build_own(books: &Books) -> Pack {
                 terms.extend(tax_split(&l.code, &live));
                 terms.extend(shared(&live, Some(&l.code), -1));
             }
-            let label = if net_change && l.code == "IA_PL012" { "Net (increase) / decrease in inventories" } else { &l.sub_heading };
+            // A net change booked under the closing stock is still a net change.
+            let only_close = books.new_layout() && l.code == "IA_PL013" && !live("IA_PL012");
+            let label = if net_change && l.code == "IA_PL012" || only_close { "Net (increase) / decrease in inventories" } else { &l.sub_heading };
             n.add(RowKind::Line, &key, label, None, terms);
             total.push(line(key, 1));
         }

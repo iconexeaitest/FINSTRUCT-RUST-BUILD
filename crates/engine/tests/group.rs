@@ -204,6 +204,14 @@ fn the_answer_key_holds_in_both_divisions() {
         let net: Vec<i64> = o.shown.iter().map(|s| s.net[0] / LAKH).collect();
         let profit: Vec<i64> = o.shown.iter().map(|s| s.profit[0] / LAKH).collect();
         assert_eq!((net, profit), (vec![2100, 960, 504, 330], vec![300, 160, 82, 30]));
+        // The owners' profit is measured on the owners' equity. Capital holds the share of others and no goodwill.
+        let ratio = |k: &str| p.cy(&format!("t.ratios.{k}.0")) / LAKH;
+        assert_eq!((ratio("own"), ratio("ebit"), ratio("employed")), (d(552, 557), 772, d(2514, 2519)));
+        assert_eq!(ratio(if two { "owners" } else { "equity" }), d(2374, 2379), "{f:?}");
+        if !two {
+            // This parent booked no closing stock last year, so all of it came with those who joined that day.
+            assert_eq!([p.cy("t.stock-joined.charged.1") / LAKH, p.cy("t.stock-joined.shown.1") / LAKH], [0, 230]);
+        }
         let cell = |k: &str| p.cy(&format!("t.group-net.{k}")) / LAKH;
         assert_eq!((cell("nci.net"), cell("off.net"), cell("nci.profit"), cell("off.profit")), (240, d(-1520, -1515), 40, d(-20, -15)));
     }

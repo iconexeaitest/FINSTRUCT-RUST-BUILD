@@ -19,6 +19,15 @@ struct Heading {
     note: u32,
 }
 
+/// What is left of a head when the items above the limit of Schedule III stand by name.
+pub(crate) fn small_rest(b: &Books) -> &'static str {
+    if b.new_layout() {
+        "Miscellaneous expenses (items above the Schedule III limit are listed by name)"
+    } else {
+        "Miscellaneous expenses (each item within the Schedule III limit)"
+    }
+}
+
 /// The equity line that takes this year's result.
 fn takes_result(m: &MasterLine) -> bool {
     m.statement == "BS" && m.cf_class == "PROFIT"
@@ -76,17 +85,7 @@ pub(crate) fn build(books: &Books) -> Pack {
                 }
                 let shown = shown_by_name(books, &named);
                 if by_code.get(l.code.as_str()).copied().unwrap_or_default() != shown {
-                    n.add(
-                        RowKind::Line,
-                        &key,
-                        if l.statement == "BS" || books.new_layout() && !books.format.is_company() {
-                            "Others"
-                        } else {
-                            "Miscellaneous expenses (each item within the Schedule III limit)"
-                        },
-                        None,
-                        rest,
-                    );
+                    n.add(RowKind::Line, &key, if l.statement == "BS" || books.new_layout() && !books.format.is_company() { "Others" } else { small_rest(books) }, None, rest);
                     total.push(line(key, 1));
                 }
                 continue;
@@ -328,6 +327,7 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             "Long-term loans and advances" if company || b.format == Format::Llp => out.push(more::split(b, live, "split-long", "Long-term loans and advances")),
             "Short-term loans and advances" if company || b.format == Format::Llp => out.push(more::split(b, live, "split-short", "Short-term loans and advances")),
             "Reserves and surplus" if company => out.extend(more::reserves(b, n, carried(b.format, live))),
+            t if t.starts_with("Changes in inventories") => out.extend(more::stock_joined(b)),
             "Capital grants" => out.push(more::grants(b, &h.codes.iter().map(|l| l.code.as_str()).collect::<Vec<_>>())),
             "Deferred tax liabilities (net)" | "Deferred tax assets (net)" => {
                 let all =
@@ -457,7 +457,7 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
     if b.new_layout() {
         put("Size of the entity", vec![more::size(b, live)]);
         if let Some(t) = more::benefits(b) {
-            put("Employee benefits", more::gratuity(b).into_iter().chain([t]).collect());
+            put("Employee benefits", more::gratuity(b).into_iter().chain(more::five_years(b)).chain([t]).collect());
         }
         let moved = more::funds(b, live);
         if !moved.is_empty() {

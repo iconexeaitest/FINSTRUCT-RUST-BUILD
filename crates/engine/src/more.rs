@@ -152,9 +152,15 @@ pub(crate) fn funds(b: &Books, live: Live) -> Vec<Table> {
     let mut kinds: Vec<(String, Vec<&str>)> = vec![("Corpus fund".into(), of("Corpus fund"))];
     kinds.extend(of("Earmarked funds").into_iter().filter_map(|c| Some((Master::of(b.format).get(c)?.sub_heading.clone(), vec![c]))));
     kinds.retain(|k| k.1.iter().any(|c| live(c)));
-    if kinds.is_empty() {
+    if kinds.is_empty() && !b.format.is_non_profit() {
         return vec![];
     }
+    // The result of the year adds to what is not set apart, so the table comes to all the funds.
+    let result = Master::of(b.format).statement("BS").find(|l| l.is_fund() && l.cf_class == "PROFIT").map_or("", |l| l.heading.as_str());
+    let is_free = |l: &MasterLine| l.is_fund() && (l.cf_class == "PROFIT" || l.heading == result && l.sub_heading.starts_with("Balance at the beginning"));
+    let free = pick(b, &|l| b.format.is_non_profit() && is_free(l));
+    let named = if result.contains("members") { "Members' fund" } else { "Accumulated surplus" };
+    let kept = pick(b, &|l| b.format.is_non_profit() && l.is_fund() && !is_free(l) && !["Corpus fund", "Earmarked funds"].contains(&l.heading.as_str()));
     (0..2)
         .map(|y| {
             let cols = ["Opening", "Received or set apart", "Less: used or transferred", "Closing"].map(String::from).to_vec();
@@ -172,7 +178,35 @@ pub(crate) fn funds(b: &Books, live: Live) -> Vec<Table> {
                 let t = vec![m.at(r, "open", 1), m.at(r, "in", 1), m.at(r, "out", -1), m.at(r, "close", -1)];
                 m.tie(&format!("{label}: the movement does not come to the balance"), t);
             }
-            let cells = ["open", "in", "out", "close"].map(|c| m.known("total", c, kinds.iter().map(|k| m.at(k.1[0], c, 1)).collect()));
+            let mut all: Vec<&str> = kinds.iter().map(|k| k.1[0]).collect();
+            if kept.iter().any(|c| live(c)) {
+                let cells = vec![
+                    if y == 0 { m.known("kept", "open", balance(&kept, 1, -1)) } else { m.need("kept", "open") },
+                    m.need("kept", "in"),
+                    m.need("kept", "out"),
+                    m.known("kept", "close", balance(&kept, y, -1)),
+                ];
+                m.row(Plain, "Other funds", cells);
+                let t = vec![m.at("kept", "open", 1), m.at("kept", "in", 1), m.at("kept", "out", -1), m.at("kept", "close", -1)];
+                m.tie("Other funds: the movement does not come to the balance", t);
+                all.push("kept");
+            }
+            if !free.is_empty() {
+                let result = crate::plain::carried(b.format, &|c| live(c));
+                let year = |y: usize| vec![if y == 0 { line(result, 1) } else { line_prev(result, 1) }];
+                let before = |y: usize| balance(&free, y, -1);
+                // What the books hold before the result of the year is the opening balance less what was moved.
+                let (open, out) = if y == 0 {
+                    let open = [before(1), year(1)].concat();
+                    (open.clone(), m.known("free", "out", [open, balance(&free, 0, 1)].concat()))
+                } else {
+                    ([before(1), vec![m.at("free", "out", 1)]].concat(), m.may("free", "out"))
+                };
+                let cells = vec![m.known("free", "open", open), m.known("free", "in", year(y)), out, m.known("free", "close", [before(y), year(y)].concat())];
+                m.row(Plain, &format!("{named}: the surplus or deficit of the year is added"), cells);
+                all.push("free");
+            }
+            let cells = ["open", "in", "out", "close"].map(|c| m.known("total", c, all.iter().map(|k| m.at(k, c, 1)).collect()));
             m.row(Total, "Total", cells.into());
             m.t
         })
@@ -242,6 +276,52 @@ pub(crate) fn gratuity(b: &Books) -> Option<Table> {
     m.books(Plain, "booked", "Gratuity in employee benefits expense", &["CO_PL024"], 1);
     m.agree(&[("cost", 1), ("return", -1), ("booked", -1)], "The gratuity cost does not come to the expense in the books");
     Some(m.t)
+}
+
+/// The obligation, the plan assets and the experience adjustments of this year and the four before it: AS 15, paragraph 120(n).
+pub(crate) fn five_years(b: &Books) -> Option<Table> {
+    if b.format != Format::Div1 || b.group.is_none() {
+        return None;
+    }
+    let cols = (0..5).map(|y| format!("31 March {}", b.year_end - y)).collect();
+    let mut m = Make::new(b, "gratuity-five", "Gratuity: this year and the four years before it", cols);
+    let years = ["0", "1", "2", "3", "4"];
+    let cells = years.map(|y| if y < "2" { m.known("obligation", y, vec![line(format!("t.gratuity.close.{y}"), 1)]) } else { m.need("obligation", y) });
+    m.row(Plain, "Obligation at the end of the year", cells.into());
+    let cells = years.map(|y| if y < "2" { m.known("held", y, vec![line(format!("t.gratuity.held.{y}"), 1)]) } else { m.may("held", y) });
+    m.row(Plain, "Less: plan assets, if the plan is funded", cells.into());
+    let cells = years.map(|y| m.known("deficit", y, vec![m.at("obligation", y, 1), m.at("held", y, -1)]));
+    m.row(RowKind::Subtotal, "Deficit / (surplus)", cells.into());
+    let cells = years.map(|y| m.need("experience", y));
+    m.row(Plain, "Experience adjustment on the obligation, loss / (gain)", cells.into());
+    let cells = years.map(|y| m.may("experience-held", y));
+    m.row(Plain, "Experience adjustment on plan assets, loss / (gain)", cells.into());
+    Some(m.t)
+}
+
+/// Division I of a group: the closing stock of the year, with that of the entities that joined, is the stock in the balance sheet.
+pub(crate) fn stock_joined(b: &Books) -> Option<Table> {
+    let shown = ["CO_AS029", "CO_AS030", "CO_AS031"];
+    let charged = ["CO_PL018", "CO_PL019", "CO_PL020"];
+    let by = b.by_code();
+    let of = |codes: &[&str], y: usize| -> Paise { codes.iter().filter_map(|c| by.get(c)).map(|v| v[y]).sum() };
+    if b.format != Format::Div1 || b.group.is_none() || (0..2).all(|y| of(&shown, y) + of(&charged, y) == 0) {
+        return None;
+    }
+    let mut m = Make::new(b, "stock-joined", "Closing stock and the balance sheet", ends(b, "As at"));
+    m.books(Plain, "charged", "Closing stock in the statement of profit and loss", &charged, -1);
+    m.maybe("joined", "Add: stock of entities that joined on the last day of the year");
+    m.maybe("other", "Add / (less): exchange differences and other changes");
+    m.books(Total, "shown", "Finished goods, work-in-progress and stock-in-trade in the balance sheet", &shown, 1);
+    m.agree(&[("charged", 1), ("joined", 1), ("other", 1), ("shown", -1)], "The closing stock does not come to the inventories in the balance sheet");
+    Some(m.t)
+}
+
+/// How far what is carried at amortised cost stands from its fair value: Ind AS 107, paragraphs 25 and 29.
+pub(crate) fn near(b: &Books) -> Table {
+    let mut s = Say::new(b, "fairnear", "Fair value of items at amortised cost", "Details");
+    s.row(true, "near", "Whether the carrying amounts are close to the fair values, and why; for any item that is not, its fair value");
+    s.m.t
 }
 
 /// Imports, spending and earnings in foreign currency: Schedule III, Division I, Part II, paragraph 5(viii).
@@ -840,7 +920,37 @@ pub(crate) fn contracts(b: &Books, live: Live) -> Vec<Table> {
     p.ask("less", "Less: discounts, rebates, returns and penalties");
     p.books(Total, "revenue", "Revenue from operations", &sales(b), -1);
     p.agree(&[("contract", 1), ("less", -1), ("revenue", -1)], "The contract price less discounts does not come to the revenue");
-    vec![m.t, p.t]
+    let mut out = vec![m.t, p.t];
+    out.splice(0..0, products(b));
+    let mut s = Say::new(b, "promise", "What is promised to customers", "Details");
+    s.row(true, "when", "When goods and services pass to the customer: at a point in time or over time, and how that is judged");
+    s.row(true, "pay", "Terms of payment, any financing in the price, and duties for returns, refunds and warranties");
+    s.row(true, "rest", "Orders in hand at the year end and when they will be revenue, or that none runs for more than a year");
+    out.push(s.m.t);
+    out
+}
+
+/// Revenue by product and service, from the ledgers of the client under their own names: Ind AS 115, paragraph 114, and Ind AS 108, paragraph 32.
+fn products(b: &Books) -> Option<Table> {
+    let codes = sales(b);
+    let mut kinds: Vec<(&str, i64)> = Vec::new();
+    for l in b.ledgers.iter().filter(|l| codes.contains(&l.code.as_str()) && b.with_entries(l.id) != [0, 0]) {
+        kinds.push((&l.name, l.id));
+    }
+    if b.group.is_some() || kinds.len() < 2 || kinds.len() > 20 {
+        return None;
+    }
+    let mut m = Make::new(b, "products", "Revenue by product and service", ends(b, "Year ended"));
+    for (name, id) in &kinds {
+        let l = b.ledgers.iter().find(|l| l.id == *id)?;
+        let cells = YEARS.iter().enumerate().map(|(y, col)| m.known(&format!("L{id}"), col, vec![Term::Fixed { amount: -b.with_entries(l.id)[y] }])).collect();
+        m.row(Plain, name, cells);
+    }
+    m.books(Total, "total", "Revenue from operations", &codes, -1);
+    let rows: Vec<String> = kinds.iter().map(|k| format!("L{}", k.1)).collect();
+    let parts: Vec<(&str, i64)> = rows.iter().map(|r| (r.as_str(), 1)).chain([("total", -1)]).collect();
+    m.agree(&parts, "The products and services do not come to the revenue");
+    Some(m.t)
 }
 
 /// The title of the note on them. It holds the words of the fact `note.contingent`.
@@ -1144,6 +1254,97 @@ fn known_apart(b: &Books, pack: &crate::statements::Pack, cell: &dyn Fn(&str) ->
             "The whole provision for gratuity of {} is shown as current. The part that is paid after twelve months is long-term. Split the ledger, or draft an entry on M2",
             show(staff(true))
         ),
+    );
+
+    let soon = [0, 1].map(|y| cell(&format!("t.payouts.one.{y}")).unwrap_or(0));
+    say(
+        "gratuity-soon".into(),
+        soon[0] > 0 && staff(true) == 0 && staff(false) > 0,
+        format!(
+            "Gratuity of {} is expected to be paid within a year. The balance sheet shows the whole provision of {} as non-current. Split the ledger, or draft an entry on M2",
+            show(soon[0]),
+            show(staff(false))
+        ),
+    );
+
+    // A deferred tax asset is not left out for prudence while there are profits to use it.
+    let profits = [Some(pack.cy("pl.pbt")), pack.py("pl.pbt")].map(|v| v.unwrap_or(0));
+    say(
+        "deferred-prudence".into(),
+        b.taxed() && b.format != Format::Div2 && profits.iter().all(|p| *p > 0) && policy.split(['\n', '.']).any(|l| l.contains("pruden") && (l.contains("deferred tax") || l.contains("asset on"))),
+        format!(
+            "The policy leaves a deferred tax asset out for prudence. There are profits before tax of {} this year and {} last year. Where profits make it reasonably certain that the asset will be used, AS 22 recognises it (paragraphs 13 to 15). Draft it on M2, or give the reason in full on N2",
+            show(profits[0]),
+            show(profits[1])
+        ),
+    );
+    // An allowance or a warranty provision is allowed for tax only when the loss or the claim comes.
+    for (id, words, what) in [
+        ("deferred-allowance", &["allowance", "doubtful", "credit loss", "disallow", "43b"][..], "The allowance for doubtful debts"),
+        ("deferred-warranty", &["warrant", "other provision", "disallow"][..], "The provision for warranty"),
+    ] {
+        let mine = |l: &&crate::books::Ledger| {
+            let name = l.name.to_lowercase();
+            let Some(m) = master.get(&l.code).filter(|m| m.statement == "BS") else { return false };
+            if id == "deferred-warranty" {
+                !m.is_debit() && name.contains("warrant")
+            } else {
+                m.cf_class == "OPERATING_NONCASH" && ["allowance", "doubtful"].iter().any(|w| m.sub_heading.to_lowercase().contains(w))
+            }
+        };
+        let held = -b.ledgers.iter().filter(mine).map(|l| b.with_entries(l.id)[0]).sum::<Paise>();
+        say(
+            id.into(),
+            held > 0 && !items.is_empty() && !items.iter().any(|t| words.iter().any(|w| t.contains(w))),
+            format!("{what} of {} is allowed for tax only later. The deferred tax has no item for it. Give the item in the note, or say why there is no difference", show(held)),
+        );
+    }
+
+    // Debts are a year older a year later.
+    for (id, what) in [("receivables", "trade receivables"), ("payables", "trade payables")] {
+        let aged = |y: usize, a: std::ops::Range<usize>| a.filter_map(|a| cell(&format!("t.{id}{y}.all.{a}"))).sum::<Paise>();
+        let ages = [(3, 0..3, "1 to 2 years", "less than 1 year"), (4, 3..4, "2 to 3 years", "1 to 2 years"), (5, 4..6, "more than 3 years", "more than 2 years")];
+        if b.group.is_none() && !b.no_last_year() && aged(1, 0..6) != 0 {
+            for (a, from, now, then) in ages {
+                let (told, most) = (aged(0, a..a + 1), aged(1, from));
+                say(
+                    format!("{id}-age-{a}"),
+                    told > most,
+                    format!(
+                        "Of the {what}, {} is {now} old this year. Last year {} was {then} old, and no more can have reached that age. Correct the ageing",
+                        show(told),
+                        show(most)
+                    ),
+                );
+            }
+        }
+    }
+
+    // Straight-line depreciation on a cost that did not change does not change either.
+    let straight = ["straight line", "straight-line"].iter().any(|w| policy.contains(w));
+    let changed: Vec<String> = cells_of("ppe", "gross0")
+        .into_iter()
+        .filter(|(c, g)| {
+            let at = |r: &str| cell(&format!("t.ppe.{r}.{c}")).unwrap_or(0);
+            let (was, now) = (at("charge1"), at("charge2"));
+            let still = at("gross1") == *g && at("gross2") == *g && ["add1", "add2", "less1", "less2"].iter().all(|r| at(r) == 0);
+            c != "total" && *g > 0 && still && was > 0 && now > 0 && (was - now).abs() > was / 100 && at("net2") > 0
+        })
+        .map(|(c, _)| master.get(&c).map_or(c, |l| l.sub_heading.clone()))
+        .collect();
+    say(
+        "charge-same".into(),
+        straight && !changed.is_empty(),
+        format!("{}: the cost is the same in both years and the method is straight line, yet the depreciation differs. Correct the charge in the note, or give the reason, such as a changed life", changed.join(", ")),
+    );
+    say(
+        "lives-told".into(),
+        policy.lines().any(|l| {
+            ["useful lives that the management", "useful lives as the management", "useful lives estimated by the management", "management expects"].iter().any(|w| l.contains(w))
+                && !l.contains("year")
+                && !l.contains("schedule ii")
+        }),
+        "The policy on depreciation speaks of the useful lives that the management expects and does not give them. Give the life or the rate of each class on N2".into(),
     );
 
     // An exemption that was not used is not claimed.

@@ -274,7 +274,8 @@ impl Paper<'_> {
     fn table(&mut self, g: &Grid, figures: &[usize], below: f32) {
         let (size, w, n) = (g.size, &g.w, g.rows.len());
         let tall = |p: &Self, c: &[Lines]| p.tall(c, size);
-        self.room(self.start_of(g));
+        // A table of two or three lines before the signatures goes with them.
+        self.room(self.start_of(g) + if n <= 3 { below } else { 0.0 });
         self.row(&g.top, w, size, figures, true);
         for (i, r) in g.rows.iter().enumerate() {
             // The last rows go with the signatures, which never stand on a page alone.
@@ -343,7 +344,7 @@ pub(crate) fn scales(doc: &Doc, faces: &Faces) -> HashMap<usize, f32> {
             (a..=z).for_each(|i| lay(doc, i, &mut p));
             p.pages.len() == 1
         };
-        if let Some(s) = (0..=if doc.full_size { 3 } else { 8 }).map(|n| 1.0 - n as f32 * 0.04).find(fits) {
+        if let Some(s) = (0..=if doc.full_size { 7 } else { 8 }).map(|n| 1.0 - n as f32 * 0.04).find(fits) {
             out.extend((a..=z).map(|i| (i, s)));
         }
     }
