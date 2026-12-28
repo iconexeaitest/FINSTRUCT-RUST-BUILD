@@ -1,5 +1,5 @@
 //! The learner. When a person chooses a head the agents did not propose, it offers a firm rule.
-//! A rule only takes effect once a person accepts it.
+//! A rule only takes effect once the reviewer approves it (`lessons`).
 use crate::words::{key, words};
 use crate::{FirmRule, Item, Proposal};
 use finstruct_engine::Master;
@@ -22,7 +22,7 @@ pub fn offer(item: &Item, chosen: &str, proposal: Option<&Proposal>, confirmed: 
         let n = words(name);
         *debit == item.debit() && code != chosen && w.split(' ').all(|x| n.iter().any(|y| y == x))
     });
-    (!against).then(|| FirmRule { words: w, debit: item.debit(), code: chosen.into() })
+    (!against).then(|| FirmRule { words: w, debit: item.debit(), code: chosen.into(), ..Default::default() })
 }
 
 #[cfg(test)]

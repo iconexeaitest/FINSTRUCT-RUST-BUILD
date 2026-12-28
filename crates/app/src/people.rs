@@ -78,6 +78,7 @@ pub fn refused_in_practice(action: &str) -> bool {
             | "zoho_orgs"
             | "zoho_tb"
             | "zoho_reports"
+            | "dates_look"
     )
 }
 

@@ -213,7 +213,7 @@ fn from_year(c: &Connection, y: &Year, cache: &mut Cache) -> Res<Vec<Passage>> {
     if !y.mapped() {
         return Ok(out);
     }
-    for d in reports::due(c, y)? {
+    for d in reports::due(c, y)?.into_iter().filter(|d| d.own.as_ref().is_none_or(|o| o.status == "approved")) {
         let last = d.extended.as_ref().map(|x| format!(" {} {}.", if x.fee_only { "No extra fee up to" } else { "Extended to" }, day(&x.date))).unwrap_or_default();
         out.push(Passage {
             kind: "date",
@@ -222,7 +222,13 @@ fn from_year(c: &Connection, y: &Year, cache: &mut Cache) -> Res<Vec<Passage>> {
                 Some(t) => format!("Last day: {}.{last} {}.", day(t), d.condition),
                 None => format!("{}. {}.", d.assumed.clone().unwrap_or_default(), d.condition),
             },
-            points: d.assumed.filter(|_| d.due.is_some()).into_iter().chain(d.extended.map(|x| x.source)).collect(),
+            points: d
+                .assumed
+                .filter(|_| d.due.is_some())
+                .into_iter()
+                .chain(d.extended.map(|x| x.source))
+                .chain(d.changes.iter().filter(|o| o.status == "approved").map(|o| format!("Changed by the office to {}. {}", day(&o.date), o.source)))
+                .collect(),
             source: d.source,
             screen: Some("R1".into()),
             words: "due date;last day;filing;deadline;held".into(),
@@ -312,6 +318,7 @@ pub fn ask(c: &Connection, year: Option<&Year>, question: &str, cache: &mut Cach
     if let Some(y) = year {
         all.extend(from_year(c, y, cache)?);
     }
+    all.extend(crate::learn::passages(c, year.map(|y| y.client.id))?);
     let a = answer(q, &all);
     let mut out = json!(a);
     if !a.known {

@@ -1,0 +1,26 @@
+{
+  "about": "Pages of the Government and of regulators that the agent for changed dates may read, and the names by which a page speaks of a date in DATES.json. A host that is not here is refused, also after a redirect.",
+  "hosts": ["icai.org", "www.icai.org"],
+  "endings": [".gov.in", ".nic.in"],
+  "pages": [
+    { "id": "incometax", "name": "Income Tax Department, e-filing", "url": "https://www.incometax.gov.in/iec/foportal/" },
+    { "id": "gst", "name": "Goods and Services Tax portal", "url": "https://www.gst.gov.in/" },
+    { "id": "mca", "name": "Ministry of Corporate Affairs", "url": "https://www.mca.gov.in/" }
+  ],
+  "names": [
+    { "rows": ["aoc4", "aoc4_opc"], "say": ["AOC-4", "section 137"] },
+    { "rows": ["mgt7"], "say": ["MGT-7", "MGT-7A", "section 92"] },
+    { "rows": ["adt1"], "say": ["ADT-1"] },
+    { "rows": ["agm", "agm_first"], "say": ["annual general meeting", "annual general meetings", "section 96"] },
+    { "rows": ["llp11"], "say": ["LLP Form 11", "LLP Form No. 11", "Form 11 of LLP", "Form 11 (LLP)"] },
+    { "rows": ["llp8"], "say": ["LLP Form 8", "LLP Form No. 8", "Form 8 of LLP", "Form 8 (LLP)", "Statement of Account and Solvency"] },
+    { "rows": ["tp_report"], "say": ["3CEB", "section 92E"] },
+    { "rows": ["trust_audit"], "say": ["Form 10B", "Form No. 10B", "Form 10BB", "Form No. 10BB"] },
+    { "rows": ["tax_audit"], "say": ["tax audit", "tax audit report", "section 44AB", "3CA", "3CB", "3CD"] },
+    { "rows": ["return_company", "return_audited", "return_unaudited", "return_other", "return_tp"], "say": ["return of income", "returns of income", "income tax return", "income tax returns", "ITR", "ITRs", "section 139"] }
+  ],
+  "others": [
+    { "law": "CGST Act 2017", "what": "Reconciliation statement (GSTR-9C)", "say": ["GSTR-9C"] },
+    { "law": "CGST Act 2017", "what": "Annual return (GSTR-9)", "say": ["GSTR-9", "section 44"] }
+  ]
+}

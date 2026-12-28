@@ -3,8 +3,8 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, erase, files, intake, policies, prepare, ratios, reports, secrets, work};
-use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
+use crate::{ai, branches, duedates, erase, files, intake, learn, policies, prepare, ratios, reports, secrets, work};
+use finstruct_agents::{self as agents, Knowledge, Past};
 use finstruct_connect::{
     report,
     tally::{is_here, Tally},
@@ -54,7 +54,7 @@ const MOST: u64 = 900_000_000_000_000;
 pub fn permit(action: &str) -> Option<(Need, bool)> {
     use Need::*;
     Some(match action {
-        "client_save" | "year_new" | "year_next" | "sample" | "rule" | "type_save" => (Preparer, false),
+        "client_save" | "year_new" | "year_next" | "sample" | "type_save" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
         "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "backup_test" | "backups_drop" | "recovery_key" | "key_change" | "client_erase"
         | "type_approve" => (Reviewer, false),
@@ -70,6 +70,10 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
         "format_read" | "format_save" | "format_drop" | "format_use" | "format_extra" | "template_add" | "template_drop" | "report_look" => (Preparer, false),
         "format_approve" => (Reviewer, false),
+        "date_save" => (Preparer, false),
+        "date_approve" => (Reviewer, false),
+        "date_drop" | "dates_look" | "dates_read" | "lesson_ask" | "lesson_answer" => (Either, false),
+        "lesson_approve" | "lesson_reject" | "lesson_pause" | "lesson_forget" => (Reviewer, false),
         _ => return None,
     })
 }
@@ -220,6 +224,7 @@ pub fn outside(c: &std::sync::Mutex<Connection>, u: &User, action: &str, b: &Val
             json!({})
         }
         "ai_suggest" => suggest(c, u, b["year"].as_i64().unwrap_or(0))?,
+        "dates_look" => duedates::look(&office(), b)?,
         "backup_now" => json!({"file": settings::back_up(&c.lock().unwrap_or_else(PoisonError::into_inner), "by hand")?}),
         _ => return Ok(None),
     }))
@@ -313,8 +318,15 @@ fn zoho_open(c: &Connection) -> Res<ZohoKey> {
     Ok(ZohoKey { bases: bases(&db::setting(c, "zoho_region"))?, id: db::setting(c, "zoho_client_id"), secret, refresh })
 }
 
-/// Carries out one action inside a transaction. `out` is what `outside` brought back.
+/// Carries out one action inside a transaction, and lets the learner look at what was done.
 pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache) -> Res<Value> {
+    let v = decide(c, u, action, b, out, pending, cache)?;
+    learn::watch(c, u, action, b["year"].as_i64(), b)?;
+    Ok(v)
+}
+
+/// `out` is what `outside` brought back.
+fn decide(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache) -> Res<Value> {
     let year = guard(c, u, action, b)?;
     let (Some(id), "reviewer", Some((Need::Override, _))) = (year, u.role.as_str(), permit(action)) else {
         return carry_out(c, u, action, b, out, pending, cache, year);
@@ -819,7 +831,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
                     ),
                 )?;
                 if ids.len() == 1 {
-                    offered = offer_rule(c, l, &code)?;
+                    offered = learn::offer_map(c, &u.name, &y, l, &code)?;
                 }
             }
             touch(c, id)?;
@@ -863,6 +875,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             log("Cash flow class", format!("\"{}\" to {}: {label}", l.name, cashflow::class(key)))?;
             Ok(json!({}))
         }
+        "date_save" | "date_approve" | "date_drop" | "dates_look" | "dates_read" => duedates::act(c, u, action, b, out),
         "trial" => {
             let test = b["test"].as_str().unwrap_or("");
             let title = crate::trial::title(test).ok_or("That test is not on the list")?;
@@ -879,14 +892,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             log("Test recorded", format!("{test} {title}: {}", if result.is_empty() { "not tested" } else { result }))?;
             Ok(json!({}))
         }
-        "rule" => {
-            let status = if b["accept"].as_bool().unwrap_or(false) { "accepted" } else { "rejected" };
-            let rid = b["id"].as_i64().unwrap_or(0);
-            let words: String = c.query_row("SELECT words FROM rules WHERE id=?1", [rid], |r| r.get(0)).optional().map_err(dberr)?.ok_or("That rule does not exist")?;
-            c.execute("UPDATE rules SET status=?2,by_whom=?3 WHERE id=?1", params![rid, status, u.name]).map_err(dberr)?;
-            log("Firm rule", format!("\"{words}\" {status}"))?;
-            Ok(json!({}))
-        }
+        "lesson_ask" | "lesson_answer" | "lesson_approve" | "lesson_reject" | "lesson_pause" | "lesson_forget" => learn::act(c, u, action, b),
         "fact" => {
             let y = load(c, id)?;
             if !y.mapped() {
@@ -1331,27 +1337,12 @@ fn save_report(c: &Connection, year: i64, kind: &str, source: &str, rows: &Value
     c.execute("INSERT OR REPLACE INTO reports(year,kind,source,at,rows) VALUES(?1,?2,?3,?4,?5)", params![year, kind, source, now(), rows.to_string()]).map(|_| ()).map_err(dberr)
 }
 
-fn offer_rule(c: &Connection, l: &model::LedgerRow, code: &str) -> Res<Option<Value>> {
-    let confirmed: Vec<(String, bool, String)> = c
-        .prepare("SELECT name, CASE WHEN cy<>0 THEN cy>0 ELSE py>=0 END, code FROM ledgers WHERE code IS NOT NULL")
-        .and_then(|mut q| q.query_map([], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)))?.collect())
-        .map_err(dberr)?;
-    let Some(r) = learner::offer(&l.item(), code, l.proposal.as_ref(), &confirmed) else { return Ok(None) };
-    if c.execute("INSERT OR IGNORE INTO rules(words,debit,code,status) VALUES(?1,?2,?3,'offered')", params![r.words, r.debit, r.code]).map_err(dberr)? == 0 {
-        return Ok(None);
-    }
-    Ok(Some(json!({"id": c.last_insert_rowid(), "words": r.words, "debit": r.debit, "code": r.code, "head": Master::find(code).map(head)})))
-}
-
 fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
     let y = load(c, id)?;
     if y.ledgers.is_empty() {
         return Err("Import a trial balance first".into());
     }
-    let rules = c
-        .prepare("SELECT words,debit,code FROM rules WHERE status='accepted' ORDER BY id")
-        .and_then(|mut q| q.query_map([], |r| Ok(FirmRule { words: r.get(0)?, debit: r.get(1)?, code: r.get(2)? }))?.collect::<Result<_, _>>())
-        .map_err(dberr)?;
+    let rules = learn::rules(c, y.client.id)?;
     // Other years and other clients. This year's own confirmations are left out, so the agents are not told the answer.
     let past = c
         .prepare("SELECT l.name, CASE WHEN l.cy<>0 THEN l.cy>0 ELSE l.py>=0 END, l.code, y.client=?2 FROM ledgers l JOIN years y ON y.id=l.year WHERE l.code IS NOT NULL AND l.year<>?1 ORDER BY l.id")

@@ -171,7 +171,7 @@ fn today() -> dates::Day {
 
 /// The dates under the law for one year.
 pub fn due(c: &Connection, y: &Year) -> Res<Vec<dates::Due>> {
-    Ok(dates::dates(&work(c, y.id)?.given(), today()))
+    Ok(dates::with_own(&work(c, y.id)?.given(), today(), &crate::duedates::of(c, y.client.id)?))
 }
 
 /// The answers that a person may take, with where each comes from.
@@ -225,10 +225,11 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
         .collect();
     let mut asked: Vec<String> = questions.iter().filter(|q| q["answer"].is_null()).filter_map(|q| q["key"].as_str().map(Into::into)).collect();
     asked.sort();
+    let own = crate::duedates::of(c, w.year.client.id)?;
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
         "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?, "templates": formats::suggested(c, &w)?, "looks": w.looks, "sections": reports::standard(&g, "board").map(|d| look::titles(&d)).unwrap_or_default(), "fonts": look::FONTS,
-        "dates": dates::dates(&g, today()), "dates_not_listed": dates::not_listed(&g),
+        "dates": dates::with_own(&g, today(), &own), "own_dates": own, "date_pages": finstruct_connect::pages::pages(), "dates_not_listed": dates::not_listed(&g),
     }))
 }
 
@@ -244,6 +245,11 @@ pub fn kinds(c: &Connection, id: i64) -> Res<Vec<String>> {
         .collect())
 }
 
+/// Whether last year's answer is offered without a lesson.
+pub(crate) fn offered_anyway(key: &str) -> bool {
+    FIRM.contains(&key) || LASTING.contains(&key)
+}
+
 /// Answers from the statements, the client file and earlier years that a person may take. None is taken by itself.
 fn offers(c: &Connection, w: &Work, open: &[String]) -> Res<Vec<Value>> {
     let mut out: Vec<Value> =
@@ -251,9 +257,10 @@ fn offers(c: &Connection, w: &Work, open: &[String]) -> Res<Vec<Value>> {
     if open.iter().any(|k| k == "cin") && !w.year.client.cin.is_empty() {
         out.push(json!({"key": "cin", "value": w.year.client.cin, "from": "The client file"}));
     }
+    let learnt = crate::learn::report_keys(c, w.year.client.id)?;
     for k in open.iter().filter(|k| !out.iter().any(|o| o["key"] == k.as_str())).cloned().collect::<Vec<_>>() {
         let firm = FIRM.contains(&k.as_str());
-        if !firm && !LASTING.contains(&k.as_str()) {
+        if !firm && !LASTING.contains(&k.as_str()) && !learnt.contains(&k) {
             continue;
         }
         let found: Option<(String, i32, String)> = c

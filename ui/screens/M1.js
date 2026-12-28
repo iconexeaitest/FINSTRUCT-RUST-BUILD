@@ -1,6 +1,6 @@
 'use strict';
 const CAT = { operating: 'Operating', investing: 'Investing', financing: 'Financing', income_taxes: 'Income taxes', discontinued: 'Discontinued' };
-const VOTER = { R: 'Memory: firm rule', P: 'Memory: confirmed before', F: 'Code in the file', G: 'Knowledge: group in the books', L: 'Knowledge: Schedule III library', S: 'Similar names', A: 'Outside AI, a suggestion only' };
+const VOTER = { R: 'Memory: approved lesson', P: 'Memory: confirmed before', F: 'Code in the file', G: 'Knowledge: group in the books', L: 'Knowledge: Schedule III library', S: 'Similar names', A: 'Outside AI, a suggestion only' };
 const MARK = { held: ['Needs you', 'r'], check: ['To check', 'o'], agreed: ['Agreed', 'o'], confirmed: ['Confirmed', 'g'] };
 SCREENS.M1 = {
   title: 'Mapping', sub: 'Give each ledger its head in the statements. Agents propose and a person confirms',
@@ -61,6 +61,6 @@ async function confirmHeads(ids, code) {
   S.tick.clear();
   if (next) S.sel.M1 = String(next);
   await refresh();
-  if (v.rule) dialog('Remember this for the firm?', `<p>The agents were not sure of this ledger. The memory agent can keep a rule:</p><div class="src">A ${v.rule.debit ? 'debit' : 'credit'} ledger with the words "${esc(v.rule.words)}"\nbelongs to ${esc(v.rule.head)}</div><p class="nt">It is used for every client from the next run. You can switch it off on the Agent run screen.</p>`, 'Keep the rule', async () => { await api('do/rule', { id: v.rule.id, accept: true }); await refresh(); say('Rule kept'); });
+  if (v.rule) say(`Confirmed. The reviewer is offered a lesson for the words "${v.rule.words}", on G1`);
   else say(ids.length > 1 ? `${ids.length} ledgers confirmed` : 'Confirmed');
 }
