@@ -21,7 +21,7 @@ pub fn finish(books: &Books, pack: &Pack, workbook: &Recalculated) -> Vec<Step> 
     let mut classes = [0usize; 4];
     let mut chosen = 0;
     for l in &books.ledgers {
-        if let Some(f) = cashflow::flow_of(l) {
+        if let Some(f) = cashflow::flow_in(books, l) {
             classes[match f.class {
                 "operating" => 0,
                 "investing" => 1,

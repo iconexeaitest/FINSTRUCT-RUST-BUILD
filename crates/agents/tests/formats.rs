@@ -76,7 +76,7 @@ fn every_head_of_the_crosswalk_exists_in_its_format() {
 
 #[test]
 fn a_machine_that_burns_diesel_is_an_asset() {
-    for (format, asset) in [(Format::Aop, "AO_AS009"), (Format::Div1, "CO_AS004"), (Format::Llp, "LL_AS003")] {
+    for (format, asset) in [(Format::Aop, "AO_AS108"), (Format::Div1, "CO_AS004"), (Format::Llp, "LL_AS003")] {
         let k = Knowledge { format, ..Default::default() };
         let item = |id, name: &str, group: Option<&str>, amount| Item {
             id,

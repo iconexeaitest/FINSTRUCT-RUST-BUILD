@@ -127,7 +127,7 @@ try {
   await js("selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes('Meridian')))"); await key('Enter');
   await goTo('N1');
   await click('.cmd .more summary'); await click('.cmd .btn', 'Fill the sample records'); await click('.dlg .btn.pri'); await said('Invented records entered');
-  const open = await js("[...S.y.asks.filter(a=>!a.optional&&(a.value===null||a.problem)).map(a=>a.label+': '+(a.problem||'open')),...S.y.pack.notes.flatMap(n=>(n.tables||[]).filter(tableOpen).map(t=>n.title+', '+t.title+': '+(t.problem||t.needed+' needed')))]");
+  const open = await js("[...S.y.asks.filter(a=>!a.optional&&(a.value===null||a.problem)).map(a=>a.label+': '+(a.problem||a.why)),...S.y.pack.notes.flatMap(n=>(n.tables||[]).filter(tableOpen).map(t=>n.title+', '+t.title+': '+(t.problem||t.needed+' needed')))]");
   if (open.length) throw new Error('Facts still open: ' + open.join('; '));
   await tab('Notes');
   const note = async (t, name, text) => { await js(`selectRow([...document.querySelectorAll('.work tr[data-row]')].find(r=>r.textContent.includes(${JSON.stringify(t)})))`); await click('#note .fb'); await shot(name, text); await key('Escape'); };

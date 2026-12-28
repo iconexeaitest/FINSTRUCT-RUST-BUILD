@@ -247,7 +247,7 @@ fn branch_doc(c: &Connection, y: &Year, books: &Books, units: &[Unit]) -> Res<Do
     d.wide = true;
     for unit in units {
         let tail = if units.len() > 1 { format!(", in {}", unit.label()) } else { String::new() };
-        for (title, rows) in [(format!("{} by branch{tail}", y.kind().result_title()), &s.pl), (format!("Balance sheet by branch{tail}"), &s.bs)] {
+        for (title, rows) in [(format!("{} by branch{tail}", books.result_title()), &s.pl), (format!("Balance sheet by branch{tail}"), &s.bs)] {
             d.annexure(title);
             d.styled(format!("Amounts in {}", unit.label()), Style::Under);
             let mut head = vec!["Particulars"];

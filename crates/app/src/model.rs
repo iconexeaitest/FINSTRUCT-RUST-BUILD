@@ -5,6 +5,7 @@ use crate::work::{self, Done};
 use crate::{assist, branches, files, intake, policies, prepare, ratios};
 use finstruct_agents::{self as agents, Proposal, AGREED};
 use finstruct_connect::report::Row;
+use finstruct_engine::books::{ENTITY, LAYOUT, LAYOUT_NOW};
 use finstruct_engine::{
     books::{entry_only, Look, Moves, Signer},
     build, cashflow, checks, facts,
@@ -161,6 +162,8 @@ pub struct Year {
     pub reports: Vec<(String, String, String, Vec<Row>)>,
     /// The office's settings, or the ones the year was signed with.
     pub settings: Settings,
+    /// Signed before version 4.1, so it is shown and printed as it was signed.
+    pub old_layout: bool,
     pub signer: Signer,
     /// Who entered the UDIN, and when.
     pub udin_by: Option<(String, String)>,
@@ -324,6 +327,8 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
     })?;
     let facts = all(c, "SELECT key,value FROM facts WHERE year=?1", id, |r| Ok((r.get(0)?, r.get(1)?)))?.into_iter().collect();
     let reports = all(c, "SELECT kind,source,at,rows FROM reports WHERE year=?1 ORDER BY kind", id, |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, parsed(r, 3)?)))?;
+    // A year signed before version 4.1 keeps the layout it was signed with, until it is unlocked.
+    let old_layout = h.8.is_some() && !h.13.as_deref().and_then(|k| serde_json::from_str::<Value>(k).ok()).is_some_and(|k| k[LAYOUT] == LAYOUT_NOW);
     let settings: Settings = h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c));
     let (signer, udin_by) = signer(c, id, &settings.look)?;
     Ok(Year {
@@ -347,6 +352,7 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
         facts,
         reports,
         settings,
+        old_layout,
         signer,
         udin_by,
     })
@@ -467,7 +473,7 @@ impl Year {
                 .collect(),
             entries: self.entries.iter().filter(|e| e.status == "posted").map(|e| Entry { no: e.no, narration: e.narration.clone(), lines: e.lines.clone() }).collect(),
             reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
-            facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).collect(),
+            facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).chain(self.marks()).collect(),
             tolerance: self.settings.tolerance,
             look: self.settings.look.clone(),
             moves_note: self.tb_notes["filled"].as_str().unwrap_or_default().to_string(),
@@ -477,6 +483,13 @@ impl Year {
     /// The client's answer about printing ratios stands with the facts of the year, because the notes follow it.
     fn no_ratios(&self) -> Option<(String, String)> {
         (self.client.print_ratios == "no").then(|| ("ratios.print".into(), "no".into()))
+    }
+    /// The layout of the statements, and what the format alone does not say about the client.
+    fn marks(&self) -> Vec<(String, String)> {
+        if self.old_layout {
+            return Vec::new();
+        }
+        [(LAYOUT, LAYOUT_NOW), (ENTITY, self.client.entity.as_str())].map(|(k, v)| (k.to_string(), v.to_string())).into()
     }
     pub fn drafts(&self) -> usize {
         self.entries.iter().filter(|e| e.status == "draft").count()
@@ -684,7 +697,7 @@ impl Year {
             .ledgers
             .iter()
             .filter_map(|l| {
-                let f = cashflow::flow_of(l)?;
+                let f = cashflow::flow_in(&books, l)?;
                 Some((l.id, json!({"line": f.line, "class": f.class, "fixed": f.fixed, "chosen": l.flow.is_some()})))
             })
             .collect();
@@ -712,7 +725,7 @@ impl Year {
             gate["result"] = json!(format!("{} ledgers confirmed", self.ledgers.len()));
         }
         let mut out = json!({
-            "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": self.kind().result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
+            "id": self.id, "client": self.client, "year_end": self.year_end, "format": self.format, "kind": self.kind(), "format_name": self.kind().name(), "result_title": books.result_title(), "heads": heads(self.kind()), "flow_lines": {"BS": flow_lines(self.kind(), "BS"), "PL": flow_lines(self.kind(), "PL")}, "cash_flow_left_out": books.cash_flow_left_out(), "unit": unit_name(self.unit), "unit_label": self.unit.label(), "unit_rupees": self.unit.rupees(),
             "blanks_allowed": self.blanks_allowed(), "look": self.settings.look, "tolerance": self.settings.tolerance, "udin": self.udin(), "footnotes": if self.mapped() { self.books().footnotes() } else { Vec::new() }, "source": self.source, "tb_notes": self.tb_notes, "submitted": self.submitted, "locked": self.locked, "changed": self.changed,
             "new_format_applies": self.new_format_applies(), "awaiting": self.awaiting, "openings_why": self.facts.get("openings.why"), "wtb": wtb::rows(&books), "wtb_lacks": wtb::lacks(&wtb::rows(&books)), "wtb_note": books.moves_note, "wtb_totals": wtb::totals(&wtb::rows(&books)), "folder": files::of(c, &self.client).map(|p| p.display().to_string()), "ledgers": ledgers, "entries": self.entries, "reclass": self.reclass,
             "run": run.map(|r| json!({"no": runs, "at": r.1, "by": r.2})),

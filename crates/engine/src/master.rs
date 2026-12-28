@@ -17,6 +17,9 @@ pub struct MasterLine {
     pub order: i64,
     #[serde(default)]
     pub signed: bool,
+    /// Came with version 4.1. A year signed before does not show it.
+    #[serde(default)]
+    pub new: bool,
 }
 
 impl MasterLine {
@@ -31,6 +34,10 @@ impl MasterLine {
     }
     pub fn is_debit(&self) -> bool {
         self.normal_balance.as_deref() != Some("CR")
+    }
+    /// Grants and donations of an entity that is not for profit: each one is named (AS 12, paragraph 23).
+    pub fn is_grant(&self) -> bool {
+        self.sub_heading.starts_with("Grants or donations")
     }
     pub fn mappable(&self) -> bool {
         matches!(self.statement.as_str(), "BS" | "PL" | "OCI")

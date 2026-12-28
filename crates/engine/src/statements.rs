@@ -249,6 +249,29 @@ fn note_title(l: &MasterLine) -> String {
     }
 }
 
+/// A ledger on a line of its own. From version 4.1 the entries posted to it stand on the same line.
+pub(crate) fn by_name(b: &Books, l: &crate::books::Ledger, k: i64) -> Term {
+    if b.new_layout() {
+        Term::Item { id: l.id, prev: false, k }
+    } else {
+        Term::Ledger { id: l.id, k }
+    }
+}
+fn amounts(b: &Books, l: &crate::books::Ledger) -> [Paise; 2] {
+    if b.new_layout() {
+        b.with_entries(l.id)
+    } else {
+        [l.cy, l.py]
+    }
+}
+pub(crate) fn shown_by_name(b: &Books, named: &[&crate::books::Ledger]) -> [Paise; 2] {
+    named.iter().map(|x| amounts(b, x)).fold([0, 0], |a, x| [a[0] + x[0], a[1] + x[1]])
+}
+pub(crate) fn size_of(b: &Books, l: &crate::books::Ledger) -> Paise {
+    let [cy, py] = amounts(b, l);
+    cy.abs().max(py.abs())
+}
+
 /// Schedule III: an item above 1% of revenue or ₹10,00,000, whichever is higher, is shown by itself.
 pub(crate) fn separate_limit(revenue: Paise) -> Paise {
     (revenue.abs() / 100).max(10_00_000 * 100)
@@ -328,20 +351,20 @@ pub fn build(books: &Books) -> Pack {
         let net_change = h.first.heading.starts_with("Changes in inventories") && !live("IA_PL013");
         for l in &codes {
             let k = l.sign();
-            if l.needs_nature() && !equity_result {
+            if (l.needs_nature() || books.section8() && l.is_grant()) && !equity_result {
                 // Shown ledger by ledger, because the client's own names say what they are.
-                let named: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code && (h.first.statement == "BS" || x.cy.abs().max(x.py.abs()) > limit)).collect();
+                let named: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code && (h.first.statement == "BS" || l.is_grant() || size_of(books, x) > limit)).collect();
                 for x in &named {
                     let key = format!("{}.L{}", n.id, x.id);
-                    n.add(RowKind::Line, &key, &x.name, None, vec![Term::Ledger { id: x.id, k }]);
+                    n.add(RowKind::Line, &key, &x.name, None, vec![by_name(books, x, k)]);
                     total.push(line(key, 1));
                 }
                 let whole = by_code.get(l.code.as_str()).copied().unwrap_or_default();
-                let shown = named.iter().fold([0, 0], |a, x| [a[0] + x.cy, a[1] + x.py]);
+                let shown = shown_by_name(books, &named);
                 if whole != shown {
                     let key = format!("{}.{}", n.id, l.code);
                     let mut terms = vec![code(&l.code, k)];
-                    terms.extend(named.iter().map(|x| Term::Ledger { id: x.id, k: -k }));
+                    terms.extend(named.iter().map(|x| by_name(books, x, -k)));
                     n.add(RowKind::Line, &key, if h.first.statement == "BS" { "Others" } else { "Miscellaneous expenses (each item within the Schedule III limit)" }, None, terms);
                     total.push(line(key, 1));
                 }
@@ -510,8 +533,8 @@ pub fn build(books: &Books) -> Pack {
     for n in &mut notes {
         n.tables = notes::tables(books, &live, n, &soce);
     }
-    notes.extend(disclosures::notes(books, &live, note_no));
     let cfs = cashflow::build(books, &live);
+    notes.extend(disclosures::notes(books, &live, note_no, &cfs));
     let (pl118, recon, moved) = ind_as_118(books, master, &pl_heads, &head_note);
 
     let mut pack = Pack { bs, pl, oci, soce, cfs, pl118, recon, notes, moved, eps: Eps { basic: [None; 2], diluted: [None; 2] }, values: HashMap::new() };
@@ -856,6 +879,15 @@ fn open_line(b: &Books, pack: &Pack, l: &Line, by: i64, out: &mut Vec<Behind>) {
                 }));
             }
             Term::Ledger { id, k } => out.extend(b.ledgers.iter().filter(|x| x.id == *id).map(|x| Behind { label: x.name.clone(), cy: k * by * x.cy, py: k * by * x.py })),
+            Term::Item { id, prev: false, k } => {
+                let k = k * by;
+                for x in b.ledgers.iter().filter(|x| x.id == *id) {
+                    out.push(Behind { label: x.name.clone(), cy: k * x.cy, py: k * x.py });
+                    let own: Vec<usize> = b.entry_lines(x).map(|e| e.0).collect();
+                    let posted = b.entries.iter().flat_map(|e| e.lines.iter().map(move |l| (e.no, l))).enumerate().filter(|(i, _)| own.contains(i));
+                    out.extend(posted.map(|(_, (no, l))| Behind { label: format!("Entry E-{no:02}: {}", l.name), cy: k * l.cy, py: k * l.py }));
+                }
+            }
             Term::Line { key, prev: false, k } => match pack.notes.iter().find_map(|n| n.get(key)) {
                 Some(inner) => open_line(b, pack, inner, k * by, out),
                 None => {

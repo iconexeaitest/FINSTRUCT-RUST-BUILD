@@ -101,6 +101,7 @@
 {"code": "IA_EL047", "side": "CR", "any": ["deferred government grant current"], "not": ["noncurrent"]},
 {"code": "IA_EL032", "side": "CR", "any": ["cash credit", "bank overdraft", "working capital loan", "overdraft!", "cash credit state commerce bank", "packing credit", "bank od account", "working capital demand loan"], "not": ["interest", "charge"]},
 {"code": "IA_EL033", "side": "CR", "any": ["current maturity of term loan", "current maturity of longterm borrowing", "current maturity!", "current portion of term loan"], "not": ["lease"]},
+{"code": "IA_EL065", "side": "CR", "any": ["interest payable msme!", "interest msme!", "interest due micro small!", "interest payable micro!"], "not": ["receivable"]},
 {"code": "IA_EL039", "side": "CR", "any": ["interest accrued on borrowing", "interest accrued and due", "interest accrued but not due", "interest payable", "accrued interest on loan", "interest accrued on term loan"]},
 {"code": "IA_EL040", "side": "CR", "any": ["unpaid dividend", "unclaimed dividend", "dividend payable"]},
 {"code": "IA_EL041", "side": "CR", "any": ["payable for capital goods", "creditors for capital goods", "capital creditors", "creditors for capital expenditure"]},

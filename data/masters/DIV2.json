@@ -1960,6 +1960,20 @@
    "origin": "verified-icai"
   },
   {
+   "code": "IA_EL065",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities — Financial liabilities",
+   "heading": "Other financial liabilities",
+   "sub_heading": "Interest accrued and due to micro and small enterprises",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 1022,
+   "origin": "added"
+  },
+  {
    "code": "IA_EL040",
    "statement": "BS",
    "side": "EQUITY_LIAB",

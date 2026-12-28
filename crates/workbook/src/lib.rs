@@ -587,7 +587,7 @@ impl<'a> Writer<'a> {
 
             let mut ws = Worksheet::new();
             ws.set_name(self.sheet("PL"))?;
-            self.header(&mut ws, &format!("{} for the year ended 31 March {year}", b.format.result_title()), true)?;
+            self.header(&mut ws, &format!("{} for the year ended 31 March {year}", b.result_title()), true)?;
             self.columns(&mut ws, 4, false)?;
             self.statement(&mut ws, &p.pl)?;
             if !p.oci.lines.is_empty() {

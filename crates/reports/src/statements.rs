@@ -116,7 +116,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
         statement(&mut doc, b, *unit, &format!("Balance sheet as at 31 March {y}{tail}"), &[&pack.bs], at.clone());
         sign(&mut doc, b);
         let new = b.format == Format::Div2 && y >= 2028;
-        let title = format!("{} for the year ended 31 March {y}{tail}", b.format.result_title());
+        let title = format!("{} for the year ended 31 March {y}{tail}", b.result_title());
         if new {
             statement(&mut doc, b, *unit, &title, &[&pack.pl118], of.clone());
         } else {
@@ -170,7 +170,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                 doc.styled(t.title.clone(), Style::Bold);
                 doc.blocks.push(table(b, *unit, t));
             }
-            if s.title == "Equity share capital" {
+            if s.title == "Equity share capital" || (b.new_layout() && s.title == "Share capital") {
                 note_words(&mut doc, b, "Rights attached to the shares", "note.shares");
             }
         }

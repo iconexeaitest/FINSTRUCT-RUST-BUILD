@@ -344,6 +344,9 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             if live("IA_PL035") {
                 out.push(csr(b, "IA_PL035"));
             }
+            if b.new_layout() {
+                out.extend(crate::more::sundry(b, live));
+            }
         }
         "Tax expense" => {
             let mut m = Make::new(b, "tax", "Tax expense reconciled with profit before tax", two(false));
@@ -373,36 +376,70 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
         }
         "Deferred tax liabilities (net)" | "Deferred tax assets (net)" => {
             let k = if sheet.title.contains("assets") { 1 } else { -1 };
-            let cols = [format!("1 April {}", year[1]), "Profit and loss".into(), "Other comprehensive income".into(), format!("31 March {}", year[0])];
-            let mut m = Make::new(b, if k == 1 { "dta" } else { "dtl" }, "Movement by item, this year", cols.to_vec());
-            let key = format!("list.{}", m.t.id);
-            let rows = b.facts.get(&key).map(|t| list_rows(t)).unwrap_or_default();
             let codes: &[&str] = if k == 1 { &["IA_AS030", "IA_AS081"] } else { &["IA_EL029"] };
-            for (n, (name, v)) in rows.iter().enumerate() {
-                let r = n.to_string();
-                let mut cells: Vec<Cell> = (0..3).map(|c| m.known(&r, &c.to_string(), vec![Term::Fixed { amount: v.get(c).copied().unwrap_or(0) }])).collect();
-                cells.push(m.known(&r, "3", (0..3).map(|c| m.at(&r, &c.to_string(), 1)).collect()));
-                m.row(RowKind::Line, name, cells);
-            }
-            let all = |m: &Make, c: &str| -> Vec<Term> { (0..rows.len()).map(|r| m.at(&r.to_string(), c, 1)).collect() };
-            let total = vec![
-                m.known("total", "0", balance(codes, 1, k)),
-                m.known("total", "1", all(&m, "1")),
-                m.known("total", "2", all(&m, "2")),
-                m.known("total", "3", balance(codes, 0, k)),
-            ];
-            m.row(RowKind::Total, "Total", total);
-            if !rows.is_empty() {
-                for c in ["0", "3"] {
-                    let mut t = all(&m, c);
-                    t.push(m.at("total", c, -1));
-                    m.tie(if c == "0" { "The opening amounts do not come to last year's balance" } else { "The closing amounts do not come to this year's balance" }, t);
-                }
-            }
-            m.t.list = Some(List { key, cols: cols[..3].iter().map(|c| (c.clone(), Col::Amount)).collect() });
-            out.push(m.t);
+            // The expense belongs to one side only when the other holds nothing.
+            let alone = !(any(&["IA_AS030", "IA_AS081"]) && live("IA_EL029"));
+            out.extend(deferred(b, k, codes, &["IA_PL043", "IA_PL058"], Some(&["IA_OC005", "IA_OC009"]), alone));
         }
         _ => {}
+    }
+    out
+}
+
+/// Deferred tax by item. From version 4.1 the charge must agree with the books (`more::apart` asks about the
+/// tax on other comprehensive income, which can be current tax), and an Ind AS company gives last year's movement too (Ind AS 12, paragraph 81(g)).
+pub(crate) fn deferred(b: &Books, k: i64, codes: &[&str], charge: &[&str], oci: Option<&[&str]>, alone: bool) -> Vec<Table> {
+    let id = if k == 1 { "dta" } else { "dtl" };
+    let years = if b.new_layout() && oci.is_some() && !b.no_last_year() { 2 } else { 1 };
+    let mut out = Vec::new();
+    for y in 0..years {
+        let end = b.year_end - y as i32;
+        let mut cols = vec![format!("1 April {}", end - 1), "Profit and loss".into()];
+        cols.extend(oci.map(|_| "Other comprehensive income".to_string()));
+        cols.push(format!("31 March {end}"));
+        let last = cols.len() - 1;
+        let title = if y == 0 { "Movement by item, this year" } else { "Movement by item, last year" };
+        let mut m = Make::new(b, &if y == 0 { id.to_string() } else { format!("{id}1") }, title, cols.clone());
+        let key = format!("list.{}", m.t.id);
+        let rows = b.facts.get(&key).map(|t| list_rows(t)).unwrap_or_default();
+        for (n, (name, v)) in rows.iter().enumerate() {
+            let r = n.to_string();
+            let mut cells: Vec<Cell> = (0..last).map(|c| m.known(&r, &c.to_string(), vec![Term::Fixed { amount: v.get(c).copied().unwrap_or(0) }])).collect();
+            cells.push(m.known(&r, &last.to_string(), (0..last).map(|c| m.at(&r, &c.to_string(), 1)).collect()));
+            m.row(RowKind::Line, name, cells);
+        }
+        let all = |m: &Make, c: usize| -> Vec<Term> { (0..rows.len()).map(|r| m.at(&r.to_string(), &c.to_string(), 1)).collect() };
+        let total = (0..=last)
+            .map(|c| {
+                let terms = match c {
+                    0 if y == 0 => balance(codes, 1, k),
+                    c if c == last => balance(codes, y, k),
+                    c => all(&m, c),
+                };
+                m.known("total", &c.to_string(), terms)
+            })
+            .collect();
+        m.row(RowKind::Total, "Total", total);
+        if !rows.is_empty() {
+            for c in [0, last].into_iter().filter(|c| y == 0 || *c == last) {
+                let mut t = all(&m, c);
+                t.push(m.at("total", &c.to_string(), -1));
+                let says = match (c, y) {
+                    (0, _) => "The opening amounts do not come to last year's balance",
+                    (_, 0) => "The closing amounts do not come to this year's balance",
+                    _ => "The closing amounts do not come to last year's balance",
+                };
+                m.tie(says, t);
+            }
+            // A charge raises a liability and lowers an asset.
+            if b.new_layout() && alone && !charge.is_empty() {
+                let mut t = all(&m, 1);
+                t.extend(balance(charge, y, k));
+                m.tie("The charge does not come to the deferred tax in profit and loss", t);
+            }
+        }
+        m.t.list = Some(List { key, cols: cols[..last].iter().map(|c| (c.clone(), Col::Amount)).collect() });
+        out.push(m.t);
     }
     out
 }
@@ -451,6 +488,12 @@ pub(crate) fn csr(b: &Books, charged: &str) -> Table {
         if k == "required" {
             let cells = (0..2).map(|y| m.known("charged", &y.to_string(), balance(&[charged], y, 1))).collect();
             m.row(RowKind::Line, "Amount charged to profit and loss", cells);
+        }
+    }
+    if b.new_layout() {
+        for (k, label) in [("nature", "Nature of the activities"), ("reason", "Shortfall: reason")] {
+            let cells = (0..2).map(|y| m.words(b, k, &y.to_string(), true)).collect();
+            m.row(RowKind::Line, label, cells);
         }
     }
     m.t

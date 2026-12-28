@@ -345,6 +345,8 @@ async fn every_file_is_made_in_every_form() {
     let w = o.act(&o.maker, "work_open", json!({"year": y, "spec": "fa"})).await.unwrap()["id"].clone();
     let read = o.act(&o.maker, "work_assets", json!({"year": y, "id": w, "name": "asset register.xlsx", "data": given("asset register.xlsx")})).await.unwrap();
     assert!(read["assets"].as_i64().unwrap() > 0, "{read}");
+    // The office says that the company has no company secretary, so only the auditor gives a membership number.
+    o.act(&o.maker, "fact", json!({"year": y, "key": "sign.cs", "value": "None"})).await.unwrap();
     let dir = std::env::var("V3_FILES").ok();
     for (what, forms) in [
         ("statements", "xlsx docx pdf"),

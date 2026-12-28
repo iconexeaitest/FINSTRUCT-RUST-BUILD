@@ -7,9 +7,11 @@ Each case is a list of ledgers. A line is: kind | name | head | last year | this
 Kinds: A asset, L fund or liability, I income, X expense, T tax, O other comprehensive income, P share of profit handed
 to the partners. An amount stands on the natural side of its kind, so accumulated depreciation is a negative asset.
 Marks: c cash and cash equivalents; m a movement of the year, which opens at nil; r a round amount; to=NAME the balance
-into which a movement closes; open=N a balance that takes the result of the year, N parts of the whole; bank the ledger
+into which a movement closes; open=N a balance that takes the result of the year, N parts of the whole; was=N the balance of the year before last; bank the ledger
 that makes the books tally; dep=NAME accumulated depreciation that grows by that expense; first=NAME opening stock,
-which is last year's closing stock of that asset; last=NAME closing stock; n=NOTE a note whose total is in the key.
+which is last year's closing stock of that asset; last=NAME closing stock; tax=NAMES a deferred tax that grows by these charges; n=NOTE a note whose total is in the key.
+The balances of the year before last (`earlier`) stand only in the key. Last year's openings, movements and cash flow
+come from them, so nothing in the walk is assumed twice.
 The key is added up here from this list alone. Nothing in it comes from the program.
 """
 import datetime
@@ -42,9 +44,10 @@ L|Securities premium account|CO_EL005|18000|18000|r
 L|General reserve|CO_EL006|12500|12500|r
 L|Profit and loss account - balance brought forward|CO_EL007|96400|0|open=1
 L|Term loan - Krishna Valley Bank (cold storage)|CO_EL010|78000|64000|r
-L|Term loan - Agri Infra Finance Ltd|CO_EL011|12000|9000|r
+L|Term loan - Agri Infra Finance Ltd|CO_EL011|9000|6000|r
+L|Current maturities of term loan - Agri Infra Finance Ltd|CO_EL022|3000|3000|r
 L|Unsecured loan from director - Mr Basavaraj Patil|CO_EL014|6500|6500|r
-L|Deferred tax liability|CO_EL016|7420|8160|
+L|Deferred tax liability|CO_EL016|7420|0|tax=Deferred tax
 L|Provision for gratuity - long term|CO_EL018|5830|6740|
 L|Cash credit - Krishna Valley Bank|CO_EL020|42600|51800|
 L|Current maturities of term loan - Krishna Valley Bank|CO_EL022|14000|14000|r
@@ -121,10 +124,10 @@ T|Deferred tax|CO_PL059|620|740|
 
 case("company_indas", "Sahyadri Rail Components Limited", "COMPANY", "II", "lakh",
      ("Warranty claims received after the year end for sales of the year", 1875000,
-      "Miscellaneous expenses", "Provision for warranty"), """
+      "Warranty claims", "Provision for warranty"), """
 A|Freehold land at Chakan|IA_AS001|142000|142000|r n=Property, plant and equipment
-A|Factory buildings|IA_AS002|386000|412000|n=Property, plant and equipment
-A|Plant and equipment - forging and machining|IA_AS003|1184000|1326000|n=Property, plant and equipment
+A|Factory buildings|IA_AS002|386000|412000|was=342000 n=Property, plant and equipment
+A|Plant and equipment - forging and machining|IA_AS003|1184000|1326000|was=968000 n=Property, plant and equipment
 A|Furniture and fixtures|IA_AS004|18600|20100|n=Property, plant and equipment
 A|Vehicles|IA_AS005|21400|24800|n=Property, plant and equipment
 A|Computers and servers|IA_AS007|26900|31200|n=Property, plant and equipment
@@ -137,12 +140,12 @@ A|Accumulated amortisation of software|IA_AS018|-8300|0|dep=Amortisation of soft
 A|Security deposits given|IA_AS028|9200|9900|
 A|Capital advances|IA_AS031|14800|11200|
 A|Advance income tax (net of provisions)|IA_AS032|12600|15300|
-A|Raw materials - steel billets and forgings|IA_AS035|298000|341000|n=Inventories
+A|Raw materials - steel billets and forgings|IA_AS035|298000|341000|was=262000 n=Inventories
 A|Work-in-progress|IA_AS036|186000|204000|n=Inventories
 A|Finished goods|IA_AS037|142000|157000|n=Inventories
 A|Stores and spares|IA_AS039|36500|39800|n=Inventories
 A|Investment in liquid mutual funds (FVTPL)|IA_AS040|85000|112000|
-A|Trade receivables - railways and wagon builders|IA_AS042|748000|836000|n=Trade receivables
+A|Trade receivables - railways and wagon builders|IA_AS042|748000|836000|was=622000 n=Trade receivables
 A|Trade receivables - credit impaired|IA_AS044|14200|15600|n=Trade receivables
 A|Allowance for expected credit loss|IA_AS045|-19800|0|dep=Allowance for expected credit loss (charge) n=Trade receivables
 A|Cash on hand|IA_AS046|420|390|c
@@ -157,11 +160,11 @@ L|Equity share capital - 2,50,00,000 shares of Rs 10|IA_EL001|250000|250000|r
 L|Securities premium|IA_EL002|180000|180000|r
 L|General reserve|IA_EL003|95000|95000|r
 L|Retained earnings|IA_EL006|718000|0|open=1
-L|Term loan - Deccan Mercantile Bank|IA_EL017|312000|268000|r
+L|Term loan - Deccan Mercantile Bank|IA_EL017|312000|268000|r was=356000
 L|Lease liability - non-current|IA_EL022|32600|22100|
 L|Provision for gratuity and leave - non-current|IA_EL027|58400|66200|
-L|Deferred tax liabilities (net)|IA_EL029|74600|81900|
-L|Working capital loan - Deccan Mercantile Bank|IA_EL032|186000|214000|
+L|Deferred tax liabilities (net)|IA_EL029|74600|0|tax=Deferred tax+Tax on remeasurement of gratuity
+L|Working capital loan - Deccan Mercantile Bank|IA_EL032|186000|214000|was=198000
 L|Current maturities of term loan|IA_EL033|44000|44000|r
 L|Lease liability - current|IA_EL036|9600|10500|
 L|Trade payables - micro and small enterprises|IA_EL037|82400|94700|n=Trade payables
@@ -183,7 +186,8 @@ I|Profit on sale of old machinery|IA_PL007|900|1300|
 X|Cost of materials consumed|IA_PL010|2216000|2508000|
 X|Opening stock of work-in-progress and finished goods|IA_PL012|301000|0|first=Work-in-progress+Finished goods
 X|Closing stock of work-in-progress and finished goods|IA_PL013|0|0|last=Work-in-progress+Finished goods
-X|Salaries, wages and bonus|IA_PL014|398000|446000|
+X|Salaries, wages and bonus|IA_PL014|384000|430800|
+X|Managerial remuneration|IA_PL014|14000|15200|r
 X|Contribution to provident and other funds|IA_PL015|31200|35400|
 X|Gratuity expense|IA_PL016|9600|10800|
 X|Staff welfare|IA_PL018|14300|16100|
@@ -202,12 +206,17 @@ X|Travelling and conveyance|IA_PL032|11800|13200|
 X|Legal and professional fees|IA_PL033|14600|16800|
 X|Payment to auditors|IA_PL034|2400|2600|r
 X|CSR expenditure|IA_PL035|5600|6200|r
-X|Miscellaneous expenses|IA_PL040|96800|104200|
-T|Current tax|IA_PL042|74800|93600|
+X|Freight outward and packing|IA_PL040|38200|41600|
+X|Security, housekeeping and canteen|IA_PL040|21400|23100|
+X|Testing and inspection charges|IA_PL040|16800|17900|
+X|Warranty claims|IA_PL040|9400|10200|
+X|Miscellaneous expenses|IA_PL040|11000|11400|
+T|Current tax|IA_PL042|138000|163000|
 T|Deferred tax|IA_PL043|6100|7900|
 O|Remeasurement loss on gratuity|IA_OC001|-2100|-2400|
 O|Tax on remeasurement of gratuity|IA_OC005|530|600|
-""", nature="makes couplers, draft gear and wheel sets for railway wagons", public=True)
+""", nature="makes couplers, draft gear and wheel sets for railway wagons", public=True,
+     sold=dict(asset="Plant and equipment - forging and machining", worn="Accumulated depreciation on PPE", gain="Profit on sale of old machinery", cy=(18000, 16400), py=(12000, 10900)))
 
 case("section8", "Jeevanpath Skill Foundation", "SECTION8", "I", "lakh",
      ("Audit fee and stipend of March not provided for", 236000, "Trainer honorarium and stipend", "Expenses payable"), """
@@ -278,7 +287,7 @@ L|Sundry creditors - print and model makers|LL_EL024|2380|2710|n=Trade payables
 L|Advances from clients|LL_EL105|1850|2240|
 L|GST payable|LL_EL027|980|1120|
 L|TDS payable|LL_EL028|310|365|
-L|Salaries payable|LL_EL029|1430|1610|
+L|Salaries payable|LL_EL108|1430|1610|
 L|Provision for income tax|LL_EL030|3200|3750|
 A|Interior fit-out and furniture|LL_AS005|4300|4700|n=Property, plant and equipment
 A|Computers and plotters|LL_AS007|6200|7600|n=Property, plant and equipment
@@ -337,9 +346,10 @@ L|Interest and salary credited - Mr Rohit Malhotra|NC_EL002|1680|1800|m r to=Cur
 L|Interest and salary credited - Ms Kavita Malhotra|NC_EL002|1260|1350|m r to=Current account opening - Ms Kavita Malhotra
 L|Drawings - Mr Rohit Malhotra|NC_AS003|-2900|-3300|m to=Current account opening - Mr Rohit Malhotra
 L|Drawings - Ms Kavita Malhotra|NC_AS003|-2050|-2350|m to=Current account opening - Ms Kavita Malhotra
-L|Term loan - Yamuna Co-operative Bank (godown)|PT_EL008|6200|5000|r
+L|Term loan - Yamuna Co-operative Bank (godown)|PT_EL008|5000|3800|r
+L|Term loan - instalments due within a year|PT_EL127|1200|1200|r
 L|Unsecured loan - Mr Harish Malhotra (relative)|PT_EL123|1500|1500|r
-L|Cash credit - Yamuna Co-operative Bank|PT_EL011|9400|10700|
+L|Cash credit - Yamuna Co-operative Bank|PT_EL011|9400|10700|was=10900
 L|Sundry creditors - micro and small enterprises|PT_EL013|2150|2480|n=Trade payables
 L|Sundry creditors - tools and paints|NC_EL007|13900|15600|n=Trade payables
 L|GST payable|NC_EL010|430|510|
@@ -355,7 +365,7 @@ A|Computers and billing machines|PT_AS138|480|560|n=Property, plant and equipmen
 A|Accumulated depreciation|PT_AS001|-4300|0|dep=Depreciation n=Property, plant and equipment
 A|Shop rent deposit|PT_AS141|900|900|r
 A|Stock-in-trade|NC_AS017|23600|26900|n=Inventories
-A|Sundry debtors - less than six months|NC_AS018|15200|17100|n=Trade receivables
+A|Sundry debtors - less than six months|NC_AS018|15200|17100|was=12300 n=Trade receivables
 A|Sundry debtors - more than six months|PT_AS005|840|960|n=Trade receivables
 A|Cash in hand|NC_AS015|140|165|c
 A|Yamuna Co-operative Bank - current account|NC_AS016|0|0|c bank
@@ -364,7 +374,7 @@ A|Advance tax and TDS|PT_AS110|1650|1950|
 A|GST input credit|NC_AS020|480|560|
 I|Sales - hardware and tools|NC_IN001|118600|132400|n=Revenue from operations
 I|Sales - paints and sanitaryware|NC_IN001|46300|52700|n=Revenue from operations
-I|Discount received from suppliers|NC_IN002|620|710|
+I|Discount received from suppliers|PT_IN101|620|710|
 I|Interest on security deposits|PT_PL101|55|60|
 X|Opening stock|NC_EX003|21400|0|first=Stock-in-trade
 X|Closing stock|NC_IN005|0|0|last=Stock-in-trade
@@ -375,13 +385,13 @@ X|Interest on term loan and cash credit|NC_EX007|1480|1510|
 X|Bank charges|NC_EX007|95|108|
 X|Interest on partners capital|PT_EX005|840|840|r
 X|Depreciation|NC_EX008|690|830|
-X|Shop rent|NC_EX009|1800|1920|r
-X|Electricity|NC_EX009|410|460|
-X|Freight and cartage|NC_EX009|1650|1840|
-X|Repairs and maintenance|NC_EX009|380|420|
-X|Insurance|NC_EX009|165|180|
-X|Accounting and audit fees|NC_EX009|150|165|r
-X|Telephone and printing|NC_EX009|210|235|
+X|Shop rent|PT_EX101|1800|1920|r
+X|Electricity|PT_EX102|410|460|
+X|Freight and cartage|PT_EX106|1650|1840|
+X|Repairs and maintenance|PT_EX103|380|420|
+X|Insurance|PT_EX104|165|180|
+X|Accounting and audit fees|PT_EX110|150|165|r
+X|Telephone and printing|PT_EX108|210|235|
 X|Salary to working partners|PT_EX004|2100|2310|r
 T|Income tax|PT_EX007|1900|2250|
 """, nature="sells hardware, tools, paints and sanitaryware")
@@ -392,7 +402,8 @@ L|Capital account - Mr Anthony Fernandes|NC_EL001|6840|0|open=1
 L|Capital introduced|PR_EL007|300|750|m r
 L|Drawings|NC_AS003|-1650|-1920|m
 L|Life insurance premium paid (personal)|NC_AS003|-120|-120|m r
-L|Boat loan - Zuari Bank|PR_EL005|2800|2200|r
+L|Boat loan - Zuari Bank|PR_EL005|2200|1600|r
+L|Boat loan - instalments due within a year|PR_EL127|600|600|r
 L|Loan from Mrs Maria Fernandes (relative)|PR_EL123|600|600|r
 L|Overdraft - Zuari Bank|PR_EL009|3100|3450|
 L|Sundry creditors - micro and small enterprises|PR_EL011|720|810|n=Trade payables
@@ -417,7 +428,7 @@ A|GST input credit|NC_AS020|190|225|
 I|Sales - engines and spares|NC_IN001|38400|43900|n=Revenue from operations
 I|Sales - ropes, nets and paints|NC_IN001|14700|16300|n=Revenue from operations
 I|Repair and servicing income|PR_PL149|2600|3100|n=Revenue from operations
-I|Commission received|NC_IN002|240|285|
+I|Commission received|PR_IN102|240|285|
 I|Interest on savings account|PR_PL101|38|44|
 X|Opening stock|NC_EX003|7100|0|first=Closing stock of marine goods
 X|Closing stock of the year|NC_IN005|0|0|last=Closing stock of marine goods
@@ -426,13 +437,13 @@ X|Salaries and wages|NC_EX006|2950|3280|
 X|Interest on boat loan and overdraft|NC_EX007|610|590|
 X|Bank charges|NC_EX007|32|36|
 X|Depreciation|NC_EX008|480|520|
-X|Shop and jetty rent|NC_EX009|1080|1045|r
-X|Electricity and water|NC_EX009|190|215|
-X|Fuel for service boat|NC_EX009|540|610|
-X|Insurance|NC_EX009|125|138|
-X|Repairs|NC_EX009|230|260|
-X|Printing, telephone and internet|NC_EX009|95|108|
-X|Accounting and audit fees|NC_EX009|85|90|r
+X|Shop and jetty rent|PR_EX101|1080|1045|r
+X|Electricity and water|PR_EX102|190|215|
+X|Fuel for service boat|PR_EX102|540|610|
+X|Insurance|PR_EX104|125|138|
+X|Repairs|PR_EX103|230|260|
+X|Printing, telephone and internet|PR_EX108|95|108|
+X|Accounting and audit fees|PR_EX110|85|90|r
 X|Miscellaneous expenses|NC_EX009|140|160|
 """, nature="sells and repairs marine engines, ropes and nets")
 
@@ -451,11 +462,11 @@ L|Outstanding expenses|TR_EL006|2140|2410|
 L|Sundry creditors - medicines and supplies|TR_EL030|8650|9720|
 L|Advances received from patients|TR_EL031|1320|1510|
 L|Provision for gratuity|TR_EL101|4300|4900|
-A|Hospital land|TR_AS007|16000|16000|r n=Fixed assets
-A|Hospital building|TR_AS007|64000|68500|n=Fixed assets
-A|Medical equipment|TR_AS007|46800|54300|n=Fixed assets
-A|Ambulances|TR_AS007|5600|7100|n=Fixed assets
-A|Furniture and beds|TR_AS007|6900|7500|n=Fixed assets
+A|Hospital land|TR_AS102|16000|16000|r n=Fixed assets
+A|Hospital building|TR_AS103|64000|68500|was=60700 n=Fixed assets
+A|Medical equipment|TR_AS104|46800|54300|was=37800 n=Fixed assets
+A|Ambulances|TR_AS106|5600|7100|n=Fixed assets
+A|Furniture and beds|TR_AS105|6900|7500|n=Fixed assets
 A|Accumulated depreciation|TR_AS032|-41200|0|dep=Depreciation n=Fixed assets
 A|Capital work-in-progress - diagnostic block|TR_AS101|8200|11900|
 A|Fixed deposits - corpus|TR_AS008|30000|33000|r
@@ -467,11 +478,11 @@ A|FCRA designated bank account|TR_AS023|2600|3100|c
 A|Receivable from patients and insurers|TR_AS033|7900|8950|
 A|State grant receivable|TR_AS024|2400|2900|
 A|Advances to staff|TR_AS034|430|490|
-A|Interest accrued on deposits|TR_AS011|1100|1260|
+A|Interest accrued on deposits|TR_AS112|1100|1260|
 A|Prepaid insurance|TR_AS035|390|440|
-I|Hospital fees - outpatient|TR_IN015|34600|39100|n=Programme / activity income
-I|Hospital fees - inpatient|TR_IN015|72900|82400|n=Programme / activity income
-I|Diagnostic charges|TR_IN015|18200|21300|n=Programme / activity income
+I|Hospital fees - outpatient|TR_IN017|34600|39100|n=Programme / activity income
+I|Hospital fees - inpatient|TR_IN017|72900|82400|n=Programme / activity income
+I|Diagnostic charges|TR_IN017|18200|21300|n=Programme / activity income
 I|State health mission grant|TR_IN010|9800|10900|
 I|CSR contribution - dialysis unit|TR_IN011|6000|7500|r
 I|Foreign contribution - Friends of Shantivan|TR_IN012|4200|4800|
@@ -503,10 +514,10 @@ L|Capital grant - ministry of culture|TR_EL020|900|810|r
 L|Outstanding expenses|TR_EL006|164|187|
 L|Sundry creditors|TR_EL030|236|271|
 L|Subscriptions received in advance|TR_EL031|88|96|
-A|Gallery building|TR_AS007|2100|2100|r n=Fixed assets
-A|Musical instruments and costumes|TR_AS007|1240|1395|n=Fixed assets
-A|Furniture and display cases|TR_AS007|460|520|n=Fixed assets
-A|Computers and sound system|TR_AS007|385|430|n=Fixed assets
+A|Gallery building|TR_AS103|2100|2100|r n=Fixed assets
+A|Musical instruments and costumes|TR_AS108|1240|1395|n=Fixed assets
+A|Furniture and display cases|TR_AS105|460|520|n=Fixed assets
+A|Computers and sound system|TR_AS107|385|430|n=Fixed assets
 A|Accumulated depreciation|TR_AS032|-1180|0|dep=Depreciation n=Fixed assets
 A|Fixed deposit - corpus|TR_AS008|2500|2750|r
 A|Fixed deposit - other|TR_AS022|900|900|r
@@ -514,7 +525,7 @@ A|Cash in hand|TR_AS009|34|29|c
 A|Doon Valley Bank - savings account|TR_AS010|0|0|c bank
 A|Ministry grant receivable|TR_AS024|310|365|
 A|Advances to festival coordinators|TR_AS025|140|155|
-A|Interest accrued on deposits|TR_AS011|96|108|
+A|Interest accrued on deposits|TR_AS112|96|108|
 A|Prepaid hall rent|TR_AS035|45|50|
 I|Grant - ministry of culture|TR_IN010|2150|2400|
 I|CSR contribution - craft training|TR_IN011|1200|1350|r
@@ -544,9 +555,9 @@ L|Outstanding expenses|AO_EL007|184|203|
 L|Sundry creditors|AO_EL020|326|361|
 L|TDS payable|AO_EL019|22|25|
 L|Provision for income tax|AO_EL101|96|108|
-A|Diesel generator|AO_AS009|1450|1450|r n=Property, plant and equipment
-A|CCTV and gym equipment|AO_AS009|820|985|n=Property, plant and equipment
-A|Furniture of the club house|AO_AS009|310|340|n=Property, plant and equipment
+A|Diesel generator|AO_AS108|1450|1450|r n=Property, plant and equipment
+A|CCTV and gym equipment|AO_AS108|820|985|n=Property, plant and equipment
+A|Furniture of the club house|AO_AS109|310|340|n=Property, plant and equipment
 A|Accumulated depreciation|AO_AS016|-960|0|dep=Depreciation n=Property, plant and equipment
 A|Fixed deposits - sinking fund|AO_AS010|4200|4800|r
 A|Electricity deposit|AO_AS105|240|240|r
@@ -593,7 +604,7 @@ L|TDS payable|CO_EL028|42|47|
 L|PF and ESI payable|CO_EL028|58|63|
 L|Wages payable|CO_EL029|286|324|
 L|Expenses payable|CO_EL031|172|196|
-L|Interest payable to MSME suppliers|CO_EL110|24|38|
+L|Interest payable to MSME suppliers|CO_EL118|24|38|
 A|Power looms|CO_AS004|9400|9650|n=Property, plant and equipment
 A|Furniture and fixtures|CO_AS005|320|320|r n=Property, plant and equipment
 A|Computers|CO_AS008|185|205|n=Property, plant and equipment
@@ -653,19 +664,24 @@ def books(c):
         kind, name, code, py, cy, marks = text.split("|")
         marks, _, note = (" " + marks).partition(" n=")
         # A mark with a name takes the rest of the line.
-        named = next((k for k in ("to", "dep", "first", "last") if k + "=" in marks), None)
+        named = next((k for k in ("to", "dep", "first", "last", "tax") if k + "=" in marks), None)
         value = marks.split(named + "=", 1)[1].strip() if named else None
         words = (marks.split(named + "=", 1)[0] if named else marks).split()
         side = 1 if kind in "AXTP" else -1
         amounts = [side * odd(name, y, int(v), "r" in words) for y, v in (("cy", cy), ("py", py))]
         out.append(dict(kind=kind, name=name, code=code, cy=amounts[0], py=amounts[1], note=note or None, cash="c" in words, moves="m" in words, bank="bank" in words, link=(named, value),
-                        parts=next((int(w[5:]) for w in words if w.startswith("open=")), None)))
+                        parts=next((int(w[5:]) for w in words if w.startswith("open=")), None),
+                        was=next((side * odd(name, "ppy", int(w[4:]), "r" in words) for w in words if w.startswith("was=")), None)))
     by = {l["name"]: l for l in out}
     assert len(by) == len(out), "two ledgers with one name"
+    sold = c.get("sold")
+    worn = {y: sold[y][1] * 100_000 if sold else 0 for y in ("cy", "py")}
     for l in out:
         how, name = l["link"]
         if how == "dep":
-            l["cy"] = l["py"] - by[name]["cy"]
+            l["cy"] = l["py"] - by[name]["cy"] + (worn["cy"] if sold and l["name"] == sold["worn"] else 0)
+        elif how == "tax":
+            l["cy"] = l["py"] - sum(by[n]["cy"] for n in name.split("+"))
         elif how in ("first", "last"):
             stock = [by[n] for n in name.split("+")]
             if how == "first":
@@ -683,8 +699,10 @@ def books(c):
     for l in owners:
         share = left * l["parts"] // whole if l is not last else left - sum(left * o["parts"] // whole for o in owners if o is not last)
         l["cy"] += share
+    for l in out:
+        l["ppy"] = earlier(l, by, worn["py"] if sold and l["name"] == sold["worn"] else 0)
     bank = next(l for l in out if l["bank"])
-    for y in ("cy", "py"):
+    for y in ("cy", "py", "ppy"):
         bank[y] = -sum(l[y] for l in out if l is not bank)
         assert bank[y] > 0, f"{c['name']}: the bank is overdrawn by {bank[y] / 100:,.0f} in {y}"
         assert sum(l[y] for l in out) == 0
@@ -698,6 +716,29 @@ def books(c):
         assert l["open"] + l["dr"] - l["cr"] == l["cy"]
     assert sum(l["open"] for l in out) == 0, c["name"]
     return out
+
+
+def earlier(l, by, sold):
+    """The balance at the end of the year before last. What moves by a known charge goes back by it; an account of the
+    owners stands before last year's result; any other balance was smaller or larger by about as much as it moved since."""
+    how, name = l["link"]
+    if l["kind"] in "IXTOP" or l["moves"] or l["bank"]:
+        return 0
+    if l["parts"] is not None:
+        return l["py"]
+    if l["was"] is not None:
+        return l["was"]
+    if how == "dep":
+        return l["py"] + by[name]["py"] - sold
+    if how == "tax":
+        return l["py"] + sum(by[n]["py"] for n in name.split("+"))
+    first = next((x for x in by.values() if x["link"][0] == "first" and l["name"] in x["link"][1].split("+")), None)
+    if first:
+        stock = [by[n] for n in first["link"][1].split("+")]
+        share = lambda s: first["py"] * s["py"] // sum(x["py"] for x in stock)
+        return share(l) if l is not stock[-1] else first["py"] - sum(share(s) for s in stock[:-1])
+    back = l["py"] - (l["cy"] - l["py"]) * (10 if l["cy"] % 100_000 == 0 and l["py"] % 100_000 == 0 else 8) // 10
+    return back if abs(back) >= abs(l["py"]) * 2 // 5 and (back > 0) == (l["py"] > 0) else l["py"]
 
 
 def figures(ledgers, entry=()):
@@ -747,15 +788,19 @@ def sheet(c, ledgers, path, untallied=0):
             z.writestr(zipfile.ZipInfo(name), re.sub(rb"(<dcterms:modified[^>]*>)[^<]*", rb"\g<1>2026-05-01T00:00:00Z", data), zipfile.ZIP_DEFLATED)
 
 
-def cash_book(ledgers, kind):
+def cash_book(ledgers, kind, year="cy"):
     """Receipts and payments as a cash book would show them: the balances turned back into cash, heading by heading."""
+    before = {"cy": "open", "py": "ppy"}[year]
     rows, sums = dict(trust=NPO_BOOK, npo=NPO_BOOK, aop=AOP_BOOK)[kind], {}
     for l in ledgers:
         if l["cash"]:
             continue
-        code = next((k for k, codes in rows.items() if l["code"] in codes), None)
+        if l["code"] == "TR_EL028" and l[year] - l[before] > 0:
+            code = "TR_RP010"  # a project fund that fell was spent on the project
+        else:
+            code = next((k for k, codes in rows.items() if l["code"] in codes), None)
         assert code, f"{l['name']} has no place in the cash book"
-        sums[code] = sums.get(code, 0) + l["open"] - l["cy"]
+        sums[code] = sums.get(code, 0) + l[before] - l[year]
     out = {k: v if k <= dict(TR="TR_RP008", AO="AO_RP005")[k[:2]] else -v for k, v in sums.items() if v}
     assert all(v > 0 for v in out.values()), out
     return out
@@ -766,14 +811,15 @@ NPO_BOOK = {
     "TR_RP002": ["TR_IN010", "TR_IN011", "TR_IN012", "TR_AS024", "TR_EL020", "TR_EL028"],
     "TR_RP003": ["TR_IN014", "TR_EL003"],
     "TR_RP004": ["TR_EL027", "TR_EL001", "TR_EL002", "TR_EL029"],
-    "TR_RP005": ["TR_IN015", "TR_IN016", "TR_AS033", "TR_EL031"],
-    "TR_RP006": ["TR_IN004", "TR_AS011"],
+    "TR_RP005": ["TR_IN015", "TR_IN016", "TR_IN017", "TR_AS033", "TR_EL031"],
+    "TR_RP006": ["TR_IN004", "TR_AS112"],
     "TR_RP009": ["TR_EX012", "TR_EX013", "TR_AS034", "TR_EL101"],
     "TR_RP010": ["TR_EX010", "TR_EX011", "TR_EL030", "TR_AS025"],
     "TR_RP011": ["TR_EX003", "TR_EX014", "TR_EX015", "TR_EL006", "TR_AS035"],
-    "TR_RP012": ["TR_AS007", "TR_AS032", "TR_AS101", "TR_EX004"],
+    "TR_RP012": ["TR_AS102", "TR_AS103", "TR_AS104", "TR_AS105", "TR_AS106", "TR_AS107", "TR_AS108", "TR_AS032", "TR_AS101", "TR_EX004"],
     "TR_RP013": ["TR_AS008", "TR_AS021", "TR_AS022"],
-    "TR_RP014": ["TR_EL026", "TR_EL005", "TR_EX101"],
+    "TR_RP014": ["TR_EL026", "TR_EL005"],
+    "TR_RP016": ["TR_EX101"],
 }
 AOP_BOOK = {
     "AO_RP002": ["AO_IN001", "AO_IN013", "AO_AS013", "AO_EL008", "AO_EL001", "AO_EL002", "AO_EL017"],
@@ -781,8 +827,9 @@ AOP_BOOK = {
     "AO_RP004": ["AO_EL006"],
     "AO_RP006": ["AO_EX001", "AO_EX010"],
     "AO_RP007": ["AO_EX011", "AO_EX016", "AO_EX012", "AO_EX013", "AO_EX017", "AO_EL020", "AO_AS014"],
-    "AO_RP008": ["AO_EX003", "AO_EX014", "AO_EX015", "AO_EX018", "AO_EL007", "AO_EL019", "AO_EL101", "AO_EX102", "AO_AS101", "AO_AS015", "AO_AS105"],
-    "AO_RP009": ["AO_AS009", "AO_AS016", "AO_EX004"],
+    "AO_RP008": ["AO_EX003", "AO_EX014", "AO_EX015", "AO_EX018", "AO_EL007", "AO_EL019", "AO_AS015", "AO_AS105"],
+    "AO_RP009": ["AO_AS108", "AO_AS109", "AO_AS016", "AO_EX004"],
+    "AO_RP014": ["AO_EL101", "AO_EX102", "AO_AS101"],
     "AO_RP010": ["AO_AS010", "AO_AS103"],
 }
 
@@ -876,6 +923,12 @@ def dates():
     return out
 
 
+def sale(sold, by, year):
+    """Cost and depreciation of the assets sold, and the money received: what they stood at and the profit."""
+    gross, worn = (v * 100_000 for v in sold[year])
+    return gross, worn, gross - worn - by[sold["gain"]][year]
+
+
 def main():
     keys = {}
     for key, c in CASES.items():
@@ -886,12 +939,13 @@ def main():
         sheet(c, ledgers, HERE / f"{key}.xlsx")
         keys[key] = dict(
             name=c["name"], entity=c["entity"], division=c["division"], unit=c["unit"], nature=c["nature"], public=c.get("public", False), small=c.get("small", False),
-            ledgers=[dict(name=l["name"], code=l["code"], cy=l["cy"], py=l["py"]) for l in ledgers],
+            ledgers=[dict(name=l["name"], code=l["code"], cy=l["cy"], py=l["py"], ppy=l["ppy"]) for l in ledgers],
             entry=dict(narration=narration, lines=[dict(name=n, code=by[n]["code"], cy=v) for n, v in entry]),
             before=figures(ledgers), after=figures(ledgers, entry),
-            opening_equity={l["code"]: -l["py"] for l in ledgers if l["parts"] is not None or l["code"] in ("IA_EL001", "IA_EL002", "IA_EL003")},
+            opening_equity={l["code"]: -l["ppy"] for l in ledgers if l["parts"] is not None or l["code"] in ("IA_EL001", "IA_EL002", "IA_EL003")},
             **({"partners": partners(key, ledgers, figures(ledgers, entry)["cy"]["after_tax"])} if key in PARTNERS else {}),
-            **({"cash_book": cash_book(ledgers, key)} if c.get("rp") else {}),
+            **({"cash_book": cash_book(ledgers, key), "cash_book_py": cash_book(ledgers, key, "py")} if c.get("rp") else {}),
+            **({"sold": {"code": by[c["sold"]["asset"]]["code"], **{y: dict(zip(("gross", "worn", "money"), sale(c["sold"], by, y))) for y in ("cy", "py")}}} if c.get("sold") else {}),
         )
         a = keys[key]["after"]["cy"]
         print(f"{key:15} {len(ledgers)} ledgers, assets {a['total_assets'] / 100:>18,.2f}, income {a['income'] / 100:>18,.2f}, after tax {a['after_tax'] / 100:>16,.2f}, last year {keys[key]['after']['py']['after_tax'] / 100:>16,.2f}, cash {a['closing_cash'] / 100:>16,.2f}, {keys[key]['after']['py']['closing_cash'] / 100:>16,.2f}")
