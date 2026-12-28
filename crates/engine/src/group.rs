@@ -753,6 +753,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
         }
     };
     let mut flows: Vec<Reclass> = Vec::new();
+    let mut by_rate: std::collections::BTreeMap<String, Paise> = Default::default();
     let mut move_cash = |to: &str, from: &str, amount: Paise, what: &str, why: &str| {
         if amount != 0 && to != from {
             match flows.iter_mut().find(|f| f.to_line == to && f.from_line == from && f.description == what) {
@@ -1087,6 +1088,9 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             for c in u.cells.iter().filter(|c| is(&c.code, "BS") && !fund(&c.code)) {
                 let first = if early { [c.own[1], c.inr[1]] } else { u.start.iter().find(|s| s.0 == c.name && s.1 == c.code).map_or([0, 0], |s| s.2) };
                 let moved = c.inr[0] - first[1] - times(c.own[0] - first[0], average);
+                if Master::find(&c.code).is_some_and(is_cash) {
+                    *by_rate.entry(p.name.clone()).or_insert(0) += moved;
+                }
                 if let Some(line) = cash_line(&c.code) {
                     move_cash(line, FX, moved, what, why);
                 }
@@ -1129,6 +1133,8 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
     for s in &mut out.shown {
         let of: Vec<&Cell> = out.cells.iter().filter(|c| parts[c.part].name == s.name).collect();
         s.size = size(&of);
+        // What the rate alone changed is no cash flow.
+        s.size[2] -= by_rate.get(&s.name).copied().unwrap_or(0);
         if !of.is_empty() {
             s.own = own_sheet(&of);
         }
@@ -1184,11 +1190,14 @@ fn own_sheet(cells: &[&Cell]) -> [[Paise; 2]; 7] {
     ]
 }
 
+fn is_cash(m: &crate::master::MasterLine) -> bool {
+    m.statement == "BS" && m.code.contains("_AS") && m.heading.to_lowercase().starts_with("cash and")
+}
+
 /// Assets, income and the movement in cash of one entity in rupees, as it comes into the group.
 fn size(cells: &[&Cell]) -> [Paise; 3] {
     let line = |c: &Cell| Master::find(&c.code);
     let sum = |f: &dyn Fn(&crate::master::MasterLine) -> bool, y: usize| cells.iter().filter(|c| line(c).is_some_and(f)).map(|c| c.inr[y]).sum::<Paise>();
-    let cash = |m: &crate::master::MasterLine| m.statement == "BS" && m.code.contains("_AS") && m.heading.to_lowercase().starts_with("cash and");
     let income = |m: &crate::master::MasterLine| m.statement == "PL" && ["revenue from operations", "other income"].iter().any(|h| m.heading.to_lowercase().contains(h));
-    [sum(&|m| m.statement == "BS" && m.code.contains("_AS"), 0), -sum(&income, 0), sum(&cash, 0) - sum(&cash, 1)]
+    [sum(&|m| m.statement == "BS" && m.code.contains("_AS"), 0), -sum(&income, 0), sum(&is_cash, 0) - sum(&is_cash, 1)]
 }

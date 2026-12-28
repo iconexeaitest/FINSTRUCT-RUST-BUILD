@@ -432,6 +432,8 @@ impl<'a> Facts<'a> {
             "COMPANY" | "SECTION8" | "AOP_BOI" => "Members",
             "LLP" | "PARTNERSHIP" => "Partners",
             "TRUST" => "Trustees",
+            // The report on a society goes to those who appoint the auditor.
+            "NPO" if self.g.books.new_layout() => "Members",
             "NPO" => "Managing Committee",
             _ => "Proprietor",
         }
@@ -440,7 +442,7 @@ impl<'a> Facts<'a> {
     pub fn in_charge(&self) -> &'static str {
         let office = ["sign.first", "sign.second"].iter().filter_map(|k| self.g.books.facts.get(*k)).map(|t| t.to_lowercase()).collect::<String>();
         let bearer = ["president", "chair", "secretary", "treasurer", "committee"].iter().any(|w| office.contains(w));
-        if self.g.entity == "AOP_BOI" && self.g.books.new_layout() && bearer {
+        if self.g.entity == "NPO" || self.g.entity == "AOP_BOI" && self.g.books.new_layout() && bearer {
             "Managing Committee"
         } else {
             self.addressee()

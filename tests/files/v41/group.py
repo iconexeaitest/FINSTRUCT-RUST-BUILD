@@ -34,6 +34,9 @@ FALCON = [
     ("Purchases", "CO_PL014", "IA_PL011", 4.6, 4), ("Salaries", "CO_PL021", "IA_PL014", 1.5, 1.3), ("Rent", "CO_PL039", "IA_PL028", 0.5, 0.5),
     ("Legal and professional fees", "CO_PL045", "IA_PL033", 0.4, 0.4), ("Debtors", "CO_AS034", "IA_AS042", 2.5, 2), ("Bank", "CO_AS036", "IA_AS047", 3.5, 3)]
 
+# Under Ind AS the parent recognises deferred tax on its gratuity, at 25.168%: 36, 40 and 45 lakh at the three year ends.
+RATE = 0.25168
+DEFERRED = [("Deferred tax asset", None, "IA_AS030", 45 * RATE, 40 * RATE), ("Deferred tax", None, "IA_PL043", -5 * RATE, -4 * RATE), ("Retained earnings", None, "IA_EL006", -550 - 40 * RATE, -445 - 36 * RATE)]
 here = Path(__file__).parent
 for name, rows in (("udaan", UDAAN), ("sterling", STERLING), ("falcon", FALCON)):
     for y in (3, 4):
@@ -43,7 +46,8 @@ for name, rows in (("udaan", UDAAN), ("sterling", STERLING), ("falcon", FALCON))
         ws = book.active
         ws.title = "Mapped_TB"
         ws.append(HEAD)
-        for r in rows:
+        new = DEFERRED if (name, d) == ("udaan", 2) else []
+        for r in [r for r in rows if r[0] not in [n[0] for n in new]] + new:
             v = [round(x * LAKH, 2) for x in r[3:]]
             ws.append([r[code], None, None, None, None, None, r[0], None, None, None, v[0], None, None, v[0], v[1], None])
         ws.column_dimensions["G"].width = 34

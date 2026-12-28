@@ -472,8 +472,15 @@ fn lay(doc: &Doc, i: usize, p: &mut Paper) {
                 p.para(&l, x + 31.0, full - (x - side_at) - 31.0, BODY, Side::Left, 6.0);
             }
             Block::Table { head, rows, widths, figures, bold } => {
-                let below = match doc.blocks.get(i + 1) {
-                    Some(Block::Sign { left, right }) => 36.0 + left.len().max(right.len()) as f32 * body * p.sheet.line,
+                // A line or two may stand between the table and the place to sign.
+                let mut said = 0.0;
+                let mut at = i + 1;
+                while let Some(Block::Para { text, .. }) = doc.blocks.get(at).filter(|_| doc.full_size && at < i + 4) {
+                    said += wrap(faces, text, body, full, false, false).len() as f32 * body * p.sheet.line + 7.0;
+                    at += 1;
+                }
+                let below = match doc.blocks.get(at) {
+                    Some(Block::Sign { left, right }) => said + 36.0 + left.len().max(right.len()) as f32 * body * p.sheet.line,
                     _ => 0.0,
                 };
                 p.table(&p.grid(head, rows, widths, figures, bold), figures, below);

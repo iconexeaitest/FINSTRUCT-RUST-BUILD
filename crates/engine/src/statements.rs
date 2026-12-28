@@ -495,6 +495,10 @@ fn build_own(books: &Books) -> Pack {
                 }
                 continue;
             }
+            // What belongs to the owners stands apart from the part of others.
+            if i == 2 && books.new_layout() && books.group.is_some() && h.first.heading.starts_with("Non-controlling") {
+                bs.add(RowKind::Subtotal, "bs.owners", "Equity attributable to the owners of the parent", None, terms.clone());
+            }
             bs.add(RowKind::Line, &h.key, &label, Some(*no), vec![line(&head_total[&h.key], 1)]);
             terms.push(line(&h.key, 1));
         }

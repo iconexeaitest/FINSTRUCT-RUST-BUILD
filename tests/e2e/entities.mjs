@@ -17,7 +17,7 @@ const MAKER = ['Asha Rao', 'prepare-2026'], CHECKER = ['Vikram Shah', 'review-20
 // These clients leave the cash flow statement out, with the reason here. The others print it.
 const NO_CASH_FLOW = { company_small: 'A small company need not give a cash flow statement, section 2(40)', partnership: 'AS 3 does not bind a firm of this size', proprietorship: 'AS 3 does not bind this proprietor', npo: 'The society gives a receipts and payments account', aop: 'The association gives a receipts and payments account' };
 // Only here the reviewer allows blank placeholders. In every other case each one is filled.
-const BLANKS = { company_indas: ['sensitivity', 'payouts'] };
+const BLANKS = {};
 const FIRM = { firm: 'Sample & Associates', firm_no: '000000S', place: 'Bengaluru', signer: 'A. Partner', member_no: '000000' };
 const rupees = v => `${v < 0 ? '-' : ''}${Math.floor(Math.abs(v) / 100)}.${String(Math.abs(v) % 100).padStart(2, '0')}`;
 
@@ -355,8 +355,12 @@ function records(given) {
       put(`${id}.gross0.${c}`, G[2][i]);
       both(n => { const less = sold(c, n, 'gross') || Math.max(G[n + 1][i] - G[n][i], 0); put(`${id}.less${2 - n}.${c}`, less); put(`${id}.add${2 - n}.${c}`, G[n][i] - G[n + 1][i] + less); put(`${id}.back${2 - n}.${c}`, sold(c, n, 'worn')); });
     });
-    const shareOf = (row, amount) => { const base = G[1].reduce((a, v, i) => a + (land[i] ? 0 : v), 0), end = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === end ? left : Math.round(amount * G[1][i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
-    shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(2));
+    // Each class wears at its own rate: plant, furniture, vehicles and computers faster than buildings. An entry of the year stays with its class.
+    const pace = c => { const h = headName(c).toLowerCase(); return /building/.test(h) ? 0.4 : /vehicle/.test(h) ? 1.3 : /computer/.test(h) ? 1.7 : /furniture/.test(h) ? 1.25 : 1; };
+    const shareOf = (row, amount) => { const G1 = G[1].map((v, i) => v * pace(classes[i])), base = G1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0), end = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === end ? left : Math.round(amount * G1[i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
+    const posted = lines.filter(l => l !== undefined && !y.ledgers.includes(l) && kind[id](l) && /^(Depreciation|Amortisation)/.test(l.name)).reduce((a, l) => a + l.cy, 0), plant = classes.findIndex(c => /machinery/i.test(headName(c)));
+    shareOf('charge1', wore(1)); shareOf('charge2', wore(0) - (plant < 0 ? 0 : posted));
+    if (plant >= 0 && posted) put(`${id}.charge2.${classes[plant]}`, Math.round(Number(out[`t.${id}.charge2.${classes[plant]}`]) * 100) + posted); shareOf('dep0', dep(2));
   }
   both(n => { // What was there a year ago and was not finished is older by a year. What is finished first is what is oldest.
     const wip = m => sum(l => /^Capital work-in-progress/.test(l.name), m), all = at(`cwip.all${n}.total`), kept = Math.min(wip(n), wip(n + 1)), oldest = n ? 0 : Math.max(0, Math.min(wip(1), wip(2)) - (wip(1) - kept)); put(`cwip.going${n}.0`, all - kept); put(`cwip.going${n}.1`, kept - oldest); put(`cwip.going${n}.2`, oldest);
@@ -405,7 +409,13 @@ function records(given) {
     const held = m => sum(is('IA_EL027', 'IA_EL048'), m, -1), leave = m => Math.round(held(m) / 6), owed = m => held(m) - leave(m), booked = at(`gratuity.booked.${n}`), interest = Math.round(owed(n + 1) * 0.071), lost = at(`gratuity.oci-booked.${n}`);
     put(`gratuity.interest.${n}`, interest); put(`gratuity.service.${n}`, booked - interest); put(`gratuity.rates.${n}`, Math.round(lost * 0.4)); put(`gratuity.events.${n}`, lost - Math.round(lost * 0.4)); put(`gratuity.others.${n}`, leave(n)); put(`gratuity.paid.${n}`, owed(n + 1) + booked + lost - owed(n)); if (n) put('gratuity.open.1', owed(2));
     for (const [k, v] of [['discount', n ? '7.2%' : '7.1%'], ['growth', '6%'], ['leave', '5%'], ['mortality', 'IALM 2012-14']]) words(`assumptions.${k}.${n}`, v);
-    const lease = at(`leasemove.close.${n}`); put(`leasedue.one.${n}`, Math.round(lease * 0.4)); put(`leasedue.five.${n}`, Math.round(lease * 0.8));
+    // What was due a year ago is what was paid in the year and what is still due.
+    if (T.leasemove) { const own = m => at(`leasemove.close.${m}`), paid = own(1) + at('leasemove.interest.0') - own(0), due = Math.round(own(0) * 1.2), next = Math.round(own(0) * 0.4); put(`leasedue.one.${n}`, n ? paid : next); put(`leasedue.five.${n}`, n ? due : due - next); }
+    // The actuary's tables: the obligation after a change, and what is expected to be paid.
+    for (const [k, v] of [['discount-up', 0.928], ['discount-down', 1.083], ['growth-up', 1.081], ['growth-down', 0.929]]) put(`sensitivity.${k}.${n}`, Math.round(owed(n) * (v + n * 0.001)));
+    for (const [k, v] of [['one', 0.094], ['five', 0.39], ['ten', 0.52], ['later', 0.97]]) put(`payouts.${k}.${n}`, Math.round(owed(n) * (v + n * 0.002)));
+    // The allowance by age: debts that are impaired in full, and the rest on debts that are late.
+    if (T[`exposure${n}`]) { const held = at(`exposure${n}.held`) || Math.abs(sum(l => /allowance|provision for doubtful/i.test(l.name) && /_AS/.test(l.code), n)), bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), rest = held - Math.min(bad, held); put(`exposure${n}.4.loss`, held - rest); put(`exposure${n}.2.loss`, Math.round(rest * 0.6)); put(`exposure${n}.1.loss`, rest - Math.round(rest * 0.6)); }
     put(`fair${n}.a0.l1`, at(`fair${n}.a0.fvtpl`)); { // Borrowings by their terms: ₹ 110 lakh a quarter with interest on what is left; what is on demand counts within the year.
       const owed = sum(l => /^(Term loan|Current maturities of term loan)/.test(l.name), n, -1), demand = sum(l => /^Working capital loan/.test(l.name), n, -1), due = [demand, 0, 0]; let left = owed;
       for (let q = 0; left > 0; q++) { const part = Math.min(left, 110e7); due[q < 4 ? 0 : q < 20 ? 1 : 2] += part + Math.round(left * 0.089 / 4); left -= part; }
@@ -428,6 +438,7 @@ function records(given) {
     put('losses.charge.0', now); put('losses.used.0', now - at('losses.close.0') + at('losses.close.1')); put('losses.charge.1', was); put('losses.open.1', at('losses.close.1') - was);
   }
   if (T.size) { put('size.debt.0', Math.max(...[1, 2].map(n => sum(l => debt.some(d => d.name === l.name), n, -1)))); words('size.status.0', w.size); }
+  for (const k of ['credit', 'liquid', 'market']) words(`group-risk.${k}.0`, w.risks?.[k]); for (const k of ['ratio', 'kept']) words(`sharing.${k}.0`, w.sharing?.[k]);
   for (const [k, v] of Object.entries(w.regulatory)) words(`regulatory.${k}.0`, v);
   words('approval.date.0', w.date); words('approval.by.0', w.by); words('provwhy.nature.0', w.warranty);
   if (w.segments) { const [how, big] = w.segments, sold = n => at(`places.sales-all.${n}`), crore = v => `₹ ${(v / 1e7).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lakh`; words('segments.operating.0', how); words('segments.customers.0', [0, 1].map(i => `${big.cy[i * 2]}: ${crore(sold(0) * big.cy[i * 2 + 1])} (last year ${crore(sold(1) * big.py[i * 2 + 1])})`).join('. ') + '.'); }

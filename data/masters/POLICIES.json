@@ -79,6 +79,7 @@
   ],
   "ind": "Revenue from contracts with customers is recognised when control of the goods or services passes to the customer, at the price the entity expects to receive, less discounts, rebates and returns. Goods and services tax collected is not part of revenue.",
   "other": "Revenue from goods is recognised when their significant risks and rewards pass to the buyer, and revenue from services as the service is performed, provided there is no major doubt about collection. Goods and services tax collected is not part of revenue.",
+  "other_services": "Revenue from services is recognised as the service is performed, provided there is no major doubt about collection. Goods and services tax collected is not part of revenue.",
   "source_ind": "Ind AS 115",
   "source_other": "AS 9",
   "only": "profit"
@@ -415,6 +416,17 @@
   "other": "There is no provision for income tax, because [say why: such as that the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects].",
   "source_ind": "Ind AS 12",
   "source_other": "AS 22; Income-tax Act, 1961, sections 11 to 13"
+ },
+ {
+  "id": "owner-tax",
+  "title": "Income tax",
+  "when": [],
+  "only": "profit",
+  "needs": "proprietor",
+  "ind": "",
+  "other": "Income tax on the profit of the business is the tax of the proprietor and not an expense of the business. These statements do not provide for it. What the business pays towards it is added to drawings.",
+  "source_ind": "",
+  "source_other": "Income-tax Act, 1961: a proprietor is assessed on the whole income"
  },
  {
   "id": "notax",

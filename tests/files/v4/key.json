@@ -32,7 +32,7 @@
    {
     "name": "Profit and loss account - balance brought forward",
     "code": "CO_EL007",
-    "cy": -21555404345,
+    "cy": -19755404345,
     "py": -9640046856,
     "ppy": -9640046856
    },
@@ -284,8 +284,8 @@
    {
     "name": "Krishna Valley Bank - current account",
     "code": "CO_AS036",
-    "cy": 25079257077,
-    "py": 14197903404,
+    "cy": 21379257077,
+    "py": 12397903404,
     "ppy": 5153539352
    },
    {
@@ -557,8 +557,8 @@
    {
     "name": "Current income tax",
     "code": "CO_PL058",
-    "cy": 2140066852,
-    "py": 1790039226,
+    "cy": 4040066852,
+    "py": 3590039226,
     "ppy": 0
    },
    {
@@ -586,13 +586,13 @@
   },
   "before": {
    "cy": {
-    "total_assets": 72155145863,
-    "total_other_side": 72155145863,
+    "total_assets": 68455145863,
+    "total_other_side": 68455145863,
     "income": 126753772310,
     "before_tax": 16417624093,
-    "after_tax": 14203549559,
+    "after_tax": 12303549559,
     "other_comprehensive": 0,
-    "closing_cash": 25110284640,
+    "closing_cash": 21410284640,
     "notes": {
      "Trade payables": 10837144566,
      "Property, plant and equipment": 19080208556,
@@ -602,13 +602,13 @@
     }
    },
    "py": {
-    "total_assets": 56797146636,
-    "total_other_side": 56797146636,
+    "total_assets": 54997146636,
+    "total_other_side": 54997146636,
     "income": 110496211192,
     "before_tax": 13767474047,
-    "after_tax": 11915357489,
+    "after_tax": 10115357489,
     "other_comprehensive": 0,
-    "closing_cash": 14226447393,
+    "closing_cash": 12426447393,
     "notes": {
      "Trade payables": 9427160892,
      "Property, plant and equipment": 17917236600,
@@ -620,13 +620,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 72116695863,
-    "total_other_side": 72116695863,
+    "total_assets": 68416695863,
+    "total_other_side": 68416695863,
     "income": 126753772310,
     "before_tax": 16379174093,
-    "after_tax": 14165099559,
+    "after_tax": 12265099559,
     "other_comprehensive": 0,
-    "closing_cash": 25110284640,
+    "closing_cash": 21410284640,
     "notes": {
      "Trade payables": 10837144566,
      "Property, plant and equipment": 19041758556,
@@ -636,13 +636,13 @@
     }
    },
    "py": {
-    "total_assets": 56797146636,
-    "total_other_side": 56797146636,
+    "total_assets": 54997146636,
+    "total_other_side": 54997146636,
     "income": 110496211192,
     "before_tax": 13767474047,
-    "after_tax": 11915357489,
+    "after_tax": 10115357489,
     "other_comprehensive": 0,
-    "closing_cash": 14226447393,
+    "closing_cash": 12426447393,
     "notes": {
      "Trade payables": 9427160892,
      "Property, plant and equipment": 17917236600,

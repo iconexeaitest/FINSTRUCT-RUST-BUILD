@@ -110,6 +110,8 @@ pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     let first = match n {
         1 | 2 if !(0..n).any(words) => 60,
         0..=5 => 34,
+        // Names of companies stand in whole words.
+        _ if b.new_layout() && (0..n).all(words) => 36,
         _ => 20,
     };
     let mut widths = vec![first];
@@ -213,6 +215,15 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
             for t in s.tables.iter().filter(|t| t.left_out.is_none()) {
                 if t.id == "ratios" && b.new_layout() {
                     ratios(&mut doc, b, *unit, t);
+                    continue;
+                }
+                // Eight columns of figures are given as two tables that can be read.
+                if t.cols.len() == 8 && t.id.starts_with("group-net") {
+                    for (part, what) in [(0..4, "net assets and profit"), (4..8, "comprehensive income")] {
+                        let rows = t.rows.iter().map(|r| notes::Row { cells: r.cells.get(part.clone()).unwrap_or(&r.cells).to_vec(), ..r.clone() }).collect();
+                        doc.styled(format!("{}: {what}", t.title), Style::Bold);
+                        doc.blocks.push(table(b, *unit, &Table { cols: t.cols[part].to_vec(), rows, ..t.clone() }));
+                    }
                     continue;
                 }
                 doc.styled(t.title.clone(), Style::Bold);

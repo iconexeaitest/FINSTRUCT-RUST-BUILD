@@ -117,7 +117,7 @@ X|Statutory audit fees|CO_PL046|600|650|r
 X|Sales commission|CO_PL048|3700|4050|
 X|CSR expenditure - school at Tungabhadra|CO_PL055|1900|2350|r
 X|Miscellaneous expenses|CO_PL057|2400|2700|
-T|Current income tax|CO_PL058|17900|21400|
+T|Current income tax|CO_PL058|35900|40400|
 T|Deferred tax|CO_PL059|620|740|
 """, nature="makes and sells frozen fruit and pulp")
 

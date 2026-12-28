@@ -468,8 +468,9 @@ pub(crate) fn for_years(b: &Books) -> Vec<String> {
 /// What the MSMED Act, 2006 asks to be shown.
 pub(crate) fn msmed(b: &Books, small: &[&str]) -> Table {
     let mut m = Make::new(b, "msmed", "Dues to micro and small enterprises, MSMED Act, 2006", at_ends(b));
-    let cells = (0..2).map(|y| m.known("payables", &y.to_string(), balance(small, y, -1))).collect();
-    m.row(RowKind::Line, "Principal in trade payables", cells);
+    // A format without a head for these dues asks for them.
+    let cells = (0..2).map(|y| if small.is_empty() { m.need("payables", &y.to_string()) } else { m.known("payables", &y.to_string(), balance(small, y, -1)) }).collect();
+    m.row(RowKind::Line, if small.is_empty() { "Principal in sundry creditors" } else { "Principal in trade payables" }, cells);
     let cells = (0..2).map(|y| m.need("outside", &y.to_string())).collect();
     m.row(RowKind::Line, "Principal in other liabilities, such as dues for capital goods", cells);
     let cells = ["0", "1"].map(|y| m.known("principal", y, vec![m.at("payables", y, 1), m.at("outside", y, 1)])).into();

@@ -491,3 +491,64 @@ fn the_note_on_earnings_agrees_with_the_face() {
         assert_eq!(t.needed, 0);
     }
 }
+
+#[test]
+fn one_table_is_compared_with_the_other() {
+    // Lease payments: what was due a year ago less what was paid is still due.
+    let mut b = books("company_indas", true);
+    nil(&mut b, &["leasemove", "leasedue"]);
+    let paid = build(&b).values["t.leasemove.close.1"][0].unwrap();
+    let text = |v: i64| v.to_string();
+    say(&mut b, &[("t.leasemove.paid.0", &text(paid)), ("t.leasedue.one.1", &text(paid)), ("t.leasedue.five.1", &text(2 * paid)), ("t.leasedue.one.0", &text(2 * paid))]);
+    assert!(!raises(&b, "lease-due"));
+    say(&mut b, &[("t.leasedue.five.1", &text(3 * paid))]);
+    assert!(raises(&b, "lease-due"));
+
+    // One rate for every class, and an asset worn below nothing.
+    let mut b = books("company_indas", true);
+    let classes = ["IA_AS002", "IA_AS003", "IA_AS004"];
+    let gross: Vec<i64> = classes.iter().map(|c| b.ledgers.iter().filter(|l| l.code == *c).map(|l| l.py).sum()).collect();
+    nil(&mut b, &["ppe"]);
+    let give = |b: &mut Books, row: &str, v: Vec<i64>| classes.iter().zip(v).for_each(|(c, v)| say(b, &[(&format!("t.ppe.{row}.{c}"), &v.to_string())]));
+    give(&mut b, "add1", gross.clone());
+    give(&mut b, "charge2", gross.iter().map(|g| g / 20).collect());
+    assert!(raises(&b, "one-rate-0") && !raises(&b, "worn-0"));
+    give(&mut b, "charge2", gross.iter().enumerate().map(|(i, g)| g / (20 - 5 * i as i64)).collect());
+    assert!(!raises(&b, "one-rate-0"));
+    give(&mut b, "charge2", gross.iter().map(|g| g * 2).collect());
+    assert!(raises(&b, "worn-0"));
+
+    // Provisions for employees carry deferred tax, or the reason why not.
+    let mut b = books("company_indas", true);
+    say(&mut b, &[("list.dtl", "Fixed assets|1|1|0")]);
+    assert!(raises(&b, "deferred-staff"));
+    say(&mut b, &[("list.dtl", "Fixed assets|1|1|0\nProvision for gratuity|1|1|0")]);
+    assert!(!raises(&b, "deferred-staff"));
+    let mut b = books("llp", true);
+    say(&mut b, &[("note.policies", "Deferred tax is not recognised, because there are no timing differences.")]);
+    assert!(raises(&b, "deferred-timing"));
+    say(&mut b, &[("note.policies", "Deferred tax is not recognised, as a matter of prudence.")]);
+    assert!(!raises(&b, "deferred-timing"));
+
+    // Tax far below the rate of a company.
+    let mut b = books("company_as", true);
+    assert!(!raises(&b, "tax-low-0") && !raises(&b, "tax-low-1"));
+    b.ledgers.iter_mut().find(|l| l.name == "Current income tax").unwrap().cy /= 4;
+    assert!(raises(&b, "tax-low-0"));
+}
+
+#[test]
+fn risks_small_suppliers_and_the_sharing_of_profit_are_asked_for() {
+    let has = |case: &str, id: &str| tables(&build(&books(case, true))).contains(&id);
+    assert!(["group-risk", "exposure0", "exposure1"].iter().all(|t| has("company_indas", t)));
+    assert!(["trust", "npo", "aop"].iter().all(|c| has(c, "msmed")));
+    assert!(has("llp", "sharing") && has("partnership", "sharing") && !has("proprietorship", "sharing"));
+    let old = build(&books("company_indas", false));
+    assert!(!tables(&old).contains(&"group-risk") && !tables(&old).contains(&"exposure0"));
+    assert!(!tables(&build(&books("trust", false))).contains(&"msmed"));
+    // The allowance by age comes to the balance sheet.
+    let mut b = books("company_indas", true);
+    nil(&mut b, &["exposure0"]);
+    let p = build(&b);
+    assert!(p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == "exposure0").unwrap().problem.is_some());
+}

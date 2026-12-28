@@ -366,8 +366,8 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
     let folder = files::year(c, &y.client, y.year_end, *kind);
     let locked = y.locked.is_some();
     // Company_FS_FY2025-26_V1. A draft says so on its pages.
-    let file =
-        |says: &str| -> Res<String> { Ok(format!("{}_{short}_FY{}-{:02}_V{}.{form}", files::safe(&y.client.name), y.year_end - 1, y.year_end % 100, version(c, &y, what, says)?)) };
+    let client = files::safe(&y.client.name.replace(" (consolidated)", " Consolidated"));
+    let file = |says: &str| -> Res<String> { Ok(format!("{}_{short}_FY{}-{:02}_V{}.{form}", client, y.year_end - 1, y.year_end % 100, version(c, &y, what, says)?)) };
     let of_books = || format!("{} {:?} {locked}", fingerprint(&y.books()), y.signer);
     let written = |doc: &Doc, title: &str, signed: bool, mark: &str| -> Res<Out> {
         let mark = (!signed).then_some(mark);
@@ -419,7 +419,7 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
             return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes: x.bytes, signed: locked, folder });
         }
         ("group", _) => return Err("The worksheet comes as Excel".into()),
-        ("aoc1", _) => crate::aoc1::doc(&y, y.group.as_ref().ok_or("Only a group has Form AOC-1")?, front(&y, "Form AOC-1"))?,
+        ("aoc1", _) => crate::aoc1::doc(&y, y.group.as_ref().ok_or("Only a group has Form AOC-1")?, Doc { full_size: true, ..front(&y, "Form AOC-1") })?,
         ("statements", _) => statements::financials(&books, &build(&books), &units(&y, set)),
         ("tb", _) => tb(&y, &books),
         ("workings", _) => workings_doc(&y, &work::run(&books, &y, work::list(c, id)?))?,

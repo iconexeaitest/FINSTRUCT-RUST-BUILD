@@ -302,7 +302,9 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
         put("Financial instruments", &[("Total financial assets", &codes(&assets), 1), ("Total financial liabilities", &codes(&debts), -1)], None, tables);
         let (borrowings, leases, cash) = (heads(&["Borrowings"], None), heads(&["Lease liabilities"], None), heads(&["Cash and cash equivalents"], None));
         let lines: [(&str, &[&str], i64); 3] = [("Borrowings", &borrowings, -1), ("Lease liabilities", &leases, -1), ("Less: cash and cash equivalents", &cash, -1)];
-        put("Financial risk and capital management", &lines, Some("Net debt"), risk(b, live, &debts, flow(), at_end()));
+        // From version 4.1 net debt is told once, in the table on capital management.
+        let (lines, total) = if b.new_layout() { (&lines[..0], None) } else { (&lines[..], Some("Net debt")) };
+        put("Financial risk and capital management", lines, total, risk(b, live, &debts, flow(), at_end()));
     }
     if b.new_layout() {
         put(more::CONTINGENT, &[], None, vec![]);
@@ -603,13 +605,14 @@ fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<Strin
         list(b, &mut m, &[0]);
         out.push(m.t);
     }
-    if b.group.is_some() {
-        out.insert(0, crate::more::risks(b));
+    if b.new_layout() || b.group.is_some() {
+        out.splice(0..0, crate::more::risks(b, live));
     }
     let mut m = Make::new(b, "capital", "Capital management", at_end);
     m.books(Plain, "debt", "Borrowings and lease liabilities", &heads(&["Borrowings", "Lease liabilities"], None), -1);
-    m.books(Plain, "cash", "Less: cash and cash equivalents", &heads(&["Cash and cash equivalents"], None), 1);
-    m.sum(Subtotal, "net", "Net debt", &[("debt", 1), ("cash", -1)]);
+    let k = if b.new_layout() { -1 } else { 1 };
+    m.books(Plain, "cash", "Less: cash and cash equivalents", &heads(&["Cash and cash equivalents"], None), k);
+    m.sum(Subtotal, "net", "Net debt", &[("debt", 1), ("cash", -k)]);
     let cells = vec![m.known("equity", "0", vec![line("bs.equity", 1)]), m.known("equity", "1", vec![line_prev("bs.equity", 1)])];
     m.row(Plain, "Total equity", cells);
     let cells = YEARS.map(|y| calc(How::Times { over: m.key("net", y), under: m.key("equity", y) })).into();

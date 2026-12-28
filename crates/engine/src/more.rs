@@ -470,8 +470,23 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
     }
     if ind_as {
         interests(b, g, &mut out);
+    } else {
+        let mut s = Say::new(b, "group-say", "Entities that joined the group", "Details");
+        joined(&mut s, g);
+        if !s.m.t.rows.is_empty() {
+            out.push(s.m.t);
+        }
     }
     out
+}
+
+/// What was paid for the entities that joined (Ind AS 103; AS 3 and AS 21 ask for it too).
+fn joined(s: &mut Say, g: &crate::group::Printed) {
+    s.row(
+        g.parts.iter().any(|p| p.goodwill[1] != [0, 0] || p.nci[1] != [0, 0]),
+        "joined",
+        "Entities that joined in either year: what was paid and how, what was taken over, and what they added to revenue and profit",
+    );
 }
 
 /// Ind AS 112: the figures of subsidiaries in which others hold a part, those of associates and joint ventures, and
@@ -527,26 +542,64 @@ fn interests(b: &Books, g: &crate::group::Printed, out: &mut Vec<Table>) {
         }
         out.push(m.t);
     }
-    let some = |f: &dyn Fn(&crate::group::Shown) -> bool| g.parts.iter().any(f);
     let mut s = Say::new(b, "group-say", "Judgements, risks and restrictions", "Details");
+    let some = |f: &dyn Fn(&crate::group::Shown) -> bool| g.parts.iter().any(f);
     s.row(true, "control", "How it was judged that the group controls, or has influence over, each entity");
     s.row(true, "limits", "What restricts the use of assets and the payment of debts within the group");
-    s.row(
-        some(&|p| p.goodwill[1] != [0, 0] || p.nci[1] != [0, 0]),
-        "joined",
-        "Entities that joined in either year: what was paid and how, what was taken over, and what they added to revenue and profit",
-    );
+    joined(&mut s, g);
     s.row(some(&|p| p.by_equity()), "owing", "Commitments and contingent liabilities towards associates and joint ventures");
     s.row(true, "support", "Support given to an entity of the group without a duty to do so");
+    s.row(
+        true,
+        "undistributed",
+        "Profits of subsidiaries, associates and joint ventures not yet distributed: the amount for which no deferred tax liability is recognised, and why",
+    );
     out.push(s.m.t);
 }
 
-/// How a group meets the risks of its financial instruments, in words (Ind AS 107, paragraphs 33 and 35B).
-pub(crate) fn risks(b: &Books) -> Table {
+/// How the risks of financial instruments arise and are met, in words (Ind AS 107, paragraphs 33 and 35B), and trade
+/// receivables by age with the loss allowance held against each age (paragraph 35N).
+pub(crate) fn risks(b: &Books, live: Live) -> Vec<Table> {
     let mut s = Say::new(b, "group-risk", "How the risks are managed", "Details");
     s.row(true, "credit", "Credit risk: how it arises, and how expected losses are worked out");
     s.row(true, "liquid", "Liquidity risk: how payments are kept covered");
     s.row(true, "market", "Currency and interest rate risk, and what a reasonable change would do");
+    let mut out = vec![s.m.t];
+    let allowance = ["IA_AS077", "IA_AS045"];
+    let debts = pick(b, &|l| l.statement == "BS" && l.heading == "Trade receivables");
+    if !b.new_layout() || !debts.iter().any(|c| live(c)) {
+        return out;
+    }
+    let held = allowance.iter().any(|c| live(c));
+    for y in 0..2 {
+        let title = format!("Credit risk: trade receivables by age and loss rate, 31 March {}", b.year_end - y as i32);
+        let mut m = Make::new(b, &format!("exposure{y}"), &title, ["Gross amount", "Loss rate", "Loss allowance"].map(String::from).to_vec());
+        let row = |m: &mut Make, kind, r: &str, label: &str, gross: Vec<Term>, loss: Cell| {
+            let cells = vec![m.known(r, "gross", gross), calc(How::Share { over: m.key(r, "loss"), under: m.key(r, "gross") }), loss];
+            m.row(kind, label, cells);
+        };
+        for (a, label) in crate::notes::RECEIVABLE_AGES.iter().enumerate() {
+            let r = a.to_string();
+            let loss = if held { m.need(&r, "loss") } else { m.known(&r, "loss", vec![]) };
+            row(&mut m, Plain, &r, label, vec![line(format!("t.receivables{y}.all.{a}"), 1)], loss);
+        }
+        let all = |m: &Make, c: &str| (0..6).map(|a| m.at(&a.to_string(), c, 1)).collect::<Vec<_>>();
+        let (gross, loss) = (all(&m, "gross"), m.known("all", "loss", all(&m, "loss")));
+        row(&mut m, Total, "all", "Total", gross, loss);
+        let mut t = vec![m.at("all", "loss", 1)];
+        t.extend(balance(&allowance, y, 1));
+        m.tie("The allowance by age does not come to the allowance in the balance sheet", t);
+        out.push(m.t);
+    }
+    out
+}
+
+/// What the accounts of partners rest on, in words.
+pub(crate) fn sharing(b: &Books, live: Live) -> Table {
+    let mut s = Say::new(b, "sharing", "Sharing of profit", "Details");
+    s.row(true, "ratio", "Share of each partner in profits and losses");
+    let kept = pick(b, &|l| l.statement == "BS" && l.heading.starts_with("Reserves and surplus"));
+    s.row(kept.iter().any(|c| live(c)), "kept", "Profit kept in reserves and not credited to the partners, and why");
     s.m.t
 }
 
@@ -869,6 +922,11 @@ fn known_apart(b: &Books, pack: &crate::statements::Pack, cell: &dyn Fn(&str) ->
     let tables = || pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.left_out.is_none());
     let rows = |id: &str| b.facts.get(&format!("list.{id}")).filter(|_| tables().any(|t| t.id == id)).map(|t| list_words(t)).unwrap_or_default();
     let when = |y: usize| ["this year", "last year"][y];
+    // The cells of one row of a table, by column.
+    let cells_of = |id: &str, row: &str| -> Vec<(String, Paise)> {
+        let start = format!("t.{id}.{row}.");
+        tables().filter(|t| t.id == id).flat_map(|t| t.figures()).filter_map(|f| Some((f.2.key.strip_prefix(&start)?.to_string(), f.2.cy?))).collect()
+    };
 
     // No share was issued or bought back, so the average is the number itself.
     for (y, key) in [(0, "eps.shares.cy"), (1, "eps.shares.py")] {
@@ -902,6 +960,62 @@ fn known_apart(b: &Books, pack: &crate::statements::Pack, cell: &dyn Fn(&str) ->
                 format!("Of the {what} with which the year opened, {} is still there and so is older than one year. The ageing shows {} above one year", show(old), show(told)),
             );
         }
+    }
+
+    // What was to be paid a year ago, less what was paid, is still to be paid.
+    let [due, was, soon, paid] = ["leasedue.all.0", "leasedue.all.1", "leasedue.one.1", "leasemove.paid.0"].map(|k| cell(&format!("t.{k}")));
+    let still = ["acquired", "new", "ended"].iter().all(|k| cell(&format!("t.leasemove.{k}.0")).unwrap_or(0) == 0);
+    if let (Some(due), Some(was), Some(soon), Some(paid), true) = (due, was, soon, paid, still) {
+        say(
+            "lease-due".into(),
+            (was - paid - due).abs() > was / 100 || (soon - paid).abs() > was / 100,
+            format!(
+                "Lease payments of {} were due a year ago, {} of them within the year. {} was paid and no lease was added or ended. The table shows {} still due",
+                show(was),
+                show(soon),
+                show(paid),
+                show(due)
+            ),
+        );
+    }
+    // Rent that is not a lease liability is of short-term or low-value leases only.
+    say(
+        "rent-short".into(),
+        b.format == Format::Div2 && live("IA_PL028") && !heads(&["Lease liabilities"], None).iter().any(|c| live(c)),
+        format!(
+            "Rent of {} is shown as that of short-term and low-value leases, and no lease liability is recognised. Say that every lease is of this kind, or draft the liability (Ind AS 116, paragraphs 5 and 6)",
+            show(of(&["IA_PL028"], 0))
+        ),
+    );
+    // Buildings, vehicles and computers do not wear at one rate.
+    for (n, open) in [(1, "gross0"), (2, "gross1")] {
+        let rates: Vec<i64> = cells_of("ppe", &format!("charge{n}"))
+            .into_iter()
+            .filter(|(c, v)| c != "total" && *v > 0)
+            .filter_map(|(c, v)| cell(&format!("t.ppe.{open}.{c}")).filter(|g| *g > 0).map(|g| (i128::from(v) * 100_000 / i128::from(g)) as i64))
+            .collect();
+        let even = rates.iter().max().zip(rates.iter().min()).is_some_and(|(a, b)| a - b <= 20);
+        say(
+            format!("one-rate-{}", 2 - n),
+            rates.len() > 2 && even,
+            format!(
+                "The depreciation {} is the same part of the cost, {:.2} per cent, in all {} classes of assets. Give the charge of each class from the asset register",
+                when(2 - n),
+                rates.first().copied().unwrap_or(0) as f64 / 1000.0,
+                rates.len()
+            ),
+        );
+    }
+
+    // An asset is not worn below nothing.
+    for n in [2, 1] {
+        let below: Vec<String> =
+            cells_of("ppe", &format!("net{n}")).into_iter().filter(|(c, v)| c != "total" && *v < 0).map(|(c, _)| master.get(&c).map_or(c, |l| l.sub_heading.clone())).collect();
+        say(
+            format!("worn-{}", 2 - n),
+            !below.is_empty(),
+            format!("{}: more depreciation than cost {}. Correct the depreciation of each class in the note", below.join(", "), when(2 - n)),
+        );
     }
 
     // The terms of a loan say until when it is paid.
@@ -979,6 +1093,36 @@ fn known_apart(b: &Books, pack: &crate::statements::Pack, cell: &dyn Fn(&str) ->
             .into(),
     );
 
+    // Tax far below the lowest rate for a company has a cause. An Ind AS company reconciles it in a table.
+    for y in 0..2 {
+        let profit = if y == 0 { Some(pack.cy("pl.pbt")) } else { pack.py("pl.pbt") }.unwrap_or(0);
+        let charged = of(&tax, y);
+        say(
+            format!("tax-low-{y}"),
+            b.taxed() && !b.surplus() && b.format != Format::Div2 && profit > 0 && charged > 0 && charged < profit / 100 * 15,
+            format!("Tax of {} on a profit of {} {} is below 15 per cent. Correct the tax on M2, or say what lowers it", show(charged), show(profit), when(y)),
+        );
+    }
+    // What is allowed for tax only when it is paid is a difference between the books and the tax.
+    let staff_owed = -of(
+        &pick(b, &|l| l.statement == "BS" && !l.is_debit() && ["provision for employee", "provision for gratuity"].iter().any(|w| l.sub_heading.to_lowercase().contains(w))),
+        0,
+    );
+    let items: Vec<String> = ["dta", "dtl"].iter().flat_map(|id| rows(id)).map(|r| r.0.to_lowercase()).collect();
+    let told = items.iter().any(|t| ["gratuity", "employee", "leave", "43b", "disallow"].iter().any(|w| t.contains(w)));
+    say(
+        "deferred-staff".into(),
+        b.format == Format::Div2 && staff_owed > 0 && !told && (!items.is_empty() || !b.has_deferred_tax() && policy.contains("deferred tax is recognised")),
+        format!(
+            "Provisions for employees of {} are allowed for tax only when they are paid. The deferred tax has no item for them. Draft it on M2, or say why there is none",
+            show(staff_owed)
+        ),
+    );
+    say(
+        "deferred-timing".into(),
+        staff_owed > 0 && policy.contains("deferred tax is not recognised") && ["no timing difference", "has timing difference", "have timing difference"].iter().any(|w| policy.contains(w)),
+        format!("The policy on income tax says that there are no timing differences. The provisions for employees of {} are one. Correct the reason on N2, or draft the deferred tax on M2", show(staff_owed)),
+    );
     say(
         "deferred-none".into(),
         b.has_deferred_tax() && policy.contains("deferred tax is not recognised"),

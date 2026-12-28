@@ -28,7 +28,7 @@ struct Policy {
     /// Only for a client whose result is a "surplus" or a "profit". Empty for both.
     #[serde(default)]
     only: String,
-    /// "debt", "benefits", "no benefits", "no tax" or "no tax at all": what the books must hold, or must not provide for, besides.
+    /// "debt", "benefits", "no benefits", "proprietor", "no tax" or "no tax at all": what the books must hold, or must not provide for, besides.
     #[serde(default)]
     needs: String,
     /// Under Ind AS, and under the Accounting Standards.
@@ -37,6 +37,9 @@ struct Policy {
     /// Under the Accounting Standards while the books hold no deferred tax.
     #[serde(default)]
     other_none: String,
+    /// Under the Accounting Standards for one that sells services only.
+    #[serde(default)]
+    other_services: String,
     source_ind: String,
     source_other: String,
     /// "only" for consolidated statements, "never" for one that they do without. Empty for both.
@@ -60,6 +63,7 @@ impl Policy {
         let text = match (books.format == Format::Div2, books.group.is_some() && !self.ind_group.is_empty()) {
             (true, true) => &self.ind_group,
             (true, false) => &self.ind,
+            _ if !self.other_services.is_empty() && !sells_goods(books) => &self.other_services,
             _ if !self.other_none.is_empty() && !books.has_deferred_tax() => &self.other_none,
             _ => &self.other,
         };
@@ -98,10 +102,19 @@ impl Policy {
                 "benefits" => books.provides_benefits(),
                 "no benefits" => !books.provides_benefits(),
                 "no tax" => !heads.iter().any(|h| h.contains("current tax") || h.contains("income tax")),
+                "proprietor" => books.format == Format::Prop,
                 "no tax at all" => books.taxed() && !books.has_deferred_tax() && !heads.iter().any(|h| h.contains("current tax") || h.contains("income tax")),
                 _ => true,
             }
     }
+}
+
+/// The books hold goods: an inventory, or a purchase or sale of goods.
+fn sells_goods(books: &Books) -> bool {
+    let master = Master::of(books.format);
+    let goods = ["inventor", "stock", "sale of products", "sale of goods", "purchase", "materials consumed"];
+    let told = |t: &str| goods.iter().any(|w| t.to_lowercase().contains(w));
+    books.by_code().into_iter().filter(|(_, v)| *v != [0, 0]).any(|(c, _)| master.get(c).is_some_and(|l| [&l.group, &l.heading, &l.sub_heading].iter().any(|t| told(t))))
 }
 
 fn list() -> &'static [Policy] {

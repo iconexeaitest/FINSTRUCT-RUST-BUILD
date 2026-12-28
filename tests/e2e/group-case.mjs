@@ -13,12 +13,13 @@ export function facts(two, n) {
     'sign.first': 'Raghav Menon, Managing Director, DIN 00000001', 'sign.second': 'Leela Kamat, Whole-time Director, DIN 00000002', 'sign.cfo': 'Nikhil Shenoy', 'sign.cs': 'Farida Mistry, A00001',
     'why.stock-flow': 'The two companies that joined on 31 March 2025 brought inventories of ₹ 150.00 lakh. They are in the closing balance of last year and not in its cash flow, which shows what was paid for the two companies in one line.',
     'why.buyers-flow': 'The two companies that joined on 31 March 2025 brought all the trade receivables of last year. They are in its closing balance and not in its cash flow, which shows what was paid for the two companies in one line.',
+    'why.rent-short': 'Every lease of the group is of an office or a store for twelve months or less, with no right to extend it, so all of the rent is that of short-term leases.',
     'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000', 'dividend.cy': '0', 'dividend.py': '0',
     // Last year: the parent alone, and the companies that joined on its last day.
     'py:cf.depreciation': '0', 'py:cf.oci': '0', 'py:cf.noncash': '0', 'py:cf.wc.receivables': '0', 'py:cf.wc.inventories': L(-10), 'py:cf.wc.payables': L(15),
     'py:cf.wc.other-financial-liabilities': L(3), 'py:cf.wc.provisions': L(4), 'py:cf.wc.other-liabilities': L(two ? 5 : 8), 'py:cf.tax': L(-40), 'py:cf.inv.ppe': '0', 'py:cf.inv.investments': L(-300),
     'py:cf.investing-income': '0', 'py:cf.inv.acquisitions': L(-710), 'py:cf.fin.equity': '0', 'py:cf.fin.dividends': '0', 'py:cf.fin.nci': '0', 'py:cf.fx': '0', 'py:cf.open': L(1598),
-    'py:soce.IA_EL001.open': L(1000), 'py:soce.IA_EL006.open': L(445), 'py:soce.IA_GE001.open': '0', 'py:soce.IA_EL012.open': '0',
+    'py:soce.IA_EL001.open': L(1000), 'py:soce.IA_EL006.open': L(454.06048), 'py:soce.IA_GE001.open': '0', 'py:soce.IA_EL012.open': '0',
   };
 }
 
@@ -27,7 +28,7 @@ export function tables(two, n) {
   const seg = [n.goods, 'Components', 'Trade outside India'];
   return {
     lists: {
-      dta: rows([['Profit in inventories bought from another entity of the group', 0, 5, 0]]), dta1: rows([['Profit in inventories bought from another entity of the group', 0, 0, 0]]),
+dta: rows([['Provision for gratuity', 10.0672, 1.2584, 0], ['Profit in inventories bought from another entity of the group', 0, 5, 0]]), dta1: rows([['Provision for gratuity', 9.06048, 1.00672, 0], ['Profit in inventories bought from another entity of the group', 0, 0, 0]]),
       holders: count([['Raghav Menon', 42e5, 42e5], ['Leela Kamat', 20e5, 20e5], ['Nandi Growth Fund', 9e5, 9e5]]),
       promoters: count([['Raghav Menon', 42e5, 42e5], ['Leela Kamat', 20e5, 20e5]]),
       parties: count([['Arcadia Fabrics Limited', 'Associate'], ['Raghav Menon', 'Key manager: Managing Director'], ['Leela Kamat', 'Key manager: Whole-time Director'], ['Nikhil Shenoy', 'Key manager: Chief Financial Officer'], ['Farida Mistry', 'Key manager: Company Secretary']]),
@@ -46,14 +47,14 @@ export function tables(two, n) {
       shares: { authorised: { n0: '1,50,00,000', a0: L(1500), n1: '1,50,00,000', a1: L(1500) }, open: { n1: '1,00,00,000', a1: L(1000) } },
       inventories: { 'open-IA_AS038': { 1: L(70) }, acquired: { 1: L(150) } },
       auditor: { audit: [6.5, 3.3], tax: [1, 0.7], other: [0.5, 0] },
-      tax: { rate: [194.29696, 36.4936], disallowed: [8.8912, 3.5064], exempt: [-28.18816, 0] },
+      tax: { rate: [194.29696, 36.4936], disallowed: [7.6328, 2.49968], exempt: [-28.18816, 0] },
       gratuity: { open: { 1: L(36) }, service: [2.3, 2.6], interest: [2.7, 2.4], paid: [0, 1] },
       sensitivity: { 'discount-up': [41.2, 36.6], 'discount-down': [49.3, 43.9], 'growth-up': [49.1, 43.7], 'growth-down': [41.3, 36.7] },
       payouts: { one: [4, 3.5], five: [14, 12.5], ten: [19, 17], later: [41, 37] },
       price: { contract: [2884, 1212], less: [28, 12] },
       pay: { short: [36, 32], after: [2, 2] },
-      reserve1: { CO_EL007: { open: L(445) } },
-      ratios: { 'equity-open': { 1: L(1445) }, 'stock-open': { 1: L(70) }, 'sellers-open': { 1: L(135) }, bought: [1467.2, 790] },
+      reserve1: { CO_EL007: { open: L(445) } }, exposure0: {}, exposure1: {},
+      ratios: { 'equity-open': { 1: L(two ? 1454.06048 : 1445) }, 'stock-open': { 1: L(70) }, 'sellers-open': { 1: L(135) }, bought: [1467.2, 790] },
       'group-equity3': { ca: [620, 540], nca: [480, 450], cl: [150, 140], ncl: [50, 50], income: [1250, 0] },
       'nci-move': { joined: { 1: L(200) } }, 'goodwill-move': {},
       'group-places': { 'sales-in': [2200, 1200], 'sales-out': [656, 0], 'assets-in': two ? [880, 900] : [2110, 1600], 'assets-out': two ? [0, 0] : [504, 400] },
@@ -70,6 +71,7 @@ export function tables(two, n) {
       'group-say.joined.0': `On 31 March 2025 the Company bought ${n.sub} (80%) for ₹ 900.00 lakh and ${n.abroad} (100%) for ₹ 400.00 lakh, both in cash. They brought plant of ₹ 500.00 lakh, inventories of ₹ 150.00 lakh, trade receivables of ₹ 160.00 lakh and bank balances of ₹ 590.00 lakh, and no liabilities. The amounts in their books were close to fair value. As they joined on the last day, they added nothing to the revenue and profit of that year.`,
       'group-risk.credit.0': 'It arises on trade receivables and bank balances. Customers are given credit limits and terms of 30 to 60 days. Expected losses come from a matrix of past defaults. No debt was lost in the last three years and none is more than six months overdue, so the allowance is nil. The banks are scheduled banks of high rating.', 'group-risk.liquid.0': 'Each entity forecasts its cash for the next twelve months every month. The group has no borrowings, and its bank balances are more than four times all that falls due within a year.', 'group-risk.market.0': `No entity owes or is owed an amount outside its own currency, except the balances between the entities. A change of 5% in the rate of the US dollar would change the net assets of ${n.abroad} in rupees, and equity, by ₹ 25.20 lakh (31 March 2025: ₹ 20.00 lakh), and not the profit on its balances. There are no borrowings and no deposits at floating rates.`,
       'group-say.limits.0': `The profits of ${n.abroad} reach the parent as dividends, which its own law allows only out of audited profits. The other holders of ${n.sub} have the rights that company law gives a minority. No other law, contract or loan restricts the use of assets or the payment of debts within the group.`,
+      'group-say.undistributed.0': `Subsidiaries: ₹ 264.00 lakh (31 March 2025: nil), which is ₹ 160.00 lakh of ${n.sub} and ₹ 104.00 lakh of ${n.abroad}, exchange differences included. The Company decides on their dividends and does not intend that they pay any in the foreseeable future. Associate: ₹ 30.00 lakh (31 March 2025: nil). By the agreement among its shareholders, Arcadia Fabrics Limited pays a dividend only with the consent of the Company, which does not intend to give it in the foreseeable future.`,
       'group-say.owing.0': 'None. The group has no commitment towards the associate and no contingent liability that relates to its interest in it.', 'group-say.support.0': 'None was given in either year, and none is intended.',
       'size.status.0': 'Not a small and medium-sized company: the parent is the holding company of a company whose group does not meet every test of the Companies (Accounting Standards) Rules, 2021. No exemption is used, and AS 17 is followed in full.',
       'regulatory.revalued.0': 'No property, plant and equipment was revalued in either year.', 'regulatory.lent.0': nil, 'regulatory.benami.0': 'No proceeding has begun or is pending against any entity of the group for holding benami property.', 'regulatory.struck.0': 'No entity of the group dealt with a company struck off the register in either year.', 'regulatory.layers.0': 'The group keeps to the limit under section 2(87) of the Act, read with the Companies (Restriction on number of Layers) Rules, 2017. It has one layer of subsidiaries.', 'regulatory.schemes.0': 'No scheme of arrangement was approved in either year.', 'regulatory.passed.0': 'No entity of the group has advanced, lent or invested funds through an intermediary for the benefit of others, or received funds with the understanding that it would do so.', 'regulatory.undisclosed.0': 'No income was surrendered or disclosed in a tax assessment that the books did not hold.', 'regulatory.crypto.0': 'No entity of the group dealt in or held crypto currency or virtual currency in either year.',
@@ -102,7 +104,7 @@ export function answers(two, n) {
 export const methods = two => ({
   'group-goodwill': two ? ['their share of the net assets'] : ['tested for impairment at each balance sheet date and not amortised'],
   ppe: ['straight-line', 'the useful lives in Schedule II to the Companies Act, 2013'],
-  tax: two ? [] : ['no entity of the group has timing differences, and no tax effect is taken on profits that are taken out on consolidation'],
+  tax: two ? [] : ['the asset on the provision for gratuity, about ₹ 11.33 lakh (31 March 2025: ₹ 10.07 lakh), is left out as a matter of prudence, since the provision is paid over many years, and no tax effect is taken on profits that are taken out on consolidation'],
   inventory: ['weighted average'], employee: ['an actuarial valuation on the projected unit credit method'], grant: ['treated as deferred income and taken to income over the life of the asset'],
 });
 
@@ -127,7 +129,9 @@ export const answer = (given, t) => `(async()=>{
       if(Object.keys(cells).length)await put({cells});
     }
   }
-  await refresh();const o=S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key+': '+a.label+' / '+a.why+' '+(a.problem||'')),t=S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id+': '+t.problem+' '+t.rows.flatMap(r=>r.cells).filter(c=>c.need&&c.fact&&(c.is==='words'?!c.text:c.line.cy===null)).map(c=>c.fact));window.__open=[o,t];return [...open]})()`;
+  await refresh();const o=S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key+': '+a.label+' / '+a.why+' '+(a.problem||'')),t=S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id+': '+t.problem+' '+t.rows.flatMap(r=>r.cells).filter(c=>c.need&&c.fact&&(c.is==='words'?!c.text:c.line.cy===null)).map(c=>c.fact));window.__open=[o,t];
+  // A question that a later answer settled is no longer open.
+  return [...open].filter(k=>!k.startsWith('why.')||S.y.asks.some(a=>a.key===k&&(a.value===null||a.problem)))})()`;
 
 /* Runs in the page. One answer can bring up another question, so it asks again. */
 export const answerReports = given => `(async()=>{

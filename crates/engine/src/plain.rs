@@ -398,6 +398,9 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             if b.new_layout() && !b.no_last_year() {
                 out.push(disclosures::partners(b, &notes, 1));
             }
+            if b.new_layout() {
+                out.push(more::sharing(b, live));
+            }
         }
         "Long-term borrowings" if company && !b.new_layout() => {
             let debt = Heads::plain_debt(b.format);
@@ -405,6 +408,10 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
         }
         "Other expenses" if company && live("CO_PL055") => out.push(notes::csr(b, "CO_PL055")),
         _ => {}
+    }
+    // Whoever has its accounts audited under a law gives these dues (MSMED Act, 2006, section 22), nil included.
+    if b.new_layout() && b.format.is_non_profit() && h.codes.iter().any(|l| l.sub_heading == "Sundry creditors" && live(&l.code)) {
+        out.push(notes::msmed(b, &[]));
     }
     out
 }

@@ -34,11 +34,14 @@ function sampleRecords() {
     // What last year's cash flow paid for assets was added last year.
     const bought = id === 'ppe' ? Math.max(-(y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py || 0), 0) : 0; let rest = bought; const until = weight.findLastIndex(w => w > 0);
     classes.forEach((c, i) => { const v = i === until ? rest : Math.round(bought * weight[i]); rest -= v; put(`t.${id}.add1.${c}`, v); put(`t.${id}.gross0.${c}`, g1[i] - v); put(`t.${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`t.${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
-    share(id, 'charge1', books.charge[1], classes, weight); share(id, 'charge2', books.charge[0], classes, weight);
-    share(id, 'dep0', books.dep[1] - books.charge[1], classes, weight); share(id, 'back2', books.dep[1] + books.charge[0] - books.dep[0], classes, weight);
+    // Each class wears at its own rate, buildings slower than the rest.
+    const pace = g1.map((v, i) => weight[i] * (classes[i] === 'IA_AS002' ? 0.4 : 1 + i * 0.1)), base = pace.reduce((a, v) => a + v, 0) || 1, worn = pace.map(v => v / base);
+    share(id, 'charge1', books.charge[1], classes, worn); share(id, 'charge2', books.charge[0], classes, worn);
+    share(id, 'dep0', books.dep[1] - books.charge[1], classes, worn); share(id, 'back2', books.dep[1] + books.charge[0] - books.dep[0], classes, worn);
     nilRest(id);
   }
-  for (const id of ['cwip', 'development']) if (tables[id]) { for (const n of [0, 1]) put(`t.${id}.going${n}.0`, cy(`t.${id}.all${n}.total`)); nilRest(id); }
+  for (const id of ['cwip', 'development']) if (tables[id]) { // What was there a year ago and is not finished is older than a year.
+    const all = [0, 1].map(n => cy(`t.${id}.all${n}.total`)), old = Math.min(...all); put(`t.${id}.going0.1`, old); put(`t.${id}.going0.0`, all[0] - old); put(`t.${id}.going1.0`, all[1]); nilRest(id); }
   const total = (codes, n, k) => y.ledgers.filter(l => codes.includes(l.code)).reduce((a, l) => a + k * (n ? l.py : l.cy), 0) + y.entries.filter(e => e.status === 'posted').flatMap(e => e.lines).filter(l => codes.includes(l.code)).reduce((a, l) => a + k * (n ? l.py : l.cy), 0);
   const parts = { receivables: { good: ['IA_AS074', 'IA_AS025', 'IA_AS041', 'IA_AS042', 'IA_AS057'], risk: ['IA_AS075', 'IA_AS043'], impaired: ['IA_AS076', 'IA_AS044'] }, payables: { mse: ['IA_EL023', 'IA_EL037'], others: ['IA_EL024', 'IA_EL038'] } };
   for (const n of [0, 1]) for (const [id, list] of Object.entries(parts)) for (const [p, codes] of Object.entries(list)) {
@@ -76,7 +79,7 @@ function sampleRecords() {
   if (tables.leasemove) {
     const m = (r, n) => cy(`t.leasemove.${r}.${n}`), open = m('close', 1) - m('interest', 1), move = m('close', 1) + m('interest', 0) - m('close', 0);
     put('t.leasemove.open.1', open); put('t.leasemove.paid.0', Math.max(move, 0)); put('t.leasemove.new.0', Math.max(-move, 0)); nilRest('leasemove');
-    const due = n => m('close', n); both('leasedue', 'one', n => Math.round(due(n) * 0.3)); both('leasedue', 'five', n => Math.round(due(n) * 0.9)); nilRest('leasedue');
+    const left = Math.round(m('close', 0) * 1.2), next = Math.round(m('close', 0) * 0.4); both('leasedue', 'one', n => n ? Math.max(move, 0) : next); both('leasedue', 'five', n => n ? left : left - next); nilRest('leasedue');
   }
   if (tables.gratuity) {
     // A sixth of the provision is taken as leave. What the cost of the year did not add was paid.
@@ -98,12 +101,14 @@ function sampleRecords() {
     const l = n => cy(`t.losses.close.${n}`), cost = S.y.pack.cfs.lines.find(x => x.key === 'cf.credit-loss') || {}, now = cost.cy || 0, was = cost.py || 0;
     put('t.losses.charge.0', now); put('t.losses.used.0', now - l(0) + l(1)); put('t.losses.charge.1', was); put('t.losses.open.1', l(1) - was); nilRest('losses');
   }
+  for (const n of [0, 1]) if (tables['exposure' + n]) { const held = cy(`t.losses.close.${n}`) || 0, some = Math.round(held * 0.6); put(`t.exposure${n}.2.loss`, some); put(`t.exposure${n}.1.loss`, held - some); nilRest('exposure' + n); }
+  for (const [k, v] of [['credit', 'Credit risk arises on trade receivables and bank balances. Customers have credit limits and terms of 30 to 60 days. Expected losses come from a matrix of past defaults. The banks have high ratings.'], ['liquid', 'Cash is forecast every month for the next twelve months, and a working capital limit from the bank covers what falls due.'], ['market', 'Borrowings follow the rate of the bank and are not hedged; the table on interest rates shows what a change of one point would do. Balances in foreign currency are paid within three months.']]) words(`t.group-risk.${k}.0`, v);
   if (tables.rates) both('rates', 'floating', n => cy(`t.rates.all.${n}`));
   const debt = y.ledgers.filter(l => tables.terms && /^IA_EL0(17|18|19|20|21|32|33|34|35|55|56|57|58|59|60)$/.test(l.code));
   if (tables.terms) out['list.terms'] = debt.map(l => `${l.name}|Loan|9.10% a year|As agreed with the lender|Stock and receivables|${rupees(-l.cy)}|${rupees(-l.py)}`).join('\n');
   if (tables.currency) out['list.currency'] = 'US dollar, payables|USD|1500000|900000';
   if (tables.parties) {
-    out['list.parties'] = 'Aarav Holdings Private Limited|Holding company\nC. Sample|Managing Director';
+    out['list.parties'] = 'Aarav Holdings Private Limited|Holding company\nC. Sample|Managing Director\nF. Sample|Independent director\nG. Sample|Independent director';
     out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nC. Sample|Remuneration|3000000|2400000';
     out['list.owed'] = 'Aarav Holdings Private Limited|Loan taken|30000000|30000000';
   }
