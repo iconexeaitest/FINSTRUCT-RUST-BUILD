@@ -935,6 +935,126 @@
   ]
  },
  {
+  "id": "Q1",
+  "area": "New in version 4.1",
+  "title": "Consolidate a parent and a subsidiary",
+  "who": "Both",
+  "do": [
+   "In the parent's year, answer the questions about subsidiaries on R1.",
+   "On C4, choose Start a group and add the entities.",
+   "Pair the balances between them, then choose Add up the group.",
+   "As the reviewer, post the drafted entries on M2."
+  ],
+  "see": [
+   "Goodwill or capital reserve, and the share of outside holders, each have an entry.",
+   "The worksheet shows each entity, what is taken out and the group.",
+   "The balance sheet of the group agrees on both sides."
+  ],
+  "pictures": [
+   "group"
+  ]
+ },
+ {
+  "id": "Q2",
+  "area": "New in version 4.1",
+  "title": "Save Form AOC-1 and the consolidation worksheet",
+  "who": "Either",
+  "do": [
+   "Open O1 in the group's year.",
+   "Save the worksheet as Excel and Form AOC-1 as Word."
+  ],
+  "see": [
+   "The worksheet has live formulas and its last column is the statements' trial balance."
+  ],
+  "pictures": [
+   "group"
+  ]
+ },
+ {
+  "id": "Q3",
+  "area": "New in version 4.1",
+  "title": "Add a due date of your own and extend a listed one",
+  "who": "Both",
+  "do": [
+   "On R1, tab Dates, choose Add a date.",
+   "Choose Change beside a listed date and give the circular.",
+   "As the reviewer, approve both."
+  ],
+  "see": [
+   "The program's own date stays beside yours.",
+   "A date that has passed warns and does not stop signing."
+  ],
+  "pictures": [
+   "dates"
+  ]
+ },
+ {
+  "id": "Q4",
+  "area": "New in version 4.1",
+  "title": "Let the agent look for changed dates",
+  "who": "Both",
+  "do": [
+   "As the reviewer, turn on Due dates in Settings, tab Tally and Zoho.",
+   "On R1, tab Dates, choose Look for changed dates, or paste the text of a circular."
+  ],
+  "see": [
+   "You see the sentence, the page and the proposed date.",
+   "Nothing changes until a person takes it and the reviewer approves it."
+  ],
+  "pictures": [
+   "dates"
+  ]
+ },
+ {
+  "id": "Q5",
+  "area": "New in version 4.1",
+  "title": "Read what the program has learnt",
+  "who": "Reviewer",
+  "do": [
+   "Change a proposed head on M1 as the preparer.",
+   "As the reviewer, open G1, tab What it has learnt."
+  ],
+  "see": [
+   "The lesson waits for approval and shows how it did on past years.",
+   "A lesson that breaks a past year cannot be approved."
+  ],
+  "pictures": [
+   "learn"
+  ]
+ },
+ {
+  "id": "Q6",
+  "area": "New in version 4.1",
+  "title": "Check how the data is protected",
+  "who": "Reviewer",
+  "do": [
+   "Open Settings, tab Data protection.",
+   "Leave the program alone for longer than the idle time."
+  ],
+  "see": [
+   "The page shows the encryption in force.",
+   "The screen closes and asks for the sign-in."
+  ],
+  "pictures": [
+   "protect"
+  ]
+ },
+ {
+  "id": "Q7",
+  "area": "New in version 4.1",
+  "title": "Save the full set",
+  "who": "Either",
+  "do": [
+   "Open O1 in a finished year and choose Save the full set."
+  ],
+  "see": [
+   "Every file that applies is in the client's folder. The rest is listed with the reason."
+  ],
+  "pictures": [
+   "files"
+  ]
+ },
+ {
   "id": "J1",
   "area": "Your own client",
   "title": "Run one Ind AS client and compare it with the signed statements",
