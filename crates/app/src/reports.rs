@@ -171,7 +171,7 @@ fn today() -> dates::Day {
 
 /// The dates under the law for one year.
 pub fn due(c: &Connection, y: &Year) -> Res<Vec<dates::Due>> {
-    Ok(dates::dates(&work(c, y.id)?.given(), today()))
+    Ok(dates::with_own(&work(c, y.id)?.given(), today(), &crate::duedates::of(c, y.client.id)?))
 }
 
 /// The answers that a person may take, with where each comes from.
@@ -225,10 +225,11 @@ pub fn view(c: &Connection, id: i64) -> Res<Value> {
         .collect();
     let mut asked: Vec<String> = questions.iter().filter(|q| q["answer"].is_null()).filter_map(|q| q["key"].as_str().map(Into::into)).collect();
     asked.sort();
+    let own = crate::duedates::of(c, w.year.client.id)?;
     Ok(json!({
         "reports": list, "profile": decide::profile(g.entity), "decisions": decide::decide(&g), "questions": questions, "offers": offers(c, &w, &asked)?,
         "opinion": w.opinion, "stale": w.stale, "proposal": opinion::propose(&g), "formats": formats::view(c, &w)?, "templates": formats::suggested(c, &w)?, "looks": w.looks, "sections": reports::standard(&g, "board").map(|d| look::titles(&d)).unwrap_or_default(), "fonts": look::FONTS,
-        "dates": dates::dates(&g, today()), "dates_not_listed": dates::not_listed(&g),
+        "dates": dates::with_own(&g, today(), &own), "own_dates": own, "date_pages": finstruct_connect::pages::pages(), "dates_not_listed": dates::not_listed(&g),
     }))
 }
 

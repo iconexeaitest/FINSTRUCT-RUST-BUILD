@@ -36,6 +36,8 @@ pub struct Settings {
     pub tally_why: String,
     /// Years that a signed client is kept after the last work on it.
     pub retention: u32,
+    /// The agent for changed due dates may read pages of the Government when a person presses the button.
+    pub look_dates: bool,
     pub ai: Ai,
 }
 
@@ -70,6 +72,7 @@ impl Default for Settings {
             tally_lan: false,
             tally_why: String::new(),
             retention: 7,
+            look_dates: false,
             ai: Ai::default(),
         }
     }

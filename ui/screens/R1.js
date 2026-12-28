@@ -78,17 +78,64 @@ const REPORT = {
   pdf: kind => save(kind, 'pdf'),
   open: kind => go({ auditor: 'R2', board: 'R3', notice: 'R4' }[kind]),
 };
-/* The dates under each law. A date that a person entered is compared; nothing is stopped by it. */
+/* The dates under each law. A date that a person entered is compared; nothing is stopped by it. The office's own dates
+   and changes stand in the same list, and the day of the program stays beside them. */
+const OWN_STATE = { waiting: ['o', 'Waits for the reviewer'], approved: ['g', 'Counts'], returned: ['r', 'Returned'] };
+const ownButtons = o => (o.status === 'waiting' && !preparer() ? btn('Approve', 'date_yes', { arg: o.id }) + ' ' + btn('Return', 'date_no', { arg: o.id }) : '') + (o.status !== 'approved' || !preparer() ? ' ' + btn('Take back', 'date_drop', { arg: o.id }) : '');
+const ownBy = o => `${o.office ? 'For all clients' : 'For this client'}. Entered by ${esc(o.maker)}${o.checker ? `, ${o.status === 'returned' ? 'returned' : 'approved'} by ${esc(o.checker)}` : ''}${o.status === 'returned' ? `: ${esc(o.reason)}` : ''}`;
 function datesTable(list) {
   const days = n => `${n} ${n === 1 ? 'day' : 'days'}`;
-  const state = d => d.late ? ['r', `${days(d.late)} late`] : d.entered ? ['g', 'In time'] : d.left === null ? ['', 'Not known yet'] : d.left < 0 ? ['', `Passed ${days(-d.left)} ago`] : ['o', d.left ? `In ${days(d.left)}` : 'Today'];
+  const state = d => d.own && d.own.status !== 'approved' ? OWN_STATE[d.own.status] : d.late ? ['r', `${days(d.late)} late`] : d.entered ? ['g', 'In time'] : d.left === null ? ['', 'Not known yet'] : d.left < 0 ? ['', `Passed ${days(-d.left)} ago`] : ['o', d.left ? `In ${days(d.left)}` : 'Today'];
   let law = '';
-  const rows = list.map(d => {
-    const [c, t] = state(d), head = d.law === law ? '' : `<tr class="hd sd"><td colspan="5">${esc(law = d.law)}</td><td class="fo"></td></tr>`;
-    return `${head}<tr><td><b>${esc(d.what)}</b><br><span class="nay">${esc(d.condition)}</span></td><td>${isoDate(d.due) || '–'}${d.extended ? `<br><span class="nay">${d.extended.fee_only ? 'No extra fee up to' : 'Extended to'} ${isoDate(d.extended.date)}</span>` : ''}</td><td>${isoDate(d.entered) || '–'}</td><td>${c ? dot(c) + ' ' : ''}${esc(t)}</td><td class="nay">${esc(d.assumed || '')}</td><td class="fo">${esc(d.source)}${d.extended ? '. ' + esc(d.extended.source) : ''}<br><span class="nay">${esc(d.url)}. Checked ${isoDate(d.checked_on)}</span></td></tr>`;
+  const link = (d, more = '') => `${esc(d.source)}${more}${d.url ? `<br><span class="nay">${esc(d.url)}${d.checked_on ? `. Checked ${isoDate(d.checked_on)}` : ''}</span>` : ''}`;
+  const rows = [...list.filter(d => !d.own), ...list.filter(d => d.own)].map(d => {
+    const [c, t] = state(d), name = d.own ? 'Dates of the office' : d.law, head = name === law ? '' : `<tr class="hd sd"><td colspan="5">${esc(law = name)}</td><td class="fo"></td></tr>`;
+    const own = d.changes.map(o => `<tr class="own"><td><span class="nay">Changed by the office</span><br>${ownBy(o)}</td><td><b>${isoDate(o.date)}</b>${o.fee_only ? '<br><span class="nay">Additional fee only</span>' : ''}</td><td></td><td>${dot(OWN_STATE[o.status][0])} ${OWN_STATE[o.status][1]}</td><td>${ownButtons(o)}</td><td class="fo">${link(o)}</td></tr>`).join('');
+    return `${head}<tr><td><b>${esc(d.what)}</b><br><span class="nay">${d.own ? `${esc(d.law)}. ${ownBy(d.own)}` : esc(d.condition)}</span></td><td>${isoDate(d.due) || '–'}${d.extended ? `<br><span class="nay">${d.extended.fee_only ? 'No extra fee up to' : 'Extended to'} ${isoDate(d.extended.date)}</span>` : ''}</td><td>${isoDate(d.entered) || '–'}</td><td>${c ? dot(c) + ' ' : ''}${esc(t)}</td><td class="nay">${esc(d.assumed || '')} ${d.own ? ownButtons(d.own) : preparer() ? btn('Change', 'date_change', { arg: d.id }) : ''}</td><td class="fo">${link(d, d.extended ? '. ' + esc(d.extended.source) : '')}</td></tr>${own}`;
   });
-  return table([['What'], ['Last day', 170], ['Entered', 100], ['State', 150], ['Note', 210], ['Law and page', 340, '', true]], rows);
+  return table([['What'], ['Last day', 150], ['Entered', 95], ['State', 150], ['', 200], ['Law and page', 340, '', true]], rows);
 }
+const seg2 = (name, list, value) => `<div class="seg" role="radiogroup">${list.map(([v, t]) => `<label><input type="radio" name="${name}" value="${v}"${v === value ? ' checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+const segVal = (f, n) => $(`input[name="${n}"]:checked`, f)?.value;
+const yearsNear = () => [-1, 0, 1].map(n => [S.y.year_end + n, `31-03-${S.y.year_end + n}`]);
+/* The fields that every date has. `x` is what the agent read, or nothing. */
+const dateFoot = (x, office) => field('Source', input('source', x.source || '', 'maxlength="300" placeholder="Circular No. 7/2026 of 28-09-2026"'), true, 'The number and the day of the circular, or who said it.') + field('Link', input('url', x.url || '', 'maxlength="500" placeholder="https://"'), true) + `<div class="f full"><div class="lb">For</div>${seg2('scope', [['one', S.y.client.name], ['office', 'All clients']], office ? 'office' : 'one')}</div>`;
+const readFoot = f => ({ source: val(f, 'source'), url: val(f, 'url'), office: segVal(f, 'scope') === 'office' });
+const saveDate = b => act('date_save', b, 'Saved. It counts when the reviewer approves it');
+function changeDate(ids, x = {}) {
+  const all = repData().dates.filter(d => !d.own), rows = ids.map(i => all.find(d => d.id === i)).filter(Boolean);
+  if (!rows.length) throw new Error('This date does not apply to the open client. Open a client that it is for');
+  dialog(rows.length === 1 ? `Change the day: ${rows[0].what}` : 'Take the date over', `${x.sentence ? `<div class="src">${esc(x.sentence)}</div>` : ''}<div class="form">${rows.length > 1 ? field('Which date', select('of', rows.map(d => [d.id, d.what]), rows[0].id), true) : ''}${field('New last day', input('date', isoDate(x.date), 'placeholder="dd-mm-yyyy" maxlength="10"'))}${field('For the year ended', select('year_end', yearsNear(), x.year_end || S.y.year_end), false, x.sentence && !x.year_end ? 'The text does not name the year. Check it.' : '')}<div class="f full"><label class="ck"><input type="checkbox" name="fee_only"${x.fee_only ? ' checked' : ''}> Only the additional fee is waived. The day in the Act stays</label></div>${dateFoot(x, !!x.sentence)}</div>`, 'Save', f =>
+    saveDate({ of: val(f, 'of') || rows[0].id, date: val(f, 'date'), year_end: +val(f, 'year_end'), fee_only: val(f, 'fee_only'), ...readFoot(f) }), true);
+}
+function addDate(x = {}) {
+  const how = { date: ['One day', `${field('Last day', input('date', isoDate(x.date), 'placeholder="dd-mm-yyyy" maxlength="10"'))}${field('For the year ended', select('year_end', yearsNear(), x.year_end || S.y.year_end))}`], yearly: ['The same day every year', field('Day', input('day', '', 'placeholder="dd-mm" maxlength="5"'), false, 'A day from January to March falls in the next year.')], close: ['Months after the year end', field('Months', input('m', '', 'inputmode="numeric" maxlength="2"'))], agm: ['Days after the annual meeting', field('Days', input('d', '', 'inputmode="numeric" maxlength="3"'))] };
+  const f = dialog('Add a date', `${x.sentence ? `<div class="src">${esc(x.sentence)}</div>` : ''}<div class="form">${field('What is due', input('what', x.other?.[1] || '', 'maxlength="200" autofocus'), true)}${field('Law or reason', input('law', x.other?.[0] || '', 'maxlength="200"'), true)}<div class="f full"><label>How the day is worked out${select('how', Object.entries(how).map(([k, v]) => [k, v[0]]), 'date')}</label></div>${Object.entries(how).map(([k, v]) => `<div class="full form" data-how="${k}"${k === 'date' ? '' : ' hidden'}>${v[1]}</div>`).join('')}${dateFoot(x, !!x.sentence)}<div class="f full" data-kinds hidden><div class="lb">Kinds of client</div>${Object.entries(ENTITY_NAMES()).map(([k, t]) => `<label class="ck"><input type="checkbox" name="e_${k}"${k === S.y.client.entity || x.other ? ' checked' : ''}> ${esc(t)}</label>`).join('')}</div></div>`, 'Save', f => {
+    const h = val(f, 'how');
+    return saveDate({ what: val(f, 'what'), law: val(f, 'law'), how: h, date: val(f, 'date'), day: val(f, 'day'), year_end: +val(f, 'year_end'), count: val(f, h === 'agm' ? 'd' : 'm'), entities: Object.keys(ENTITY_NAMES()).filter(k => val(f, 'e_' + k)), ...readFoot(f) });
+  }, true);
+  const show = () => { $$('[data-how]', f).forEach(d => { d.hidden = d.dataset.how !== val(f, 'how'); }); $('[data-kinds]', f).hidden = segVal(f, 'scope') !== 'office'; };
+  f.addEventListener('change', show); show();
+}
+/* The agent. What it found is read by a person, who takes it over or leaves it. */
+function lookDates(text) {
+  const on = S.state.office.settings.look_dates && !S.state.practice, pages = repData().date_pages;
+  const f = dialog('Look for changed dates', `<p>Reads one page and shows each sentence that names a listed form with a new date. Only the address of the page leaves this computer. Nothing changes until you take a date over and the reviewer approves it.</p>${text ? `<div class="msg warn">${esc(text)}</div>` : ''}<div class="form">${on ? field('Read', select('page', [...pages.map(p => [p.id, p.name]), ['own', 'Another address'], ['paste', 'A text that I paste']], text ? 'paste' : pages[0].id), true) + `<div class="full" data-own hidden>${field('Address', input('address', '', 'maxlength="500" placeholder="https://"'), true, 'Only sites that end with .gov.in or .nic.in, and icai.org.')}</div>` : `<div class="msg full">${S.state.practice ? 'The practice office reads no site.' : 'Reading a site is off. The reviewer can turn it on in S1, Tally and Zoho.'} You can paste a text here.</div>`}<div class="full" data-paste${on ? ' hidden' : ''}>${field('Text of the circular or the page', '<textarea name="text" rows="7"></textarea>', true, 'From a PDF: open it, select all, copy, and paste it here.')}</div></div>`, 'Look', async f => {
+    const p = on ? val(f, 'page') : 'paste', body = p === 'paste' ? ['dates_read', { text: val(f, 'text') }] : ['dates_look', p === 'own' ? { address: val(f, 'address') } : { page: p }];
+    const v = await api('do/' + body[0], body[1]);
+    if (v.problem) return lookDates(v.problem);
+    S.found = v; foundDates();
+  }, true);
+  const show = () => { if (!on) return; $('[data-own]', f).hidden = val(f, 'page') !== 'own'; $('[data-paste]', f).hidden = val(f, 'page') !== 'paste'; };
+  f.addEventListener('change', show); show();
+}
+function foundDates() {
+  const v = S.found, r = repData();
+  const known = x => r.dates.some(d => x.rows.includes(d.id) && (d.extended?.date === x.date || d.changes.some(o => o.date === x.date)));
+  const rows = v.finds.map((x, i) => { const here = x.rows.filter(k => r.dates.some(d => d.id === k)), names = here.map(k => r.dates.find(d => d.id === k).what); return `<tr><td style="white-space:normal">${esc(x.sentence)}${x.paper ? `<br><span class="nay">${esc(x.paper)}</span>` : ''}</td><td><b>${isoDate(x.date)}</b>${x.fee_only ? '<br><span class="nay">Additional fee only</span>' : ''}${x.year_end ? `<br><span class="nay">Year ended 31-03-${x.year_end}</span>` : ''}</td><td style="white-space:normal">${esc(names.join('; ') || x.other?.[1] || 'Not a date of this client')}</td><td>${known(x) ? 'Already listed' : !preparer() ? '' : names.length || x.other ? btn('Take over', 'found_take', { arg: i }) : ''}</td></tr>`; });
+  dialog('What the page says', `<p class="nt">${v.at ? `Read: ${esc(v.at)}` : 'Read from the pasted text'}. The program may have read a sentence wrongly. Open the circular before you take a date over.</p>${rows.length ? `<div class="wrap">${table([['Sentence'], ['Date', 150], ['What it changes', 190], ['', 110]], rows)}</div>` : `<div class="msg">No sentence names a listed form with a new date.${v.short ? ' This page has little text of its own: it builds the rest in a browser. Open it yourself and paste its text here.' : ''}</div>`}`, null, null, true);
+}
+const ENTITY_NAMES = () => Object.fromEntries(ENT);
 SCREENS.R1 = {
   title: 'Reports', sub: 'Which reports this client needs, why, and how far each one is',
   draw() {
@@ -101,10 +148,20 @@ SCREENS.R1 = {
     const tabs = [{ id: 'list', t: 'Reports', n: mine.length }, { id: 'about', t: 'About the client', n: open, hot: true }, { id: 'why', t: 'What applies', n: r.decisions.length }, { id: 'dates', t: 'Dates', n: r.dates.length }], tab = tabOf(tabs);
     if (tab === 'about') return { tabs, tab, cmd: saveCmd(answerOff()) + why('These answers decide which reports and annexures apply'), body: questionPage(about, answerOff()) };
     if (tab === 'why') return { tabs, tab, cmd: btn('Answer the questions', 'about', { main: true }), body: gridWrap('What applies', table([['', 26], ['Question', 210], ['Result', 130], ['Why'], ['Source', 260, '', true]], r.decisions.map(d => `<tr><td>${dot(d.yes === null ? 'r' : 'g')}</td><td><b>${esc(d.title)}</b></td><td>${esc(d.result)}</td><td>${esc(d.why)}${d.missing.length ? `<br><span class="nay">Needs: ${esc(d.missing.map(k => r.questions.find(q => q.key === k)?.label || k).join('; '))}</span>` : ''}</td><td class="fo">${esc(d.source)}</td></tr>`)), 'Full view shows the law behind each result', 'wrap') };
-    if (tab === 'dates') return { tabs, tab, cmd: why('Dates only remind and warn. The last day after an extension is shown under the day in the Act'), body: gridWrap('Dates under the law', datesTable(r.dates), esc(r.dates_not_listed || 'Full view shows the law behind each date and the day it was checked'), 'wrap') };
+    if (tab === 'dates') return { tabs, tab, cmd: (preparer() ? btn('Add a date', 'date_add', { main: true }) : '') + btn('Look for changed dates', 'date_look') + why('Dates only remind and warn. A change by the office counts once the reviewer approves it'), body: gridWrap('Dates under the law', datesTable(r.dates), esc(r.dates_not_listed || 'Full view shows the law behind each date and the day it was checked'), 'wrap') };
     const state = x => x.signed ? ['g', `Signed by ${x.signed.by}, ${x.signed.at.slice(0, 10)}`] : x.not_needed ? ['', x.not_needed] : x.open.length ? ['r', x.open[0]] : ['g', 'Ready for the reviewer to sign'];
     const rows = mine.map(x => { const [d, t] = state(x), id = { auditor: 'R2', board: 'R3', notice: 'R4' }[x.kind]; return `<tr><td>${d ? dot(d) : ''}</td><td><b>${esc(x.title)}</b></td><td>${esc(t)}</td><td class="num">${x.not_needed ? '' : `<button class="btn" data-act="open" data-arg="${x.kind}">Open ${id}</button>`}</td></tr>`; });
     return { tabs, tab, cmd: btn('About the client', 'about', { main: true }) + why(open ? `${open} questions about the client are open` : 'The questions about the client are answered'), body: gridWrap('Reports', table([['', 26], ['Report', 230], ['State'], ['', 110]], rows), 'The figures come from the statements, the rest from answers a person gave', 'wrap') };
   },
-  on: { ...REPORT, about: () => { S.tab.R1 = 'about'; draw(); } },
+  on: {
+    ...REPORT,
+    about: () => { S.tab.R1 = 'about'; draw(); },
+    date_add: () => addDate(),
+    date_change: id => changeDate([id]),
+    date_look: () => lookDates(),
+    found_take: i => { const x = { ...S.found.finds[+i] }; Object.assign(x, { source: x.paper || '', url: S.found.at }); return x.rows.length ? changeDate(x.rows, x) : addDate(x); },
+    date_yes: id => act('date_approve', { id: +id, accept: true }, 'Approved. The date counts now'),
+    date_no: id => dialog('Return the date', `<div class="form">${field('Reason', input('reason', '', 'maxlength="500" autofocus'), true)}</div>`, 'Return', f => act('date_approve', { id: +id, accept: false, reason: val(f, 'reason') }, 'Returned to the preparer')),
+    date_drop: id => dialog('Take this date back', '<p>It leaves the list. The audit trail keeps what it was.</p>', 'Take back', () => act('date_drop', { id: +id }, 'Taken back')),
+  },
 };

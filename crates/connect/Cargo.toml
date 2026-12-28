@@ -9,6 +9,7 @@ finstruct-engine.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 regex = "1"
+url = "2"
 ureq = { version = "2", features = ["json"] }
 calamine = "0.40"
 csv = "1"

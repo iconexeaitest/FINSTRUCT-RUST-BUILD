@@ -1,5 +1,6 @@
 //! Direct connections to the client's books. They only read: nothing here can change a company in Tally or Zoho.
 //! What comes back passes the same checks as a file (`finstruct_engine::tb::accept`).
+pub mod pages;
 pub mod report;
 pub mod tally;
 pub mod zoho;

@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, erase, files, intake, policies, prepare, ratios, reports, secrets, work};
+use crate::{ai, branches, duedates, erase, files, intake, policies, prepare, ratios, reports, secrets, work};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{
     report,
@@ -70,6 +70,9 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
         "format_read" | "format_save" | "format_drop" | "format_use" | "format_extra" | "template_add" | "template_drop" | "report_look" => (Preparer, false),
         "format_approve" => (Reviewer, false),
+        "date_save" => (Preparer, false),
+        "date_approve" => (Reviewer, false),
+        "date_drop" | "dates_look" | "dates_read" => (Either, false),
         _ => return None,
     })
 }
@@ -220,6 +223,7 @@ pub fn outside(c: &std::sync::Mutex<Connection>, u: &User, action: &str, b: &Val
             json!({})
         }
         "ai_suggest" => suggest(c, u, b["year"].as_i64().unwrap_or(0))?,
+        "dates_look" => duedates::look(&office(), b)?,
         "backup_now" => json!({"file": settings::back_up(&c.lock().unwrap_or_else(PoisonError::into_inner), "by hand")?}),
         _ => return Ok(None),
     }))
@@ -863,6 +867,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             log("Cash flow class", format!("\"{}\" to {}: {label}", l.name, cashflow::class(key)))?;
             Ok(json!({}))
         }
+        "date_save" | "date_approve" | "date_drop" | "dates_look" | "dates_read" => duedates::act(c, u, action, b, out),
         "trial" => {
             let test = b["test"].as_str().unwrap_or("");
             let title = crate::trial::title(test).ok_or("That test is not on the list")?;

@@ -130,3 +130,70 @@ fn months_end_on_a_day_that_exists() {
     assert_eq!(add_days((2026, 12, 31), 60), (2027, 3, 1));
     assert_eq!(add_days((2026, 1, 5), -22), (2025, 12, 14));
 }
+
+/// A date that the office entered counts once it is approved, for the clients it is meant for, beside the program's row.
+#[test]
+fn the_office_can_change_a_date_and_add_its_own() {
+    use finstruct_reports::dates::{with_own, Own};
+    let books = Books {
+        company: "Test".into(),
+        format: Format::Div2,
+        year_end: 2026,
+        unit: Unit::Lakh,
+        ledgers: vec![],
+        entries: vec![],
+        reclass: vec![],
+        facts: BTreeMap::new(),
+        tolerance: 0,
+        look: Default::default(),
+        signer: Default::default(),
+        moves_note: String::new(),
+    };
+    let pack = pack_of(&books);
+    let answers: BTreeMap<String, Value> = serde_json::from_value(json!({"first_year": false, "agm_date": "2026-09-20"})).unwrap();
+    let g = Given { books: &books, pack: &pack, entity: "COMPANY", answers: &answers, opinion: None };
+    let change = |id, status: &str, date: &str, office| Own {
+        id,
+        of: "tax_audit".into(),
+        year_end: 2026,
+        how: "date".into(),
+        date: date.into(),
+        status: status.into(),
+        office,
+        ..Default::default()
+    };
+    let left = |own: &[Own]| row(&with_own(&g, (2026, 10, 1), own), "tax_audit").left;
+    assert_eq!(left(&[]), Some(20), "the extension of the list");
+    assert_eq!(left(&[change(1, "waiting", "2026-11-30", true)]), Some(20), "a date that waits changes nothing");
+    assert_eq!(left(&[change(1, "approved", "2026-10-31", true)]), Some(30));
+    assert_eq!(left(&[change(1, "approved", "2026-10-11", false), change(2, "approved", "2026-10-31", true)]), Some(10), "this client before all clients");
+    let own = change(1, "approved", "2026-10-31", true);
+    let list = with_own(&g, (2026, 10, 1), &[own]);
+    let r = row(&list, "tax_audit");
+    assert_eq!((r.due.as_deref(), r.extended.as_ref().map(|x| x.date.as_str()), r.changes.len()), (Some("2026-09-30"), Some("2026-10-21"), 1), "the program's row stays");
+
+    let mine = |id, how: &str, day, count, entity: &str| Own {
+        id,
+        office: true,
+        entities: vec![entity.into()],
+        how: how.into(),
+        day,
+        count,
+        what: "Own".into(),
+        status: "approved".into(),
+        ..Default::default()
+    };
+    let list = with_own(
+        &g,
+        (2026, 10, 1),
+        &[
+            mine(1, "yearly", Some((12, 31)), 0, "COMPANY"),
+            mine(2, "yearly", Some((2, 29)), 0, "COMPANY"),
+            mine(3, "close", None, 6, "COMPANY"),
+            mine(4, "agm", None, 30, "COMPANY"),
+            mine(5, "yearly", Some((12, 31)), 0, "LLP"),
+        ],
+    );
+    let due: Vec<_> = list.iter().filter(|d| d.own.is_some()).map(|d| d.due.clone().unwrap()).collect();
+    assert_eq!(due, ["2026-10-20", "2026-09-30", "2027-02-28", "2026-12-31"]);
+}
