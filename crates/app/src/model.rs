@@ -40,6 +40,12 @@ pub struct Client {
     pub folder: String,
     /// yes, no, or empty while nobody has answered: does the client want the ratios printed?
     pub print_ratios: String,
+    /// The parent, when this client is a group.
+    pub group_of: Option<i64>,
+    /// The name the statements carry: that of the parent for a group.
+    pub prints: String,
+    /// The currency of a foreign entity that only gives a reporting pack.
+    pub pack: String,
     pub changed: String,
     pub category: &'static str,
 }
@@ -64,7 +70,7 @@ pub fn category(entity: &str, division: &str) -> &'static str {
 pub const ENTITIES: [&str; 8] = ["COMPANY", "SECTION8", "LLP", "PARTNERSHIP", "TRUST", "NPO", "AOP_BOI", "PROPRIETORSHIP"];
 
 pub fn clients(c: &Connection) -> Res<Vec<Client>> {
-    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai,blanks,folder,print_ratios FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
+    let mut q = c.prepare("SELECT id,name,cin,entity,division,lending,sample,changed,ai,blanks,folder,print_ratios,group_of,pack,COALESCE((SELECT p.name FROM clients p WHERE p.id=clients.group_of),name) FROM clients ORDER BY name COLLATE NOCASE").map_err(dberr)?;
     let rows = q.query_map([], |r| {
         let (entity, division): (String, String) = (r.get(3)?, r.get(4)?);
         Ok(Client {
@@ -81,6 +87,9 @@ pub fn clients(c: &Connection) -> Res<Vec<Client>> {
             blanks: r.get(9)?,
             folder: r.get(10)?,
             print_ratios: r.get(11)?,
+            group_of: r.get(12)?,
+            pack: r.get(13)?,
+            prints: r.get(14)?,
         })
     });
     rows.and_then(Iterator::collect).map_err(dberr)
@@ -129,6 +138,8 @@ pub struct EntryRow {
     pub reverse_next: bool,
     /// A new trial balance came after this entry was posted, and nobody has said yet whether it carries the entry.
     pub asked: Option<String>,
+    /// The step of a consolidation it stands for.
+    pub step: Option<String>,
 }
 
 #[derive(Serialize)]
@@ -167,6 +178,8 @@ pub struct Year {
     pub signer: Signer,
     /// Who entered the UDIN, and when.
     pub udin_by: Option<(String, String)>,
+    /// The entities of a group and what their consolidation gives.
+    pub group: Option<crate::group::Stand>,
 }
 
 /// Who signs as auditor: the answers of this client's year first, then the office's settings.
@@ -305,7 +318,7 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
             })
         },
     )?;
-    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason,kind,working,reverses,reverse_next,asked FROM entries WHERE year=?1 ORDER BY no", id, |r| {
+    let entries = all(c, "SELECT id,no,narration,lines,status,maker,checker,reason,kind,working,reverses,reverse_next,asked,step FROM entries WHERE year=?1 ORDER BY no", id, |r| {
         Ok(EntryRow {
             id: r.get(0)?,
             no: r.get(1)?,
@@ -320,6 +333,7 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
             reverses: r.get(10)?,
             reverse_next: r.get(11)?,
             asked: r.get(12)?,
+            step: r.get(13)?,
         })
     })?;
     let reclass = all(c, "SELECT id,description,from_line,to_line,amount,reason FROM reclass WHERE year=?1 ORDER BY id", id, |r| {
@@ -331,8 +345,10 @@ pub fn load(c: &Connection, id: i64) -> Res<Year> {
     let old_layout = h.8.is_some() && !h.13.as_deref().and_then(|k| serde_json::from_str::<Value>(k).ok()).is_some_and(|k| k[LAYOUT] == LAYOUT_NOW);
     let settings: Settings = h.13.and_then(|k| serde_json::from_str(&k).ok()).unwrap_or_else(|| settings::get(c));
     let (signer, udin_by) = signer(c, id, &settings.look)?;
+    let group = if client.group_of.is_some() { Some(crate::group::read(c, id, &h.12, h.1)?) } else { None };
     Ok(Year {
         id,
+        group,
         client,
         year_end: h.1,
         format: h.12,
@@ -451,7 +467,7 @@ impl Year {
     /// The books as confirmed so far. Drafts and rejected entries are never part of them.
     pub fn books(&self) -> Books {
         Books {
-            company: self.client.name.clone(),
+            company: self.client.prints.clone(),
             format: self.kind(),
             year_end: self.year_end,
             unit: self.unit,
@@ -472,12 +488,13 @@ impl Year {
                 })
                 .collect(),
             entries: self.entries.iter().filter(|e| e.status == "posted").map(|e| Entry { no: e.no, narration: e.narration.clone(), lines: e.lines.clone() }).collect(),
-            reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
+            reclass: self.reclass.iter().map(|r| r.item.clone()).chain(self.group.iter().flat_map(|g| g.outcome.flows.clone())).collect(),
             facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).chain(self.marks()).collect(),
             tolerance: self.settings.tolerance,
             // Exact figures add up, so nothing is said about rounding.
             look: Look { footnote: self.settings.look.footnote && (self.unit != Unit::Rupee || self.settings.look.decimals < 2), ..self.settings.look.clone() },
             moves_note: self.tb_notes["filled"].as_str().unwrap_or_default().to_string(),
+            group: self.group.as_ref().map(crate::group::Stand::printed),
             signer: self.signer.clone(),
         }
     }
@@ -507,6 +524,9 @@ impl Year {
         }
         if let Some((n, open)) = branches::open(c, self)? {
             add("Branches", open.first().cloned().unwrap_or_default(), format!("{n} branches, added together in full"), "preparer", "C3");
+        }
+        if let Some(left) = crate::group::open(c, self)? {
+            add("Consolidation", left, "Every entity is added up, every step is posted and proved".into(), "preparer", "C4");
         }
         if let Some(o) = intake::openings(c, self)? {
             let why = self.facts.contains_key("openings.why");
@@ -558,11 +578,13 @@ impl Year {
         if self.ledgers.is_empty() {
             return Some(match &self.tb_problem {
                 Some(p) => s("tb", p.clone(), "preparer", "C2"),
+                None if self.group.is_some() => s("none", "Add the entities of the group".into(), "preparer", "C4"),
                 None => s("none", "Import the trial balance".into(), "preparer", "C2"),
             });
         }
         if self.awaiting {
-            return Some(s("tb", "Import this year's trial balance".into(), "preparer", "C2"));
+            let (says, at) = if self.group.is_some() { ("Add the entities of the group up again", "C4") } else { ("Import this year's trial balance", "C2") };
+            return Some(s("tb", says.into(), "preparer", at));
         }
         let left = self.ledgers.len() - self.confirmed();
         if left > 0 {
@@ -681,6 +703,9 @@ impl Year {
         }
         let broken = db::audit_break(c).map_err(dberr)?;
         add("Audit trail", broken.is_none(), "Every row follows from the one before it".into(), format!("Row {} was changed after it was written", broken.unwrap_or(0)), "G2");
+        if !self.client.pack.is_empty() {
+            add("Reporting pack", false, String::new(), "These figures only go into a group. The reviewer accepts them there, on C4".into(), "C4");
+        }
         if self.new_format_applies() {
             add("Format", false, String::new(), "Ind AS 118 applies to this year. This version prepares a draft in the new format, so the year cannot be signed yet".into(), "F2");
         }
@@ -790,6 +815,7 @@ impl Year {
             out["reports"] = json!(self.reports.iter().map(|r| json!({"kind": r.0, "source": r.1, "at": r.2, "rows": []})).collect::<Vec<_>>());
         }
         out["branches"] = branches::view(c, self, &books)?;
+        out["group"] = crate::group::view(c, self)?;
         out["types"] = json!(work::types(c)?);
         out["report_formats"] = crate::formats::waiting(c, self.client.id)?;
         out["openings"] = json!(intake::openings(c, self)?);

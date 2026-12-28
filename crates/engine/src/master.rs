@@ -3,6 +3,9 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, HashMap};
 use std::sync::OnceLock;
 
+/// The profit and loss group that holds the share of associates, before tax.
+pub const ASSOCIATES: &str = "Share of associates";
+
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct MasterLine {
     pub code: String,
@@ -20,6 +23,9 @@ pub struct MasterLine {
     /// Came with version 4.1. A year signed before does not show it.
     #[serde(default)]
     pub new: bool,
+    /// Only the entries of a consolidation use it. No list of heads offers it.
+    #[serde(default)]
+    pub group_only: bool,
 }
 
 impl MasterLine {
@@ -28,7 +34,7 @@ impl MasterLine {
         match self.statement.as_str() {
             "BS" if self.side.as_deref() == Some("ASSETS") => 1,
             "BS" | "OCI" => -1,
-            _ if self.group == "Income" || self.group.starts_with("Discontinu") => -1,
+            _ if self.group == "Income" || self.group.starts_with("Discontinu") || self.group == ASSOCIATES => -1,
             _ => 1,
         }
     }
@@ -40,7 +46,7 @@ impl MasterLine {
         self.sub_heading.starts_with("Grants or donations")
     }
     pub fn mappable(&self) -> bool {
-        matches!(self.statement.as_str(), "BS" | "PL" | "OCI")
+        matches!(self.statement.as_str(), "BS" | "PL" | "OCI") && !self.group_only
     }
     /// What the owners or members have in the entity, as against what it owes to others.
     pub fn is_fund(&self) -> bool {

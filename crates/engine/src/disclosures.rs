@@ -299,7 +299,11 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
     }
     if b.new_layout() {
         put("Revenue from contracts with customers", &[], None, more::contracts(b, live));
-        put("Operating segments", &[], None, more::segments(b));
+        if b.group.is_some() {
+            put("Operating segments", &[], None, more::group_segments(b));
+        } else {
+            put("Operating segments", &[], None, more::segments(b));
+        }
         let owed = more::provisions(b, live);
         if !owed.is_empty() {
             put("Provisions other than for employees", &[], None, owed);
@@ -323,6 +327,9 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
     let h = Heads::div2();
     if !b.ratios_left_out() {
         put("Ratios", &[("Current assets", &h.current_assets, 1), ("Less: current liabilities", &h.current_liabilities, 1)], Some("Working capital"), vec![ratios(b, live, &h)]);
+    }
+    if let Some(g) = &b.group {
+        put("Entities in the group and what each brings", &[], None, more::group(b, g));
     }
     if b.new_layout() {
         put("Additional regulatory information", &[], None, vec![more::regulatory(b, live)]);

@@ -28,6 +28,7 @@ fn of(entity: &str, format: Format, year_end: i32, last_year: bool, answers: Val
         reclass: vec![],
         facts: BTreeMap::new(),
         tolerance: 0,
+        group: None,
         look: Default::default(),
         signer: Default::default(),
         moves_note: String::new(),

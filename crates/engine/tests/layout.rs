@@ -56,6 +56,7 @@ fn books(case: &str, new: bool) -> Books {
         facts,
         tolerance: 0,
         look: Default::default(),
+        group: None,
         signer: Default::default(),
         moves_note: String::new(),
     }

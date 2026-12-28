@@ -3,7 +3,7 @@ use crate::books::Books;
 use crate::disclosures::{actuary, heads, Heads};
 use crate::master::{Format, Master, MasterLine};
 use crate::money::{show, Paise};
-use crate::notes::{balance, calc, list_words, How, Make, Table};
+use crate::notes::{balance, calc, list_words, Cell, How, Make, Table};
 use crate::statements::{line, line_prev, separate_limit, RowKind, Sheet, Term};
 use RowKind::{Line as Plain, Subtotal, Total};
 
@@ -334,6 +334,117 @@ pub(crate) fn segments(b: &Books) -> Vec<Table> {
         m.books(Subtotal, &all, "Total", &codes, k);
     }
     vec![s.m.t, m.t]
+}
+
+/// The entities of a group, and what each brings to its net assets and result (Schedule III, general instructions for
+/// consolidated statements). What the entities have in common comes off in a row of its own.
+pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
+    use crate::group::Relation::{Associate, Joint, Parent};
+    let ind_as = b.format == Format::Div2;
+    let [nci, theirs] = if ind_as { ["IA_GE001", "IA_GP002"] } else { ["CO_GE002", "CO_GP002"] };
+    let words = |t: &str| Cell::Text { text: t.into() };
+    let mut m = Make::new(b, "group-parts", "Entities in the group", ["Relation", "Country", "Share held, %", "Share held last year, %"].map(String::from).to_vec());
+    for p in g.parts.iter().filter(|p| p.relation != Parent) {
+        let what = match p.relation {
+            Associate => "Associate",
+            Joint => "Joint venture",
+            _ => "Subsidiary",
+        };
+        m.row(Plain, &p.name, vec![words(what), words(&p.country), words(&p.share), words(&p.share_last)]);
+    }
+    let mut out = vec![m.t];
+    if !g.left_out.is_empty() {
+        let mut m = Make::new(b, "group-out", "Entities that are not consolidated", vec!["Reason".into()]);
+        for (name, why) in &g.left_out {
+            m.row(Plain, name, vec![words(why)]);
+        }
+        out.push(m.t);
+    }
+    for (y, id) in ["group-net", "group-net1"].into_iter().enumerate() {
+        let mut names = vec![("net", "Net assets"), ("profit", "Share of profit or loss")];
+        if ind_as {
+            names.extend([("oci", "Share of other comprehensive income"), ("tci", "Share of total comprehensive income")]);
+        }
+        let cols = names.iter().flat_map(|n| [n.1.to_string(), "% of the whole".into()]).collect();
+        let mut m = Make::new(b, id, &format!("What each entity brings, {} 31 March {}", if ind_as { "year ended" } else { "as at and for the year ended" }, b.year_end - y as i32), cols);
+        let share = |m: &Make, row: &str, col: &str| calc(How::Share { over: m.key(row, col), under: m.key("all", col) });
+        let mut rows: Vec<String> = Vec::new();
+        for (i, p) in g.parts.iter().enumerate() {
+            let label = if p.relation == Parent { format!("Parent: {}", p.name) } else { p.name.clone() };
+            let row = i.to_string();
+            let mut cells = Vec::new();
+            for (c, _) in &names {
+                let v = match *c {
+                    "net" => p.net[y],
+                    "profit" => p.profit[y],
+                    "oci" => p.oci[y],
+                    _ => p.profit[y] + p.oci[y],
+                };
+                cells.extend([m.known(&row, c, vec![Term::Fixed { amount: v }]), share(&m, &row, c)]);
+            }
+            m.row(Plain, &label, cells);
+            rows.push(row);
+        }
+        let last = |key: &str, k: i64| if y == 0 { line(key, k) } else { line_prev(key, k) };
+        let shared = crate::statements::others_in_oci();
+        let part = |c: &str| -> [Vec<Term>; 2] {
+            let oci = || balance(&shared, y, 1);
+            match c {
+                "net" if ind_as => [balance(&[nci], y, -1), vec![last("bs.equity", 1)]],
+                "net" => [balance(&[nci], y, -1), [vec![last("bs.equity", 1)], balance(&[nci], y, -1)].concat()],
+                "profit" => [balance(&[theirs], y, 1), vec![last("pl.pat", 1)]],
+                "oci" => [oci(), vec![last("oci.total", 1)]],
+                _ => [[balance(&[theirs], y, 1), oci()].concat(), vec![last("oci.tci", 1)]],
+            }
+        };
+        let row = |m: &mut Make, kind, key: &str, label: &str, terms: &dyn Fn(&Make, &str) -> Vec<Term>| {
+            let cells = names.iter().flat_map(|(c, _)| [m.known(key, c, terms(m, c)), share(m, key, c)]).collect();
+            m.row(kind, label, cells);
+        };
+        row(&mut m, Plain, "nci", if ind_as { "Non-controlling interests" } else { "Minority interest" }, &|_, c| part(c)[0].clone());
+        rows.push("nci".into());
+        row(&mut m, Plain, "off", "Eliminations and consolidation adjustments", &|m, c| {
+            let mut t = vec![m.at("all", c, 1)];
+            t.extend(rows.iter().map(|r| m.at(r, c, -1)));
+            t
+        });
+        row(&mut m, Total, "all", "Total", &|_, c| part(c)[1].clone());
+        out.push(m.t);
+    }
+    out
+}
+
+/// Segments of a group. Results and assets are given by a person and must come to those of the group.
+pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
+    let ind_as = b.format == Format::Div2;
+    let mut s = Say::new(b, "segments", if ind_as { "Operating segments (Ind AS 108)" } else { "Business and geographical segments (AS 17)" }, "Details");
+    s.row(true, "operating", "Segments, and how the business is looked at when resources are given");
+    s.row(true, "customers", if ind_as { "Customers with ten per cent of the revenue or more, both years" } else { "Geographical segments, and how prices between segments are set" });
+    let mut out = vec![s.m.t];
+    for y in 0..2 {
+        let id = ["group-seg", "group-seg1"][y];
+        let cols = ["Revenue from outside", "Revenue from other segments", "Result before tax", "Assets", "Liabilities"].map(String::from).to_vec();
+        let mut m = Make::new(b, id, &format!("Segments, year ended 31 March {}", b.year_end - y as i32), cols);
+        let n = crate::disclosures::list(b, &mut m, &[]);
+        let assets = |t: Vec<Term>| t;
+        let last = |key: &str| if y == 0 { line(key, 1) } else { line_prev(key, 1) };
+        let whole = [balance(&sales(b), y, -1), vec![], vec![last("pl.pbt")], assets(vec![last("bs.assets")]), vec![last("bs.assets"), if y == 0 { line("bs.equity", -1) } else { line_prev("bs.equity", -1) }]];
+        let mut left = Vec::new();
+        let mut total = Vec::new();
+        for (c, t) in whole.into_iter().enumerate() {
+            let col = c.to_string();
+            let mut rest: Vec<Term> = if c == 1 { vec![] } else { vec![m.at("all", &col, 1)] };
+            rest.extend((0..n).map(|r| m.at(&r.to_string(), &col, -1)));
+            left.push(m.known("rest", &col, rest));
+            total.push(m.known("all", &col, t));
+        }
+        m.row(Plain, "Not allocated, and between segments", left);
+        m.row(Total, "As in the consolidated statements", total);
+        let gap = vec![m.at("rest", "0", 1)];
+        m.tie("Revenue of the segments from outside does not come to the revenue of the group", gap);
+        out.push(m.t);
+    }
+    out
 }
 
 /// Liabilities from financing, opening to closing (Ind AS 7, paragraphs 44A to 44E). The cash is that of the cash flow.

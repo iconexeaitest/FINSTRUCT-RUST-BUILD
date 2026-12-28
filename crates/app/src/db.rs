@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS report_formats(id INTEGER PRIMARY KEY, code TEXT NOT 
 CREATE TABLE IF NOT EXISTS report_choice(year INTEGER NOT NULL REFERENCES years(id), kind TEXT NOT NULL, format INTEGER NOT NULL REFERENCES report_formats(id), by_whom TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY(year, kind));
 CREATE TABLE IF NOT EXISTS templates(id INTEGER PRIMARY KEY, name TEXT NOT NULL UNIQUE, has TEXT NOT NULL, file BLOB NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS prepared(year INTEGER PRIMARY KEY REFERENCES years(id), print TEXT NOT NULL, record TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS group_parts(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), of_client INTEGER, of_year INTEGER, data TEXT NOT NULL, rows TEXT NOT NULL DEFAULT '[]', at_rows TEXT NOT NULL DEFAULT '[]', print TEXT NOT NULL DEFAULT '', ok TEXT, by_whom TEXT NOT NULL, at TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS group_items(id INTEGER PRIMARY KEY, year INTEGER NOT NULL REFERENCES years(id), kind TEXT NOT NULL CHECK(kind IN('pair','gain','out','answers')), data TEXT NOT NULL, by_whom TEXT NOT NULL, at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS audit(id INTEGER PRIMARY KEY, at TEXT NOT NULL, who TEXT NOT NULL, year INTEGER, action TEXT NOT NULL, detail TEXT NOT NULL, prev TEXT NOT NULL, print TEXT NOT NULL);
 CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
 CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit BEGIN SELECT RAISE(ABORT, 'The audit trail cannot be changed'); END;
@@ -266,6 +268,9 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
                      INSERT INTO entries(id,year,no,narration,lines,status,maker,checker,reason) SELECT id,year,no,narration,lines,status,maker,checker,reason FROM entries_before; \
                      DROP TABLE entries_before;",
                 ),
+                // A group is a client of its own; a foreign entity is a client that only gives a reporting pack.
+                ("clients", "group_of", "ALTER TABLE clients ADD COLUMN group_of INTEGER; ALTER TABLE clients ADD COLUMN pack TEXT NOT NULL DEFAULT '';"),
+                ("entries", "step", "ALTER TABLE entries ADD COLUMN step TEXT;"),
             ] {
                 if !c.prepare("SELECT 1 FROM pragma_table_info(?1) WHERE name=?2")?.exists([table, column])? {
                     c.execute_batch(sql)?;

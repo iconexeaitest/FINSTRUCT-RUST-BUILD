@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, erase, files, intake, policies, prepare, ratios, reports, secrets, work};
+use crate::{ai, branches, erase, files, group, intake, policies, prepare, ratios, reports, secrets, work};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
 use finstruct_connect::{
     report,
@@ -66,6 +66,11 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
         | "policy_drop" => (Override, true),
         "entry_post" | "entry_reject" | "entry_waive" | "return" | "lock" | "policy_accept" | "ratio_save" | "ratio_drop" => (Reviewer, true),
         "unlock" | "udin" | "opinion" | "report_sign" | "report_unsign" => (Reviewer, false),
+        "group_new" => (Preparer, false),
+        "group_part_add" | "group_part_save" | "group_part_drop" | "group_at" | "group_item_save" | "group_item_drop" | "group_add_up" | "group_draft" | "group_pack_new" => {
+            (Preparer, true)
+        }
+        "group_unlocked_ok" => (Reviewer, true),
         // They change no figure, so they stay open after the year is locked.
         "answers" | "conflict_why" | "own_words" => (Preparer, false),
         "format_read" | "format_save" | "format_drop" | "format_use" | "format_extra" | "template_add" | "template_drop" | "report_look" => (Preparer, false),
@@ -655,6 +660,38 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             touch(c, id)?;
             log(&what, detail)?;
             Ok(json!({}))
+        }
+        "group_new" => {
+            let (client, new, says) = group::new(c, &u.name, b)?;
+            audit(c, &u.name, Some(new), "Year opened", &says).map_err(dberr)?;
+            Ok(json!({"client": client, "year": new}))
+        }
+        "group_pack_new" => {
+            let (new, says) = group::pack(c, &load(c, id)?, b)?;
+            audit(c, &u.name, Some(new), "Year opened", &says).map_err(dberr)?;
+            Ok(json!({"year": new}))
+        }
+        "group_at" => {
+            let y = load(c, id)?;
+            let file = text(b, "name", "The file name", 260)?;
+            let data = intake::whole(bytes(b)?, &file)?;
+            let (layout, _) = intake::layout(c, y.client.id, &data, &file, b)?;
+            let t = tb::read_as(&data, &file, &layout, y.settings.tolerance).map_err(|e| e.join(". "))?;
+            let name = group::at_day(c, &y, b["id"].as_i64().unwrap_or(0), &t)?;
+            touch(c, id)?;
+            log("Trial balance on the day of acquisition", format!("{name}. File: {file}. {} ledgers", t.rows.len()))?;
+            Ok(json!({"ledgers": t.rows.len()}))
+        }
+        "group_part_add" | "group_part_save" | "group_part_drop" | "group_item_save" | "group_item_drop" | "group_add_up" | "group_draft" | "group_unlocked_ok" => {
+            let (what, detail, out) = group::act(c, &u.name, action, &load(c, id)?, b)?;
+            if action != "group_unlocked_ok" {
+                touch(c, id)?;
+            }
+            log(&what, detail)?;
+            if action == "group_add_up" {
+                run_agents(c, u, id)?;
+            }
+            Ok(out)
         }
         "unit" => {
             let unit = b["unit"].as_str().unwrap_or("");

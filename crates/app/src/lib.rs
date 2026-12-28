@@ -3,6 +3,7 @@ pub mod actions;
 pub mod ai;
 pub mod assist;
 pub mod branches;
+pub mod group;
 pub mod db;
 pub mod erase;
 pub mod files;

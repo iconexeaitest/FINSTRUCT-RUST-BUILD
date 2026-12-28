@@ -24,6 +24,8 @@ pub fn line_for(m: &MasterLine) -> Option<(&'static str, &'static str)> {
         "IA_EL039" | "IA_EL065" => FINANCE_COSTS,
         "IA_EL040" | "IA_EL062" | "IA_EL063" => DIVIDENDS,
         "IA_EL061" => EQUITY,
+        "IA_GE001" => NCI,
+        "IA_GA001" => INVESTMENTS,
         "IA_EL033" => LONG_TERM,
         "IA_AS080" => INVESTMENTS,
         "IA_AS029" => DEPOSITS,
@@ -71,6 +73,12 @@ fn plain_line(m: &MasterLine) -> Option<(&'static str, &'static str)> {
     let company = m.code.starts_with("CO_");
     if m.is_cash() {
         return None;
+    }
+    match m.code.as_str() {
+        "CO_GE002" => return Some(NCI),
+        "CO_GA001" => return Some(ACQUISITIONS),
+        "CO_GA002" => return Some(INVESTMENTS),
+        _ => {}
     }
     if m.cf_class == "TAX" {
         return Some(TAX);
@@ -144,6 +152,8 @@ fn role(m: &MasterLine) -> Role {
             "IA_PL022" => Role::Unwinding,
             "IA_PL017" => Role::ShareBased,
             "IA_PL045" | "IA_PL046" => Role::Discontinued,
+            "IA_GP001" => Role::InvestmentGain,
+            _ if m.group == "Appropriation" => Role::Appropriation,
             _ if DEPRECIATION.contains(&c) => Role::Depreciation,
             _ if TAX_EXPENSE.contains(&c) => Role::Tax,
             _ if ASSET_SALES.contains(&c) => Role::AssetSale,
@@ -180,6 +190,9 @@ const INTEREST: (&str, &str) = ("cf.inv.interest", "Interest and dividends recei
 const EQUITY: (&str, &str) = ("cf.fin.equity", "Proceeds from shares, premium and warrants");
 const LONG_TERM: (&str, &str) = ("cf.fin.long", "Long-term borrowings, proceeds net of repayments");
 const SHORT_TERM: (&str, &str) = ("cf.fin.short", "Short-term borrowings, net");
+const NCI: (&str, &str) = ("cf.fin.nci", "Dividends paid to and other dealings with non-controlling interests");
+/// The effect of exchange rates on cash held abroad stands apart from the three activities (Ind AS 7, paragraph 28).
+pub const FX: &str = "cf.fx";
 const LEASES: (&str, &str) = ("cf.fin.lease", "Principal paid on lease liabilities");
 const FINANCE_COSTS: (&str, &str) = ("cf.fin.costs", "Finance costs paid");
 const DIVIDENDS: (&str, &str) = ("cf.fin.dividends", "Dividends paid and other movements in reserves");
@@ -422,8 +435,8 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     let bought = (PPE.0, if sold { "Purchase of property, plant, equipment and intangible assets" } else { PPE.1 });
     put(&mut s, bought, vec![moves(PPE.0), role_codes(&[Role::Depreciation], -1), role_codes(&[Role::AssetSale], -1), codes(&["IA_OC003"], -1), got(-1)], &mut b);
     put(&mut s, ("cf.inv.ppe-sold", "Proceeds from sale of property, plant and equipment"), vec![got(1)], &mut b);
-    put(&mut s, INVESTMENTS, vec![moves(INVESTMENTS.0), role_codes(&[Role::InvestmentGain], -1), codes(&["IA_OC002", "IA_OC006"], -1)], &mut b);
-    put(&mut s, ACQUISITIONS, vec![], &mut b);
+    put(&mut s, INVESTMENTS, vec![moves(INVESTMENTS.0), role_codes(&[Role::InvestmentGain], -1), codes(&["IA_OC002", "IA_OC006", "IA_GC001", "IA_GC002"], -1)], &mut b);
+    put(&mut s, ACQUISITIONS, vec![moves(ACQUISITIONS.0)], &mut b);
     put(&mut s, LOANS, vec![moves(LOANS.0)], &mut b);
     put(&mut s, DEPOSITS, vec![moves(DEPOSITS.0)], &mut b);
     put(&mut s, INTEREST, vec![role_codes(&[Role::Interest], -1), moves(INTEREST.0)], &mut b);
@@ -442,13 +455,16 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     for m in master.statement("BS").filter(|m| m.heading == "Other equity" && line_for(m) == Some(DIVIDENDS) && live(&m.code)) {
         reserves.extend([code(&m.code, -1), code_prev(&m.code, 1)]);
     }
-    reserves.push(line_prev("pl.pat", -1));
+    let shared = master.statement("PL").any(|m| m.group == "Appropriation" && live(&m.code));
+    reserves.push(line_prev(if company { crate::plain::carried(books.format, live) } else { "pl.pat" }, -1));
     if ind_as {
-        reserves.push(line_prev("oci.total", -1));
+        reserves.push(line_prev(if shared { "oci.owners" } else { "oci.total" }, -1));
     }
     reserves.extend(role_codes(&[Role::ShareBased], -1));
     if company {
         put(&mut s, DIVIDENDS, vec![reserves], &mut c);
+        // The share of the result that goes to them is no payment.
+        put(&mut s, NCI, vec![moves(NCI.0), role_codes(&[Role::Appropriation], -1)], &mut c);
     } else {
         // The year's result reaches the funds in the balance sheet, less any share already carried to the partners.
         let funds = vec![moves(FUNDS.0), vec![line_prev(crate::plain::carried(books.format, live), -1)], role_codes(&[Role::Appropriation, Role::Credited], -1)];
@@ -459,8 +475,12 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
 
     let cash: Vec<&MasterLine> = master.statement("BS").filter(|m| m.is_cash()).collect();
     s.add(RowKind::Subtotal, "cf.net", "Net increase / (decrease) in cash and cash equivalents", None, vec![line("cf.a", 1), line("cf.b", 1), line("cf.c", 1)]);
+    let mut close = vec![line("cf.net", 1), line("cf.open", 1)];
+    if used(FX) {
+        put(&mut s, (FX, "Effect of exchange rate changes on cash and cash equivalents"), vec![], &mut close);
+    }
     s.add(RowKind::Line, "cf.open", "Cash and cash equivalents at the beginning of the year", None, cash.iter().filter(|m| live(&m.code)).map(|m| code_prev(&m.code, 1)).collect());
     s.lines.last_mut().expect("line").py_fact = true;
-    s.add(RowKind::Total, "cf.close", "Cash and cash equivalents at the end of the year", None, vec![line("cf.net", 1), line("cf.open", 1)]);
+    s.add(RowKind::Total, "cf.close", "Cash and cash equivalents at the end of the year", None, close);
     s
 }

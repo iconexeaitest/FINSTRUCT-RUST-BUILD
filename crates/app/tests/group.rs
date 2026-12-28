@@ -1,0 +1,190 @@
+//! The worked example of the build plan through the server's own door, in both divisions: clients, group, entries, figures.
+mod office;
+use office::{figure, sent, Office};
+use serde_json::{json, Value};
+
+const LAKH: i64 = 1_00_000_00;
+type Line = (&'static str, &'static str, &'static str, i64, i64);
+
+/// Ledger, head in Division I, head in Division II, this year and last year in lakh (F: in hundreds of dollars).
+const PARENT: [Line; 13] = [
+    ("Equity share capital", "CO_EL001", "IA_EL001", -1000, -1000),
+    ("Retained earnings", "CO_EL007", "IA_EL006", -800, -800),
+    ("Sales to Sterling", "CO_PL001", "IA_PL001", -500, 0),
+    ("Sales", "CO_PL001", "IA_PL001", -1000, 0),
+    ("Purchases", "CO_PL014", "IA_PL011", 1110, 0),
+    ("Change in stock", "CO_PL020", "IA_PL013", -20, 0),
+    ("Current tax", "CO_PL058", "IA_PL042", 110, 0),
+    ("Stock-in-trade", "CO_AS031", "IA_AS038", 100, 80),
+    ("Due from Sterling", "CO_AS034", "IA_AS042", 120, 0),
+    ("Bank", "CO_AS036", "IA_AS047", 280, 120),
+    ("Shares in Sterling", "CO_AS016", "IA_AS021", 900, 900),
+    ("Shares in Falcon", "CO_AS016", "IA_AS021", 400, 400),
+    ("Shares in Arcadia", "CO_AS017", "IA_AS021", 300, 300),
+];
+const STERLING: [Line; 14] = [
+    ("Equity share capital", "CO_EL001", "IA_EL001", -600, -600),
+    ("Retained earnings", "CO_EL007", "IA_EL006", -400, -400),
+    ("Sales", "CO_PL001", "IA_PL001", -1200, 0),
+    ("Purchases from Udaan", "CO_PL014", "IA_PL011", 500, 0),
+    ("Purchases", "CO_PL014", "IA_PL011", 480, 0),
+    ("Change in stock", "CO_PL020", "IA_PL013", -100, 0),
+    ("Depreciation", "CO_PL033", "IA_PL023", 50, 0),
+    ("Current tax", "CO_PL058", "IA_PL042", 70, 0),
+    ("Plant", "CO_AS004", "IA_AS003", 500, 500),
+    ("Accumulated depreciation", "CO_AS046", "IA_AS008", -50, 0),
+    ("Stock-in-trade", "CO_AS031", "IA_AS038", 250, 150),
+    ("Debtors", "CO_AS034", "IA_AS042", 200, 0),
+    ("Bank", "CO_AS036", "IA_AS047", 415, 350),
+    ("Due to Udaan", "CO_EL026", "IA_EL038", -115, 0),
+];
+/// In thousands of dollars times a hundred, so that lakh of them give the example's figures.
+const FALCON: [Line; 6] = [
+    ("Equity share capital", "CO_EL001", "IA_EL001", -400, -400),
+    ("Retained earnings", "CO_EL007", "IA_EL006", -100, -100),
+    ("Sales", "CO_PL001", "IA_PL001", -800, 0),
+    ("Office costs", "CO_PL049", "IA_PL031", 700, 0),
+    ("Debtors", "CO_AS034", "IA_AS042", 250, 200),
+    ("Bank", "CO_AS036", "IA_AS047", 350, 300),
+];
+
+async fn fill(o: &Office, y: i64, two: bool, lines: &[Line], unit: i64) {
+    let rows: String = lines.iter().map(|l| format!("{},{},{}\n", l.0, l.3 * unit, l.4 * unit)).collect();
+    o.act(&o.maker, "tb_file", json!({"year": y, "name": "tb.csv", "data": sent(format!("Ledger,Closing,Last year\n{rows}"))})).await.unwrap();
+    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
+    for l in o.year(y).await["ledgers"].as_array().unwrap() {
+        let x = lines.iter().find(|x| l["name"] == x.0).unwrap();
+        o.act(&o.maker, "confirm", json!({"year": y, "ids": [l["id"]], "code": if two { x.2 } else { x.1 }})).await.unwrap();
+    }
+}
+async fn company(o: &Office, name: &str, two: bool) -> i64 {
+    let c = o.act(&o.maker, "client_save", json!({"name": name, "entity": "COMPANY", "division": if two { "II" } else { "I" }, "year_end": 2026, "unit": "lakh"})).await.unwrap()["client"].clone();
+    o.act(&o.maker, "year_new", json!({"client": c, "year_end": 2026, "unit": "lakh"})).await.unwrap()["year"].as_i64().unwrap()
+}
+async fn save(o: &Office, y: i64, name: &str, data: Value) {
+    let v = o.year(y).await;
+    let id = v["group"]["parts"].as_array().unwrap().iter().find(|p| p["name"].as_str().unwrap().starts_with(name)).unwrap()["id"].clone();
+    o.act(&o.maker, "group_part_save", json!({"year": y, "id": id, "data": data})).await.unwrap();
+}
+struct Group {
+    sterling: i64,
+    falcon: i64,
+    year: i64,
+}
+/// From four trial balances to an added-up group with every fact given.
+async fn group(o: &Office, two: bool) -> Group {
+    let p = company(o, "Udaan Industries Limited", two).await;
+    fill(o, p, two, &PARENT, 1_00_000).await;
+    let sterling = company(o, "Sterling Components Private Limited", two).await;
+    fill(o, sterling, two, &STERLING, 1_00_000).await;
+    assert!(o.act(&o.checker, "group_new", json!({"parent_year": p})).await.unwrap_err().1.contains("Only the preparer"));
+    let year = o.act(&o.maker, "group_new", json!({"parent_year": p})).await.unwrap()["year"].as_i64().unwrap();
+    assert!(o.act(&o.maker, "group_new", json!({"parent_year": p})).await.is_err(), "one group for one parent and year");
+    let falcon = o.act(&o.maker, "group_pack_new", json!({"year": year, "name": "Falcon Trading Inc", "currency": "usd"})).await.unwrap()["year"].as_i64().unwrap();
+    fill(o, falcon, two, &FALCON, 1_000).await;
+    for y in [sterling, falcon] {
+        o.act(&o.maker, "group_part_add", json!({"year": year, "part_year": y})).await.unwrap();
+        assert!(o.act(&o.maker, "group_part_add", json!({"year": year, "part_year": y})).await.is_err(), "an entity stands in the group once");
+    }
+    o.act(&o.maker, "group_part_add", json!({"year": year, "name": "Arcadia Fabrics Limited", "relation": "associate"})).await.unwrap();
+    // The program finds the investments and what faces what. A person confirms.
+    let g = o.year(year).await["group"].clone();
+    assert!(g["parts"].as_array().unwrap().iter().skip(1).all(|p| p["invest"].as_array().unwrap().len() == 1), "{}", g["parts"]);
+    assert_eq!(g["offers"].as_array().unwrap().len(), 2, "{}", g["offers"]);
+    for x in g["offers"].as_array().unwrap() {
+        let mut data = x.clone();
+        data["reason"] = json!("Payment of 31 March, received on 1 April");
+        o.act(&o.maker, "group_item_save", json!({"year": year, "kind": "pair", "data": data})).await.unwrap();
+    }
+    let e = o.act(&o.maker, "group_draft", json!({"year": year})).await.unwrap_err();
+    assert!(e.1.contains("still missing"), "{}", e.1);
+    let day = json!({"acquired": "31-03-2025", "control": "Voting rights", "policy": "none: the same policies", "audited": "ours", "country": "India"});
+    let with = |more: Value| {
+        let mut d = day.clone();
+        d.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        d
+    };
+    save(o, year, "Sterling", with(json!({"share": "80"}))).await;
+    save(o, year, "Falcon", with(json!({"share": "100", "country": "United States", "rates": {"close": "84", "close_last": "80", "average": "82", "average_last": "", "date": "80", "prior": "", "before": "", "source": "Reserve Bank of India reference rate"}}))).await;
+    save(o, year, "Arcadia", with(json!({"share": "30", "net": 800 * LAKH, "profit": [100 * LAKH, 0]}))).await;
+    let ids = |n: &str| g["parts"].as_array().unwrap().iter().find(|p| p["name"].as_str().unwrap().starts_with(n)).unwrap()["id"].clone();
+    let gain = json!({"id": 0, "title": "Goods", "seller": ids("Udaan"), "buyer": ids("Sterling"), "ledger": "Stock-in-trade", "amount": [20 * LAKH, 0], "before": 0, "tax": "25", "open": false});
+    o.act(&o.maker, "group_item_save", json!({"year": year, "kind": "gain", "data": gain})).await.unwrap();
+    if !two {
+        o.act(&o.maker, "group_item_save", json!({"year": year, "kind": "answers", "data": {"smc": "no"}})).await.unwrap();
+    }
+    let needs = o.year(year).await["group"]["needs"].clone();
+    assert_eq!(needs, json!([]));
+    o.act(&o.maker, "group_add_up", json!({"year": year})).await.unwrap();
+    // What does not agree has no head of its own: a person gives it.
+    for l in o.year(year).await["ledgers"].as_array().unwrap().iter().filter(|l| l["code"].is_null()) {
+        o.act(&o.maker, "confirm", json!({"year": year, "ids": [l["id"]], "code": if two { "IA_AS049" } else { "CO_AS107" }})).await.unwrap();
+    }
+    Group { sterling, falcon, year }
+}
+async fn post(o: &Office, y: i64) {
+    for e in o.year(y).await["entries"].as_array().unwrap().iter().filter(|e| e["status"] == "draft") {
+        o.act(&o.checker, "entry_post", json!({"year": y, "id": e["id"]})).await.unwrap();
+    }
+}
+fn gate(v: &Value, name: &str) -> (bool, String) {
+    let g = v["gates"].as_array().unwrap().iter().find(|g| g["label"].as_str().unwrap_or("").contains(name)).unwrap_or_else(|| panic!("{}", v["gates"]));
+    (g["ok"] == true, g.to_string())
+}
+
+#[tokio::test]
+async fn the_answer_key_comes_out_of_the_office() {
+    for two in [false, true] {
+        let o = Office::new(if two { "group-2" } else { "group-1" }).await;
+        let g = group(&o, two).await;
+        post(&o, g.year).await;
+        let v = o.year(g.year).await;
+        for (sheet, key, one, two_) in [("bs", "bs.assets", 2614, 2619), ("pl", "pl.pat", 592, 597), ("pl", "pl.carried", 552, 557), ("cfs", "cf.a", 271, 271), ("cfs", "cf.fx", 13, 13), ("cfs", "cf.close", 994, 994)] {
+            assert_eq!(figure(&v, sheet, key, "cy"), if two { two_ } else { one } * LAKH, "{two} {key}");
+        }
+        assert!(v["group"]["proofs"].as_array().unwrap().iter().all(|p| p["ok"] == true), "{}", v["group"]["proofs"]);
+        assert_eq!(v["group"]["in_step"], true);
+        assert!(v["group"]["steps"].as_array().unwrap().iter().all(|s| s["state"] == "posted"), "{}", v["group"]["steps"]);
+        assert_eq!(v["client"]["prints"], "Udaan Industries Limited");
+        // Nothing of a client year is signed yet, so the group waits for them or for the reviewer's reason.
+        assert!(!gate(&v, "onsolidation").0);
+        for p in v["group"]["parts"].as_array().unwrap().iter().filter(|p| p["state"] == "open") {
+            let b = json!({"year": g.year, "id": p["id"], "reason": "The entity is signed next week"});
+            assert!(o.act(&o.maker, "group_unlocked_ok", b.clone()).await.unwrap_err().1.contains("Only the reviewer"));
+            o.act(&o.checker, "group_unlocked_ok", b).await.unwrap();
+        }
+        let v = o.year(g.year).await;
+        assert!(gate(&v, "onsolidation").0, "{}", gate(&v, "onsolidation").1);
+        // A change in an entity's own year puts the group out of date, and adding up again drafts what changed.
+        let ids = o.year(g.sterling).await["ledgers"].clone();
+        let rent = ids.as_array().unwrap().iter().find(|l| l["name"] == "Purchases").unwrap().clone();
+        o.act(&o.maker, "entry_save", json!({"year": g.sterling, "narration": "Purchases not booked", "kind": "correct", "lines": [
+            {"name": "Purchases", "code": rent["code"], "cy": 10 * LAKH, "py": 0}, {"name": "Bank", "code": if two { "IA_AS047" } else { "CO_AS036" }, "cy": -10 * LAKH, "py": 0}]}))
+            .await
+            .unwrap();
+        post(&o, g.sterling).await;
+        let v = o.year(g.year).await;
+        assert!(!gate(&v, "onsolidation").0 && v["group"]["parts"][1]["state"] == "changed", "{}", v["group"]["parts"][1]);
+        o.act(&o.maker, "group_add_up", json!({"year": g.year})).await.unwrap();
+        post(&o, g.year).await;
+        let v = o.year(g.year).await;
+        assert_eq!(figure(&v, "pl", "pl.carried", "cy"), (if two { 557 } else { 552 } - 8) * LAKH, "others bear a fifth");
+        // A reporting pack is not a year that somebody signs, and an entity in a group is not erased.
+        assert!(!gate(&o.year(g.falcon).await, "eporting pack").0);
+        let c = o.year(g.sterling).await["client"].clone();
+        let e = o.act(&o.checker, "client_erase", json!({"id": c["id"], "client": c["id"], "name": c["name"]})).await.unwrap_err();
+        assert!(e.1.contains("group"), "{}", e.1);
+    }
+}
+
+#[tokio::test]
+async fn an_ordinary_year_is_no_group() {
+    let o = Office::new("group-0").await;
+    let y = company(&o, "Single Limited", true).await;
+    let v = o.year(y).await;
+    assert_eq!((v["group"]["is"].clone(), v["group"]["may"].clone()), (json!(false), json!(true)));
+    for a in ["group_part_add", "group_part_save", "group_part_drop", "group_at", "group_item_save", "group_item_drop", "group_add_up", "group_draft"] {
+        assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err().0, 403, "{a}");
+        assert!(o.act(&o.maker, a, json!({"year": y})).await.is_err(), "{a}");
+    }
+}

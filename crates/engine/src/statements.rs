@@ -3,7 +3,7 @@
 use crate::books::Books;
 use crate::cashflow;
 use crate::disclosures;
-use crate::master::{Category, Format, Master, MasterLine};
+use crate::master::{Category, Format, Master, MasterLine, ASSOCIATES};
 use crate::money::{div_round, Paise};
 use crate::notes::{self, Table};
 use serde::Serialize;
@@ -193,6 +193,50 @@ pub(crate) fn slug(s: &str) -> String {
     s.to_lowercase().split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect::<Vec<_>>().join("-")
 }
 
+/// The profit and loss group that hands a part of the result to non-controlling interests.
+const SHARED: &str = "Appropriation";
+const NCI: &str = "IA_GE001";
+const NCI_PROFIT: &str = "IA_GP002";
+
+/// The head that carries the non-controlling interests' part of what goes to a reserve through other comprehensive income.
+pub fn nci_of(reserve: &str) -> &'static str {
+    match reserve {
+        "IA_EL008" => "IA_GP008",
+        "IA_EL009" => "IA_GP009",
+        "IA_EL010" => "IA_GP010",
+        "IA_EL011" => "IA_GP011",
+        "IA_EL012" => "IA_GP012",
+        "IA_EL054" => "IA_GP054",
+        _ => "IA_GP003",
+    }
+}
+/// What non-controlling interests take of other comprehensive income: of one reserve, or of all.
+fn shared(live: &dyn Fn(&str) -> bool, reserve: Option<&str>, k: i64) -> Vec<Term> {
+    let heads = Master::div2().statement("PL").filter(|l| l.group == SHARED && l.code != NCI_PROFIT && live(&l.code));
+    let takes = |r: &str, c: &str| ["IA_EL006", "IA_EL008", "IA_EL009", "IA_EL010", "IA_EL011", "IA_EL012", "IA_EL054"].contains(&r) && nci_of(r) == c;
+    heads.filter(|l| reserve.is_none_or(|r| takes(r, &l.code))).map(|l| code(&l.code, k)).collect()
+}
+/// The heads of other comprehensive income that belongs to non-controlling interests.
+pub(crate) fn others_in_oci() -> Vec<&'static str> {
+    Master::div2().statement("PL").filter(|l| l.group == SHARED && l.code != NCI_PROFIT).map(|l| l.code.as_str()).collect()
+}
+/// Schedule III: the result, split between the owners of the parent and non-controlling interests.
+fn owners(s: &mut Sheet, live: &dyn Fn(&str) -> bool) {
+    if !Master::div2().statement("PL").any(|l| l.group == SHARED && live(&l.code)) {
+        return;
+    }
+    let nci = "Non-controlling interests";
+    for (title, all, own, theirs, terms) in [
+        ("Profit / (loss) for the year attributable to", "pl.pat", "pl.carried", "pl.nci", vec![code(NCI_PROFIT, 1)]),
+        ("Other comprehensive income attributable to", "oci.total", "oci.owners", "oci.nci", shared(live, None, 1)),
+        ("Total comprehensive income attributable to", "oci.tci", "tci.owners", "tci.nci", vec![line("pl.nci", 1), line("oci.nci", 1)]),
+    ] {
+        s.head(RowKind::Group, title);
+        s.add(RowKind::Line, own, "Owners of the parent", None, vec![line(all, 1), line(theirs, -1)]);
+        s.add(RowKind::Line, theirs, nci, None, terms);
+    }
+}
+
 struct Heading<'a> {
     key: String,
     first: &'a MasterLine,
@@ -278,6 +322,16 @@ pub(crate) fn separate_limit(revenue: Paise) -> Paise {
 }
 
 pub fn build(books: &Books) -> Pack {
+    let mut pack = build_own(books);
+    if books.group.is_some() {
+        for s in [&mut pack.bs, &mut pack.pl, &mut pack.soce, &mut pack.cfs].into_iter().filter(|s| !s.title.is_empty()) {
+            s.title = format!("Consolidated {}", s.title);
+        }
+    }
+    pack
+}
+
+fn build_own(books: &Books) -> Pack {
     if books.format != Format::Div2 {
         return crate::plain::build(books);
     }
@@ -292,7 +346,7 @@ pub fn build(books: &Books) -> Pack {
     let collect = |stmt: &'static str| -> Vec<Heading> {
         let mut heads: Vec<Heading> = Vec::new();
         let mut at: HashMap<(String, String), usize> = HashMap::new();
-        for l in master.statement(stmt) {
+        for l in master.statement(stmt).filter(|l| l.group != SHARED) {
             let id = (l.group.clone(), l.heading.clone());
             let i = *at.entry(id).or_insert_with(|| {
                 heads.push(Heading { key: format!("{}.{}", stmt.to_lowercase(), slug(&format!("{} {}", l.group, l.heading))), first: l, codes: vec![] });
@@ -374,7 +428,7 @@ pub fn build(books: &Books) -> Pack {
             let mut terms = vec![code(&l.code, k)];
             if equity_result {
                 if l.code == "IA_EL006" {
-                    terms.push(pl_total("pl.pat"));
+                    terms.push(pl_total(crate::plain::carried(Format::Div2, &live)));
                 }
                 for o in master.statement("OCI").filter(|o| live(&o.code)) {
                     let to = if o.cf_class == "TAX" { reserve_for_tax(&o.code, &live) } else { reserve_for(&o.code) };
@@ -383,6 +437,7 @@ pub fn build(books: &Books) -> Pack {
                     }
                 }
                 terms.extend(tax_split(&l.code, &live));
+                terms.extend(shared(&live, Some(&l.code), -1));
             }
             let label = if net_change && l.code == "IA_PL012" { "Net (increase) / decrease in inventories" } else { &l.sub_heading };
             n.add(RowKind::Line, &key, label, None, terms);
@@ -477,13 +532,19 @@ pub fn build(books: &Books) -> Pack {
     pl.head(RowKind::Group, "Expenses");
     let t = add_group(&mut pl, &|g| g == "Expenses");
     pl.add(RowKind::Subtotal, "pl.expenses", "Total expenses", None, t);
+    let mut base = vec![line("pl.income", 1), line("pl.expenses", -1)];
+    if pl_heads.iter().any(|h| h.first.group == ASSOCIATES && !h.codes.is_empty()) {
+        pl.add(RowKind::Subtotal, "pl.pbs", "Profit / (loss) before share of associates and joint ventures and tax", None, base);
+        base = vec![line("pl.pbs", 1)];
+        base.extend(add_group(&mut pl, &|g| g == ASSOCIATES));
+    }
     let exceptional = pl_heads.iter().any(|h| h.first.group.starts_with("Exceptional") && !h.codes.is_empty());
     pl.add(
         RowKind::Subtotal,
         "pl.pbe",
         if exceptional { "Profit / (loss) before exceptional items and tax" } else { "Profit / (loss) before tax from operations" },
         None,
-        vec![line("pl.income", 1), line("pl.expenses", -1)],
+        base.clone(),
     );
     let mut t = vec![line("pl.pbe", 1)];
     t.extend(negate(add_group(&mut pl, &|g| g.starts_with("Exceptional"))));
@@ -494,7 +555,7 @@ pub fn build(books: &Books) -> Pack {
     pl.add(RowKind::Subtotal, "pl.pbt", "Profit / (loss) before tax", None, t);
     if !exceptional {
         pl.lines.retain(|l| l.key != "pl.pbe");
-        pl.lines.last_mut().expect("pbt").terms = vec![line("pl.income", 1), line("pl.expenses", -1)];
+        pl.lines.last_mut().expect("pbt").terms = base;
     }
     let mut t = vec![line("pl.pbt", 1)];
     t.extend(negate(add_group(&mut pl, &|g| g == "Tax expense")));
@@ -528,6 +589,7 @@ pub fn build(books: &Books) -> Pack {
     }
     oci.add(RowKind::Subtotal, "oci.total", "Other comprehensive income for the year, net of tax", None, t);
     oci.add(RowKind::Total, "oci.tci", "Total comprehensive income for the year", None, vec![line("pl.pat", 1), line("oci.total", 1)]);
+    owners(&mut oci, &live);
 
     let soce = changes_in_equity(&by_code, &notes);
     for n in &mut notes {
@@ -547,7 +609,9 @@ pub fn build(books: &Books) -> Pack {
 pub(crate) fn eps(books: &Books, pack: &Pack) -> Eps {
     let shares = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).filter(|v| *v > 0);
     let per = |p: Option<Paise>, s: Option<i64>| Some(div_round(p?, s?));
-    let pat = [Some(pack.cy("pl.pat")), pack.py("pl.pat")];
+    // Of a group, only what belongs to the owners of the parent.
+    let own = if books.format.is_company() && pack.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" };
+    let pat = [Some(pack.cy(own)), pack.py(own)];
     let basic = [per(pat[0], shares("eps.shares.cy")), per(pat[1], shares("eps.shares.py"))];
     let extra = |k: &str| books.facts.get(k).and_then(|v| v.parse::<i64>().ok()).unwrap_or(0);
     let diluted = |i: usize, y: &str| {
@@ -588,7 +652,7 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
     let mut s = Sheet::new("soce", "Statement of Changes in Equity");
     // Code, caption and the note line that holds its closing balance.
     let mut cols: Vec<(String, String, String)> = Vec::new();
-    for note in notes.iter().filter(|n| ["Equity share capital", "Instruments entirely equity in nature"].contains(&n.title.as_str())).chain([other]) {
+    for note in notes.iter().filter(|n| ["Equity share capital", "Instruments entirely equity in nature", "Non-controlling interests"].contains(&n.title.as_str())).chain([other]) {
         for l in note.lines.iter().filter(|l| l.kind == RowKind::Line) {
             let c = l.key.rsplit('.').next().unwrap_or_default();
             if let Some(m) = master.get(c) {
@@ -604,7 +668,13 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
         let mut result = vec![];
         let mut oci = vec![];
         if c == "IA_EL006" {
-            result.push(line("pl.pat", 1));
+            result.push(line(crate::plain::carried(Format::Div2, &live), 1));
+        }
+        if c == NCI {
+            result.extend(live(NCI_PROFIT).then(|| code(NCI_PROFIT, 1)));
+            oci.extend(shared(&live, None, 1));
+        } else {
+            oci.extend(shared(&live, Some(c), -1));
         }
         for o in master.statement("OCI").filter(|o| live(&o.code)) {
             let to = if o.cf_class == "TAX" { reserve_for_tax(&o.code, &live) } else { reserve_for(&o.code) };
@@ -720,7 +790,7 @@ fn ind_as_118(books: &Books, master: &Master, heads: &[Heading], notes: &HashMap
             for (to, terms) in parts {
                 recon.add(RowKind::Line, &format!("r118.{}.{}", h.key, slug(&to)), &to, None, terms);
             }
-            let sign = if h.first.group == "Income" || h.first.group.starts_with("Discontinued") { 1 } else { -1 };
+            let sign = if h.first.group == "Income" || h.first.group == ASSOCIATES || h.first.group.starts_with("Discontinued") { 1 } else { -1 };
             recon.add(RowKind::Subtotal, &format!("r118.{}", h.key), "As shown under Division II", None, vec![line(&h.key, sign)]);
         }
     }

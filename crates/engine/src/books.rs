@@ -85,6 +85,9 @@ pub struct Books {
     pub tolerance: Paise,
     #[serde(default)]
     pub look: Look,
+    /// The entities behind consolidated statements. Nothing for an entity on its own, whose fingerprint must not change.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub group: Option<crate::group::Printed>,
     /// Who signs as auditor. It is no figure, so it stays out of the fingerprint of the books.
     #[serde(skip)]
     pub signer: Signer,
@@ -328,6 +331,10 @@ impl Books {
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
     /// an entry made is among them, with nothing from the trial balance and an id of its own.
     pub fn wrong_side(&self) -> Vec<Ledger> {
+        // In a group the entries that take balances out stand on ledgers of their own. The proofs of the group test them.
+        if self.group.is_some() {
+            return vec![];
+        }
         let master = Master::of(self.format);
         let mut posted: BTreeMap<(&str, &str), Paise> = BTreeMap::new();
         for x in self.entries.iter().flat_map(|e| &e.lines) {
