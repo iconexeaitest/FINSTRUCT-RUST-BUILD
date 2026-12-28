@@ -25,12 +25,14 @@ const XLSX: &str = "application/vnd.openxmlformats-officedocument.spreadsheetml.
 const DOCX: &str = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 
 /// What can be saved, its name on the file and the folder it belongs in.
-const LIST: [(&str, &str, &str, Kind); 11] = [
+const LIST: [(&str, &str, &str, Kind); 13] = [
     ("statements", "Financial statements", "FS", Kind::Statements),
     ("tb", "Trial balance", "TB", Kind::TrialBalance),
     ("workings", "Workings", "Workings", Kind::WorkingPapers),
     ("entries", "Entries to pass in the books", "Entries", Kind::WorkingPapers),
     ("branches", "Branch statements", "Branches", Kind::Statements),
+    ("group", "Consolidation worksheet", "Consolidation", Kind::WorkingPapers),
+    ("aoc1", "Form AOC-1", "AOC1", Kind::Statements),
     ("policies", "Accounting policies", "Policies", Kind::WorkingPapers),
     ("ratios", "Ratios", "Ratios", Kind::WorkingPapers),
     ("provisions", "Provisions quoted", "Provisions", Kind::WorkingPapers),
@@ -401,6 +403,17 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
             let bytes = finstruct_workbook::template(y.kind(), &y.client.name, y.year_end, &wtb::rows(&books))?;
             return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes, signed: locked, folder });
         }
+        ("group", "xlsx") => {
+            let s = y.group.as_ref().ok_or("This year is not a group")?;
+            let (rows, entries) = crate::group::for_file(&y, s);
+            let x = finstruct_workbook::worksheet(&y.client.name, y.year_end, &s.parts(), &s.outcome, &rows, &entries)?;
+            if !x.differences.is_empty() {
+                return Err(format!("The worksheet does not agree with the group in {} cells, so it was not given out. First: {}", x.differences.len(), x.differences[0]));
+            }
+            return Ok(Out { name: file(&of_books())?, mime: XLSX, bytes: x.bytes, signed: locked, folder });
+        }
+        ("group", _) => return Err("The worksheet comes as Excel".into()),
+        ("aoc1", _) => crate::aoc1::doc(&y, y.group.as_ref().ok_or("Only a group has Form AOC-1")?, front(&y, "Form AOC-1"))?,
         ("statements", _) => statements::financials(&books, &build(&books), &units(&y, set)),
         ("tb", _) => tb(&y, &books),
         ("workings", _) => workings_doc(&y, &work::run(&books, &y, work::list(c, id)?))?,

@@ -139,13 +139,20 @@ async fn the_answer_key_comes_out_of_the_office() {
         let g = group(&o, two).await;
         post(&o, g.year).await;
         let v = o.year(g.year).await;
-        for (sheet, key, one, two_) in [("bs", "bs.assets", 2614, 2619), ("pl", "pl.pat", 592, 597), ("pl", "pl.carried", 552, 557), ("cfs", "cf.a", 271, 271), ("cfs", "cf.fx", 13, 13), ("cfs", "cf.close", 994, 994)] {
+        for (sheet, key, one, two_) in [("bs", "bs.assets", 2614, 2619), ("pl", "pl.pat", 592, 597), ("cfs", "cf.a", 271, 271), ("cfs", "cf.fx", 13, 13), ("cfs", "cf.close", 994, 994)] {
             assert_eq!(figure(&v, sheet, key, "cy"), if two { two_ } else { one } * LAKH, "{two} {key}");
         }
         assert!(v["group"]["proofs"].as_array().unwrap().iter().all(|p| p["ok"] == true), "{}", v["group"]["proofs"]);
         assert_eq!(v["group"]["in_step"], true);
         assert!(v["group"]["steps"].as_array().unwrap().iter().all(|s| s["state"] == "posted"), "{}", v["group"]["steps"]);
         assert_eq!(v["client"]["prints"], "Udaan Industries Limited");
+        for (what, form) in [("group", "xlsx"), ("aoc1", "xlsx"), ("aoc1", "docx"), ("aoc1", "pdf"), ("statements", "xlsx"), ("statements", "docx"), ("statements", "pdf")] {
+            let c = o.state.db.lock().unwrap();
+            let f = finstruct::out::make(&c, g.year, what, form, "both").unwrap_or_else(|e| panic!("{what} {form}: {e}"));
+            if let Ok(dir) = std::env::var("GROUP_FILES") {
+                std::fs::write(format!("{dir}/{two}-{}", f.name), &f.bytes).unwrap();
+            }
+        }
         // Nothing of a client year is signed yet, so the group waits for them or for the reviewer's reason.
         assert!(!gate(&v, "onsolidation").0);
         for p in v["group"]["parts"].as_array().unwrap().iter().filter(|p| p["state"] == "open") {
@@ -168,7 +175,9 @@ async fn the_answer_key_comes_out_of_the_office() {
         o.act(&o.maker, "group_add_up", json!({"year": g.year})).await.unwrap();
         post(&o, g.year).await;
         let v = o.year(g.year).await;
-        assert_eq!(figure(&v, "pl", "pl.carried", "cy"), (if two { 557 } else { 552 } - 8) * LAKH, "others bear a fifth");
+        assert_eq!(figure(&v, "pl", "pl.pat", "cy"), if two { 587 } else { 582 } * LAKH);
+        let others = if two { "bs.equity-non-controlling-interests" } else { "bs.minority-interest-minority-interest" };
+        assert_eq!(figure(&v, "bs", others, "cy"), 238 * LAKH, "others bear a fifth");
         // A reporting pack is not a year that somebody signs, and an entity in a group is not erased.
         assert!(!gate(&o.year(g.falcon).await, "eporting pack").0);
         let c = o.year(g.sterling).await["client"].clone();

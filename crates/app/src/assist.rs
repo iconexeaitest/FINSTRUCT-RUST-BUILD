@@ -50,11 +50,12 @@ pub fn help() -> &'static Help {
     ALL.get_or_init(|| serde_json::from_str(include_str!("../../../data/help/HELP.json")).expect("HELP.json is checked by the tests"))
 }
 
-const NAMES: [(&str, &str); 26] = [
+const NAMES: [(&str, &str); 27] = [
     ("H1", "Home"),
     ("C1", "Client master"),
     ("C2", "Trial balance import"),
     ("C3", "Branches"),
+    ("C4", "Group"),
     ("M1", "Mapping"),
     ("W1", "Working trial balance"),
     ("W2", "Workings"),

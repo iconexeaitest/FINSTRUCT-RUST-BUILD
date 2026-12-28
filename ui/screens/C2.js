@@ -13,6 +13,7 @@ async function readFile() {
   try {
     if (use === 'tb') await readTb('tb_file', { name, data, layout });
     else if (use === 'py') { await act('py_file', { name, data, layout }, v => `Last year is read: ${v.found} ledgers found${v.new ? `, ${v.new} only in last year` : ''}`); S.file = null; draw(); return; }
+    else if (use === 'day') { await act('group_at', { name, data, layout, ...extra }, v => `${extra.branch}: ${v.ledgers} ledgers on the day it joined`); S.file = null; draw(); return; }
     else { await act('branch_add', { name, data, layout, ...extra }, v => v.copy_problem || `${extra.branch}: ${v.ledgers} ledgers`); S.file = null; draw(); return; }
     S.file.open = false;
   } catch (e) { S.file.open = true; draw(); throw e; }
@@ -23,7 +24,7 @@ function matchView() {
   const pickRole = i => `<select data-change="match_col" data-arg="${i}" aria-label="Column ${i + 1}"><option value="">Leave out</option>${roles.map(([k, t]) => `<option value="${k}"${at[i] === k ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
   const cols = [...Array(n).keys()], has = (...k) => k.some(x => x in f.layout.cols), ready = has('name') && has('cy', 'book', 'debit', 'credit', 'final_dr', 'final_cr');
   const rows = g.rows.map((r, i) => `<tr class="${i === f.layout.head ? 'sel' : i < f.layout.head ? 'before' : ''}"><td class="rn"><button class="tb" data-act="match_head" data-arg="${i}" title="The headings are in this row">${i + 1}</button></td>${cols.map(c => `<td title="${esc(r[c] || '')}">${esc(r[c] || '')}</td>`).join('')}</tr>`);
-  const what = { tb: 'trial balance', py: 'trial balance of last year', branch: `trial balance of ${f.extra.branch}` }[f.use];
+  const what = { tb: 'trial balance', py: 'trial balance of last year', branch: `trial balance of ${f.extra.branch}`, day: `trial balance of ${f.extra.branch} on the day it joined` }[f.use];
   return {
     cmd: btn('Read it this way', 'match_read', { main: true, off: ready ? '' : 'Point to the ledger name and a closing balance' }) + btn('Stop', 'match_stop') + (f.use !== 'py' && has('adj_dr', 'adj_cr', 'final_dr', 'final_cr') ? `<label class="why"><input type="checkbox" data-change="match_before"${f.layout.before_adjustments ? ' checked' : ''}> Leave out the adjustments in the file</label>` : ''),
     body: `<div class="stack"><div class="bar"><b>${esc(f.name)}</b><span class="nt">Which column holds what in this ${esc(what)}? Press the number of the row that holds the headings.</span>${sheets.length > 1 ? `<label class="nt">Sheet <select data-change="match_sheet">${sheets.map(s => `<option${s === g ? ' selected' : ''}>${esc(s.name)}</option>`).join('')}</select></label>` : ''}</div><div class="grid"><table class="match" style="width:${54 + 170 * n}px"><colgroup><col style="width:54px">${cols.map(() => '<col style="width:170px">').join('')}</colgroup><thead><tr><th>Row</th>${cols.map(c => `<th>${pickRole(c)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div></div>`,
@@ -59,7 +60,7 @@ SCREENS.C2 = {
   title: 'Trial balance import', sub: 'From a file, from Tally or from Zoho Books. It is accepted only if both years sum to zero, or are within the limit set in Settings',
   draw() {
     const y = S.y, p = y.pending, off = noEdit(), o = y.openings;
-    if (S.file?.open && S.file.use !== 'branch') return matchView();
+    if (S.file?.open && !['branch', 'day'].includes(S.file.use)) return matchView();
     const tabs = [{ id: 'tb', t: 'Trial balance', n: p ? p.tb.rows.length : y.ledgers.length }, { id: 'last', t: 'Last year' }, ...(o ? [{ id: 'open', t: 'Opening balances', n: y.openings_why ? 0 : o.left, hot: true }] : []), { id: 'compare', t: 'Compare with the books', n: y.reports.length }], tab = tabOf(tabs);
     if (tab === 'last') return lastYear(tabs, off);
     if (tab === 'open') return openings(tabs, off);

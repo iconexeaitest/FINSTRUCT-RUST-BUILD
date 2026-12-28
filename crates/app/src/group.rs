@@ -283,6 +283,12 @@ pub fn view(c: &Connection, y: &Year) -> Res<Value> {
         let mut p = json!(m.part);
         p["ledgers"] = json!(m.part.rows.iter().map(|r| json!([r.name, r.code, r.cy, r.py])).collect::<Vec<_>>());
         p["at_count"] = json!(m.part.at.len());
+        // Its ledgers, to choose from: investments of the parent, equity on the day of joining, and what holds a profit.
+        p["names"] = json!(m.part.rows.iter().map(|r| {
+            let l = Master::find(&r.code);
+            let kind = if l.is_some_and(|l| l.is_fund()) { "fund" } else if l.is_some_and(|l| l.heading.to_lowercase().contains("investments")) { "invest" } else if l.is_some_and(|l| l.statement == "BS") { "bs" } else { "pl" };
+            json!([r.name, r.cy, kind, r.py])
+        }).collect::<Vec<_>>());
         if let Some(o) = p.as_object_mut() {
             o.remove("rows");
             o.remove("at");
@@ -763,4 +769,29 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
         put("answers", s.answers.clone())?;
     }
     Ok(())
+}
+
+/// The rows of the worksheet in one list for both years, and the posted entries, for the file.
+pub fn for_file(y: &Year, s: &Stand) -> (Vec<finstruct_workbook::GroupRow>, Vec<finstruct_workbook::GroupEntry>) {
+    let width = s.members.iter().filter(|m| !m.part.rows.is_empty()).count() + 3;
+    let mut rows: Vec<finstruct_workbook::GroupRow> = Vec::new();
+    for at in 0..2 {
+        for x in worksheet(y, s, at) {
+            let t = |k: &str| x[k].as_str().unwrap_or("").to_string();
+            let i = rows.iter().position(|r| r.name == t("name") && r.code == t("code")).unwrap_or_else(|| {
+                rows.push(finstruct_workbook::GroupRow { name: t("name"), code: t("code"), head: t("head"), cells: [vec![0; width], vec![0; width]] });
+                rows.len() - 1
+            });
+            rows[i].cells[at] = x["cells"].as_array().into_iter().flatten().filter_map(Value::as_i64).collect();
+        }
+    }
+    let line = |no: i64, title: &str, l: &finstruct_engine::EntryLine| finstruct_workbook::GroupEntry {
+        no: format!("E-{no:02}"),
+        title: title.into(),
+        name: l.name.clone(),
+        code: l.code.clone(),
+        amounts: [l.cy, l.py],
+    };
+    let entries = y.entries.iter().filter(|e| e.status == "posted").flat_map(|e| e.lines.iter().map(|l| line(e.no, &e.narration, l))).collect();
+    (rows, entries)
 }

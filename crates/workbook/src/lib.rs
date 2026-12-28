@@ -1,9 +1,11 @@
 //! Linked Excel. Every statement cell is a formula that leads back to the trial balance sheet. The file is
 //! written once and recalculated, each cell is compared with the engine, and the results are then stored
 //! in a second writing so that viewers that do not calculate still show figures.
+mod group;
 mod papers;
 mod plain;
 mod template;
+pub use group::{worksheet, GroupEntry, GroupRow};
 pub use papers::Paper;
 pub use plain::{lists, List};
 pub use template::{template, values};

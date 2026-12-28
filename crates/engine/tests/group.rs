@@ -94,7 +94,7 @@ fn pairs() -> Vec<Pair> {
     vec![p(1, "trade", "Sales to S", "Purchases from P"), p(2, "balance", "Due from S", "Due to P")]
 }
 fn gains(tax: &str) -> Vec<Gain> {
-    vec![Gain { id: 1, title: "goods".into(), seller: 1, buyer: 2, ledger: "Stock-in-trade".into(), amount: [20 * LAKH, 0], before: 0, tax: tax.into() }]
+    vec![Gain { id: 1, title: "goods".into(), seller: 1, buyer: 2, ledger: "Stock-in-trade".into(), amount: [20 * LAKH, 0], before: 0, tax: tax.into(), open: false }]
 }
 /// The group year as the program makes it: one trial balance, the drafts posted, the difference on the head a person chose.
 fn books(f: Format, o: &Outcome, year_end: i32) -> Books {

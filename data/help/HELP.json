@@ -94,7 +94,7 @@
    ],
    "tips": [
     "A difference between two branches becomes a ledger that says so. It is never written off.",
-    "Only branches of one legal entity can be added together. Consolidation of a group of companies is not in this version."
+    "Only branches of one legal entity can be added together. A group of companies is prepared on C4."
    ],
    "subjects": [
     "branch",
@@ -104,6 +104,35 @@
     "consolidation",
     "group companies",
     "several offices"
+   ],
+   "picture": "screen-C3.webp"
+  },
+  "C4": {
+   "what": "A group is prepared here: the parent and its subsidiaries line by line, associates and joint ventures by the equity method.",
+   "steps": [
+    "Open the parent's year and choose Start a group. The group gets a year of its own.",
+    "Add the entities. A company abroad opens as a reporting pack in its own currency.",
+    "Give the facts under Still missing: share, day it joined, control, and the rates for a company abroad.",
+    "On Between entities, pair the accounts that face each other. The program offers likely pairs.",
+    "On Adjustments, enter the profit that is still inside the group, then choose Add up the group.",
+    "Give a head on M1 to what does not agree. The reviewer reads the drafted entries and posts them.",
+    "The worksheet shows each entity, what is taken out, the entries and the group. Save it on O1 with Form AOC-1."
+   ],
+   "tips": [
+    "When the year of an entity changes, the group is out of date. Add it up again, and only the difference is drafted.",
+    "Each entity should be signed and locked first. The reviewer can accept one that is not, with a reason.",
+    "A change of share while control stays, and a group within a group, are refused in this version."
+   ],
+   "subjects": [
+    "consolidation",
+    "consolidated statements",
+    "group companies",
+    "subsidiary",
+    "associate",
+    "joint venture",
+    "minority interest",
+    "goodwill on consolidation",
+    "AOC-1"
    ],
    "picture": "screen-C3.webp"
   },

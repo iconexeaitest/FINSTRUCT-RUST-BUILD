@@ -52,6 +52,7 @@ fn books(format: Format, file: &str) -> Books {
         facts: BTreeMap::new(),
         tolerance: 0,
         look: Default::default(),
+        group: None,
         signer: Default::default(),
         moves_note: String::new(),
     }
