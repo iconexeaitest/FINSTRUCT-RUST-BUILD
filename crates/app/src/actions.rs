@@ -333,6 +333,13 @@ pub fn act(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>
 /// `out` is what `outside` brought back.
 fn decide(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Value>, pending: &mut Pending, cache: &mut Cache) -> Res<Value> {
     let year = guard(c, u, action, b)?;
+    // The figures of a group are those of its entities. No file and no connector puts others in their place.
+    const FIGURES: [&str; 9] = ["tb_file", "tb_accept", "tally_tb", "zoho_tb", "py_file", "py_typed", "branch_add", "branch_combine", "branch_mode"];
+    if let Some(id) = year.filter(|_| FIGURES.contains(&action)) {
+        if load(c, id)?.group.is_some() {
+            return Err("The figures of a group come from its entities. Add them up on C4".into());
+        }
+    }
     let (Some(id), "reviewer", Some((Need::Override, _))) = (year, u.role.as_str(), permit(action)) else {
         return carry_out(c, u, action, b, out, pending, cache, year);
     };
@@ -951,6 +958,10 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             let mut ready = Vec::new();
             let mut labels = Vec::new();
             for (key, value) in given {
+                let own = |l: &str| l.trim_start().to_lowercase().starts_with("not allocated, and between segments");
+                if key.starts_with("list.group-seg") && value.as_str().unwrap_or("").lines().any(own) {
+                    return Err("What is not allocated is worked out by the program. Give the segment its own name".into());
+                }
                 let ask = asks.iter().find(|a| a.key == key);
                 let cell = facts::table_fact(&pack, key);
                 // Words typed here would replace policies that the reviewer has accepted.
@@ -1131,7 +1142,9 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             Ok(json!({}))
         }
         "reclass_drop" => {
-            c.execute("DELETE FROM reclass WHERE id=?1 AND year=?2", params![b["id"].as_i64().unwrap_or(0), id]).map_err(dberr)?;
+            if c.execute("DELETE FROM reclass WHERE id=?1 AND year=?2", params![b["id"].as_i64().unwrap_or(0), id]).map_err(dberr)? == 0 {
+                return Err("That move does not exist".into());
+            }
             touch(c, id)?;
             log("Cash flow move removed", String::new())?;
             Ok(json!({}))
@@ -1251,7 +1264,11 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             Ok(json!({}))
         }
         "report_drop" => {
-            c.execute("DELETE FROM reports WHERE year=?1 AND kind=?2", params![id, b["kind"].as_str().unwrap_or("")]).map_err(dberr)?;
+            let kind = b["kind"].as_str().unwrap_or("");
+            if c.execute("DELETE FROM reports WHERE year=?1 AND kind=?2", params![id, kind]).map_err(dberr)? == 0 {
+                return Err("That report does not exist".into());
+            }
+            log("Report to compare removed", kind.into())?;
             Ok(json!({}))
         }
         "settings_save" => {

@@ -136,7 +136,7 @@ impl Work {
         let g = self.given();
         let mut r = reports::build_with(&g, kind, self.formats.get(kind).map(formats::Row::used).as_ref()).ok_or("There is no such report")?;
         // The ratios stand behind the report on clause 3(xix) only when the client wants ratios printed.
-        if kind == "auditor" && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
+        if kind == "auditor" && self.books.group.is_none() && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
             r.doc.annexure("Ratios considered for clause 3(xix) of the Order");
             r.doc.blocks.push(crate::out::ratio_table(&self.ratios));
         }

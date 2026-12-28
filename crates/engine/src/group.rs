@@ -229,6 +229,26 @@ pub struct Shown {
     /// Total assets, total income and the movement in cash, before anything is taken out.
     #[serde(default)]
     pub size: [Paise; 3],
+    #[serde(default)]
+    pub activity: String,
+    /// On what control or significant influence rests.
+    #[serde(default)]
+    pub control: String,
+    /// Its own balance sheet and result, before anything between the entities is taken out: current assets, other
+    /// assets, current liabilities, other liabilities, income, profit, other comprehensive income.
+    #[serde(default)]
+    pub own: [[Paise; 2]; 7],
+    /// What others hold in it, in percent, then their share of the net assets, of the profit and of other comprehensive income.
+    #[serde(default)]
+    pub others: String,
+    #[serde(default)]
+    pub nci: [[Paise; 2]; 3],
+    /// Goodwill at the start, bought, and moved with the exchange rate.
+    #[serde(default)]
+    pub goodwill: [[Paise; 2]; 3],
+    /// Equity method: cost, goodwill inside it, dividends received, amount carried.
+    #[serde(default)]
+    pub carried: [[Paise; 2]; 4],
 }
 impl Shown {
     pub fn indian(&self) -> bool {
@@ -378,6 +398,15 @@ fn push(lines: &mut Vec<EntryLine>, name: &str, code: &str, v: [Paise; 2]) {
 }
 fn less(v: [Paise; 2]) -> [Paise; 2] {
     [-v[0], -v[1]]
+}
+
+/// AS 21 (paragraph 13) sets the cost against the equity in the books. Only Ind AS 103 measures at fair value.
+fn fair_of(p: &Part, ind_as: bool) -> &[(String, String, Paise)] {
+    if ind_as {
+        &p.fair
+    } else {
+        &[]
+    }
 }
 
 /// Months between two dates, the later part of a month counted as a whole one.
@@ -859,16 +888,19 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             if lost != [0, 0] {
                 out.unrecognised.push((p.name.clone(), lost));
             }
-            out.shown.push(shown(
+            let mut s = shown(
                 p,
-                [0, 1].map(|y| if carried[y] == 0 { 0 } else { carried[y] - cost }),
+                carried,
                 [0, 1].map(|y| -l.iter().filter(|x| x.code == h.share).map(|x| if y == 0 { x.cy } else { x.py }).sum::<Paise>()),
                 [0, 1].map(|y| if ind_as { in_year(y, share(p.oci[y])) } else { 0 }),
-            ));
+            );
+            s.carried = [[0, 1].map(|y| in_year(y, cost)), [0, 1].map(|y| in_year(y, goodwill)), p.received, carried];
+            (s.own[5], s.own[6]) = ([0, 1].map(|y| in_year(y, p.profit[y].unwrap_or(0))), [0, 1].map(|y| if ind_as { in_year(y, p.oci[y]) } else { 0 }));
+            out.shown.push(s);
             entry(
                 format!("equity:{}", p.id),
                 format!("Equity method: {}", p.name),
-                format!("Share of {} in {} taken up under the equity method", p.share, p.name),
+                format!("Share of {}% in {} taken up under the equity method", p.share.trim_end_matches('%'), p.name),
                 l,
                 vec![
                     ("Cost".into(), [cost, in_year(1, cost)]),
@@ -882,7 +914,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
         }
 
         // ---- the investment against the equity bought
-        let bought: Paise = u.acquired.iter().map(|a| a.2[1]).sum::<Paise>() + p.fair.iter().map(|f| f.2).sum::<Paise>();
+        let bought: Paise = u.acquired.iter().map(|a| a.2[1]).sum::<Paise>() + fair_of(p, ind_as).iter().map(|f| f.2).sum::<Paise>();
         let nci_day = if u.nci == 0 { 0 } else { p.nci_fair.filter(|_| ind_as).unwrap_or_else(|| times(bought, u.nci)) };
         let goodwill = cost + nci_day - bought;
         let both = |v: Paise| [in_year(0, v), in_year(1, v)];
@@ -891,7 +923,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             let name = u.cells.iter().find(|x| x.name == *n && x.code == *c).map_or(n.as_str(), |x| x.into.as_str());
             push(&mut l, name, c, both(v[1]));
         }
-        for (n, c, v) in &p.fair {
+        for (n, c, v) in fair_of(p, ind_as) {
             push(&mut l, n, c, both(*v));
         }
         if goodwill > 0 {
@@ -920,6 +952,15 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             ],
         );
 
+        // For the notes: goodwill at the start of each year, bought in it, and moved with the rate.
+        let joined_in = |y: usize| day(&p.acquired).is_ok_and(|d| d <= ends[y] && d > ends[y + 1]);
+        let mut gw = [[0; 2]; 3];
+        if goodwill > 0 {
+            gw[1] = [0, 1].map(|y| if joined_in(y) { goodwill } else { 0 });
+            gw[0] = [0, 1].map(|y| if joined_in(y) { 0 } else { in_year(y, goodwill) });
+        }
+        let mut theirs = [[0; 2]; 3];
+
         // ---- goodwill of a foreign entity follows the closing rate (Ind AS 21, paragraph 47)
         if ind_as && foreign(p) && goodwill > 0 {
             if let (Some(then), Some(now)) = (rate(&p.rates.date), rate(&p.rates.close)) {
@@ -931,6 +972,10 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
                 }
                 let lifted = [to(now), in_year(1, to(last))];
                 let open = [lifted[1], in_year(1, to(first.unwrap_or(then)))];
+                for y in 0..2 {
+                    gw[2][y] = lifted[y] - open[y];
+                    gw[0][y] += if gw[0][y] == 0 { 0 } else { open[y] };
+                }
                 let mut l = Vec::new();
                 push(&mut l, "Goodwill on consolidation", h.goodwill, lifted);
                 push(&mut l, "Exchange differences on translation, brought forward", h.fctr, less(open));
@@ -955,7 +1000,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             let mut open = both(nci_day);
             for c in u.cells.iter().filter(|c| fund(&c.code)) {
                 let since = [0, 1].map(|y| in_year(y, -c.inr[y] - u.at(&c.name)[1]));
-                if CAPITAL.contains(&c.code.as_str()) && since.iter().zip(u.when).any(|(v, w)| *v != 0 && w != When::Out) {
+                if !u.acquired.is_empty() && CAPITAL.contains(&c.code.as_str()) && since.iter().zip(u.when).any(|(v, w)| *v != 0 && w != When::Out) {
                     out.refused.push(format!("{}: its share capital changed after it joined the group. That is not consolidated in this version", p.name));
                 }
                 let v = since.map(part);
@@ -988,6 +1033,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             }
             push(&mut l, "Share of others in the profit for the year", h.nci_profit, profit);
             let nci_close = [0, 1].map(|y| open[y] + profit[y] + others[y]);
+            theirs = [nci_close, profit, others];
             let total = [l.iter().map(|x| x.cy).sum::<Paise>(), l.iter().map(|x| x.py).sum::<Paise>()];
             push(&mut l, "Non-controlling interests", h.nci, less(total));
             l.retain(|x| (x.cy, x.py) != (0, 0));
@@ -995,7 +1041,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             work.push(("Share of the profit for the year".into(), profit));
             work.push(("Share of other comprehensive income".into(), others));
             work.push(("Share of others at the end".into(), nci_close));
-            let whole = u.equity(0) + p.fair.iter().map(|f| f.2).sum::<Paise>() - kept[0];
+            let whole = u.equity(0) + fair_of(p, ind_as).iter().map(|f| f.2).sum::<Paise>() - kept[0];
             let want = part(whole) + (nci_day - part(bought)) + p.pref[0] - part(p.pref[0]);
             let slack = u.cells.len() as i64 + 3;
             let ok = (want - nci_close[0]).abs() <= slack || !ind_as && want <= 0 && nci_close[0] == 0;
@@ -1026,7 +1072,7 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
                     move_cash(line, BOUGHT, v[1], joined, "Its balances came with the purchase and were not paid one by one");
                 }
             }
-            for (_, c, v) in &p.fair {
+            for (_, c, v) in fair_of(p, ind_as) {
                 if let Some(line) = cash_line(c) {
                     move_cash(line, BOUGHT, *v, joined, "Its balances came with the purchase and were not paid one by one");
                 }
@@ -1053,7 +1099,13 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
             move_cash(FX, NCI_LINE, theirs, what, why);
         }
         let own = |v: Paise| v - times(v, u.nci);
-        out.shown.push(shown(p, [0, 1].map(|y| own(u.equity(y))), [0, 1].map(|y| own(u.result(y, "PL"))), [0, 1].map(|y| own(u.result(y, "OCI")))));
+        let mut s = shown(p, [0, 1].map(|y| own(u.equity(y))), [0, 1].map(|y| own(u.result(y, "PL"))), [0, 1].map(|y| own(u.result(y, "OCI"))));
+        if u.nci > 0 {
+            s.others = percent_text(u.nci);
+            s.nci = theirs;
+        }
+        s.goodwill = gw;
+        out.shown.push(s);
     }
     out.shown.insert(0, shown(p0.p, [0, 1].map(|y| p0.equity(y)), [0, 1].map(|y| p0.result(y, "PL")), [0, 1].map(|y| p0.result(y, "OCI"))));
     for e in &out.entries {
@@ -1077,6 +1129,9 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
     for s in &mut out.shown {
         let of: Vec<&Cell> = out.cells.iter().filter(|c| parts[c.part].name == s.name).collect();
         s.size = size(&of);
+        if !of.is_empty() {
+            s.own = own_sheet(&of);
+        }
     }
     out
 }
@@ -1096,8 +1151,37 @@ fn shown(p: &Part, net: [Paise; 2], profit: [Paise; 2], oci: [Paise; 2]) -> Show
         audited: p.audited.clone(),
         auditor: p.auditor.trim().into(),
         caro: p.caro.trim().into(),
-        size: [0; 3],
+        activity: p.activity.trim().into(),
+        control: p.control.trim().into(),
+        ..Shown::default()
     }
+}
+
+/// Billionths as a percentage: 20, or 33.33.
+fn percent_text(v: i128) -> String {
+    let one = ONE;
+    let n = (v * 1_000_000 + one / 2) / one;
+    let t = format!("{}.{:04}", n / 10_000, n % 10_000);
+    t.trim_end_matches('0').trim_end_matches('.').into()
+}
+
+/// The balance sheet and the result of one entity in rupees, as `Shown::own` keeps them.
+fn own_sheet(cells: &[&Cell]) -> [[Paise; 2]; 7] {
+    let line = |c: &Cell| Master::find(&c.code);
+    let sum = |f: &dyn Fn(&crate::master::MasterLine) -> bool, k: i64| [0, 1].map(|y| k * cells.iter().filter(|c| line(c).is_some_and(f)).map(|c| c.inr[y]).sum::<Paise>());
+    let now = |m: &crate::master::MasterLine| m.current == Some(true) || m.group.to_lowercase().starts_with("current");
+    let asset = |m: &crate::master::MasterLine| m.statement == "BS" && m.side.as_deref() == Some("ASSETS");
+    let debt = |m: &crate::master::MasterLine| m.statement == "BS" && !asset(m) && !m.is_fund();
+    let income = |m: &crate::master::MasterLine| m.statement == "PL" && ["revenue from operations", "other income"].iter().any(|h| m.heading.to_lowercase().contains(h));
+    [
+        sum(&|m| asset(m) && now(m), 1),
+        sum(&|m| asset(m) && !now(m), 1),
+        sum(&|m| debt(m) && now(m), -1),
+        sum(&|m| debt(m) && !now(m), -1),
+        sum(&income, -1),
+        sum(&|m| m.statement == "PL", -1),
+        sum(&|m| m.statement == "OCI", -1),
+    ]
 }
 
 /// Assets, income and the movement in cash of one entity in rupees, as it comes into the group.

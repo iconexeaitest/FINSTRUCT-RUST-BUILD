@@ -338,7 +338,8 @@ fn build_own(books: &Books) -> Pack {
     let master = Master::div2();
     let by_code = books.by_code();
     let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]);
-    let ledger_live = |c: &str| books.ledgers.iter().any(|l| l.code == c && (l.cy != 0 || l.py != 0));
+    // In a group the entries take investments and equity out. A head they leave at nil has no note.
+    let ledger_live = |c: &str| books.group.is_none() && books.ledgers.iter().any(|l| l.code == c && (l.cy != 0 || l.py != 0));
     let mut notes: Vec<Sheet> = Vec::new();
     let mut note_no = 2u32;
 
@@ -652,7 +653,12 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
     let mut s = Sheet::new("soce", "Statement of Changes in Equity");
     // Code, caption and the note line that holds its closing balance.
     let mut cols: Vec<(String, String, String)> = Vec::new();
-    for note in notes.iter().filter(|n| ["Equity share capital", "Instruments entirely equity in nature", "Non-controlling interests"].contains(&n.title.as_str())).chain([other]) {
+    for note in notes
+        .iter()
+        .filter(|n| ["Equity share capital", "Instruments entirely equity in nature"].contains(&n.title.as_str()))
+        .chain([other])
+        .chain(notes.iter().filter(|n| n.title == "Non-controlling interests"))
+    {
         for l in note.lines.iter().filter(|l| l.kind == RowKind::Line) {
             let c = l.key.rsplit('.').next().unwrap_or_default();
             if let Some(m) = master.get(c) {
@@ -689,7 +695,13 @@ fn changes_in_equity(by_code: &HashMap<&str, [Paise; 2]>, notes: &[Sheet]) -> Sh
         s.add(RowKind::Line, &k("profit"), EQUITY_ROWS[1].1, None, result);
         s.add(RowKind::Line, &k("oci"), EQUITY_ROWS[2].1, None, oci);
         s.add(RowKind::Line, &k("dividend"), EQUITY_ROWS[3].1, None, paid);
-        s.add(RowKind::Line, &k("other"), EQUITY_ROWS[4].1, None, vec![line(close, 1), line(k("open"), -1), line(k("profit"), -1), line(k("oci"), -1), line(k("dividend"), -1)]);
+        s.add(
+            RowKind::Line,
+            &k("other"),
+            if c == NCI { "On acquisition of subsidiaries, and other movements" } else { EQUITY_ROWS[4].1 },
+            None,
+            vec![line(close, 1), line(k("open"), -1), line(k("profit"), -1), line(k("oci"), -1), line(k("dividend"), -1)],
+        );
         s.add(
             RowKind::Subtotal,
             &k("close"),

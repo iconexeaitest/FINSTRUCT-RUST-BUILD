@@ -87,6 +87,11 @@ pub fn asks_password(action: &str) -> bool {
     matches!(action, "recovery_key" | "key_change")
 }
 
+/// Whether this database is that of the practice office.
+pub fn is_practice(c: &Connection) -> bool {
+    c.path().and_then(|p| std::path::Path::new(p).parent()?.file_name().map(|n| n == FOLDER)).unwrap_or(false)
+}
+
 /// Changes over to the practice office, or back. The own office's database stays open and untouched meanwhile.
 pub fn practise(app: &App, on: bool) -> Res<()> {
     let home = app.home.as_deref().ok_or("The practice office is not available here")?;

@@ -36,7 +36,7 @@ pub(crate) fn carried(format: Format, live: &dyn Fn(&str) -> bool) -> &'static s
 pub(crate) fn build(books: &Books) -> Pack {
     let master = Master::of(books.format);
     let by_code = books.by_code();
-    let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]) || books.ledgers.iter().any(|l| l.code == c && (l.cy != 0 || l.py != 0));
+    let live = |c: &str| by_code.get(c).is_some_and(|v| *v != [0, 0]) || books.group.is_none() && books.ledgers.iter().any(|l| l.code == c && (l.cy != 0 || l.py != 0));
 
     let mut heads: Vec<Heading> = Vec::new();
     for l in master.statement("BS").chain(master.statement("PL")) {
@@ -337,6 +337,14 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             _ => {}
         }
     }
+    if let Some(g) = &b.group {
+        match h.first.heading.as_str() {
+            "Goodwill on consolidation" => out.extend(more::goodwill(b, g)),
+            "Investments accounted for using the equity method" => out.push(more::equity_method(b, g)),
+            "Minority interest" => out.push(more::others(b, g)),
+            _ => {}
+        }
+    }
     match h.first.heading.as_str() {
         "Property, Plant and Equipment" | "Fixed assets" => out.extend(notes::movement(b, live, "ppe", &h.first.heading, contra(false).unwrap_or(""), charge(false).unwrap_or(""))),
         // Only where the format keeps amortisation apart; elsewhere one ledger covers both.
@@ -422,7 +430,7 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
     if b.new_layout() {
         put("Size of the entity", vec![more::size(b, live)]);
         if let Some(t) = more::benefits(b) {
-            put("Employee benefits", vec![t]);
+            put("Employee benefits", more::gratuity(b).into_iter().chain([t]).collect());
         }
         let moved = more::funds(b, live);
         if !moved.is_empty() {

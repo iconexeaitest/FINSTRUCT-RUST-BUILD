@@ -3,7 +3,7 @@ use crate::books::Books;
 use crate::disclosures::{actuary, heads, Heads};
 use crate::master::{Format, Master, MasterLine};
 use crate::money::{show, Paise};
-use crate::notes::{balance, calc, list_words, Cell, How, Make, Table};
+use crate::notes::{at_ends, balance, calc, for_years, list_words, Cell, How, Make, Table};
 use crate::statements::{line, line_prev, separate_limit, RowKind, Sheet, Term};
 use RowKind::{Line as Plain, Subtotal, Total};
 
@@ -214,6 +214,33 @@ pub(crate) fn benefits(b: &Books) -> Option<Table> {
     named(b, &["gratuity", "leave encash", "retirement"], &|l| l.statement == "BS" && !l.is_debit()).then(|| actuary(b, "Gratuity and leave: assumptions behind the provision"))
 }
 
+/// The movement of the obligation and the cost of the year (AS 15, paragraph 120), which a group that is not small gives.
+pub(crate) fn gratuity(b: &Books) -> Option<Table> {
+    if b.format != Format::Div1 || b.group.is_none() {
+        return None;
+    }
+    let mut m = Make::new(b, "gratuity", "Gratuity: obligation and cost, from the actuary's report", ends(b, "Year ended"));
+    m.head("Obligation");
+    m.opening("open", "At the beginning of the year", "close");
+    m.maybe("acquired", "Of entities that joined in the year");
+    m.ask("service", "Current service cost");
+    m.ask("interest", "Interest cost");
+    m.maybe("past", "Past service cost");
+    m.maybe("actuarial", "Actuarial loss / (gain)");
+    m.ask("paid", "Less: benefits paid");
+    m.sum(RowKind::Subtotal, "close", "At the end of the year", &[("open", 1), ("acquired", 1), ("service", 1), ("interest", 1), ("past", 1), ("actuarial", 1), ("paid", -1)]);
+    m.maybe("held", "Less: plan assets, if the plan is funded");
+    m.maybe("others", "Other benefits in the provision, such as leave");
+    m.books(Plain, "provided", "Provision for employee benefits in the balance sheet", &["CO_EL018", "CO_EL116"], -1);
+    m.agree(&[("close", 1), ("held", -1), ("others", 1), ("provided", -1)], "The obligation, with other benefits, does not come to the provision in the balance sheet");
+    m.head("Cost for the year");
+    m.sum(RowKind::Subtotal, "cost", "In profit and loss", &[("service", 1), ("interest", 1), ("past", 1), ("actuarial", 1)]);
+    m.maybe("return", "Return on plan assets, and cost shown under another head");
+    m.books(Plain, "booked", "Gratuity in employee benefits expense", &["CO_PL024"], 1);
+    m.agree(&[("cost", 1), ("return", -1), ("booked", -1)], "The gratuity cost does not come to the expense in the books");
+    Some(m.t)
+}
+
 /// Imports, spending and earnings in foreign currency: Schedule III, Division I, Part II, paragraph 5(viii).
 pub(crate) fn foreign(b: &Books, live: Live) -> Option<Table> {
     let trades = named(b, &["export", "import", "foreign", "overseas", "exchange gain", "exchange loss"], &|l| l.statement == "PL");
@@ -343,14 +370,14 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
     let ind_as = b.format == Format::Div2;
     let [nci, theirs] = if ind_as { ["IA_GE001", "IA_GP002"] } else { ["CO_GE002", "CO_GP002"] };
     let words = |t: &str| Cell::Text { text: t.into() };
-    let mut m = Make::new(b, "group-parts", "Entities in the group", ["Relation", "Country", "Share held, %", "Share held last year, %"].map(String::from).to_vec());
+    let mut m = Make::new(b, "group-parts", "Entities in the group", ["Relation", "Business", "Country", "Rests on", "Share held, %", "Last year, %"].map(String::from).to_vec());
     for p in g.parts.iter().filter(|p| p.relation != Parent) {
         let what = match p.relation {
             Associate => "Associate",
             Joint => "Joint venture",
             _ => "Subsidiary",
         };
-        m.row(Plain, &p.name, vec![words(what), words(&p.country), words(&p.share), words(&p.share_last)]);
+        m.row(Plain, &p.name, vec![words(what), words(&p.activity), words(&p.country), words(&p.control), words(&p.share), words(&p.share_last)]);
     }
     let mut out = vec![m.t];
     if !g.left_out.is_empty() {
@@ -370,8 +397,33 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
             Make::new(b, id, &format!("What each entity brings, {} 31 March {}", if ind_as { "year ended" } else { "as at and for the year ended" }, b.year_end - y as i32), cols);
         let share = |m: &Make, row: &str, col: &str| calc(How::Share { over: m.key(row, col), under: m.key("all", col) });
         let mut rows: Vec<String> = Vec::new();
-        for (i, p) in g.parts.iter().enumerate() {
-            let label = if p.relation == Parent { format!("Parent: {}", p.name) } else { p.name.clone() };
+        // The order and the headings of Schedule III: parent, subsidiaries, associates, joint ventures, each Indian first.
+        let place = |p: &crate::group::Shown| match p.relation {
+            Parent => (0, "Parent".to_string()),
+            Associate if ind_as => (3, "Associates, as per the equity method".into()),
+            Joint if ind_as => (5, "Joint ventures, as per the equity method".into()),
+            Associate => (3, "Associates".into()),
+            Joint => (5, "Joint ventures".into()),
+            _ => (1, "Subsidiaries".into()),
+        };
+        let heading = |p: &crate::group::Shown| {
+            let (n, t) = place(p);
+            if n == 0 {
+                (0, t)
+            } else {
+                (n + i32::from(!p.indian()), format!("{t}: {}", if p.indian() { "Indian" } else { "foreign" }))
+            }
+        };
+        let mut order: Vec<(usize, &crate::group::Shown)> = g.parts.iter().enumerate().collect();
+        order.sort_by_key(|(_, p)| heading(p).0);
+        let mut under = String::new();
+        for (i, p) in order {
+            let title = heading(p).1;
+            if title != under {
+                m.head(&title);
+                under = title;
+            }
+            let label = p.name.clone();
             let row = i.to_string();
             let mut cells = Vec::new();
             for (c, _) in &names {
@@ -402,6 +454,7 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
             let cells = names.iter().flat_map(|(c, _)| [m.known(key, c, terms(m, c)), share(m, key, c)]).collect();
             m.row(kind, label, cells);
         };
+        m.head("All entities together");
         row(&mut m, Plain, "nci", if ind_as { "Non-controlling interests" } else { "Minority interest" }, &|_, c| part(c)[0].clone());
         rows.push("nci".into());
         row(&mut m, Plain, "off", "Eliminations and consolidation adjustments", &|m, c| {
@@ -412,8 +465,173 @@ pub(crate) fn group(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
         row(&mut m, Total, "all", "Total", &|_, c| part(c)[1].clone());
         out.push(m.t);
     }
+    if ind_as {
+        interests(b, g, &mut out);
+    }
     out
 }
+
+/// Ind AS 112: the figures of subsidiaries in which others hold a part, those of associates and joint ventures, and
+/// what only the management can say about control and restrictions.
+fn interests(b: &Books, g: &crate::group::Printed, out: &mut Vec<Table>) {
+    let fixed = |v: Paise| vec![Term::Fixed { amount: v }];
+    let put = |m: &mut Make, kind, key: &str, label: &str, v: [Paise; 2]| {
+        let cells = [0, 1].map(|y| m.known(key, YEARS[y], fixed(v[y]))).into();
+        m.row(kind, label, cells);
+    };
+    for (i, p) in g.parts.iter().enumerate().filter(|(_, p)| !p.others.is_empty()) {
+        let mut m = Make::new(b, &format!("group-nci{i}"), &format!("{}: figures of its own, before what is between the entities is taken out", p.name), for_years(b));
+        put(&mut m, Plain, "ca", "Current assets", p.own[0]);
+        put(&mut m, Plain, "nca", "Non-current assets", p.own[1]);
+        put(&mut m, Plain, "cl", "Less: current liabilities", p.own[2]);
+        put(&mut m, Plain, "ncl", "Less: non-current liabilities", p.own[3]);
+        m.sum(Total, "net", "Net assets", &[("ca", 1), ("nca", 1), ("cl", -1), ("ncl", -1)]);
+        put(&mut m, Plain, "nci", &format!("Carrying amount of non-controlling interests ({}%)", p.others), p.nci[0]);
+        put(&mut m, Plain, "income", "Total income", p.own[4]);
+        put(&mut m, Plain, "profit", "Profit / (loss) for the year", p.own[5]);
+        put(&mut m, Plain, "oci", "Other comprehensive income", p.own[6]);
+        m.sum(Total, "tci", "Total comprehensive income", &[("profit", 1), ("oci", 1)]);
+        put(&mut m, Plain, "theirs", "Profit / (loss) that belongs to non-controlling interests", p.nci[1]);
+        m.maybe("paid", "Dividends paid to non-controlling interests");
+        // A company that joined on the last day of last year brought no cash flow of that year.
+        let last = if p.own[4][1] == 0 && p.own[5][1] == 0 { m.known("cash", "1", fixed(0)) } else { m.need("cash", "1") };
+        let cells = vec![m.known("cash", "0", fixed(p.size[2])), last];
+        m.row(Plain, "Net increase / (decrease) in cash and cash equivalents", cells);
+        out.push(m.t);
+    }
+    for (i, p) in g.parts.iter().enumerate().filter(|(_, p)| p.by_equity()) {
+        let mut m = Make::new(b, &format!("group-equity{i}"), &format!("{}: its own figures, and the amount carried", p.name), for_years(b));
+        m.ask("ca", "Current assets");
+        m.ask("nca", "Non-current assets");
+        m.ask("cl", "Less: current liabilities");
+        m.ask("ncl", "Less: non-current liabilities");
+        m.sum(Total, "net", "Net assets", &[("ca", 1), ("nca", 1), ("cl", -1), ("ncl", -1)]);
+        put(&mut m, Plain, "share", &format!("Share of the group in them ({}%)", p.share), [0, 1].map(|y| p.carried[3][y] - p.carried[1][y]));
+        put(&mut m, Plain, "goodwill", if p.carried[1].iter().any(|v| *v < 0) { "Less: capital reserve" } else { "Goodwill" }, p.carried[1]);
+        m.sum(Total, "carried", "Amount carried under the equity method", &[("share", 1), ("goodwill", 1)]);
+        m.ask("income", "Revenue");
+        put(&mut m, Plain, "profit", "Profit / (loss) for the year", p.own[5]);
+        put(&mut m, Plain, "oci", "Other comprehensive income", p.own[6]);
+        m.sum(Total, "tci", "Total comprehensive income", &[("profit", 1), ("oci", 1)]);
+        put(&mut m, Plain, "received", "Dividends received from it", p.carried[2]);
+        if let Some(whole) = crate::calc::number(p.share.trim_end_matches('%')).ok().filter(|n| *n > 0) {
+            for (y, col) in YEARS.iter().enumerate() {
+                let net = (i128::from(p.carried[3][y] - p.carried[1][y]) * 100 * crate::calc::ONE / whole) as Paise;
+                let mut t = vec![m.at("net", col, 1)];
+                t.extend(fixed(-net));
+                m.tie("The net assets are not those that the share of the group rests on", t);
+            }
+        }
+        out.push(m.t);
+    }
+    let some = |f: &dyn Fn(&crate::group::Shown) -> bool| g.parts.iter().any(f);
+    let mut s = Say::new(b, "group-say", "Judgements, risks and restrictions", "Details");
+    s.row(true, "control", "How it was judged that the group controls, or has influence over, each entity");
+    s.row(true, "limits", "What restricts the use of assets and the payment of debts within the group");
+    s.row(
+        some(&|p| p.goodwill[1] != [0, 0] || p.nci[1] != [0, 0]),
+        "joined",
+        "Entities that joined in either year: what was paid and how, what was taken over, and what they added to revenue and profit",
+    );
+    s.row(some(&|p| p.by_equity()), "owing", "Commitments and contingent liabilities towards associates and joint ventures");
+    s.row(true, "support", "Support given to an entity of the group without a duty to do so");
+    out.push(s.m.t);
+}
+
+/// How a group meets the risks of its financial instruments, in words (Ind AS 107, paragraphs 33 and 35B).
+pub(crate) fn risks(b: &Books) -> Table {
+    let mut s = Say::new(b, "group-risk", "How the risks are managed", "Details");
+    s.row(true, "credit", "Credit risk: how it arises, and how expected losses are worked out");
+    s.row(true, "liquid", "Liquidity risk: how payments are kept covered");
+    s.row(true, "market", "Currency and interest rate risk, and what a reasonable change would do");
+    s.m.t
+}
+
+/// Goodwill from the opening to the closing balance. An impairment is an entry of its own, and is given here.
+pub(crate) fn goodwill(b: &Books, g: &crate::group::Printed) -> Vec<Table> {
+    let ind_as = b.format == Format::Div2;
+    let head = if ind_as { "IA_AS014" } else { "CO_GA001" };
+    let sum = |k: usize| [0, 1].map(|y| g.parts.iter().map(|p| p.goodwill[k][y]).sum::<Paise>());
+    let mut m = Make::new(b, "goodwill-move", "Movement in goodwill on consolidation", for_years(b));
+    let own = |m: &mut Make, key: &str, label: &str, v: [Paise; 2]| {
+        let cells = [0, 1].map(|y| m.known(key, YEARS[y], vec![Term::Fixed { amount: v[y] }])).into();
+        m.row(Plain, label, cells);
+    };
+    own(&mut m, "open", "At the beginning of the year", sum(0));
+    own(&mut m, "new", "From entities that joined in the year", sum(1));
+    if ind_as {
+        own(&mut m, "fx", "Exchange differences", sum(2));
+    }
+    m.maybe("loss", if ind_as { "Less: impairment" } else { "Less: amortisation and impairment" });
+    m.maybe("other", "Other goodwill of the entities, with its movements");
+    m.books(Total, "close", "At the end of the year", &[head], 1);
+    let fx: &[(&str, i64)] = if ind_as { &[("fx", 1)] } else { &[] };
+    m.agree(&[&[("open", 1), ("new", 1), ("loss", -1), ("other", 1), ("close", -1)], fx].concat(), "The movement does not come to the goodwill in the balance sheet");
+    let mut out = vec![m.t];
+    let mut from = Make::new(b, "goodwill-from", "Goodwill by entity", at_ends(b));
+    for (i, p) in g.parts.iter().enumerate().filter(|(_, p)| p.goodwill != [[0; 2]; 3]) {
+        let v = [0, 1].map(|y| p.goodwill.iter().map(|k| k[y]).sum::<Paise>());
+        own(&mut from, &i.to_string(), &p.name, v);
+    }
+    if !from.t.rows.is_empty() {
+        out.push(from.t);
+    }
+    let mut s = Say::new(b, "goodwill-test", if ind_as { "Test for impairment" } else { "Goodwill in later years" }, "Details");
+    if ind_as {
+        s.row(true, "unit", "The units to which goodwill was allotted");
+        s.row(true, "basis", "Basis of the recoverable amount, and years of the forecast");
+        s.row(true, "rates", "Growth rate beyond the forecast, and discount rate before tax");
+        s.row(true, "change", "Whether a reasonable change in an assumption would lead to a loss");
+    } else {
+        s.row(true, "basis", "Whether goodwill is amortised or tested for impairment, and the result of the year");
+    }
+    out.push(s.m.t);
+    out
+}
+
+/// How the amount of each associate and joint venture is made up (Ind AS 28 and 112; AS 23, paragraph 12).
+pub(crate) fn equity_method(b: &Books, g: &crate::group::Printed) -> Table {
+    let mut m = Make::new(b, "equity-parts", "How the amount is made up", at_ends(b));
+    for (i, p) in g.parts.iter().enumerate().filter(|(_, p)| p.by_equity() && p.carried != [[0; 2]; 4]) {
+        m.head(&format!("{} ({}%)", p.name, p.share));
+        let mut put = |kind, key: &str, label: &str, v: [Paise; 2]| {
+            let cells = [0, 1].map(|y| m.known(&format!("{key}{i}"), YEARS[y], vec![Term::Fixed { amount: v[y] }])).into();
+            m.row(kind, label, cells);
+        };
+        let [cost, inside, _, carried] = p.carried;
+        let what = if inside.iter().any(|v| *v < 0) { "Cost of the investment, below its share of the net assets by the capital reserve" } else { "Cost of the investment" };
+        put(Plain, "cost", what, cost);
+        put(Plain, "since", "Share of results since then, less dividends", [0, 1].map(|y| carried[y] - cost[y]));
+        put(Subtotal, "carried", "Amount carried", carried);
+        put(Plain, "inside", if inside.iter().any(|v| *v < 0) { "Of which capital reserve" } else { "Of which goodwill" }, inside.map(|v| v.abs()));
+    }
+    m.t
+}
+
+/// The part of others from the opening to the closing balance.
+pub(crate) fn others(b: &Books, g: &crate::group::Printed) -> Table {
+    let mut m = Make::new(b, "nci-move", "Movement in the year", for_years(b));
+    let head = if b.format == Format::Div2 { "IA_GE001" } else { "CO_GE002" };
+    let sum = |k: usize| [0, 1].map(|y| g.parts.iter().map(|p| p.nci[k][y]).sum::<Paise>());
+    let (profit, oci) = (sum(1), sum(2));
+    let cells = vec![m.known("open", "0", balance(&[head], 1, -1)), m.need("open", "1")];
+    m.row(Plain, "At the beginning of the year", cells);
+    for (key, label, v) in [("profit", "Share of the profit / (loss) for the year", profit), ("oci", "Share of other comprehensive income", oci)] {
+        if b.format == Format::Div2 || key == "profit" {
+            let cells = [0, 1].map(|y| m.known(key, YEARS[y], vec![Term::Fixed { amount: v[y] }])).into();
+            m.row(Plain, label, cells);
+        }
+    }
+    m.maybe("joined", "From entities that joined in the year");
+    m.maybe("other", "Dividends, exchange differences and other movements");
+    m.books(Total, "close", "At the end of the year", &[head], -1);
+    let oci: &[(&str, i64)] = if b.format == Format::Div2 { &[("oci", 1)] } else { &[] };
+    m.agree(&[&[("open", 1), ("profit", 1), ("joined", 1), ("other", 1), ("close", -1)], oci].concat(), "The movement does not come to the balance sheet");
+    m.t
+}
+
+/// Worked out by the program. A person cannot give a segment this name, because the difference would then hide itself.
+pub const UNALLOCATED: &str = "Not allocated, and between segments";
 
 /// Segments of a group. Results and assets are given by a person and must come to those of the group.
 pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
@@ -428,7 +646,8 @@ pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
     let mut out = vec![s.m.t];
     for y in 0..2 {
         let id = ["group-seg", "group-seg1"][y];
-        let cols = ["Revenue from outside", "Revenue from other segments", "Result before tax", "Assets", "Liabilities"].map(String::from).to_vec();
+        let cols =
+            ["Revenue from outside", "Revenue from other segments", "Result before tax", "Assets", "Liabilities", "Depreciation", "Assets bought"].map(String::from).to_vec();
         let mut m = Make::new(b, id, &format!("Segments, year ended 31 March {}", b.year_end - y as i32), cols);
         let n = crate::disclosures::list(b, &mut m, &[]);
         let assets = |t: Vec<Term>| t;
@@ -438,23 +657,48 @@ pub(crate) fn group_segments(b: &Books) -> Vec<Table> {
             vec![],
             vec![last("pl.pbt")],
             assets(vec![last("bs.assets")]),
-            vec![last("bs.assets"), if y == 0 { line("bs.equity", -1) } else { line_prev("bs.equity", -1) }],
+            // Under the Accounting Standards the interest of the minority is no liability, and no part of the shareholders' funds.
+            [vec![last("bs.assets"), if y == 0 { line("bs.equity", -1) } else { line_prev("bs.equity", -1) }], if ind_as { vec![] } else { balance(&["CO_GE002"], y, 1) }].concat(),
+            balance(&pick(b, &|l| l.statement == "PL" && l.heading.starts_with("Depreciation")), y, 1),
+            vec![],
         ];
         let mut left = Vec::new();
         let mut total = Vec::new();
         for (c, t) in whole.into_iter().enumerate() {
             let col = c.to_string();
-            let mut rest: Vec<Term> = if c == 1 { vec![] } else { vec![m.at("all", &col, 1)] };
-            rest.extend((0..n).map(|r| m.at(&r.to_string(), &col, -1)));
+            let mut rest: Vec<Term> = if c == 1 || c == 6 { vec![] } else { vec![m.at("all", &col, 1)] };
+            // Nothing in the statements says what was bought, so the segments themselves give the total.
+            let given = |k: i64| (0..n).map(|r| m.at(&r.to_string(), &col, k)).collect::<Vec<Term>>();
+            if c != 6 {
+                rest.extend(given(-1));
+            }
+            let t = if c == 6 { given(1) } else { t };
             left.push(m.known("rest", &col, rest));
             total.push(m.known("all", &col, t));
         }
-        m.row(Plain, "Not allocated, and between segments", left);
+        m.row(Plain, UNALLOCATED, left);
         m.row(Total, "As in the consolidated statements", total);
         let gap = vec![m.at("rest", "0", 1)];
         m.tie("Revenue of the segments from outside does not come to the revenue of the group", gap);
         out.push(m.t);
     }
+    // Ind AS 108, paragraph 33; AS 17, paragraphs 48 to 51.
+    let mut m = Make::new(b, "group-places", "By place", for_years(b));
+    m.head("Revenue from customers");
+    m.ask("sales-in", "In India");
+    m.ask("sales-out", "Outside India");
+    m.books(Subtotal, "sales", "Revenue from operations", &sales(b), -1);
+    m.agree(&[("sales-in", 1), ("sales-out", 1), ("sales", -1)], "Revenue by place does not come to the revenue of the group");
+    m.head(if ind_as { "Non-current assets, without financial instruments and deferred tax" } else { "Assets" });
+    m.ask("assets-in", "In India");
+    m.ask("assets-out", "Outside India");
+    m.sum(Subtotal, "assets", if ind_as { "Total" } else { "Assets by place" }, &[("assets-in", 1), ("assets-out", 1)]);
+    if !ind_as {
+        let cells = vec![m.known("whole", "0", vec![line("bs.assets", 1)]), m.known("whole", "1", vec![line_prev("bs.assets", 1)])];
+        m.row(Plain, "Total assets in the balance sheet", cells);
+        m.agree(&[("assets", 1), ("whole", -1)], "Assets by place do not come to the balance sheet");
+    }
+    out.push(m.t);
     out
 }
 

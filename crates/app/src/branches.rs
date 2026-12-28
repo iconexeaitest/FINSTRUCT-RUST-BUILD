@@ -359,7 +359,9 @@ pub fn act(c: &Connection, action: &str, y: &Year, b: &Value) -> Res<(String, St
             Ok(("Branch accounts paired".into(), format!("\"{}\" with \"{}\"{}", p.1, q.1, if reason.is_empty() { String::new() } else { format!(". Difference: {reason}") })))
         }
         _ => {
-            c.execute("DELETE FROM pairs WHERE id=?1 AND year=?2", [id, y.id]).map_err(dberr)?;
+            if c.execute("DELETE FROM pairs WHERE id=?1 AND year=?2", [id, y.id]).map_err(dberr)? == 0 {
+                return Err("That pair does not exist".into());
+            }
             Ok(("Branch pair removed".into(), String::new()))
         }
     }

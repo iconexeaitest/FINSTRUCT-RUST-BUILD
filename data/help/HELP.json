@@ -145,7 +145,7 @@
    "steps": [
     "Start with the tab Needs you. These ledgers are held because the agents disagree or something looks unsafe.",
     "Choose Choose head and pick the head, or confirm the proposed one.",
-    "Read the agreed list, then use More, Confirm agreed.",
+    "Read the agreed list, then use More and the button that confirms the agreed ones. It names how many there are.",
     "The statements open when every ledger is confirmed.",
     "When every ledger has its head, choose See the balance sheet."
    ],
@@ -687,7 +687,7 @@
   "S1": {
    "what": "Settings holds the choices of the whole office. The reviewer changes them and everybody can read them.",
    "steps": [
-    "Choose a tab: rounding, tolerance, checks, AI, Tally and Zoho, office and security, or data protection.",
+    "Choose a tab: Rounding, Tolerance, Checks, AI corner, Tally and Zoho, Office and security, or Data protection.",
     "Change what you need and choose Save settings.",
     "On Office and security, enter the CA who signs, choose the backup, and show the recovery key once. The program asks for your password first.",
     "On Data protection, read what is in force now and what the office must do itself. Choose the years to keep clients, and test or delete old backups.",
@@ -1227,7 +1227,8 @@
    "steps": [
     {
      "screen": "R1",
-     "text": "In the parent's year, answer the questions about subsidiaries, associates and joint ventures. R1 says whether consolidated statements are needed."
+     "text": "In the parent's year, answer the questions about subsidiaries, associates and joint ventures. R1 says whether consolidated statements are needed.",
+     "picture": "screen-R1.webp"
     },
     {
      "screen": "C4",
@@ -1248,19 +1249,23 @@
     },
     {
      "screen": "M2",
-     "text": "The reviewer reads each drafted entry, such as goodwill and the share of outside holders, and posts it."
+     "text": "The reviewer reads each drafted entry, such as goodwill and the share of outside holders, and posts it.",
+     "picture": "screen-M2.webp"
     },
     {
      "screen": "F1",
-     "text": "The statements show owners and non-controlling interests apart. Under the Accounting Standards the name is minority interest."
+     "text": "The statements show owners and non-controlling interests apart. Under the Accounting Standards the name is minority interest.",
+     "picture": "screen-F1.webp"
     },
     {
      "screen": "N1",
-     "text": "Fill the notes of the group, segments included where the standard asks for them."
+     "text": "Fill the notes of the group, segments included where the standard asks for them.",
+     "picture": "screen-N1.webp"
     },
     {
      "screen": "O1",
-     "text": "Save the statements, the consolidation worksheet and Form AOC-1. Then lock the year on G2 and sign the report."
+     "text": "Save the statements, the consolidation worksheet and Form AOC-1. Then lock the year on G2 and sign the report.",
+     "picture": "screen-O1.webp"
     }
    ]
   }

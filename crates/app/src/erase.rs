@@ -78,6 +78,10 @@ pub fn free_from(c: &Connection, client: i64) -> Res<(NaiveDate, u32)> {
     // A date that cannot be read counts as today, so that a doubt never erases anything.
     let today = chrono::Local::now().date_naive();
     let last = work.iter().flatten().map(|t| NaiveDateTime::parse_from_str(t, "%d-%m-%Y %H:%M:%S").map_or(today, |d| d.date())).max().unwrap_or(today);
+    // Nothing in the practice office is anybody's paper, so it can be erased at once.
+    if crate::people::is_practice(c) {
+        return Ok((NaiveDate::MIN, 0));
+    }
     let years = if ever { settings::get(c).retention.max(1) } else { 1 };
     Ok((last.checked_add_months(Months::new(12 * years)).unwrap_or(NaiveDate::MAX), years))
 }

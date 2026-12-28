@@ -60,6 +60,10 @@ SCREENS.C2 = {
   title: 'Trial balance import', sub: 'From a file, from Tally or from Zoho Books. It is accepted only if both years sum to zero, or are within the limit set in Settings',
   draw() {
     const y = S.y, p = y.pending, off = noEdit(), o = y.openings;
+    if (y.group?.is) {
+      const rows = y.ledgers.map((l, i) => `<tr><td class="rn">${i + 1}</td><td>${esc(l.name)}</td><td class="num">${l.cy ? side(l.cy) : '–'}</td><td class="num">${l.py ? side(l.py) : '–'}</td></tr>`);
+      return { cmd: btn('Open the group', 'group', { main: true }) + why('Its figures come from the entities on C4'), body: rows.length ? gridWrap('Entities added up', table([['#', 40, 'num'], ['Ledger'], ['This year ₹', 180, 'num'], ['Last year ₹', 180, 'num']], rows), 'Each entity reads its trial balance in its own year. Nothing is read into the group itself', 'wrap') : empty('The figures of a group come from its entities', 'Read the trial balance of each entity in its own year, then add up the group on C4.') };
+    }
     if (S.file?.open && !['branch', 'day'].includes(S.file.use)) return matchView();
     const tabs = [{ id: 'tb', t: 'Trial balance', n: p ? p.tb.rows.length : y.ledgers.length }, { id: 'last', t: 'Last year' }, ...(o ? [{ id: 'open', t: 'Opening balances', n: y.openings_why ? 0 : o.left, hot: true }] : []), { id: 'compare', t: 'Compare with the books', n: y.reports.length }], tab = tabOf(tabs);
     if (tab === 'last') return lastYear(tabs, off);
@@ -85,6 +89,7 @@ SCREENS.C2 = {
   dropped: async f => { if (!canEdit()) throw new Error(noEdit()); await openFile(f, 'tb'); },
   on: {
     ...MATCH,
+    group: () => go('C4'),
     file: () => pickFile(TB_FILES, f => openFile(f, 'tb')),
     template: () => download('template?format=' + S.y.format),
     filled: () => download('template?year=' + S.y.id),

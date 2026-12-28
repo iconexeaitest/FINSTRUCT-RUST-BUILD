@@ -242,10 +242,31 @@ fn steps<'a>(y: &Year, s: &'a Stand) -> Vec<Step<'a>> {
         .collect()
 }
 
+/// The entity's own year. One that was opened after the group rolled over is found by its client.
+fn own_year(c: &Connection, group: &Year, m: &Member) -> Res<Option<i64>> {
+    match (m.year, m.client) {
+        (None, Some(client)) => c.query_row("SELECT id FROM years WHERE client=?1 AND year_end=?2", params![client, group.year_end], |r| r.get(0)).optional().map_err(dberr),
+        (id, _) => Ok(id),
+    }
+}
+
 /// Whether the entity still has the figures it was added with, and whether it may be signed on.
-fn state(c: &Connection, m: &Member) -> Res<(&'static str, String)> {
-    let Some(id) = m.year else { return Ok(("typed", String::new())) };
+fn state(c: &Connection, group: &Year, m: &Member) -> Res<(&'static str, String)> {
+    let Some(id) = own_year(c, group, m)? else {
+        // Only what is taken by the equity method has no trial balance here.
+        return Ok(if m.client.is_none() {
+            ("typed", String::new())
+        } else {
+            ("none", format!("No trial balance yet. Its year ended 31 March {} is not started", group.year_end))
+        });
+    };
     let y = load(c, id)?;
+    if m.part.rows.is_empty() {
+        return Ok(match cannot_join(&y, group) {
+            Some(why) => ("none", format!("{} {why}", m.part.name)),
+            None => ("changed", format!("{} is ready. Add up the group to bring its figures in", m.part.name)),
+        });
+    }
     if fingerprint(&y.books()) != m.print {
         return Ok(("changed", format!("{} changed after it was added. Add the group up again", m.part.name)));
     }
@@ -265,7 +286,7 @@ pub fn open(c: &Connection, y: &Year) -> Res<Option<String>> {
     let mut out: Vec<String> = o.refused.clone();
     out.extend(o.needs.iter().map(|n| n.says.clone()));
     for m in &s.members {
-        let (state, says) = state(c, m)?;
+        let (state, says) = state(c, y, m)?;
         if ["changed", "open"].contains(&state) {
             out.push(says);
         }
@@ -313,7 +334,7 @@ pub fn view(c: &Connection, y: &Year) -> Res<Value> {
     };
     let mut parts = Vec::new();
     for m in &s.members {
-        let (state, says) = state(c, m)?;
+        let (state, says) = state(c, y, m)?;
         let mut p = json!(m.part);
         p["ledgers"] = json!(m.part.rows.iter().map(|r| json!([r.name, r.code, r.cy, r.py])).collect::<Vec<_>>());
         p["at_count"] = json!(m.part.at.len());
@@ -342,7 +363,16 @@ pub fn view(c: &Connection, y: &Year) -> Res<Value> {
         }
         p["state"] = json!(state);
         p["says"] = json!(says);
-        p["of_year"] = json!(m.year);
+        let own = own_year(c, y, m)?;
+        p["of_year"] = json!(own);
+        // The year before, from which its new year is started.
+        if let (None, Some(client)) = (own, m.client) {
+            let last: Option<i64> = c.query_row("SELECT id FROM years WHERE client=?1 AND year_end=?2", params![client, y.year_end - 1], |r| r.get(0)).optional().map_err(dberr)?;
+            p["last_year"] = json!(last);
+        }
+        // Ledgers of the day it joined that have no head yet.
+        p["at_open"] =
+            json!(m.part.at.iter().filter(|r| r.code.is_empty() && r.cy != 0 && !m.part.rows.iter().any(|x| x.name == r.name)).map(|r| json!([r.name, r.cy])).collect::<Vec<_>>());
         p["ok"] = json!(m.ok);
         parts.push(p);
     }
@@ -540,6 +570,25 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 }
             }
             let p: Part = serde_json::from_value(all).map_err(|_| "One of the answers is not in the right form".to_string())?;
+            if y.kind() != finstruct_engine::Format::Div2 && (!p.fair.is_empty() || p.nci_fair.is_some()) {
+                return Err(
+                    "Under the Accounting Standards the cost is set against the equity in the books of the day (AS 21, paragraph 13). Fair values are for a group under Ind AS"
+                        .into(),
+                );
+            }
+            if let Some(heads) = b["at_codes"].as_object() {
+                let master = Master::of(y.kind());
+                let mut at = m.part.at.clone();
+                for (name, code) in heads {
+                    let code = code.as_str().unwrap_or("");
+                    if master.get(code).is_none() {
+                        return Err(format!("Choose a head for \"{name}\""));
+                    }
+                    let r = at.iter_mut().find(|r| r.name == *name).ok_or_else(|| format!("\"{name}\" is not in the trial balance of that day"))?;
+                    r.code = code.into();
+                }
+                c.execute("UPDATE group_parts SET at_rows=?2 WHERE id=?1", params![id, json!(at).to_string()]).map_err(dberr)?;
+            }
             if (m.part.relation == Relation::Parent) != (p.relation == Relation::Parent) {
                 return Err("The parent stays the parent. Start another group for another parent".into());
             }
@@ -565,6 +614,8 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             let (was, now) = (json!(Part { rows: vec![], at: vec![], ..m.part.clone() }), json!(Part { rows: vec![], at: vec![], ..p.clone() }));
             let changed: Vec<String> =
                 now.as_object().into_iter().flatten().filter(|(k, v)| was[k.as_str()] != **v).map(|(k, v)| format!("{k} {} to {v}", was[k.as_str()])).collect();
+            let changed: Vec<String> =
+                changed.into_iter().chain(b["at_codes"].as_object().into_iter().flatten().map(|(n, c)| format!("head of \"{n}\" on the day it joined: {c}"))).collect();
             done("Entity of the group", format!("{}: {}", p.name, if changed.is_empty() { "no change".into() } else { changed.join(", ") }))
         }
         "group_part_drop" => {
@@ -630,6 +681,13 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                     if g.amount.iter().chain([&g.before]).any(|v| *v < 0) {
                         return Err("The profit still inside the group is nil or more. A loss inside the group is not taken out in this version".into());
                     }
+                    let rate = finstruct_engine::calc::number(g.tax.trim().trim_end_matches('%'));
+                    if !g.tax.trim().is_empty() && !rate.is_ok_and(|n| (0..=100 * finstruct_engine::calc::ONE).contains(&n)) {
+                        return Err("The tax rate is a percentage from 0 to 100, such as 25.17".into());
+                    }
+                    if !a.part.rows.is_empty() && !x.part.rows.is_empty() && !holds(x, &g.ledger) {
+                        return Err(format!("Choose the ledger of {} that still holds it", x.part.name));
+                    }
                     let says = format!("{}: {} to {}, still inside ₹ {}", g.title, a.part.name, x.part.name, show(g.amount[0]));
                     (json!(Gain { open: false, ..g }), says)
                 }
@@ -641,11 +699,26 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                     (json!({"name": name, "reason": reason}), format!("{name}: {reason}"))
                 }
                 "answers" => {
-                    let smc = word(data, "smc", 3);
-                    if !["yes", "no"].contains(&smc.as_str()) {
-                        return Err("Answer yes or no".into());
+                    // One answer at a time comes from a button, the four of Form AOC-1 from a dialog. The others stay.
+                    let mut all = s.answers.clone();
+                    let mut says = Vec::new();
+                    if !data["smc"].is_null() {
+                        let smc = word(data, "smc", 3);
+                        if !["yes", "no"].contains(&smc.as_str()) {
+                            return Err("Answer yes or no".into());
+                        }
+                        says.push(format!("The parent is a small and medium-sized company: {smc}"));
+                        all["smc"] = json!(smc);
                     }
-                    (json!({"smc": smc}), format!("The parent is a small and medium-sized company: {smc}"))
+                    for k in ["subs_idle", "subs_sold", "others_idle", "others_sold"].into_iter().filter(|k| !data[*k].is_null()) {
+                        let t = word(data, k, 500);
+                        says.push(format!("Form AOC-1, {k}: {t}"));
+                        all[k] = json!(t);
+                    }
+                    if says.is_empty() {
+                        return Err("Nothing was filled in".into());
+                    }
+                    (all, says.join(". "))
                 }
                 _ => return Err("There is no such item".into()),
             };
@@ -653,8 +726,12 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
                 c.execute("DELETE FROM group_items WHERE year=?1 AND kind='answers'", [y.id]).map_err(dberr)?;
             }
             if id > 0 && kind != "answers" {
-                c.execute("UPDATE group_items SET data=?3,by_whom=?4,at=?5 WHERE id=?1 AND year=?2 AND kind=?6", params![id, y.id, text.to_string(), u, now(), kind])
+                let n = c
+                    .execute("UPDATE group_items SET data=?3,by_whom=?4,at=?5 WHERE id=?1 AND year=?2 AND kind=?6", params![id, y.id, text.to_string(), u, now(), kind])
                     .map_err(dberr)?;
+                if n == 0 {
+                    return Err("That no longer exists in this group".into());
+                }
             } else {
                 c.execute("INSERT INTO group_items(year,kind,data,by_whom,at) VALUES(?1,?2,?3,?4,?5)", params![y.id, kind, text.to_string(), u, now()]).map_err(dberr)?;
             }
@@ -669,7 +746,9 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             )
         }
         "group_item_drop" => {
-            c.execute("DELETE FROM group_items WHERE id=?1 AND year=?2", [id, y.id]).map_err(dberr)?;
+            if c.execute("DELETE FROM group_items WHERE id=?1 AND year=?2", [id, y.id]).map_err(dberr)? == 0 {
+                return Err("That no longer exists in this group".into());
+            }
             done("Taken off the group", format!("Item {id}"))
         }
         // The figures of the entities come in as they are now, are added up, and every step is drafted.
@@ -767,6 +846,9 @@ pub fn at_day(c: &Connection, y: &Year, id: i64, t: &TbFile) -> Res<String> {
 /// A foreign entity as a client that only gives a reporting pack, in its own currency.
 pub fn pack(c: &Connection, y: &Year, b: &Value) -> Res<(i64, String)> {
     let s = &y.client;
+    if y.group.is_none() {
+        return Err("A reporting pack belongs to a group. Open the group first".into());
+    }
     let (name, currency) = (word(b, "name", 160), word(b, "currency", 3).to_uppercase());
     if name.is_empty() {
         return Err("The name of the entity is needed".into());
@@ -810,7 +892,7 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
             p.fctr_before = Some(-s.outcome.cells.iter().filter(fund).filter(|x| x.name.starts_with("Exchange differences on translation")).map(|x| x.inr[0]).sum::<Paise>());
         }
         if let Some(x) = s.outcome.shown.iter().find(|x| x.name == old.name).filter(|_| old.rows.is_empty()) {
-            p.before = x.net[1];
+            p.before = if x.carried[3][1] == 0 { 0 } else { x.carried[3][1] - x.carried[0][1] };
         }
         (p.profit, p.oci, p.received, p.pref) = ([None, old.profit[0]], [0, old.oci[0]], [0, old.received[0]], [0, old.pref[0]]);
         (p.events, p.caro, p.audit_date, p.proposed) = (String::new(), String::new(), String::new(), None);
@@ -837,7 +919,7 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
         put("out", json!({"name": x.1, "reason": x.2}))?;
     }
     if !s.answers["smc"].is_null() {
-        put("answers", s.answers.clone())?;
+        put("answers", json!({"smc": s.answers["smc"]}))?;
     }
     // Entities whose new year is ready come in at once. For the others, adding up says what is missing.
     let new = load(c, to)?;

@@ -303,3 +303,46 @@ async fn the_next_year_starts_from_the_group_of_the_last() {
         assert_eq!(figure(&v, "pl", "pl.pat", "cy"), 0);
     }
 }
+
+/// What an auditor could once do and must not: each was a defect of the test of 4.1.
+#[tokio::test]
+async fn a_group_refuses_what_would_put_other_figures_in_it() {
+    for two in [false, true] {
+        let o = Office::new(if two { "group-r2" } else { "group-r1" }).await;
+        let g = group(&o, two).await;
+        let y = g.year;
+        for a in ["tb_file", "tb_accept", "py_file", "py_typed", "branch_add", "branch_combine", "branch_mode"] {
+            let e = o.act(&o.maker, a, json!({"year": y, "name": "x", "lines": []})).await.unwrap_err();
+            assert!(e.1.contains("entities"), "{a}: {}", e.1);
+        }
+        for a in ["tally_tb", "zoho_tb"] {
+            assert!(o.act(&o.maker, a, json!({"year": y})).await.is_err(), "{a}");
+        }
+        // A line that the program works out is not a segment of the group.
+        let e = o.act(&o.maker, "fact", json!({"year": y, "key": "list.group-seg", "value": "Not allocated, and between segments|1|0|0|0|0|0|0"})).await.unwrap_err();
+        assert!(e.1.contains("own name"), "{}", e.1);
+        // An item that is not there cannot be changed or removed.
+        for kind in ["pair", "gain", "out"] {
+            assert!(o.act(&o.maker, "group_item_drop", json!({"year": y, "kind": kind, "id": 99_999})).await.is_err(), "{kind}");
+        }
+        for (a, b) in
+            [("reclass_drop", json!({"year": y, "id": 99_999})), ("report_drop", json!({"year": y, "kind": "none"})), ("pair_drop", json!({"year": g.sterling, "id": 99_999}))]
+        {
+            assert!(o.act(&o.maker, a, b).await.is_err(), "{a}");
+        }
+        // AS 21 measures goodwill on the equity in the books: Division I takes no fair values. Division II does.
+        let v = o.year(y).await;
+        let id = v["group"]["parts"].as_array().unwrap().iter().find(|p| p["name"].as_str().unwrap().starts_with("Sterling")).unwrap()["id"].clone();
+        let said = o.act(&o.maker, "group_part_save", json!({"year": y, "id": id, "data": {"nci_fair": 250 * LAKH}})).await;
+        assert_eq!(said.is_ok(), two, "{said:?}");
+        // A gain needs a rate that is a rate, and a ledger that the buyer has.
+        let gain = v["group"]["gains"][0].clone();
+        for (field, bad) in [("tax", "abc"), ("ledger", "No such ledger")] {
+            let mut data = gain.clone();
+            data[field] = json!(bad);
+            assert!(o.act(&o.maker, "group_item_save", json!({"year": y, "kind": "gain", "id": gain["id"], "data": data})).await.is_err(), "{field}");
+        }
+        // A reporting pack belongs to a group.
+        assert!(o.act(&o.maker, "group_pack_new", json!({"year": g.sterling, "name": "X FZE", "currency": "AED"})).await.is_err());
+    }
+}

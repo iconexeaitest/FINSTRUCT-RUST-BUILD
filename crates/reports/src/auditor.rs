@@ -72,16 +72,19 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         "in conformity with the accounting principles generally accepted in India, including the Accounting Standards issued by the Institute of Chartered Accountants of India (\"ICAI\") to the extent they apply"
     };
     let gain = f.gain();
-    let mut shows = vec![format!("the {}state of affairs of the {noun} as at {close}", if group.is_some() { "consolidated " } else { "" })];
+    // In a group the opinion speaks of the Group and of what is taken up by the equity method.
+    let whole = group.map_or(noun.to_string(), crate::group::whole);
+    let (its, cons) = if group.is_some() { ("their", "consolidated ") } else { ("its", "") };
+    let mut shows = vec![format!("the {cons}state of affairs of the {whole} as at {close}")];
     if ind_as {
-        let whole = f.figure("oci.tci").and_then(|v| v[0]).unwrap_or(0);
-        shows.push(format!("its {gain} and total comprehensive {}", if whole < 0 { "loss" } else { "income" }));
-        shows.push("its changes in equity".into());
+        let total = f.figure("oci.tci").and_then(|v| v[0]).unwrap_or(0);
+        shows.push(format!("{its} {cons}{gain} and {cons}total comprehensive {}", if total < 0 { "loss" } else { "income" }));
+        shows.push(format!("{its} {cons}changes in equity"));
     } else {
-        shows.push(format!("its {gain}"));
+        shows.push(format!("{its} {cons}{gain}"));
     }
     if f.has_cash_flow() {
-        shows.push("its cash flows".into());
+        shows.push(format!("{its} {cons}cash flows"));
     }
     let shows = format!("{} for the year ended on that date", and(&shows));
     let told = "to the best of our information and according to the explanations given to us";
@@ -113,7 +116,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     }
     let rules = if company { " under the provisions of the Act and the Rules made under it" } else { "" };
     let icai = if company { "the Institute of Chartered Accountants of India (\"ICAI\")" } else { "the ICAI" };
-    let independent = format!("We are independent of the {noun} in accordance with the Code of Ethics issued by {icai} together with the ethical requirements that are relevant to our audit of the {fs}{rules}, and we have fulfilled our other ethical responsibilities in accordance with these requirements and the Code of Ethics.");
+    let independent = format!("We are independent of the {whole} in accordance with the Code of Ethics issued by {icai} together with the ethical requirements that are relevant to our audit of the {fs}{rules}, and we have fulfilled our other ethical responsibilities in accordance with these requirements and the Code of Ethics.");
     if o.kind == "disclaimer" {
         doc.para(independent);
     } else {
@@ -245,26 +248,34 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         },
         match o.kind {
             "disclaimer" => "Due to the possible effects of the matter described in the Basis for Disclaimer of Opinion section above, we are unable to state whether proper books of account as required by law have been kept by the Company.".into(),
+            _ if group.is_some() => format!("In our opinion, {except}proper books of account as required by law relating to preparation of the aforesaid consolidated financial statements have been kept so far as it appears from our examination of those books{}.", if relies { " and the reports of the other auditors" } else { "" }),
             _ => format!("In our opinion, {except}proper books of account as required by law have been kept by the Company so far as it appears from our examination of those books."),
         },
-        format!("{} dealt with by this Report are in agreement with the books of account.", capital(&parts.replace(&format!(" as at {close}"), ""))),
+        format!("{} dealt with by this Report are in agreement with the {}.", capital(&parts.replace(&format!(" as at {close}"), "")), if group.is_some() { "relevant books of account maintained for the purpose of preparation of the consolidated financial statements" } else { "books of account" }),
         match o.kind {
             "adverse" => format!("In our opinion, because of the significance of the matter described in the Basis for Adverse Opinion section above, the aforesaid {fs} do not comply with the {std} specified under section 133 of the Act."),
             "disclaimer" => format!("Due to the possible effects of the matter described in the Basis for Disclaimer of Opinion section above, we are unable to state whether the aforesaid {fs} comply with the {std} specified under section 133 of the Act."),
             _ => format!("In our opinion, {except}the aforesaid {fs} comply with the {std} specified under section 133 of the Act."),
         },
     ];
-    l.extend(f.may_text("s143_3_e_observations"));
-    let taken = format!("On the basis of the written representations received from the directors as on {close} taken on record by the Board of Directors, ");
+    let said = |k: &str| f.may_text(k).filter(|t| !["none", "nil"].contains(&t.trim().trim_end_matches('.').to_lowercase().as_str()));
+    l.extend(said("s143_3_e_observations"));
+    let taken = format!(
+        "On the basis of the written representations received from the directors as on {close} taken on record by the Board of Directors{}, ",
+        group.map_or(String::new(), crate::group::directors)
+    );
     l.push(match f.need("directors_not_disqualified") {
         Ok(Value::Bool(false)) => format!(
             "{taken}the following directors are disqualified as on {close} from being appointed as a director in terms of section 164(2) of the Act: {}",
             f.text("directors_disqualified_details")
         ),
-        Ok(_) => format!("{taken}none of the directors is disqualified as on {close} from being appointed as a director in terms of section 164(2) of the Act."),
+        Ok(_) => format!(
+            "{taken}none of the directors {}is disqualified as on {close} from being appointed as a director in terms of section 164(2) of the Act.",
+            group.map_or(String::new(), crate::group::whose_directors)
+        ),
         Err(gap) => gap,
     });
-    l.extend(f.may_text("s143_3_g_remark"));
+    l.extend(said("s143_3_g_remark"));
     let letter = (b'a' + l.len() as u8) as char;
     l.push(match ifc {
         Some(true) => {
@@ -280,6 +291,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         None => format!("{}whether reporting on internal financial controls applies]", crate::GAP),
     });
     // Section 197 limits what a public company pays. A private company is asked only when it is tied to a public one.
+    let told = told.replace("section below", "section above");
     let private = !f.public() && f.yes("holding_or_subsidiary_of_public") != Some(true) && f.g.answers.contains_key("is_public");
     let pay = match if private { ("not_applicable", String::new()) } else { f.status("managerial_remuneration") } {
         ("none", _) => "The Company has not paid any remuneration to its directors during the year.".into(),
@@ -315,8 +327,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         }
         signature(f, doc);
     }
-    if group.is_some() {
-        crate::group::rename(doc);
+    if let Some(g) = group {
+        crate::group::rename(doc, g);
     }
 }
 
@@ -392,8 +404,8 @@ fn responsibilities(f: &Facts, doc: &mut Doc, o: &Opinion, title: &str, fs: &str
     ] {
         doc.item("•", t, 0);
     }
-    if f.g.books.group.is_some() {
-        doc.item("•", "Obtain sufficient appropriate audit evidence regarding the financial information of the entities within the Group and its associates and joint ventures to express an opinion on the consolidated financial statements. We direct, supervise and perform the audit of those entities of which we are the auditors. For the others, their auditors remain responsible for the direction, supervision and performance of their audits. We remain solely responsible for our audit opinion.", 0);
+    if let Some(g) = &f.g.books.group {
+        doc.item("•", format!("Obtain sufficient appropriate audit evidence regarding the financial information of the entities within the {} to express an opinion on the consolidated financial statements. We direct, supervise and perform the audit of those entities of which we are the auditors. For the others, their auditors remain responsible for the direction, supervision and performance of their audits. We remain solely responsible for our audit opinion.", crate::group::whole(g)), 0);
     }
     doc.para("We communicate with those charged with governance regarding, among other matters, the planned scope and timing of the audit and significant audit findings, including any significant deficiencies in internal control that we identify during our audit.");
     if company {

@@ -114,8 +114,9 @@ pub fn doc(y: &Year, s: &Stand, mut d: Doc) -> Res<Doc> {
             ]),
         );
     }
-    d.para(format!("Subsidiaries that have not commenced operations: {BLANK}"));
-    d.para(format!("Subsidiaries liquidated or sold during the year: {BLANK}"));
+    let said = |k: &str| or_blank(s.answers[k].as_str().unwrap_or(""));
+    d.para(format!("Subsidiaries that have not commenced operations: {}", said("subs_idle")));
+    d.para(format!("Subsidiaries liquidated or sold during the year: {}", said("subs_sold")));
 
     d.sub("Part B: Associates and joint ventures");
     if others.is_empty() {
@@ -156,8 +157,8 @@ pub fn doc(y: &Year, s: &Stand, mut d: Doc) -> Res<Doc> {
             ]),
         );
     }
-    d.para(format!("Associates or joint ventures that have not commenced operations: {BLANK}"));
-    d.para(format!("Associates or joint ventures liquidated or sold during the year: {BLANK}"));
+    d.para(format!("Associates or joint ventures that have not commenced operations: {}", said("others_idle")));
+    d.para(format!("Associates or joint ventures liquidated or sold during the year: {}", said("others_sold")));
     if !s.left_out.is_empty() {
         d.sub("Entities that are not consolidated");
         d.blocks.push(Block::Table {

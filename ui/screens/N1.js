@@ -120,7 +120,8 @@ function fillTable(t) {
   const box = (attr, v, label) => `<input ${attr} inputmode="decimal" value="${esc(v)}" aria-label="${esc(label)}">`;
   const hint = '<p>Amounts in full rupees, shares in numbers. A block copied from Excel can be pasted into any cell. An empty cell stays open.</p>';
   if (t.list) {
-    const was = t.rows.filter(r => r.kind === 'line');
+    // A row that the program works out below the given ones is never taken for a given one.
+    const was = t.rows.slice(0, t.list.rows);
     const line = r => `<tr><td><input data-n value="${esc(r?.label || '')}" maxlength="200" aria-label="Name"></td>${(own => t.list.cols.map(([c, is], i) => `<td>${box(is === 'text' ? 'data-c data-t' : 'data-c', own[i] ? (is === 'text' ? own[i].text : money(own[i])) : '', c)}</td>`).join(''))(r ? r.cells.filter(c => c.is === 'figure' || c.is === 'text') : [])}</tr>`;
     const f = dialog(t.title, `${hint}<table class="legs fillt"><tr class="hd"><td>Name</td>${t.list.cols.map(([c, is]) => `<td${is === 'text' ? '' : ' class="num"'}>${esc(c)}</td>`).join('')}</tr><tbody>${[...was, null, null, null].map(line).join('')}</tbody></table><button type="button" class="btn" data-more>Add a row</button>`, 'Save', f => {
       const rows = $$('.fillt tbody:last-of-type tr', f).map(r => [$('[data-n]', r).value.trim().replaceAll('|', '/'), ...$$('[data-c]', r).map(x => x.value.trim().replaceAll('|', '/') || ('t' in x.dataset ? '' : '0'))]).filter(r => r[0] || r.slice(1).some(v => v !== '0' && v !== ''));

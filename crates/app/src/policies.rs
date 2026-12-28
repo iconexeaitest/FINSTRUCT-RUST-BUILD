@@ -36,6 +36,12 @@ struct Policy {
     other: String,
     source_ind: String,
     source_other: String,
+    /// "only" for consolidated statements, "never" for one that they do without. Empty for both.
+    #[serde(default)]
+    group: String,
+    /// What consolidated statements say in its place.
+    #[serde(default)]
+    ind_group: String,
 }
 
 impl Policy {
@@ -48,11 +54,25 @@ impl Policy {
     }
     /// The wording for this client. One that is not for profit has no statement of profit and loss.
     fn offered(&self, books: &Books) -> String {
-        let text = if books.format == Format::Div2 { &self.ind } else { &self.other };
+        let text = match (books.format == Format::Div2, books.group.is_some() && !self.ind_group.is_empty()) {
+            (true, true) => &self.ind_group,
+            (true, false) => &self.ind,
+            _ => &self.other,
+        };
         if books.surplus() {
             text.replace("to profit and loss", "to the income and expenditure account").replace("share is the profit for", "share is the surplus for")
         } else {
             text.clone()
+        }
+    }
+    /// A policy of a group is offered only for the kind of entity it speaks about.
+    fn speaks_of(&self, g: &finstruct_engine::group::Printed) -> bool {
+        use finstruct_engine::group::Relation;
+        match self.id.as_str() {
+            "group-equity" => g.parts.iter().any(|p| p.by_equity()),
+            "group-goodwill" => g.parts.iter().any(|p| p.relation == Relation::Subsidiary),
+            "group-abroad" => g.parts.iter().any(|p| p.relation != Relation::Parent && !p.indian()),
+            _ => true,
         }
     }
     /// The books hold something it speaks about.
@@ -63,6 +83,11 @@ impl Policy {
         let when = if books.format == Format::Div2 && !self.when_ind.is_empty() { &self.when_ind } else { &self.when };
         (when.is_empty() && self.names.is_empty() || held(when, heads) || held(&self.names, ledgers))
             && (self.id != "eps" || books.format.is_company())
+            && match self.group.as_str() {
+                "only" => books.group.as_ref().is_some_and(|g| self.speaks_of(g)),
+                "never" => books.group.is_none(),
+                _ => true,
+            }
             && (self.only.is_empty() || (self.only == "surplus") == books.surplus())
             && match self.needs.as_str() {
                 "debt" => books.has_debt(),

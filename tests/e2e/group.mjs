@@ -5,6 +5,7 @@ import { open, wait } from './chrome.mjs';
 import { mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { answer, answers, answerReports, facts as said, methods, tables } from './group-case.mjs';
 
 const [address, folder, only] = process.argv.slice(2), data = join(dirname(fileURLToPath(import.meta.url)), '../files/v41');
 const MAKER = ['Asha Rao', 'prepare-2026'], CHECKER = ['Vikram Shah', 'review-2026x'];
@@ -14,6 +15,7 @@ async function one(d) {
   const two = d === 2, out = join(resolve(folder), `division-${d}`), files = join(out, 'files');
   mkdirSync(files, { recursive: true });
   const p = await open(address, { downloads: files }), { js, click, type, until } = p, results = [];
+  const tail = two ? ' Two' : '', names = { parent: `Udaan Industries${tail} Limited`, sub: `Sterling Components${tail} Private Limited`, abroad: `Falcon Trading${tail} FZE`, goods: 'Industrial goods' };
   let n = 0;
   const check = (stage, expected, found) => { const ok = JSON.stringify(expected) === JSON.stringify(found); results.push({ stage, expected, found, ok }); if (!ok) console.log(`  ${stage}: expected ${JSON.stringify(expected)}, found ${JSON.stringify(found)}`); };
   const quiet = () => js("document.querySelectorAll('.toast').forEach(x=>x.remove())");
@@ -39,14 +41,7 @@ async function one(d) {
   };
   // The posted entries bring up new questions, so this runs before and after.
   const answerFacts = async () => {
-    await js(`(async()=>{
-      const y=S.y.id,put=(key,value)=>api('do/fact',{year:y,key,value}).catch(e=>console.log(key+': '+e.message));
-      const given={'eps.shares.cy':'1,00,00,000','eps.shares.py':'1,00,00,000','py:soce.IA_EL001.open':'10,00,00,000','py:soce.IA_EL006.open':'8,00,00,000'};
-      for(let i=0;i<3;i++){for(const a of S.y.asks.filter(a=>a.value===null||a.problem))await put(a.key,given[a.key]??({text:'None',count:'1'}[a.kind]||'0'));await refresh()}
-      const l=S.y.pack.cfs.lines,g=(l.find(x=>x.key==='cf.open').cy-l.find(x=>x.key==='cf.close').py)/100;if(g)await put('py:cf.wc.receivables',String(g));
-      for(let i=0;i<2;i++){await refresh();for(const t of S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)))await put('skip:'+t.id,'Not needed for this invented group')}
-      await refresh();for(const a of S.y.asks.filter(a=>a.value===null&&!a.optional))await put(a.key,'Grouped in another way last year');await refresh();
-    })()`); await until('!busy');
+    const open = await js(answer(said(two, names), tables(two, names))); await until('!busy'); writeFileSync(join(out, 'asked.json'), JSON.stringify(await js('window.__open'), null, 1)); return open;
   };
   const figure = (sheet, key) => js(`S.y.pack.${sheet}.lines.find(l=>l.key==='${key}').cy/1e7`);
 
@@ -54,23 +49,24 @@ async function one(d) {
     await until("document.querySelector('.gate-in')");
     if (await js("!!document.querySelector('[name=r]')")) { for (const [k, v] of [['p', MAKER[0]], ['pp', MAKER[1]], ['r', CHECKER[0]], ['rp', CHECKER[1]]]) await type(`[name=${k}]`, v); await click('.btn.pri'); await wait(300); }
     await signIn(MAKER);
-    const tail = two ? ' Two' : '', parent = await company(`Udaan Industries${tail} Limited`, 'udaan'), sterling = await company(`Sterling Components${tail} Private Limited`, 'sterling');
+    const parent = await company(names.parent, 'udaan'), sterling = await company(names.sub, 'sterling');
 
     // The group: started from the parent, its entities offered by the program.
     await js(`openYear(${parent},'C4')`); await until("S.screen==='C4' && !busy"); await both('start');
     await click('.cmd .btn.pri', 'Start a group'); await until('S.y.group.is && !busy'); const group = await js('S.y.id');
     await click('.cmd .btn', 'Add an entity'); await shot('add'); await ok(); await until('S.y.group.parts.length===2');
-    await click('.cmd .btn', 'Add an entity'); await click('.dlg .seg label', 'A company abroad'); await type('.dlg [name=name]', `Falcon Trading${tail} Inc`); await type('.dlg [name=currency]', 'USD'); await shot('abroad'); await ok(); await until("S.screen==='C2' && !busy");
+    await click('.cmd .btn', 'Add an entity'); await click('.dlg .seg label', 'A company abroad'); await type('.dlg [name=name]', names.abroad); await type('.dlg [name=currency]', 'USD'); await shot('abroad'); await ok(); await until("S.screen==='C2' && !busy");
     const falcon = await js('S.y.id'); await read('falcon');
     await js(`openYear(${group},'C4')`); await until("S.screen==='C4' && !busy"); await click('.cmd .btn', 'Add an entity'); await ok(); await until('S.y.group.parts.length===3');
     await click('.cmd .btn', 'Add an entity'); await click('.dlg .seg label', 'Associate'); await type('.dlg [name=name]', 'Arcadia Fabrics Limited'); await ok(); await until('S.y.group.parts.length===4');
     await both('missing');
 
     const same = { acquired: '31-03-2025', control: 'Voting rights', policy: 'none: the same policies' };
-    await facts('Sterling', { ...same, share: '80', cin: 'U00000KA2000PTC000001', caro: 'none' }, { audited: 'ours' }); await shot('facts-subsidiary'); await ok();
-    await facts('Falcon', { ...same, share: '100', country: 'Singapore', auditor: 'Example Auditors LLP' }, { audited: 'other' }); await ok();
-    await facts('Arcadia', { ...same, share: '30', net: '8,00,00,000', profit: '1,00,00,000', profit_last: '0', caro: 'none' }, { audited: 'other' }); await shot('facts-associate'); await ok();
+    await facts('Sterling', { ...same, activity: 'Making of components', shares_held: '48,00,000', proposed: '0', share: '80', cin: 'U00000KA2000PTC000001', caro: 'none' }, { audited: 'ours' }); await shot('facts-subsidiary'); await ok();
+    await facts('Falcon', { ...same, activity: 'Trade in industrial goods', shares_held: '4,000', proposed: '0', audit_date: '10-08-2026', share: '100', country: 'United Arab Emirates', auditor: 'Gulf and Partners, Auditors' }, { audited: 'other' }); await ok();
+    await facts('Arcadia', { ...same, control: '30% of the votes and one of five seats on its board', activity: 'Making of fabrics', shares_held: '15,00,000', auditor: 'Deshpande and Co', audit_date: '05-08-2026', cin: 'U00000GJ2004PLC000003', share: '30', net: '8,00,00,000', profit: '1,00,00,000', profit_last: '0', caro: 'none' }, { audited: 'other' }); await shot('facts-associate'); await ok();
     await facts('Udaan', { cin: 'U00000KA1990PLC000002', caro: 'none' }); await ok();
+    await js("SCREENS.C4.on.aoc()"); for (const k of ['subs_idle', 'subs_sold', 'others_idle', 'others_sold']) await type(`.dlg [name=${k}]`, 'None'); await ok();
     if (!two) { await click('.seg [name=smc] + span, .seg label', 'No'); await until("S.y.group.answers.smc==='no'"); }
     await tab('Rates'); await click('[data-act=rate]'); for (const [k, v] of [['close', '84'], ['average', '82'], ['close_last', '80'], ['date', '80'], ['source', 'Reference rate of the central bank, 31-03-2026']]) await type(`.dlg [name=${k}]`, v); await shot('rates-dialog'); await ok(); await both('rates');
 
@@ -83,28 +79,33 @@ async function one(d) {
     await both('drafts'); await click('[data-act=step]'); await shot('step'); await js('shut()'); await tab('Worksheet'); await both('worksheet');
 
     // Facts and tables of the notes, as a person would answer them for an invented group.
-    await answerFacts();
-    check('Facts still open', [], await js("[...S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key+' '+(a.problem||'')),...S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id)]"));
+    check('Every question has an answer', [], await answerFacts());
     for (const s of ['F1', 'F2', 'F3', 'N1']) { await to(s); await shot(s); }
-    await js("(async()=>{for(const x of S.y.policies.filter(x=>x.status==='new'&&x.live))await api('do/policy_save',{year:S.y.id,subject:x.subject,title:x.title,text:x.text.replace(/\\[[^\\]]*\\]/g,'the straight-line method')}).catch(e=>console.log(e.message));await refresh()})()"); await until('!busy');
+    await js(`(async()=>{const M=${JSON.stringify(methods(two))};for(const x of S.y.policies.filter(x=>x.status==='new'&&x.live))await api('do/policy_save',{year:S.y.id,subject:x.subject,title:x.title,text:x.text.replace(/\\[[^\\]]*\\]/g,m=>(M[x.subject]||[]).shift()||m)}).catch(e=>console.log(x.subject+': '+e.message));await refresh()})()`); await until('!busy');
+    check('No method left open in a policy', [], await js("S.y.policies.filter(x=>x.live&&(x.status==='new'||/\\[/.test(x.text))).map(x=>x.subject)"));
 
     await change(CHECKER, group, 'C4'); await tab('Adjustments'); await shot('reviewer'); await click('.cmd .btn.pri', 'Post all'); await until("S.y.entries.every(e=>e.status!=='draft') && !busy");
-    await tab('Entities'); while (await js("!!document.querySelector('[data-act=accept]')")) { await click('[data-act=accept]'); await type('.dlg [name=reason]', 'Its own year is signed next week'); await ok(); await wait(100); await until('!busy'); }
+    await tab('Entities'); while (await js("!!document.querySelector('[data-act=accept]')")) { await click('[data-act=accept]'); await type('.dlg [name=reason]', 'Its audited accounts are signed and agree with this trial balance; its own year here is locked together with that of the parent'); await ok(); await wait(100); await until('!busy'); }
     await both('accepted');
     await js("(async()=>{for(const x of S.y.policies.filter(x=>x.status==='draft'))await api('do/policy_accept',{year:S.y.id,subject:x.subject,accept:true}).catch(e=>console.log(e.message));await refresh()})()"); await until('!busy');
     for (const [s, k, v] of [['bs', 'bs.assets', two ? 2619 : 2614], ['pl', 'pl.pbt', 772], ['pl', 'pl.pat', two ? 597 : 592], ['cfs', 'cf.a', 271], ['cfs', 'cf.fx', 13], ['cfs', 'cf.close', 994]]) check(`${k} as in the key, ₹ lakh`, v, await figure(s, k));
     check('Every proof holds', [], await js('S.y.group.proofs.filter(p=>!p.ok).map(p=>p.label)'));
 
     // What the auditor answers, then the opinion, the lock and the report.
-    await change(MAKER, group, 'N1'); await answerFacts();
+    check('The policies of a group are among its policies', true, await js("['group-basis','group-goodwill','group-equity','group-abroad'].every(k=>S.y.policies.some(x=>x.subject===k&&x.live&&x.status!=='new'))"));
+    await change(MAKER, group, 'C2'); check('A group reads no file of its own', false, await js("[...document.querySelectorAll('.cmd .btn')].some(b=>/file|Tally|Zoho/i.test(b.textContent))"));
+    await to('N1'); check('Every question after posting has an answer', [], await answerFacts());
+    check('Facts still open', [], await js("[...S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key+' '+(a.problem||'')),...S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id)]"));
+    check('No table left out', [], await js("S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>t.left_out).map(t=>t.id)"));
+    // The segments opened on N1 and saved untouched stay as they are.
+    const lines = "JSON.stringify(S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>t.id.startsWith('group-seg')).map(t=>t.rows.map(r=>[r.label,r.cells.map(c=>c.text??c.line.cy)])))", seen = await js(lines);
+    await js("SCREENS.N1.on.fill('group-seg')"); await wait(150); await shot('segments'); await ok();
+    check('Segments saved untouched are the same', seen, await js(lines));
+    check('No word None stands for an answer', [], await js("S.y.asks.filter(a=>String(a.value).trim()==='None').map(a=>a.key)"));
     await to('R2'); await until('S.rep?.of===S.y && !busy');
-    await js(`(async()=>{
-      const y=S.y.id,given={is_public:true,holding_or_subsidiary:true,directors_not_disqualified:true,ifc_opinion:'unmodified',other_information:{status:'nothing_to_report',words:''},board_approval_date:'2026-08-20'};
-      // One answer can bring up another question.
-      for(let i=0;i<4;i++)for(const q of (await api('reports/'+y)).questions.filter(q=>!q.answer)){
-        const first=q.choices?.[0]?.[0],value=given[q.key]??({yes:false,choice:first,amount:'5,00,00,000',date:'2026-08-21',count:5,status:{status:first,words:''}}[q.kind]??'None');
-        await api('do/answers',{year:y,answers:{[q.key]:value},source:'Invented for the walk'}).catch(e=>console.log(q.key+' '+q.kind+': '+e.message))}
-      await refresh()})()`); await until('!busy');
+    const unsaid = await js(answerReports(answers(two, names))); await until('!busy');
+    check('No question to the auditor without an answer', [], unsaid);
+    writeFileSync(join(out, 'unsaid.json'), JSON.stringify(unsaid, null, 1));
     await to('R2'); await until('S.rep?.of===S.y && !busy'); await both('report');
     writeFileSync(join(out, 'open.json'), JSON.stringify(await js("({gates:S.y.gates.filter(g=>!g.ok&&!g.warn).map(g=>g.label+': '+g.result),open:S.rep.reports.find(r=>r.kind==='auditor').open,board:S.rep.reports.find(r=>r.kind==='board').not_needed})"), null, 1));
     await to('G2'); await shot('checks'); await click('.cmd .btn', 'Send to the reviewer'); await until('S.y.submitted && !busy');
@@ -116,9 +117,14 @@ async function one(d) {
     await to('O1'); await both('files'); const saved = () => readdirSync(files).filter(f => !f.endsWith('.crdownload') && !f.startsWith('.')).length;
     for (const f of ['statements/xlsx', 'statements/docx', 'statements/pdf', 'group/xlsx', 'aoc1/xlsx', 'aoc1/docx', 'aoc1/pdf', 'auditor/docx', 'auditor/pdf']) {
       if (f === 'auditor/docx') { await p.send('Page.reload'); await wait(500); await until('S.state?.user'); await js(`openYear(${group},'O1')`); await until("S.screen==='O1' && !busy"); }
-      const before = saved(); await quiet(); await click(`[data-act=file][data-arg="${f}"]`); for (let i = 0; i < 250 && saved() === before; i++) await wait(60);
+      const before = saved(); await quiet(); await click(`[data-act=file][data-arg="${f}"]`); for (let i = 0; i < 700 && saved() === before; i++) await wait(60);
       check(`Saved: ${f}`, 1, saved() - before || await js("[...document.querySelectorAll('.toast')].map(t=>t.textContent).join(' ')"));
     }
+    // The Board reports on the group in the year of the parent. What it is still asked there is written to board.json.
+    await change(MAKER, parent, 'R3'); await until('S.rep?.of===S.y && !busy');
+    const left = await js(answerReports(answers(two, names))); await until('!busy');
+    writeFileSync(join(out, 'board.json'), JSON.stringify([left, await js("S.rep.reports.find(r=>r.kind==='board')")], null, 1));
+    await to('R3'); await both('board');
     check('A reporting pack cannot be signed', true, await js(`api('year/${falcon}').then(y=>y.gates.some(g=>!g.ok&&/eporting pack/.test(g.label)))`));
     check('An entity keeps its own year', true, await js(`api('year/${sterling}').then(y=>!y.group.is&&!y.locked)`));
     check('Errors in the browser', [], p.problems.filter(x => !/status of (400|401|403)/.test(x)));

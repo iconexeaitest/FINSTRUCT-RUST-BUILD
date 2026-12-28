@@ -140,7 +140,8 @@ fn sound(o: &Outcome, b: &Books, p: &Pack) {
     }
     for n in &p.notes {
         for t in n.tables.iter().filter(|t| t.id.starts_with("group") && !t.id.starts_with("group-seg")) {
-            assert!(!t.open(), "{} {:?}", t.title, t.problem);
+            // What only a person knows stays open; what the books give must tie.
+            assert!(t.problem.is_none(), "{} {:?}", t.title, t.problem);
         }
     }
 }
@@ -202,9 +203,9 @@ fn the_answer_key_holds_in_both_divisions() {
         }
         let net: Vec<i64> = o.shown.iter().map(|s| s.net[0] / LAKH).collect();
         let profit: Vec<i64> = o.shown.iter().map(|s| s.profit[0] / LAKH).collect();
-        assert_eq!((net, profit), (vec![2100, 960, 504, 30], vec![300, 160, 82, 30]));
+        assert_eq!((net, profit), (vec![2100, 960, 504, 330], vec![300, 160, 82, 30]));
         let cell = |k: &str| p.cy(&format!("t.group-net.{k}")) / LAKH;
-        assert_eq!((cell("nci.net"), cell("off.net"), cell("nci.profit"), cell("off.profit")), (240, d(-1220, -1215), 40, d(-20, -15)));
+        assert_eq!((cell("nci.net"), cell("off.net"), cell("nci.profit"), cell("off.profit")), (240, d(-1520, -1515), 40, d(-20, -15)));
     }
 }
 
@@ -443,4 +444,18 @@ fn segments_lead_to_the_figures_of_the_group() {
     let mut b = books(Format::Div1, &o, 2026);
     b.group.as_mut().unwrap().segments = false;
     assert!(build(&b).notes.iter().flat_map(|n| &n.tables).all(|t| !t.id.starts_with("group-seg")));
+}
+
+/// AS 21, paragraph 13: goodwill rests on the equity in the books on the day of the investment.
+#[test]
+fn division_one_measures_goodwill_on_the_equity_in_the_books() {
+    for (f, adds) in [(Format::Div1, 0), (Format::Div2, 80)] {
+        let mut s = sub(f);
+        s.fair = vec![("Land".into(), if f == Format::Div2 { "IA_AS001" } else { "CO_AS001" }.into(), 100 * LAKH)];
+        let (o, b, _) = pair_up(f, s);
+        assert!(o.refused.is_empty(), "{:?}", o.refused);
+        let head = if f == Format::Div2 { "IA_AS014" } else { "CO_GA001" };
+        let plain = pair_up(f, sub(f));
+        assert_eq!(on(&plain.1, &[head])[0] - on(&b, &[head])[0], f64::from(adds), "{f:?}");
+    }
 }

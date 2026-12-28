@@ -5,6 +5,7 @@ SCREENS.C3 = {
   title: 'Branches', sub: 'For one legal entity with offices in several places. Accounts between branches are paired and taken out',
   draw() {
     const y = S.y, b = y.branches, off = noEdit();
+    if (y.group?.is) return { cmd: btn('Open the group', 'group', { main: true }), body: empty('A group has entities, not branches', 'Its figures come from the entities on C4. If one of them has branches, add them in the year of that entity.') };
     if (S.file?.open && S.file.use === 'branch') return matchView();
     const name = id => b.list.find(x => x.id === id)?.name || '';
     if (!b.list.length && !b.mode) return { cmd: btn('Add a branch', 'add', { main: true, off }), body: empty('This client has no branches', 'If each branch keeps its own books, add the trial balance of each here. The head office is a branch too. Subsidiaries are separate companies and do not belong here.') };
@@ -30,6 +31,7 @@ SCREENS.C3 = {
   },
   on: {
     ...MATCH,
+    group: () => go('C4'),
     add: () => branchFile({}),
     again: id => branchFile(S.y.branches.list.find(x => x.id === +id)),
     drop: id => dialog('Remove the branch', '<p>Its trial balance and its pairs go. The year keeps its ledgers until the rest is added together again.</p>', 'Remove', () => act('branch_drop', { id: +id }, 'Removed')),

@@ -308,7 +308,7 @@ impl Books {
                 let mut parts = said.splitn(2, ',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
                 right.extend([blank(), blank()]);
                 right.push(parts.next().unwrap_or_else(|| office.into()));
-                right.push(parts.next().map_or_else(|| if said.is_empty() { number.into() } else { office.into() }, |t| labelled(&t, number)));
+                right.push(parts.next().map_or_else(|| if said.is_empty() { number.into() } else { office.into() }, |t| labelled(&t, office, number)));
             }
         }
         let rows = left.len().max(right.len());
@@ -384,8 +384,8 @@ const SIGNS: [(&str, &str, &str); 4] =
     [("sign.first", "", ""), ("sign.second", "", ""), ("sign.cfo", "Chief Financial Officer", ""), ("sign.cs", "Company Secretary", "Membership number:")];
 
 /// "Director, 01234567" is printed as "Director, DIN: 01234567".
-fn labelled(said: &str, label: &str) -> String {
-    let (office, number) = said.rsplit_once(',').map_or(("", said), |(a, b)| (a, b.trim()));
+fn labelled(said: &str, usual: &str, label: &str) -> String {
+    let (office, number) = said.rsplit_once(',').map_or((usual, said), |(a, b)| (a, b.trim()));
     let bare = !label.is_empty() && number.chars().any(|c| c.is_ascii_digit()) && !number.contains([' ', ':']);
     if bare {
         [office, &format!("{label} {number}")].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(", ")

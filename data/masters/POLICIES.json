@@ -6,7 +6,49 @@
   "ind": "These statements are prepared under the Indian Accounting Standards (Ind AS) notified under section 133 of the Companies Act, 2013 and follow Division II of Schedule III. They are on the accrual basis and at historical cost, except for items that a standard requires at fair value. The accounts are kept on the footing that the business will continue.",
   "other": "These statements are prepared at historical cost, on the accrual basis and as a going concern, and follow the Accounting Standards that apply to the entity. The policies are the same as last year unless a note says otherwise.",
   "source_ind": "Ind AS 1; Ind AS 8",
-  "source_other": "AS 1"
+  "source_other": "AS 1",
+  "ind_group": "These consolidated statements are prepared under the Indian Accounting Standards (Ind AS) notified under section 133 of the Companies Act, 2013, read with section 129(3), and follow Division II of Schedule III. They are on the accrual basis and at historical cost, except for items that a standard requires at fair value. The accounts are kept on the footing that the business of the group will continue."
+ },
+ {
+  "id": "group-basis",
+  "title": "Consolidation",
+  "ind": "The consolidated statements take in the parent and the entities it controls. The parent controls an entity when it has power over it, is exposed to variable returns from it and can use that power to affect the returns. An entity comes in from the day control is gained and leaves on the day it is lost. Like items of assets, liabilities, equity, income, expenses and cash flows are added line by line. Balances, transactions, dividends and unrealised profits between the entities are taken out in full, and so is the investment of the parent against its part of the equity of each subsidiary. Deferred tax is recognised on the profits taken out. The entities use the same accounting policies for like transactions and close their books on the same date. Non-controlling interests are shown within equity, apart from the equity of the owners of the parent, and take their part of the result even when it leaves them with a deficit.",
+  "other": "The consolidated statements are prepared under AS 21. The statements of the parent and its subsidiaries are added line by line, item by item, from the day a company becomes a subsidiary until the day it ceases to be one. Balances, transactions and unrealised profits between the entities are taken out in full. The entities use the same accounting policies for like transactions as far as possible and close their books on the same date. Minority interest is the part of the net assets and of the result that does not belong to the parent, directly or through subsidiaries, and is shown apart from liabilities and from the shareholders' funds.",
+  "source_ind": "Ind AS 110, paragraphs 7, 19 to 22, B86 to B94",
+  "source_other": "AS 21, paragraphs 13 to 26",
+  "when": [],
+  "group": "only"
+ },
+ {
+  "id": "group-goodwill",
+  "title": "Business combinations and goodwill",
+  "ind": "Business combinations are accounted for by the acquisition method. The assets acquired and the liabilities assumed are measured at fair value on the day control is gained. Goodwill is the excess of the consideration, the amount of non-controlling interests and any interest held before over those net assets. Where the net assets are higher, the difference goes to capital reserve through other comprehensive income, after the measurement is reviewed. Non-controlling interests are measured at [their share of the net assets / fair value]. Costs of the acquisition are an expense. Goodwill is not amortised; it is tested for impairment every year, and an impairment loss on goodwill is not reversed. Goodwill of an entity abroad is translated at the closing rate.",
+  "other": "The excess of the cost of the parent's investment in a subsidiary over its part of the equity of that subsidiary on the day of the investment is goodwill. Where the part of the equity is higher, the difference is capital reserve. Goodwill on consolidation is [tested for impairment at each balance sheet date and not amortised / amortised over years].",
+  "source_ind": "Ind AS 103, paragraphs 18, 19, 32 and 34; Ind AS 36, paragraphs 90 and 124; Ind AS 21, paragraph 47",
+  "source_other": "AS 21, paragraph 13",
+  "when": [],
+  "group": "only"
+ },
+ {
+  "id": "group-equity",
+  "title": "Associates and joint ventures",
+  "title_other": "Associates",
+  "ind": "An associate is an entity over which the group has significant influence. A joint venture is an arrangement in which it shares control and has rights to the net assets. Both are accounted for using the equity method. The investment is recognised at cost, which includes goodwill, and then changes with the group's share of the profit or loss and of other comprehensive income, less dividends received. Unrealised profits are taken out to the extent of the group's interest. When its share of losses reaches the amount of the interest, the group stops recognising further losses unless it has a duty to bear them. The amount carried is tested for impairment when there is a sign of it.",
+  "other": "An investment in an associate is accounted for by the equity method under AS 23. It is recognised at cost, with the goodwill or capital reserve on the day of the purchase included and disclosed, and then changes with the group's share of the results, less dividends received. Unrealised profits are taken out to the extent of the group's interest. Losses are recognised until the amount carried is nil.",
+  "source_ind": "Ind AS 28, paragraphs 3, 10, 28, 32, 38 and 40",
+  "source_other": "AS 23, paragraphs 6 to 18",
+  "when": [],
+  "group": "only"
+ },
+ {
+  "id": "group-abroad",
+  "title": "Operations abroad",
+  "ind": "Each entity measures its items in the currency of the economy in which it mainly operates. The consolidated statements are in Indian rupees, which is also the functional currency of the parent. Assets and liabilities of an entity abroad are translated at the closing rate, and its income and expenses at the average rate of the year, which is close to the rates on the days of the transactions. The differences go to other comprehensive income and stand in a reserve within equity, except the part that belongs to non-controlling interests. When the entity is sold, the reserve goes to profit and loss.",
+  "other": "The operations abroad are non-integral. Their assets and liabilities are translated at the closing rate, and their income and expenses at the average rate of the year, which is close to the rates on the days of the transactions. The differences are kept in the foreign currency translation reserve until the investment is sold.",
+  "source_ind": "Ind AS 21, paragraphs 8, 39 to 41 and 48",
+  "source_other": "AS 11, paragraphs 24 to 27",
+  "when": [],
+  "group": "only"
  },
  {
   "id": "estimates",
@@ -253,7 +295,8 @@
    "subsidiar",
    "associate",
    "joint venture"
-  ]
+  ],
+  "ind_group": "Investments in equity shares, other than those in subsidiaries, associates and joint ventures, are carried at fair value."
  },
  {
   "id": "borrowcost",

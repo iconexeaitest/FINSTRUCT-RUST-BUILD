@@ -392,12 +392,16 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     put(&mut s, ("cf.finance-costs", "Finance costs"), vec![role_codes(&[Role::Finance], 1)], &mut op);
     put(&mut s, ("cf.partners-interest", "Interest credited to partners"), vec![role_codes(&[Role::Credited], 1)], &mut op);
     put(&mut s, ("cf.grant-release", "Capital grants taken to income"), vec![release(-1)], &mut op);
-    put(
-        &mut s,
-        ("cf.investing-income", "Interest, dividends and gains shown under investing"),
-        vec![role_codes(&[Role::Interest, Role::InvestmentGain, Role::AssetSale], 1)],
-        &mut op,
-    );
+    // In a group the share of the results of associates is taken out here as well, and often alone.
+    let gains = [Role::Interest, Role::InvestmentGain, Role::AssetSale];
+    let shares = |m: &crate::master::MasterLine| m.sub_heading.starts_with("Share of profit");
+    let any = |of: bool| master.statement("PL").any(|m| live(&m.code) && gains.contains(&role(m)) && shares(m) == of);
+    let label = match (any(true), any(false)) {
+        (true, false) => "Share of results of associates and joint ventures",
+        (true, true) => "Share of results of associates and joint ventures, and interest, dividends and gains shown under investing",
+        _ => "Interest, dividends and gains shown under investing",
+    };
+    put(&mut s, ("cf.investing-income", label), vec![role_codes(&[Role::Interest, Role::InvestmentGain, Role::AssetSale], 1)], &mut op);
     let remeasured: Vec<&str> = master.statement("OCI").filter(|m| !["TAX", "INVESTING"].contains(&m.cf_class.as_str()) && m.code != "IA_OC003").map(|m| m.code.as_str()).collect();
     put(&mut s, ("cf.oci", "Remeasurements in other comprehensive income"), vec![codes(&remeasured, -1)], &mut op);
     put(&mut s, (NON_CASH, "Other non-cash items"), vec![], &mut op);

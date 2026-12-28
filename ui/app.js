@@ -255,6 +255,8 @@ function draw() {
 <div class="cmd">${v.cmd || ''}${canOverride() && !overriding() ? '<button class="btn" data-over="on">Change as the reviewer</button>' : ''}${detailsBtn(v)}</div>${canOverride() && overriding() ? overBar() : ''}
 <div class="strip"${tabs.length ? '' : ' hidden'}>${tabs.map(t => `<button data-tab="${t.id}" aria-selected="${t.id === v.tab}"${t.hot && t.n ? ' class="flag"' : ''}>${esc(t.t)}${t.n === undefined ? '' : `<b>${t.n}</b>`}</button>`).join('')}</div>
 <div class="work${v.side && S.side ? '' : ' nodrawer'}">${v.body}${v.side ? `<aside class="drawer" aria-label="Details">${shutSide}${v.side}</aside>` : ''}</div></main></div><footer class="status">${foot()}</footer></div>`;
+  // A row that leads somewhere is reached with Tab and opened with Enter.
+  $$('.work tr[data-go],.work tr[data-act]').forEach(e => { e.tabIndex = 0; });
   $$('.grid,.pagebody,.drawer').forEach((e, i) => { if (S.last === S.screen + v.tab) e.scrollTop = keep[i] || 0; });
   S.last = S.screen + v.tab;
   if (S.fit) fitNow();
@@ -465,6 +467,7 @@ function selectRow(r, extend) {
   if (d && v.side) d.innerHTML = shutSide + v.side;
   // The note beside the list follows the row that was chosen.
   if ($('#note') && v.body) { const t = document.createElement('template'); t.innerHTML = v.body; $('#note').innerHTML = t.content.querySelector('#note').innerHTML; }
+  if ($('#place') && v.body) { const t = document.createElement('template'); t.innerHTML = v.body; $('#place').innerHTML = t.content.querySelector('#place').innerHTML; $('#place').scrollTop = 0; }
   if (cmd) cmd.innerHTML = (v.cmd || '') + detailsBtn(v);
 }
 const run = (name, arg, el) => {
@@ -543,6 +546,7 @@ document.addEventListener('keydown', ev => {
   if (c && k === 'Enter') { const b = $('.cmd .btn.pri:not([disabled])'); if (b) { ev.preventDefault(); b.click(); } return; }
   if (ev.target.closest('input,select,textarea') && !ev.target.closest('.findbar')) return;
   if (ev.target.matches('.ri') && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return go(ev.target.dataset.go); }
+  if (ev.target.matches('tr[data-go],tr[data-act]') && (k === 'Enter' || k === ' ')) { ev.preventDefault(); return ev.target.click(); }
   const rows = rowsNow(), at = rows.findIndex(r => r.dataset.row === S.sel[S.screen]);
   if (k === 'ArrowDown' || k === 'ArrowUp') {
     if (!rows.length) return;

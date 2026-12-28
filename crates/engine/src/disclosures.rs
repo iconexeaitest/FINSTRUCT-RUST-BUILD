@@ -127,7 +127,7 @@ pub(crate) fn partners(b: &Books, notes: &[String]) -> Table {
         t.extend(notes.iter().map(|n| line(n, -1)));
         m.tie("The closing balances do not come to the partners' accounts in the balance sheet", t);
     }
-    m.t.list = Some(List { key, cols: cols.map(|c| (c.to_string(), Col::Amount)).into() });
+    m.t.list = Some(List { key, rows: rows.len(), cols: cols.map(|c| (c.to_string(), Col::Amount)).into() });
     m.t
 }
 
@@ -215,7 +215,7 @@ pub(crate) fn list(b: &Books, m: &mut Make, text: &[usize]) -> usize {
         m.row(Plain, name, cells);
     }
     let cols = m.t.cols.iter().enumerate().map(|(i, c)| (c.clone(), if text.contains(&i) { Col::Text } else { Col::Amount })).collect();
-    m.t.list = Some(List { key, cols });
+    m.t.list = Some(List { key, cols, rows: rows.len() });
     rows.len()
 }
 
@@ -593,6 +593,9 @@ fn risk(b: &Books, live: &dyn Fn(&str) -> bool, debts: &[Group], flow: Vec<Strin
         let mut m = Make::new(b, "currency", "Currency risk: balances in foreign currency that are not hedged, in rupees", [vec!["Currency".to_string()], at_end.clone()].concat());
         list(b, &mut m, &[0]);
         out.push(m.t);
+    }
+    if b.group.is_some() {
+        out.insert(0, crate::more::risks(b));
     }
     let mut m = Make::new(b, "capital", "Capital management", at_end);
     m.books(Plain, "debt", "Borrowings and lease liabilities", &heads(&["Borrowings", "Lease liabilities"], None), -1);

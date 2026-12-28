@@ -91,6 +91,8 @@ pub struct List {
     pub key: String,
     /// The columns after the name.
     pub cols: Vec<(String, Col)>,
+    /// How many rows a person gave. They come first; what follows them is worked out.
+    pub rows: usize,
 }
 
 impl Table {
@@ -205,6 +207,14 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
     let two = |as_at: bool| if as_at { at_ends(b) } else { for_years(b) };
     let any = |codes: &[&str]| codes.iter().any(|c| live(c));
     let mut out = Vec::new();
+    if let Some(g) = &b.group {
+        match sheet.title.as_str() {
+            "Goodwill" => out.extend(crate::more::goodwill(b, g)),
+            "Investments accounted for using the equity method" => out.push(crate::more::equity_method(b, g)),
+            "Non-controlling interests" => out.push(crate::more::others(b, g)),
+            _ => {}
+        }
+    }
     match sheet.title.as_str() {
         "Property, plant and equipment" => out.extend(movement(b, live, "ppe", "Property, Plant and Equipment", "IA_AS008", "IA_PL023")),
         "Right-of-use assets" => out.extend(movement(b, live, "rou", "Right-of-use assets", "IA_AS010", "IA_PL024")),
@@ -257,7 +267,8 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
         "Borrowings" => out.push(disclosures::terms(b, &disclosures::Heads::div2().debt)),
         "Other equity" => {
             let mut m = Make::new(b, "reserves", "Movement in each reserve", two(false));
-            for l in soce.lines.iter().filter(|l| !l.key.starts_with("soce.total.") && !l.key.starts_with("soce.IA_EL001.") && !l.key.starts_with("soce.IA_EL052.")) {
+            for l in soce.lines.iter().filter(|l| !l.key.starts_with("soce.total.") && !["soce.IA_EL001.", "soce.IA_EL052.", "soce.IA_GE001."].iter().any(|k| l.key.starts_with(k)))
+            {
                 if l.kind == RowKind::Group {
                     m.head(&l.label);
                     continue;
@@ -269,7 +280,7 @@ pub fn tables(b: &Books, live: &dyn Fn(&str) -> bool, sheet: &Sheet, soce: &Shee
             // The two capital lines carry their own note, and the closing group is the total of the statement.
             let last = m.t.rows.iter().rposition(|r| r.kind != RowKind::Group).map_or(0, |i| i + 1);
             m.t.rows.truncate(last);
-            let own = |r: &Row| !["Equity share capital", "Instruments entirely equity in nature"].contains(&r.label.as_str());
+            let own = |r: &Row| !["Equity share capital", "Instruments entirely equity in nature", "Non-controlling interests"].contains(&r.label.as_str());
             m.t.rows.retain(|r| r.kind != RowKind::Group || own(r));
             out.push(m.t);
         }
@@ -438,17 +449,17 @@ pub(crate) fn deferred(b: &Books, k: i64, codes: &[&str], charge: &[&str], oci: 
                 m.tie("The charge does not come to the deferred tax in profit and loss", t);
             }
         }
-        m.t.list = Some(List { key, cols: cols[..last].iter().map(|c| (c.clone(), Col::Amount)).collect() });
+        m.t.list = Some(List { key, rows: rows.len(), cols: cols[..last].iter().map(|c| (c.clone(), Col::Amount)).collect() });
         out.push(m.t);
     }
     out
 }
 
-fn at_ends(b: &Books) -> Vec<String> {
+pub(crate) fn at_ends(b: &Books) -> Vec<String> {
     [b.year_end, b.year_end - 1].map(|y| format!("As at 31 March {y}")).into()
 }
 
-fn for_years(b: &Books) -> Vec<String> {
+pub(crate) fn for_years(b: &Books) -> Vec<String> {
     [b.year_end, b.year_end - 1].map(|y| format!("Year ended 31 March {y}")).into()
 }
 
@@ -551,10 +562,19 @@ pub(crate) fn movement(b: &Books, live: &dyn Fn(&str) -> bool, id: &str, heading
     for (n, end) in [(1, y - 1), (2, y)] {
         let (add, less, gross, before) = (format!("add{n}"), format!("less{n}"), format!("gross{n}"), format!("gross{}", n - 1));
         put(&mut m, &add, RowKind::Line, "Additions", &|m, c| m.need(&add, c), None);
+        // In a group the assets of a business that was bought stand apart from what was bought one by one (Ind AS 16,
+        // paragraph 73(e)(iii); Schedule III).
+        let with = format!("with{n}");
+        if b.group.is_some() {
+            put(&mut m, &with, RowKind::Line, "Acquired with a business", &|m, c| m.may(&with, c), None);
+        }
         put(&mut m, &less, RowKind::Line, "Disposals and transfers", &|m, c| m.need(&less, c), None);
         put(&mut m, &gross, RowKind::Subtotal, &format!("As at 31 March {end}"), &|m, c| m.known(&gross, c, balance(&[c], 2 - n, 1)), None);
         for c in &classes {
-            let t = vec![m.at(&before, &c.code, 1), m.at(&add, &c.code, 1), m.at(&less, &c.code, -1), m.at(&gross, &c.code, -1)];
+            let mut t = vec![m.at(&before, &c.code, 1), m.at(&add, &c.code, 1), m.at(&less, &c.code, -1), m.at(&gross, &c.code, -1)];
+            if b.group.is_some() {
+                t.push(m.at(&with, &c.code, 1));
+            }
             let hint = "If the books keep the asset at its written down value, draft an entry on M2 that shows cost and accumulated depreciation apart";
             m.tie(&format!("{}: the movement does not come to the balance at 31 March {end}. {hint}", c.sub_heading), t);
         }
@@ -711,7 +731,7 @@ pub(crate) fn shares(b: &Books, year: [i32; 2], capital: &str) -> Vec<Table> {
             }
             m.row(RowKind::Line, name, cells);
         }
-        m.t.list = Some(List { key, cols: year.iter().map(|y| (format!("Shares, {y}"), Col::Count)).collect() });
+        m.t.list = Some(List { rows: m.t.rows.iter().filter(|r| r.kind == RowKind::Line).count(), key, cols: year.iter().map(|y| (format!("Shares, {y}"), Col::Count)).collect() });
         m.t
     };
     vec![m.t, held("holders", "Shareholders holding more than 5%", false), held("promoters", "Shares held by promoters", true)]
