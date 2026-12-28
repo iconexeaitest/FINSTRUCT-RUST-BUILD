@@ -86,6 +86,7 @@ try {
   await go2('G2'); await click('.cmd .btn', 'Enter the UDIN'); await type('.dlg [name=udin]', '26000001SAMPLE0000'); await click('.dlg .btn.pri'); await until("document.querySelector('.dlg')?.textContent.includes('membership number 000001')");
   await type('.dlg [name=udin]', '26000000SAMPLE0000'); await click('.dlg .btn.pri'); await said('UDIN saved'); await shot('udin', 'The reviewer enters the UDIN after signing. It must hold the membership number of the CA who signs.');
   await goTo('R2'); await fresh(); await is("S.rep.reports[0].doc.blocks.filter(b=>JSON.stringify(b).includes('UDIN: 26000000SAMPLE0000')).length", 1 + (await js("S.rep.reports[0].doc.blocks.filter(b=>JSON.stringify(b).includes('UDIN:')).length") - 1), 'the UDIN stands on the signed report');
+  await is("S.rep.reports.map(r=>JSON.stringify(r.doc.blocks.at(-1)).includes('Audit trail when signed: line '))", [true, true, true], 'the last fingerprint is on each signed report');
   await goTo('R1'); await tab('Reports'); await shot('signed', 'All three reports are signed. Their Word files are no longer marked as drafts.');
   await is("api('do/opinion',{year:S.y.id,decision:{opinion:'adverse',basis:'x'}}).then(()=>'done',e=>e.message)", "The Independent Auditor's Report is signed. The reviewer can take the signature back with a reason", 'a signed report holds');
   await goTo('R4'); await tab('Report'); await click('.cmd .btn', 'Take the signature back'); await type('.dlg [name=reason]', 'The venue changes'); await click('.dlg .btn.pri'); await said('draft again');

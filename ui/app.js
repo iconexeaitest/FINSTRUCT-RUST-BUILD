@@ -45,7 +45,7 @@ async function api(path, body) {
     r = await fetch('/api/' + path, body === undefined ? {} : { method: 'POST', headers: { 'content-type': 'application/json', 'x-finstruct': '1' }, body: JSON.stringify(body) });
   } catch { throw new Error('FinStruct is not running. Open it again'); }
   const v = await r.json().catch(() => ({}));
-  if (r.status === 401 && S.state?.user) { S.state = null; await refresh(); }
+  if (r.status === 401 && S.state?.user) await leave();
   if (!r.ok) throw new Error(v.error || 'Something went wrong. Nothing was saved');
   return v;
 }
@@ -136,6 +136,8 @@ function headList(el) {
 const btn = (text, act, o = {}) => `<button class="btn${o.main ? ' pri' : ''}" data-act="${act}"${o.arg !== undefined ? ` data-arg="${esc(o.arg)}"` : ''}${o.off ? ' disabled' : ''}>${esc(text)}${o.main ? '<kbd>Ctrl ↵</kbd>' : ''}</button>${o.off ? `<span class="why">${esc(o.off)}</span>` : ''}`;
 const more = (...b) => b.filter(Boolean).length ? `<details class="more"><summary class="btn">More ▾</summary><div>${b.filter(Boolean).join('')}</div></details>` : '';
 const why = t => `<span class="why">${esc(t)}</span>`;
+/* A warning beside the buttons. Unlike a hint, it stays on a narrow screen. */
+const must = t => `<span class="why must">${esc(t)}</span>`;
 const part = (title, html, open = true) => `<details class="ds"${open ? ' open' : ''}><summary>${esc(title)}</summary>${html}</details>`;
 const fullBtn = '<button class="fb" data-full-btn title="View on the full screen (Alt+Enter)">⤢ Full view</button>';
 const empty = (title, text, buttons = '') => `<div class="grid"><div class="empty"><h3>${esc(title)}</h3><p>${esc(text)}</p><div class="acts">${buttons}</div></div></div>`;
@@ -286,13 +288,36 @@ function startOver() {
 function go(r) {
   if (!SCREENS[r]) return;
   if (!S.y && !OFFICE.includes(r)) return say('Open a client year first');
-  if (r !== 'S1') S.draft = null;
+  if (r !== 'S1') S.draft = S.guards = null;
   S.side = false;
   unfull(); S.screen = r; S.tick.clear(); S.find = ''; $$('.findbar').forEach(x => x.remove());
   history.replaceState(null, '', '#' + r);
   draw();
   $('.rail .on')?.scrollIntoView({ block: 'nearest' });
 }
+/* Signs out and lets go of everything that was on the screen, dialogs and files read but not saved included. */
+const FRESH = Object.keys(S), VIEW = ['whole', 'fit'];
+async function leave(told) {
+  await api('logout', {}).catch(() => {});
+  shut(); unfull(); $$('.findbar,.toast').forEach(x => x.remove());
+  for (const k in S) if (!FRESH.includes(k) && !VIEW.includes(k)) delete S[k];
+  Object.assign(S, { state: null, y: null, screen: 'H1', tab: {}, sel: {}, side: false, find: '' });
+  S.tick.clear();
+  $('#root').textContent = '';
+  await refresh();
+  if (told) say(told);
+}
+/* An unattended screen shows no client. The server ends the sign-in by itself, but it cannot clear this window. */
+let used = Date.now();
+for (const e of ['pointerdown', 'keydown']) document.addEventListener(e, () => { used = Date.now(); }, true);
+function idleLock() {
+  const min = S.state?.user && S.state.office.settings.idle;
+  if (!min || busy || Date.now() - used < min * 60000) return;
+  used = Date.now();
+  guard(() => leave(`Signed out after ${min} minutes without use. What was not saved is gone`));
+}
+setInterval(idleLock, 30000);
+addEventListener('focus', idleLock);
 function tabOf(list) { const t = S.tab[S.screen]; return list.some(x => x.id === t) ? t : list[0].id; }
 
 /* A folder: typed, or chosen in a window of the system when the program has its own window. */
@@ -448,7 +473,7 @@ const COMMON = {
   units: () => { S.full = !fullRupees(); draw(); },
   print: () => { window.print(); },
   who: () => {
-    const f = dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>${S.state.practice ? '<p>This is the practice office. After signing out you can go back to your own office.</p>' : '<div class="acts"><button type="button" class="btn" data-change>Change my password</button></div>'}`, 'Sign out', async () => { await api('logout', {}); S.y = null; await refresh(); });
+    const f = dialog('Signed in', `<p>${esc(S.state.user.name)}, ${S.state.user.role}. FinStruct ${esc(S.state.version)}.</p>${S.state.practice ? '<p>This is the practice office. After signing out you can go back to your own office.</p>' : '<div class="acts"><button type="button" class="btn" data-change>Change my password</button></div>'}`, 'Sign out', () => leave());
     $('[data-change]', f)?.addEventListener('click', () => changePassword());
   },
 };
@@ -458,7 +483,7 @@ async function download(path) {
   const r = await fetch('/api/' + path);
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The file could not be made');
   // The program's own window saves the file itself and says where.
-  if (S.state.window) { const v = await r.json(); return say(v.cancelled ? 'Not saved' : 'Saved to ' + v.saved); }
+  if (S.state.window) { const v = await r.json(); return say(v.cancelled ? 'Not saved' : v.problem || 'Saved to ' + v.saved, !!v.problem); }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(await r.blob());
   a.download = /filename="([^"]+)"/.exec(r.headers.get('content-disposition') || '')?.[1] || 'FinStruct';

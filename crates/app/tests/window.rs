@@ -60,6 +60,24 @@ async fn the_window_works_without_an_address() {
     assert!(ask(&d, "/api/state", None).await.1["user"].is_null());
 }
 
+/// A file that Windows should encrypt is saved, and the person is told when it is not encrypted.
+#[tokio::test(flavor = "multi_thread")]
+async fn a_saved_file_that_is_not_encrypted_says_so() {
+    let home = fresh("sealed");
+    let d = start(&home);
+    ask(&d, "/api/setup", Some(people(""))).await;
+    sign_in(&d, "Vikram", "review-2026x").await;
+    assert!(ask(&d, "/api/trial", None).await.1["problem"].is_null());
+    let mut s = ask(&d, "/api/state", None).await.1["office"]["settings"].clone();
+    s["encrypt_files"] = json!(true);
+    assert_eq!(ask(&d, "/api/do/settings_save", Some(json!({"settings": s}))).await.0, 200);
+    let v = ask(&d, "/api/trial", None).await.1;
+    assert!(Path::new(v["saved"].as_str().unwrap()).exists());
+    if !cfg!(windows) {
+        assert!(v["problem"].as_str().unwrap().contains("not encrypted"), "{v}");
+    }
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_person_decides_where_the_data_lives() {
     let (home, first, second) = (fresh("home"), fresh("first"), fresh("second"));
@@ -154,9 +172,21 @@ async fn the_practice_office_is_apart_from_the_own_office() {
         let s = ask(&d, "/api/state", None).await.1;
         assert_eq!((&s["user"]["role"], s["clients"].as_array().unwrap().len(), &s["audit_ok"]), (&json!(p.1), 0, &json!(true)));
         // No key, no connection, no move, and the sign-ins stay as printed.
-        for a in
-            ["recovery_key", "ai_key", "ai_key_drop", "ai_test", "ai_suggest", "tally_companies", "tally_tb", "zoho_connect", "zoho_forget", "zoho_orgs", "zoho_tb", "zoho_reports"]
-        {
+        for a in [
+            "recovery_key",
+            "key_change",
+            "ai_key",
+            "ai_key_drop",
+            "ai_test",
+            "ai_suggest",
+            "tally_companies",
+            "tally_tb",
+            "zoho_connect",
+            "zoho_forget",
+            "zoho_orgs",
+            "zoho_tb",
+            "zoho_reports",
+        ] {
             let r = ask(&d, &format!("/api/do/{a}"), Some(json!({}))).await;
             assert!(r.0 == 403 && r.1["error"].as_str().unwrap().contains("own office"), "{a}: {r:?}");
         }

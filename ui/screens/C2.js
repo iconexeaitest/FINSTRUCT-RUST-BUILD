@@ -77,8 +77,8 @@ SCREENS.C2 = {
     else if (!rows.length) body = `<div class="grid"><div class="empty"><h3>No trial balance yet</h3><p>Any layout will do. FinStruct skips title lines and finds the columns. When it is not sure, you point to them once, and it remembers them for this client.</p><div class="drop"><b>Drop an Excel or CSV file here</b><br>or use the buttons above</div></div></div>`;
     else body = `<div class="${out[0] || out[1] || wait ? 'stack' : 'only'}">${wait ? `<div>${wait}</div>` : out[0] || out[1] ? `<div class="msg warn tbdiff"><b>Out by ₹ ${side(out[0])} this year and ₹ ${side(out[1])} last year.</b> This is within the office's limit of ₹ ${paise(y.tolerance)}, so it can be used. The difference stays visible on F1 and G2. No ledger is changed.</div>` : ''}` + gridWrap('Trial balance', table([['#', 44, 'num'], ['Ledger'], ['Group', 260, '', true], ['Debit ₹', 150, 'num', true], ['Credit ₹', 150, 'num', true], ['This year ₹', 160, 'num'], ['Last year ₹', 160, 'num'], ['', 34]], rows.map(line), `<tfoot><tr class="tot fo"><td></td><td>Total</td><td class="fo"></td><td class="num fo">${paise(sum('cy', 1))}</td><td class="num fo">${paise(sum('cy', -1))}</td><td class="num">${out[0] ? 'Out by ' + side(out[0]) : '0'}</td><td class="num">${out[1] ? 'Out by ' + side(out[1]) : '0'}</td><td></td></tr></tfoot>`), `Debit <b>${rs(sum('cy', 1))}</b> · Credit <b>${rs(sum('cy', -1))}</b>${out[0] || out[1] ? '' : ' · both years sum to zero'}${Object.values(twice).some(n => n > 1) ? ' · 2 marks a name that appears twice' : ''}`) + '</div>';
     const sideBar = rows.length && !S.tbErrors ? part('Source', `<div class="kv"><span>From</span><span>${esc(p ? p.source : y.source)}</span><span>Ledgers</span><span>${rows.length}</span></div>`) + part('To know', `<ul class="errs">${list(notes?.notes)}${list((notes?.left_out || []).map(x => 'Left out: ' + x)) || ''}</ul>${notes?.notes?.length || notes?.left_out?.length ? '' : '<p class="nt">Nothing unusual was found.</p>'}`) + part('Columns read', `<div class="kv">${(notes?.columns || []).map(c => `<span>${esc(c[0])}</span><span>${esc(c[1])}</span>`).join('')}</div>`, false) : '';
-    const cmd = p ? btn('Accept trial balance', 'accept', { main: true, off }) + btn('Do not use it', 'drop') + (S.file && !off ? btn('Match the columns', 'match') : '') + why('The agents start when you accept. Accepting does not confirm any head')
-      : btn(y.ledgers.length ? 'Read a new file' : 'Choose a file', 'file', { main: true, off }) + (off ? '' : sources) + more(!off && btn('From Zoho Books', 'zoho'), btn('Save the empty template', 'template'), y.ledgers.length && btn('Save the template with these ledgers', 'filled'));
+    const cmd = p ? btn('Accept trial balance', 'accept', { main: true, off }) + btn('Do not use it', 'drop') + (S.file && !off ? btn('Match the columns', 'match') : '') + (S.file && S.state.office.settings.keep_copy ? why('The agents start when you accept') + must('A copy goes to the client\'s folder, not encrypted') : why('The agents start when you accept. Accepting does not confirm any head')) + noReal()
+      : btn(y.ledgers.length ? 'Read a new file' : 'Choose a file', 'file', { main: true, off }) + (off ? '' : sources) + more(!off && btn('From Zoho Books', 'zoho'), btn('Save the empty template', 'template'), y.ledgers.length && btn('Save the template with these ledgers', 'filled')) + noReal();
     return { tabs, tab, body, cmd, side: sideBar };
   },
   dropped: async f => { if (!canEdit()) throw new Error(noEdit()); await openFile(f, 'tb'); },
@@ -96,12 +96,11 @@ SCREENS.C2 = {
     async drop() { S.file = null; await act('tb_drop'); },
     async accept() { const had = S.y.ledgers.length, v = await act('tb_accept'); S.file = null; const left = S.y.ledgers.some(l => !l.code); if (v.asked) S.tab.M2 = 'passed'; go(left ? 'M1' : v.asked ? 'M2' : 'W1'); say(v.copy_problem ? 'Accepted. ' + v.copy_problem : had ? `Accepted. ${v.kept} ledgers keep the head you confirmed` : 'Accepted. The agents have proposed a head for each ledger', !!v.copy_problem); },
     tally() {
-      let { tally_host: host, tally_port: port } = S.state.office.settings;
-      dialog('Read from Tally', `<p>Open the company in TallyPrime on this computer or the office network. In Tally: F1, Settings, Connectivity, and let it act as Both or Server. FinStruct only reads.</p><div class="form">${field('Computer', input('host', host))}${field('Port', input('port', port, 'inputmode="numeric"'))}</div>`, 'Find companies', async f => {
-        host = val(f, 'host'); port = +val(f, 'port');
-        const list = await api('do/tally_companies', { host, port });
+      const { tally_host: host, tally_port: port } = S.state.office.settings;
+      dialog('Read from Tally', `<p>Open the company in TallyPrime on this computer or the office network. In Tally: F1, Settings, Connectivity, and let it act as Both or Server. FinStruct only reads.</p><div class="kv"><span>Address</span><span>${esc(host)}, port ${esc(port)}. The reviewer sets it on S1</span></div>${isHere(host) ? '' : '<div class="msg warn"><b>Not encrypted on the network.</b> Ledger names and balances cross the office network as plain text.</div>'}`, 'Find companies', async () => {
+        const list = await api('do/tally_companies', {});
         if (!list.length) throw new Error('No company is open in Tally');
-        dialog('Read from Tally', `<div class="form">${field('Company', select('company', list.map(c => [c.name, c.name])), true)}</div><p class="nt">Reads every ledger with its group for ${fy(S.y.year_end)} and ${fy(S.y.year_end - 1)}. A large company can take a minute.</p>`, 'Read trial balance', g => readTb('tally_tb', { host, port, company: val(g, 'company') }));
+        dialog('Read from Tally', `<div class="form">${field('Company', select('company', list.map(c => [c.name, c.name])), true)}</div><p class="nt">Reads every ledger with its group for ${fy(S.y.year_end)} and ${fy(S.y.year_end - 1)}. A large company can take a minute.</p>`, 'Read trial balance', g => readTb('tally_tb', { company: val(g, 'company') }));
       });
     },
     zoho: () => zohoOpen(org => readTb('zoho_tb', { org }), `Reads the accounts and the trial balance for ${fy(S.y.year_end)} and ${fy(S.y.year_end - 1)}.`, 'Read trial balance'),
@@ -115,6 +114,9 @@ SCREENS.C2 = {
     zoho_forget: () => dialog('Disconnect Zoho Books', '<p>The stored sign-in is deleted from this computer. Trial balances already read stay as they are.</p>', 'Disconnect', () => act('zoho_forget', {}, 'Disconnected')),
   },
 };
+/* Everybody can read the passwords of the practice office. */
+const noReal = () => S.state.practice ? must('Do not use a real client here') : '';
+const isHere = host => /^(localhost|127(\.\d+){3})$/i.test(host);
 async function readTb(action, body) {
   S.tbErrors = null; S.tab.C2 = 'tb';
   if (action !== 'tb_file') S.file = null;

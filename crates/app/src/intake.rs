@@ -15,13 +15,10 @@ use serde_json::{json, Value};
 use std::collections::HashMap;
 
 /// A workbook saved without the results of its formulas is worked out first.
-pub fn whole(bytes: Vec<u8>, name: &str) -> Vec<u8> {
+pub fn whole(bytes: Vec<u8>, name: &str) -> Res<Vec<u8>> {
+    finstruct_connect::unpacks(&bytes)?;
     let lower = name.to_lowercase();
-    if lower.ends_with(".xlsx") || lower.ends_with(".xlsm") {
-        finstruct_workbook::values(bytes)
-    } else {
-        bytes
-    }
+    Ok(if lower.ends_with(".xlsx") || lower.ends_with(".xlsm") { finstruct_workbook::values(bytes) } else { bytes })
 }
 
 fn remembered(c: &Connection, client: i64) -> Option<Layout> {

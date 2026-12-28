@@ -131,7 +131,23 @@ async fn each_person_does_only_their_part() {
     ] {
         assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the preparer can do this".into()), "{a}");
     }
-    for a in ["entry_post", "entry_reject", "return", "lock", "unlock", "settings_save", "ai_key", "ai_key_drop", "ai_test", "backup_now", "recovery_key"] {
+    for a in [
+        "entry_post",
+        "entry_reject",
+        "return",
+        "lock",
+        "unlock",
+        "settings_save",
+        "ai_key",
+        "ai_key_drop",
+        "ai_test",
+        "backup_now",
+        "backup_test",
+        "backups_drop",
+        "recovery_key",
+        "key_change",
+        "client_erase",
+    ] {
         assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the reviewer can do this".into()), "{a}");
     }
     // An action that is not listed is refused, whoever asks.
@@ -351,7 +367,7 @@ async fn the_new_format_cannot_be_signed() {
 #[tokio::test(flavor = "multi_thread")]
 async fn the_database_is_encrypted_on_the_disk() {
     let o = Office::new("encrypted").await;
-    let key = o.act(&o.checker, "recovery_key", json!({})).await.unwrap()["key"].as_str().unwrap().to_string();
+    let key = o.act(&o.checker, "recovery_key", json!({"password": "review-2026x"})).await.unwrap()["key"].as_str().unwrap().to_string();
     let backup = o.act(&o.checker, "backup_now", json!({})).await.unwrap()["file"].as_str().unwrap().to_string();
     // The program holds the file while it runs, so a copy is looked at.
     let copy = o.file.with_extension("copy");

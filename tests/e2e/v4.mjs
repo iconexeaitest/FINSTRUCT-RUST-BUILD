@@ -90,7 +90,7 @@ async function format() {
   await is("api('do/format_use',{year:S.y.id,kind:'auditor',id:S.rep.formats[0].id}).then(()=>'done',()=>'refused')", 'refused', 'not approved yet');
 
   await as(CHECKER, 'R2'); await fresh(); await is("document.querySelector('.rail [data-go=R2] .n').textContent", '1', 'the reviewer sees that one waits');
-  await tab('Format'); await shot('format-approve', 'The reviewer reads the words and approves them, or sends them back with a reason.');
+  await tab('Format'); await click('.work [data-act=openformat]'); await shot('format-approve', 'The reviewer reads the words and approves them, or sends them back with a reason.');
   await click('.cmd .btn.pri', 'Approve'); await ok(); await said('Approved'); await fresh();
 
   await as(MAKER, 'R2'); await fresh(); await tab('Format'); await click('.work .btn', 'Use'); await said('uses this format'); await fresh();

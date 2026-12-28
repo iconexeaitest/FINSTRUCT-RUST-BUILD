@@ -10,9 +10,14 @@ use std::time::Duration;
 /// Largest answer that is read. A ledger list of a very large company is a few megabytes.
 const LIMIT: u64 = 200 * 1024 * 1024;
 
+/// This computer, so that nothing crosses a network.
+pub fn is_here(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost") || host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback())
+}
+
 /// Only this computer or the office network.
 pub fn host_allowed(host: &str) -> bool {
-    host.eq_ignore_ascii_case("localhost") || host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_loopback() || ip.is_private())
+    is_here(host) || host.parse::<std::net::Ipv4Addr>().is_ok_and(|ip| ip.is_private())
 }
 
 fn escape(s: &str) -> String {

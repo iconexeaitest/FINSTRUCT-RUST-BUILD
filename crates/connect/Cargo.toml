@@ -12,6 +12,7 @@ regex = "1"
 ureq = { version = "2", features = ["json"] }
 calamine = "0.40"
 csv = "1"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 
 [lints]
 workspace = true

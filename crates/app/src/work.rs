@@ -314,7 +314,7 @@ pub fn act(c: &Connection, u: &str, action: &str, y: &Year, b: &Value) -> Res<(S
             }
             let name = text(b, "name", "The file name", 260)?;
             let bytes = crate::actions::bytes(b)?;
-            let r = assets::read(&crate::intake::whole(bytes, &name), &name, y.year_end)?;
+            let r = assets::read(&crate::intake::whole(bytes, &name)?, &name, y.year_end)?;
             // One reading fills both pages, so that the same assets stand behind the books and the tax.
             for (code, table, rows) in [("fa", "register", &r.assets), ("itdep", "blocks", &r.blocks)] {
                 if rows.is_empty() {

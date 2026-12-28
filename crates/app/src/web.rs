@@ -6,6 +6,7 @@ use crate::model::{self, dberr, head, load, Cache, Res};
 use crate::out;
 use crate::people;
 use crate::place;
+use crate::protect;
 use crate::reports;
 use crate::settings;
 use crate::study;
@@ -33,6 +34,8 @@ use std::time::{Duration, Instant};
 /// The folder a file belongs in, as hexadecimal text because a path may hold any letter, and whether to ask first.
 pub const FOLDER: &str = "x-finstruct-folder";
 pub const ASK: &str = "x-finstruct-ask";
+/// The reviewer wants saved files encrypted by Windows.
+pub const SEAL: &str = "x-finstruct-seal";
 
 pub struct App {
     pub db: Mutex<Connection>,
@@ -49,6 +52,8 @@ pub struct App {
     sessions: Mutex<HashMap<String, (i64, Instant)>>,
     /// Wrong passwords in a row, and when the last one was.
     misses: Mutex<(u32, Option<Instant>)>,
+    /// Held while one password or key is tried, so that guesses sent together wait for each other.
+    trying: Mutex<()>,
     pending: Mutex<Pending>,
     cache: Mutex<Cache>,
 }
@@ -67,6 +72,7 @@ impl App {
             show,
             sessions: Default::default(),
             misses: Default::default(),
+            trying: Default::default(),
             pending: Default::default(),
             cache: Default::default(),
         })
@@ -98,6 +104,17 @@ impl App {
             return Err(Fail(StatusCode::TOO_MANY_REQUESTS, "Too many wrong tries. Wait 30 seconds".into()));
         }
         Ok(())
+    }
+    fn one_try(&self) -> std::sync::MutexGuard<'_, ()> {
+        self.trying.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+    /// A line for a wrong password or key. A name that is not one of the two people may be a password typed in the
+    /// wrong field, so it is not kept.
+    fn refused(&self, name: &str, how: &str) {
+        let c = self.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let who: String = c.query_row("SELECT name FROM users WHERE name=?1", [name.trim()], |r| r.get(0)).unwrap_or_else(|_| "unknown name".into());
+        // The answer is a refusal either way.
+        let _ = audit(&c, &who, None, "Sign-in refused", how);
     }
     fn missed(&self, text: &str) -> Fail {
         let mut m = self.misses.lock().unwrap_or_else(PoisonError::into_inner);
@@ -164,6 +181,7 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/reports/{id}", get(reports_of))
         .route("/api/reference/{id}", get(reference))
         .route("/api/library", get(library))
+        .route("/api/protection", get(protection))
         .route("/api/help", get(help))
         .route("/api/ask", post(ask))
         .route("/api/official", post(official))
@@ -280,11 +298,20 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
             c.prepare(sql).and_then(|mut q| { let n = q.column_count(); q.query_map([], |r| (0..n).map(|i| r.get(i)).collect())?.collect() }).map_err(|e| bad(dberr(e)))
         };
         out["office"] = json!({
-            "settings": office, "defaults": settings::Settings::default(), "ai_key": !practice && crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
+            "settings": &office, "defaults": settings::Settings::default(), "ai_key": !practice && crate::secrets::get(crate::ai::KEY).is_some(), "windows": cfg!(windows),
             "data": folder_of(&c), "last_backup": db::setting(&c, "last_backup"),
             "ai_log": list("SELECT at,who,model,sent,result FROM ai_log ORDER BY id DESC LIMIT 50")?,
             "changes": list("SELECT at,who,action,detail FROM audit WHERE action LIKE 'Settings%' OR action LIKE 'AI key%' ORDER BY id DESC LIMIT 100")?,
         });
+        out["office"]["backup_beside"] = json!(!practice && office.backup != "off" && settings::backup_beside(&c));
+        // Who came in and who opened what is for the reviewer.
+        if who.role == "reviewer" {
+            out["office"]["access"] = json!(list(&format!(
+                "SELECT a.at,a.who,a.action,CASE WHEN a.detail='' THEN COALESCE((SELECT n.name||', year ended 31-03-'||y.year_end FROM years y JOIN clients n ON n.id=y.client WHERE y.id=a.year),'') ELSE a.detail END \
+                 FROM audit a WHERE a.erased=0 AND a.action IN('Signed in','Sign-in refused','Client opened','Password changed','Recovery key shown','Encryption key changed','Backup tested','Backups deleted','{}') ORDER BY a.id DESC LIMIT 200",
+                db::ERASED
+            ))?);
+        }
         out["zoho"] = json!({"connected": !practice && crate::secrets::get("zoho_refresh_token").is_some(), "region": db::setting(&c, "zoho_region"), "scopes": finstruct_connect::zoho::SCOPES, "regions": finstruct_connect::zoho::REGIONS});
         Ok(Json(out))
     })
@@ -377,6 +404,7 @@ async fn move_data(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<
 
 async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
     block(move || {
+        let _one = app.one_try();
         app.may_try()?;
         let row: Option<(i64, String, String)> = app
             .db
@@ -392,6 +420,7 @@ async fn login(State(app): S, Json(b): Json<Value>) -> Result<Response, Fail> {
             } else {
                 "The name or the password is wrong"
             });
+            app.refused(b["name"].as_str().unwrap_or(""), "At the sign-in screen");
             return Err(Fail(StatusCode::UNAUTHORIZED, no.1));
         };
         app.right();
@@ -422,6 +451,24 @@ async fn practice(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fa
     block(move || people::practise(&app, b["on"] == true).map(|()| Json(json!({}))).map_err(bad)).await
 }
 
+/// A person who is signed in gives the password once more. Returns the person's number.
+fn again(app: &App, who: &User, given: &str, how: &str) -> Result<i64, Fail> {
+    let _one = app.one_try();
+    app.may_try()?;
+    let (id, secret): (i64, String) = app
+        .db
+        .lock()
+        .unwrap_or_else(PoisonError::into_inner)
+        .query_row("SELECT id,secret FROM users WHERE name=?1", [&who.name], |r| Ok((r.get(0)?, r.get(1)?)))
+        .map_err(|e| bad(dberr(e)))?;
+    if !people::matches(given, &secret) {
+        app.refused(&who.name, how);
+        return Err(app.missed("The present password is wrong"));
+    }
+    app.right();
+    Ok(id)
+}
+
 /// A person changes the own password. Other windows of that person are signed out.
 async fn password(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<Json<Value>, Fail> {
     block(move || {
@@ -429,14 +476,9 @@ async fn password(State(app): S, h: HeaderMap, Json(b): Json<Value>) -> Result<J
         if app.practice() {
             return Err(bad("The sign-ins of the practice office stay as they are shown"));
         }
-        app.may_try()?;
         let (old, new) = (b["old"].as_str().unwrap_or(""), b["new"].as_str().unwrap_or(""));
+        let id = again(&app, &who, old, "When changing the password")?;
         let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
-        let (id, secret): (i64, String) = c.query_row("SELECT id,secret FROM users WHERE name=?1", [&who.name], |r| Ok((r.get(0)?, r.get(1)?))).map_err(|e| bad(dberr(e)))?;
-        if !people::matches(old, &secret) {
-            return Err(app.missed("The present password is wrong"));
-        }
-        app.right();
         if old == new {
             return Err(bad("Choose a password that differs from the present one"));
         }
@@ -454,8 +496,10 @@ async fn reset(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
         if app.practice() {
             return Err(bad("The sign-ins of the practice office stay as they are shown"));
         }
+        let _one = app.one_try();
         app.may_try()?;
         if !people::is_recovery_key(b["key"].as_str().unwrap_or("")) {
+            app.refused(b["name"].as_str().unwrap_or(""), "With a wrong recovery key");
             return Err(app.missed("The recovery key is wrong. It has 64 letters and digits"));
         }
         let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
@@ -474,9 +518,18 @@ async fn reset(State(app): S, Json(b): Json<Value>) -> Result<Json<Value>, Fail>
 
 async fn year(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<Value>, Fail> {
     block(move || {
-        user(&app, &h)?;
+        let who = user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let mut out = load(&c, id).and_then(|y| y.bundle(&c, &mut app.cache.lock().unwrap_or_else(PoisonError::into_inner))).map_err(bad)?;
+        // Who read a client goes on record once a day.
+        let today = format!("{}%", &db::now()[..10]);
+        let seen = c
+            .prepare("SELECT 1 FROM audit WHERE year=?1 AND who=?2 AND action='Client opened' AND erased=0 AND at LIKE ?3")
+            .and_then(|mut q| q.exists(rusqlite::params![id, who.name, today]))
+            .map_err(|e| bad(dberr(e)))?;
+        if !seen {
+            audit(&c, &who.name, Some(id), "Client opened", "").map_err(|e| bad(dberr(e)))?;
+        }
         if let Some(p) = app.pending.lock().unwrap_or_else(PoisonError::into_inner).get(&id) {
             out["pending"] = json!({"source": p.source, "tb": p.tb});
         }
@@ -490,7 +543,7 @@ async fn trail(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<Json<
         user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let rows: Vec<Value> = c
-            .prepare("SELECT id,at,who,action,detail,print FROM audit WHERE year=?1 ORDER BY id DESC LIMIT 1000")
+            .prepare("SELECT id,at,who,action,detail,print FROM audit WHERE year=?1 AND erased=0 AND action<>'Client opened' ORDER BY id DESC LIMIT 1000")
             .and_then(|mut q| q.query_map([id], |r| Ok(json!({"no": r.get::<_, i64>(0)?, "at": r.get::<_, String>(1)?, "who": r.get::<_, String>(2)?, "action": r.get::<_, String>(3)?, "detail": r.get::<_, String>(4)?, "print": r.get::<_, String>(5)?})))?.collect())
             .map_err(|e| bad(dberr(e)))?;
         Ok(Json(json!(rows)))
@@ -519,8 +572,9 @@ fn for_folder(c: &Connection, mut r: Response, folder: Option<PathBuf>) -> Respo
     if let Some(v) = folder.and_then(|f| db::hex(f.display().to_string().as_bytes()).parse().ok()) {
         r.headers_mut().insert(FOLDER, v);
     }
-    if settings::get(c).ask_save {
-        r.headers_mut().insert(ASK, header::HeaderValue::from_static("1"));
+    let office = settings::get(c);
+    for (_, name) in [(office.ask_save, ASK), (office.encrypt_files, SEAL)].into_iter().filter(|x| x.0) {
+        r.headers_mut().insert(name, header::HeaderValue::from_static("1"));
     }
     r
 }
@@ -553,6 +607,17 @@ async fn reference(State(app): S, h: HeaderMap, Path(id): Path<i64>) -> Result<J
         user(&app, &h)?;
         let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         crate::formats::reference(&c, id).map(Json).map_err(bad)
+    })
+    .await
+}
+
+/// What protects the data, read from the running program.
+async fn protection(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let practice = app.practice();
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        protect::view(&c, practice).map(Json).map_err(bad)
     })
     .await
 }
@@ -657,6 +722,12 @@ async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body
         }
         let b: Value = serde_json::from_slice(&body).map_err(|_| bad("The request could not be read"))?;
         guard(&app.db.lock().unwrap_or_else(PoisonError::into_inner), &who, &action, &b).map_err(|e| Fail(StatusCode::FORBIDDEN, e))?;
+        if people::asks_password(&action) {
+            again(&app, &who, b["password"].as_str().unwrap_or(""), "Before the key was shown or changed")?;
+        }
+        if action == "key_change" {
+            return people::change_key(&app, &who.name).map(|key| Json(json!({"key": key}))).map_err(bad);
+        }
         let out = outside(&app.db, &who, &action, &b).map_err(bad)?;
         let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
         let tx = c.transaction().map_err(|e| bad(dberr(e)))?;
@@ -671,6 +742,10 @@ async fn do_action(State(app): S, h: HeaderMap, Path(action): Path<String>, body
                 Ok(file) => r["backup"] = json!(file),
                 Err(e) => r["backup_problem"] = json!(e),
             }
+        }
+        // The client is gone either way. This takes the empty pages out of the file as well.
+        if action == "client_erase" {
+            r["problem"] = json!(c.execute_batch("VACUUM").err().map(dberr));
         }
         Ok(Json(r))
     })

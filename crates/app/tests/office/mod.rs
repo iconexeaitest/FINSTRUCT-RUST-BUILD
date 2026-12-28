@@ -43,8 +43,11 @@ pub async fn call(app: &Router, method: &str, path: &str, cookie: &str, body: Op
 
 impl Office {
     pub async fn new(name: &str) -> Self {
-        let file = std::env::temp_dir().join(format!("finstruct-test-{name}-{}.db", std::process::id()));
-        let _ = std::fs::remove_file(&file);
+        // A folder for each office: the program lists the backups beside its data.
+        let home = std::env::temp_dir().join(format!("finstruct-test-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        std::fs::create_dir_all(&home).unwrap();
+        let file = home.join("finstruct.db");
         let state = web::App::new(db::open(&file).unwrap(), 7118);
         let app = web::router(state.clone());
         let s = call(

@@ -1,7 +1,7 @@
 //! The door between the program's own window and the server code. The window hands its requests over inside the
 //! program, so there is no address or port on the computer that a browser or another program could reach.
 use crate::files;
-use crate::web::{router, App, ASK, FOLDER};
+use crate::web::{router, App, ASK, FOLDER, SEAL};
 use axum::body::{to_bytes, Body};
 use axum::http::{header, HeaderValue, Request, Response, StatusCode};
 use std::path::{Path, PathBuf};
@@ -60,7 +60,10 @@ impl Door {
                 }
             };
             return match kept {
-                Ok(file) => told(StatusCode::OK, "saved", &file.display().to_string()),
+                Ok(file) => {
+                    let problem = if head.headers.contains_key(SEAL) { files::protect(&file).err() } else { None };
+                    json(StatusCode::OK, serde_json::json!({"saved": file.display().to_string(), "problem": problem}))
+                }
                 Err(e) => {
                     plain(StatusCode::INTERNAL_SERVER_ERROR, &format!("The file could not be saved: {e}. Close it if it is open in another program, or choose another folder"))
                 }
@@ -76,7 +79,11 @@ fn path_of(hex: &str) -> Option<PathBuf> {
 }
 
 fn told(code: StatusCode, key: &str, text: &str) -> Response<Vec<u8>> {
-    let mut r = Response::new(serde_json::json!({ key: text }).to_string().into_bytes());
+    json(code, serde_json::json!({ key: text }))
+}
+
+fn json(code: StatusCode, v: serde_json::Value) -> Response<Vec<u8>> {
+    let mut r = Response::new(v.to_string().into_bytes());
     *r.status_mut() = code;
     r.headers_mut().insert(header::CONTENT_TYPE, HeaderValue::from_static("application/json"));
     r

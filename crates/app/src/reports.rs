@@ -6,7 +6,7 @@ use crate::model::{dberr, fingerprint, load, Res, Year};
 use finstruct_engine::{build, Books, Pack};
 use finstruct_reports::{
     self as reports, clean, dates, decide,
-    doc::Doc,
+    doc::{Doc, Style},
     look::{self, Look},
     opinion, question, Given, Kind, Report, KINDS,
 };
@@ -432,7 +432,11 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             if !open.is_empty() {
                 return Err(open.join(". "));
             }
-            let doc = json!(r.doc).to_string();
+            // The trail has no key of its own. Its last fingerprint on paper shows later whether it was written anew.
+            let (line, print) = crate::db::last_line(c).map_err(dberr)?;
+            let mut doc = r.doc;
+            doc.styled(format!("Audit trail when signed: line {line}, fingerprint {print}"), Style::Italic);
+            let doc = json!(doc).to_string();
             c.execute("INSERT INTO signed(year,kind,by_whom,at,doc) VALUES(?1,?2,?3,?4,?5)", params![id, kind, u.name, now(), doc]).map_err(dberr)?;
             log("Report signed", r.title.into())?;
             Ok(json!({}))

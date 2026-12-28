@@ -66,6 +66,7 @@ pub fn refused_in_practice(action: &str) -> bool {
     matches!(
         action,
         "recovery_key"
+            | "key_change"
             | "ai_key"
             | "ai_key_drop"
             | "ai_test"
@@ -78,6 +79,11 @@ pub fn refused_in_practice(action: &str) -> bool {
             | "zoho_tb"
             | "zoho_reports"
     )
+}
+
+/// What hands out or replaces the key asks for the password again, so an unattended screen is not enough.
+pub fn asks_password(action: &str) -> bool {
+    matches!(action, "recovery_key" | "key_change")
 }
 
 /// Changes over to the practice office, or back. The own office's database stays open and untouched meanwhile.
@@ -102,4 +108,16 @@ pub fn practise(app: &App, on: bool) -> Res<()> {
     }
     app.forget_all();
     Ok(())
+}
+
+/// Gives the data a new key and returns it. The practice office lies under the same key, so it follows.
+pub fn change_key(app: &App, who: &str) -> Res<String> {
+    let mut c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+    let new = db::change_key(&mut c)?;
+    audit(&c, who, None, "Encryption key changed", "Backups made before it open only with the key of their time").map_err(dberr)?;
+    if let Some(file) = app.home.as_ref().map(|h| h.join(FOLDER).join("finstruct.db")).filter(|f| f.exists()) {
+        // Opening it finishes its change of key. If that fails now, it is done when somebody opens the practice office.
+        let _ = db::open(&file);
+    }
+    Ok(new)
 }

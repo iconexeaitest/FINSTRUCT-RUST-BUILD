@@ -61,6 +61,7 @@ pub fn from_json(v: &Value) -> Result<Vec<Row>, String> {
 
 /// Reads a report exported to Excel or CSV: the first words in a row, and the first figure after them.
 pub fn from_file(bytes: &[u8], name: &str) -> Result<Vec<Row>, String> {
+    crate::unpacks(bytes)?;
     let cells: Vec<Vec<String>> = if bytes.starts_with(b"PK") || name.to_lowercase().ends_with(".xls") {
         use calamine::{Data, Reader};
         let mut book = calamine::open_workbook_auto_from_rs(std::io::Cursor::new(bytes.to_vec())).map_err(|e| format!("The workbook could not be read: {e}"))?;

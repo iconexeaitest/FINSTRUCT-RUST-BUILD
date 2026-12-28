@@ -17,7 +17,11 @@ To go on with your version 3 work, close version 3 and choose Bring in a copy of
 
 Nothing is sent to the internet unless you connect Zoho Books or turn on cloud AI in Settings.
 
-The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway. Settings (S1) hold the units, rounding, trial balance limit, AI corner, connectors and backups. The database and its backups are encrypted; the key is in Windows Credential Manager. Settings shows a recovery key to the reviewer: keep it away from the computer. To open the data on another computer, save it as `recovery-key.txt` beside `finstruct.db`, choose that folder on the first screen and then Use data already in this folder; FinStruct reads the key once and removes the file. Exported Excel files are not encrypted.
+The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway. Settings (S1) hold the units, rounding, trial balance limit, AI corner, connectors and backups. The database and its backups are encrypted; the key is in Windows Credential Manager. Settings shows a recovery key to the reviewer, who gives the password again for it: keep it away from the computer. To open the data on another computer, save it as `recovery-key.txt` beside `finstruct.db`, choose that folder on the first screen and then Use data already in this folder; FinStruct reads the key once and removes the file, and stops with a message when it cannot remove it. Saved Excel, Word and PDF files are not encrypted by FinStruct: keep them on a drive with BitLocker. What protects the data, and what the office does itself, is in [SECURITY.md](SECURITY.md) and on S1, tab Data protection.
+
+**Data from version 4.0** opens as it is. Four things are stricter: a local AI model on another computer needs an https address; Tally on another computer waits for the reviewer's reason; the AI key is removed when the service or its address changes; and a file `finstruct.db-wal` beside the data stops the start, because FinStruct never makes one.
+
+**A new encryption key.** On S1, Office and security, the reviewer can change the key. Write the new recovery key down and keep the old one too: backups made before the change open only with the old one. On the development server outside Windows the key lives in memory, so give the new one in `FINSTRUCT_DB_KEY` at the next start.
 
 ## To develop
 1. Install Rust 1.92 or newer from https://rustup.rs. On Windows also install the "Desktop development with C++" build tools, which compile the bundled SQLCipher, and Perl, which its OpenSSL needs (Strawberry Perl).
@@ -31,13 +35,13 @@ Optional: Node 20+ and Chrome for the screen walk (`tests/e2e/walk.mjs`), LibreO
 | `FINSTRUCT_DATA` | Folder used in place of the usual one | `FinStruct 4` in the user profile |
 | `FINSTRUCT_PORT` | Port of the development server on 127.0.0.1 | 7118 |
 | `FINSTRUCT_DB_KEY` | Database key of 64 hex digits, outside Windows only | made for one run |
-| `FINSTRUCT_ZOHO_STANDIN` | Address of the test stand-in for Zoho Books | not set |
+| `FINSTRUCT_ZOHO_STANDIN` | Address of the test stand-in for Zoho Books. Read in a debug build only | not set |
 
 ## To give out an installer
 Every push to a branch other than `main` builds and tests the installer. To put it into `installers/FinStruct-4.0/`, write `[publish 4.0]` in the message of the last commit of the push. When both jobs pass, the workflow commits the installer, its SHA-256 and a README to the branch as it is then (`installer/publish.sh`), so pull before the next push. The folder holds the newest installer only. It never publishes to `main`.
 
 ## Connectors
-- **Tally:** open the company in TallyPrime, then F1, Settings, Connectivity: act as Both or Server, port 9000. Use "From Tally" on C2.
+- **Tally:** open the company in TallyPrime, then F1, Settings, Connectivity: act as Both or Server, port 9000. Use "From Tally" on C2. The address and the port are set by the reviewer on S1. Tally on another computer sends plain text over the network, so the reviewer allows it on S1, Data protection, with a reason.
 - **Zoho Books:** an administrator makes a Self Client at the Zoho API console and pastes the ID, secret and code on C2 once.
 - **Zoho Schedule III reports:** Zoho publishes no address for them. Enter the report names if you know them, or export the reports and open the files on C2.
 

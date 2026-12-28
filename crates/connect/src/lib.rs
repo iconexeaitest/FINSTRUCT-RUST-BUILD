@@ -6,6 +6,25 @@ pub mod zoho;
 
 use finstruct_engine::Paise;
 
+/// The most that a file may hold once it is unpacked. A trial balance of 100,000 ledgers takes a tenth of it.
+const UNPACKED: u64 = 200 * 1024 * 1024;
+
+/// Stops a small file that unpacks to a huge one before a reader takes it into memory. The bytes are counted as they
+/// come out, because the sizes that a file states can be false. A file that is not a zip passes.
+pub fn unpacks(bytes: &[u8]) -> Result<(), String> {
+    use std::io::Read;
+    let Ok(mut z) = zip::ZipArchive::new(std::io::Cursor::new(bytes)) else { return Ok(()) };
+    let mut left = UNPACKED + 1;
+    for i in 0..z.len() {
+        let part = z.by_index(i).map_err(|e| format!("The workbook could not be read: {e}"))?;
+        left -= std::io::copy(&mut part.take(left), &mut std::io::sink()).map_err(|e| format!("The workbook could not be read: {e}"))?;
+        if left == 0 {
+            return Err("This file unpacks to more than 200 MB, so it was not opened. Save the trial balance alone in a new workbook".into());
+        }
+    }
+    Ok(())
+}
+
 /// One ledger as the books hold it, debit positive.
 #[derive(Clone, Debug, PartialEq)]
 pub struct Balance {

@@ -3,9 +3,13 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, files, intake, policies, prepare, ratios, reports, secrets, work};
+use crate::{ai, branches, erase, files, intake, policies, prepare, ratios, reports, secrets, work};
 use finstruct_agents::{self as agents, learner, FirmRule, Knowledge, Past};
-use finstruct_connect::{report, tally::Tally, two_years, zoho};
+use finstruct_connect::{
+    report,
+    tally::{is_here, Tally},
+    two_years, zoho,
+};
 use finstruct_engine::{
     build, cashflow, facts,
     money::{parse_amount, show},
@@ -52,7 +56,8 @@ pub fn permit(action: &str) -> Option<(Need, bool)> {
     Some(match action {
         "client_save" | "year_new" | "year_next" | "sample" | "rule" | "type_save" => (Preparer, false),
         "zoho_connect" | "zoho_forget" | "tally_companies" | "zoho_orgs" | "ai_preview" | "trial" => (Either, false),
-        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "recovery_key" | "type_approve" => (Reviewer, false),
+        "settings_save" | "ai_key" | "ai_key_drop" | "ai_test" | "backup_now" | "backup_test" | "backups_drop" | "recovery_key" | "key_change" | "client_erase"
+        | "type_approve" => (Reviewer, false),
         "unit" | "format" | "tb_look" | "tb_file" | "tb_accept" | "tb_drop" | "py_file" | "py_typed" | "bring_forward" | "fill_moves" | "tally_tb" | "zoho_tb" | "zoho_reports"
         | "report_file" | "report_drop" | "run" | "confirm" | "confirm_agreed" | "unconfirm" | "category" | "flow" | "entry_save" | "entry_drop" | "entry_passed" | "keep_side"
         | "reclass_add" | "reclass_drop" | "submit" | "withdraw" | "ai_suggest" | "openings_why" | "work_draft" | "branch_mode" | "branch_add" | "branch_drop"
@@ -142,11 +147,15 @@ pub fn outside(c: &std::sync::Mutex<Connection>, u: &User, action: &str, b: &Val
         let c = c.lock().unwrap_or_else(PoisonError::into_inner);
         zoho_open(&c)
     };
-    let tally = || {
-        Tally::new(
-            b["host"].as_str().unwrap_or("localhost"),
-            b["port"].as_u64().and_then(|p| u16::try_from(p).ok()).filter(|p| *p > 0).ok_or("The port is a number, usually 9000")?,
-        )
+    // The address is the reviewer's, never one that comes with the request.
+    let tally = || -> Res<Tally> {
+        let s = office();
+        if !is_here(&s.tally_host) && !s.tally_lan {
+            return Err(
+                "Tally is set to another computer, and what it sends is not encrypted on the network. The reviewer can allow it with a reason on S1, Data protection".into()
+            );
+        }
+        Tally::new(&s.tally_host, s.tally_port)
     };
     let packed = |r: Result<tb::TbFile, Vec<String>>, source: String| -> Value {
         match r {
@@ -280,8 +289,9 @@ fn suggest(db: &std::sync::Mutex<Connection>, u: &User, year: i64) -> Res<Value>
     Ok(json!({"votes": votes, "asked": asked, "left": items.len() - asked, "problem": problem, "model": ai.model}))
 }
 
-fn bases(region: &str) -> Res<zoho::Bases> {
-    match std::env::var("FINSTRUCT_ZOHO_STANDIN") {
+/// The stand-in for tests is read in a debug build only. In the program for users it would send the sign-in elsewhere.
+pub(crate) fn bases(region: &str) -> Res<zoho::Bases> {
+    match std::env::var("FINSTRUCT_ZOHO_STANDIN").map_err(|_| ()).and_then(|a| if cfg!(debug_assertions) { Ok(a) } else { Err(()) }) {
         Ok(a) => zoho::Bases::stand_in(&a),
         Err(_) => zoho::Bases::region(region),
     }
@@ -488,7 +498,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
                 "warn" => ", blank placeholders only warn",
                 _ => "",
             };
-            log("Client saved", format!("{name}, {entity} {division}{}{own}", if ai { ", AI suggestions on" } else { "" }))?;
+            log("Client saved", format!("{name}, {entity} {division}{}{own}, client no. {client}", if ai { ", AI suggestions on" } else { "" }))?;
             let saved = model::clients(c)?.into_iter().find(|x| x.id == client).ok_or("This client does not exist")?;
             files::make(c, &saved, None)?;
             Ok(json!({"client": client, "folder": files::of(c, &saved).map(|p| p.display().to_string())}))
@@ -531,7 +541,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
         }
         "tb_look" => {
             let name = text(b, "name", "The file name", 260)?;
-            intake::look(c, load(c, id)?.client.id, &intake::whole(bytes(b)?, &name), &name, b)
+            intake::look(c, load(c, id)?.client.id, &intake::whole(bytes(b)?, &name)?, &name, b)
         }
         "py_file" => {
             let y = load(c, id)?;
@@ -539,7 +549,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
                 return Err("Accept the trial balance of this year first".into());
             }
             let name = text(b, "name", "The file name", 260)?;
-            let data = intake::whole(bytes(b)?, &name);
+            let data = intake::whole(bytes(b)?, &name)?;
             let (layout, _) = intake::layout(c, y.client.id, &data, &name, b)?;
             let t = tb::read_as(&data, &name, &layout, y.settings.tolerance).map_err(|e| e.join(". ").replace("This year does not", "The file of last year does not"))?;
             let (found, new) = intake::previous(c, &y, t.rows.into_iter().map(|r| (r.name, r.cy)).collect(), false)?;
@@ -614,7 +624,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             let (name, file) = (text(b, "branch", "The branch", 80)?, text(b, "name", "The file name", 260)?);
             let state: String = b["state"].as_str().unwrap_or("").trim().chars().take(60).collect();
             let given = bytes(b)?;
-            let data = intake::whole(given.clone(), &file);
+            let data = intake::whole(given.clone(), &file)?;
             let (layout, _) = intake::layout(c, y.client.id, &data, &file, b)?;
             let t = tb::read_as(&data, &file, &layout, y.settings.tolerance).map_err(|e| format!("{name}: {}", e.join(". ")))?;
             let out_by = t.rows.iter().map(|r| r.cy).sum::<i64>();
@@ -684,7 +694,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
                 let name = text(b, "name", "The file name", 260)?;
                 let given = bytes(b)?;
                 file = Some((name.clone(), given.clone()));
-                let data = intake::whole(given, &name);
+                let data = intake::whole(given, &name)?;
                 let client = load(c, id)?.client.id;
                 let (layout, sure) = intake::layout(c, client, &data, &name, b)?;
                 let read = if sure { tb::read_as(&data, &name, &layout, settings::get(c).tolerance) } else { tb::read_within(&data, &name, 0) };
@@ -1204,11 +1214,18 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             let old = settings::get(c);
             let new = settings::clean(serde_json::from_value(b["settings"].clone()).map_err(|_| "The settings could not be read")?)?;
             let changed = settings::changes(&old, &new);
+            // One saved key must not go to another service.
+            let to = |s: &Settings| (s.ai.mode.clone(), s.ai.provider.clone(), s.ai.address.clone());
+            let key_removed = to(&old) != to(&new) && secrets::get(ai::KEY).is_some();
+            if key_removed {
+                secrets::delete(ai::KEY);
+                audit(c, &u.name, None, "AI key removed", "The AI service was changed").map_err(dberr)?;
+            }
             if !changed.is_empty() {
                 db::set_setting(c, "office", &json!(new).to_string()).map_err(dberr)?;
                 audit(c, &u.name, None, "Settings changed", &changed.join("; ")).map_err(dberr)?;
             }
-            Ok(json!({"changed": changed.len()}))
+            Ok(json!({"changed": changed.len(), "key_removed": key_removed}))
         }
         "ai_key" => {
             let key = b["key"].as_str().unwrap_or("").trim();
@@ -1223,6 +1240,23 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             let key = db::key().ok_or("The key is not on this computer")?;
             audit(c, &u.name, None, "Recovery key shown", "").map_err(dberr)?;
             Ok(json!({"key": key}))
+        }
+        "client_erase" => {
+            let (years, out) = erase::client(c, &u.name, b)?;
+            pending.retain(|y, _| !years.contains(y));
+            *cache = Cache::default();
+            Ok(out)
+        }
+        "backup_test" => {
+            let file = b["file"].as_str().unwrap_or("");
+            let out = settings::test_backup(c, file);
+            audit(c, &u.name, None, "Backup tested", &format!("{file}. {}", out.as_ref().err().map_or("It is whole", String::as_str))).map_err(dberr)?;
+            out
+        }
+        "backups_drop" => {
+            let gone = settings::drop_backups(c, &b["files"].as_array().into_iter().flatten().filter_map(Value::as_str).collect::<Vec<_>>())?;
+            audit(c, &u.name, None, "Backups deleted", &gone).map_err(dberr)?;
+            Ok(json!({"gone": gone}))
         }
         "ai_key_drop" => {
             secrets::delete(ai::KEY);
@@ -1268,8 +1302,13 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
 /// Puts a copy of the client's file into the client's folder.
 fn keep_file(c: &Connection, year: i64, name: &str, data: &[u8]) -> Res<()> {
     let y = load(c, year)?;
-    let Some(folder) = files::year(c, &y.client, y.year_end, files::Kind::TrialBalance) else { return Ok(()) };
-    files::keep(&folder, &files::safe_file(name), data).map(|_| ()).map_err(|e| format!("The file could not be copied to {}: {e}", folder.display()))
+    let office = settings::get(c);
+    let Some(folder) = files::year(c, &y.client, y.year_end, files::Kind::TrialBalance).filter(|_| office.keep_copy) else { return Ok(()) };
+    let file = files::keep(&folder, &files::safe_file(name), data).map_err(|e| format!("The file could not be copied to {}: {e}", folder.display()))?;
+    if office.encrypt_files {
+        files::protect(&file)?;
+    }
+    Ok(())
 }
 
 /// The checked trial balance as it crosses from the connector to the database step.

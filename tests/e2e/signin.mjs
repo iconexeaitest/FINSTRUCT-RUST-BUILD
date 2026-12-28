@@ -61,6 +61,7 @@ try {
 
   // The recovery key, then a forgotten password.
   await js("document.querySelectorAll('.toast').forEach(x=>x.remove())"); await click('.rail [data-go=S1]'); await until("S.screen==='S1'"); await click('.strip button', 'Office and security'); await click('[data-act=recovery]');
+  await fill({ password: 'review-2027x' }); await click('.dlg .btn.pri', 'Show');
   await until("document.querySelector('.dlg .mono')"); const recovery = await js("document.querySelector('.dlg .mono').textContent.trim()"); await key('Escape');
   if (!/^[0-9a-f]{64}$/.test(recovery)) throw new Error('The recovery key is not shown');
   await signOut(); await signIn('Vikram Shah', 'review-2026x'); await told('.gate-in', 'name or the password is wrong');

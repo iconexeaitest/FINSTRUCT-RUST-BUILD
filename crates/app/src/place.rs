@@ -101,7 +101,7 @@ pub fn holds_data(folder: &Path) -> bool {
 }
 
 /// Rows in every table and the last link of the audit chain.
-fn contents(c: &Connection) -> rusqlite::Result<(Vec<(String, i64)>, Option<String>)> {
+pub fn contents(c: &Connection) -> rusqlite::Result<(Vec<(String, i64)>, Option<String>)> {
     let names: Vec<String> = c.prepare("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")?.query_map([], |r| r.get(0))?.collect::<Result<_, _>>()?;
     let rows = names.into_iter().map(|n| c.query_row(&format!("SELECT count(*) FROM \"{n}\""), [], |r| r.get(0)).map(|k| (n, k))).collect::<Result<_, _>>()?;
     Ok((rows, c.query_row("SELECT max(id)||print FROM audit", [], |r| r.get(0))?))

@@ -70,6 +70,21 @@ pub fn make(c: &Connection, client: &Client, year_end: Option<i32>) -> Res<()> {
     Ok(())
 }
 
+/// Encrypts a saved file with the Windows sign-in of the person (EFS). Windows Home and many network drives cannot, and
+/// then the person is told that the file lies there as it is.
+pub fn protect(file: &Path) -> Res<()> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        let wide: Vec<u16> = file.as_os_str().encode_wide().chain(std::iter::once(0)).collect();
+        // SAFETY: the name ends with a zero and outlives the call.
+        if unsafe { windows_sys::Win32::Storage::FileSystem::EncryptFileW(wide.as_ptr()) } != 0 {
+            return Ok(());
+        }
+    }
+    Err(format!("Windows could not encrypt it, so {} is saved but not encrypted. Keep it on an encrypted drive", file.display()))
+}
+
 /// Saves under the name, or the name with a number when it is taken by another file. The same content is not saved twice.
 pub fn keep(folder: &Path, name: &str, bytes: &[u8]) -> std::io::Result<PathBuf> {
     use std::io::Write;

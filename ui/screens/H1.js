@@ -22,7 +22,8 @@ SCREENS.H1 = {
     const body = clients.length ? `<div class="hw"><section class="fp" data-full="Clients by category">${fullBtn}<h3 class="eh">Clients by category</h3><table style="width:100%" class="hm"><colgroup><col>${'<col style="width:112px">'.repeat(6)}</colgroup><thead><tr><th>Category</th>${['Clients', 'Not started', 'In progress', 'In review', 'Locked', 'Waiting'].map(h => `<th class="num">${h}</th>`).join('')}</tr></thead><tbody>${cats.join('')}</tbody></table></section>
 <section class="fp" data-full="${tab === 'all' ? 'All clients' : esc(tabs.find(t => t.id === tab).t)}">${fullBtn}<h3 class="eh">${tab === 'all' ? 'Waiting for a person' : esc(tabs.find(t => t.id === tab).t)}</h3><div class="nofull">${list(shown.map(row))}</div><div class="onlyfull">${list(clients.filter(c => tab === 'all' || c.category === tab).map(row))}</div></section></div>`
       : empty('No clients yet', 'Add a client, or open the sample company to see a full year with synthetic figures.', preparer() ? btn('Open the sample company', 'sample') : '');
-    return { tabs, tab, body, cmd: preparer() ? btn('New client', 'new', { main: true }) + more(btn('Open the sample company', 'sample')) : why('The preparer adds clients. Open a client to review it') };
+    const near = S.state.office.backup_beside ? must('Backups are on the same drive as the data. Choose another drive on S1, Office and security') : '';
+    return { tabs, tab, body, cmd: (preparer() ? btn('New client', 'new', { main: true }) + more(btn('Open the sample company', 'sample')) : why('The preparer adds clients. Open a client to review it')) + near };
   },
   open(id) {
     const c = S.state.clients.find(x => x.id === +id), y = S.state.years.find(x => x.client === c.id);

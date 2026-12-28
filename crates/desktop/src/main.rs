@@ -53,6 +53,8 @@ fn start() -> Result<(), String> {
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)
                 .center()
+                // WebView2 would keep what is typed in a store of its own, outside the encrypted data.
+                .general_autofill_enabled(false)
                 // Files are dropped on C2 by the page itself.
                 .disable_drag_drop_handler()
                 // The window shows FinStruct and nothing else.

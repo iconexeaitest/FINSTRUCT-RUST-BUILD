@@ -6,7 +6,7 @@ use crate::secrets;
 use crate::settings::Ai;
 use anthropic::types::beta::messages::{BetaEffortLevel, BetaFallbacksParam, BetaJsonOutputFormat, BetaMessageParam, BetaOutputConfig, MessageCreateParams};
 use finstruct_agents::{mask, Item, Vote};
-use finstruct_connect::tally::host_allowed;
+use finstruct_connect::tally::{host_allowed, is_here};
 use finstruct_engine::{Format, Master};
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -32,7 +32,7 @@ struct Answer {
     why: String,
 }
 
-/// The address of a compatible service. In the cloud it must be encrypted; a local model must be on this computer or the office network.
+/// The address of a compatible service. It must be encrypted, except on this computer. A local model must be here or on the office network.
 pub fn address(ai: &Ai) -> Res<String> {
     if ai.provider == "anthropic" {
         return Ok(String::new());
@@ -45,7 +45,9 @@ pub fn address(ai: &Ai) -> Res<String> {
         return Err("That is not an address FinStruct can use".into());
     }
     match (ai.mode.as_str(), scheme) {
-        ("local", "http" | "https") if host_allowed(host) => Ok(a.into()),
+        ("local", "https") if host_allowed(host) => Ok(a.into()),
+        ("local", "http") if is_here(host) => Ok(a.into()),
+        ("local", "http") if host_allowed(host) => Err("A model on another computer needs an address that starts with https, so that the network cannot read what is sent".into()),
         ("local", _) => Err("A local model must be on this computer or the office network".into()),
         (_, "https") => Ok(a.into()),
         _ => Err("A cloud service needs an address that starts with https".into()),
@@ -191,6 +193,8 @@ mod tests {
         assert!(a("cloud", "http://api.example.com/v1").is_err());
         assert!(a("local", "http://localhost:11434/v1").is_ok());
         assert!(a("local", "http://8.8.8.8/v1").is_err());
+        assert!(a("local", "http://192.168.1.20:11434/v1").is_err_and(|e| e.contains("https")));
+        assert!(a("local", "https://192.168.1.20/v1").is_ok());
         assert!(a("cloud", "https://localhost@evil.example/v1").is_err());
     }
 }
