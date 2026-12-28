@@ -529,10 +529,10 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
                 own.push((n.clone(), c.clone(), [0, 0]));
             }
         }
-        for y in 0..2 {
-            if when[y] == When::Out {
+        for (y, w) in when.into_iter().enumerate() {
+            if w == When::Out {
                 own.iter_mut().for_each(|o| o.2[y] = 0);
-            } else if when[y] == When::Within {
+            } else if w == When::Within {
                 // Results before the day are part of what was bought.
                 let before: Paise = day_rows.iter().filter(|r| flow(&r.1)).map(|r| r.2).sum();
                 for (n, c, v) in day_rows.iter().filter(|r| flow(&r.1)) {

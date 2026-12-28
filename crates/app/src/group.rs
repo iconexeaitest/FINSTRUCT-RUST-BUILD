@@ -281,6 +281,12 @@ pub fn open(c: &Connection, y: &Year) -> Res<Option<String>> {
     if !branches::in_step(y, &s.trial_balance()) {
         out.push("The entities changed after they were added up. Add them up again".into());
     }
+    // A head that changed after the adding up, here or in an entity's own year, would leave the steps on the old one.
+    if let Some(l) =
+        y.ledgers.iter().find(|l| o.sums.iter().any(|x| x.name == l.name && !x.code.is_empty()) && !o.sums.iter().any(|x| x.name == l.name && l.code.as_ref() == Some(&x.code)))
+    {
+        out.push(format!("\"{}\" has another head here than in its entity. Change it in the entity's own year, or add the group up again", l.name));
+    }
     for x in steps(y, s).iter().filter(|x| !x.rest.is_empty()) {
         out.push(format!("\"{}\" is not drafted in full. Draft the entries", x.draft.map_or("An entry that no longer fits", |d| d.title.as_str())));
     }
@@ -807,7 +813,7 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
             p.before = x.net[1];
         }
         (p.profit, p.oci, p.received, p.pref) = ([None, old.profit[0]], [0, old.oci[0]], [0, old.received[0]], [0, old.pref[0]]);
-        (p.events, p.caro, p.proposed) = (String::new(), String::new(), None);
+        (p.events, p.caro, p.audit_date, p.proposed) = (String::new(), String::new(), String::new(), None);
         let next: Option<i64> = match m.client {
             Some(x) => c.query_row("SELECT id FROM years WHERE client=?1 AND year_end=?2", params![x, from.year_end + 1], |r| r.get(0)).optional().map_err(dberr)?,
             None => None,
@@ -832,6 +838,11 @@ pub fn carry(c: &Connection, u: &str, from: &Year, to: i64) -> Res<()> {
     }
     if !s.answers["smc"].is_null() {
         put("answers", s.answers.clone())?;
+    }
+    // Entities whose new year is ready come in at once. For the others, adding up says what is missing.
+    let new = load(c, to)?;
+    if let Some(s) = &new.group {
+        let _ = refresh(c, &new, s);
     }
     Ok(())
 }

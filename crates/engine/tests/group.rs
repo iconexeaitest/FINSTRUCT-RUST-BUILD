@@ -417,3 +417,30 @@ fn random_groups_balance_and_tie_to_cash() {
         sound(&o, &b, &build(&b));
     }
 }
+
+#[test]
+fn segments_lead_to_the_figures_of_the_group() {
+    for f in [Format::Div1, Format::Div2] {
+        let o = consolidate(f, 2026, &[parent(f), sub(f), abroad(f), associate()], &pairs(), &gains("25"));
+        let mut b = books(f, &o, 2026);
+        let row = |name: &str, v: [i64; 5]| format!("{name}|{}", v.map(|x| (x * LAKH).to_string()).join("|"));
+        let seg = |last: i64| [row("Goods", [2200, 500, 700, 1900, 0]), row("Services", [last, 0, 82, 504, 0])].join("\n");
+        let table = |b: &Books| build(b).notes.iter().flat_map(|n| n.tables.clone()).find(|t| t.id == "group-seg").unwrap();
+        b.facts.insert("list.group-seg".into(), seg(656));
+        assert!(table(&b).problem.is_none(), "{:?}", table(&b).problem);
+        let p = build(&b);
+        for (col, key) in [(0, "pl.income"), (2, "pl.pbt"), (3, "bs.assets")] {
+            assert_eq!(p.cy(&format!("t.group-seg.all.{col}")), p.cy(key), "{key}");
+            let of = |r: &str| p.cy(&format!("t.group-seg.{r}.{col}"));
+            assert_eq!(of("0") + of("1") + of("rest"), p.cy(key), "{key}");
+        }
+        // Revenue that is not the group's is refused; the rest is shown as not allocated.
+        b.facts.insert("list.group-seg".into(), seg(600));
+        assert!(table(&b).problem.is_some());
+    }
+    // A small and medium-sized company need not give them under AS 17.
+    let o = consolidate(Format::Div1, 2026, &[parent(Format::Div1), sub(Format::Div1), abroad(Format::Div1), associate()], &pairs(), &gains(""));
+    let mut b = books(Format::Div1, &o, 2026);
+    b.group.as_mut().unwrap().segments = false;
+    assert!(build(&b).notes.iter().flat_map(|n| &n.tables).all(|t| !t.id.starts_with("group-seg")));
+}

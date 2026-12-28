@@ -255,6 +255,7 @@ fn every_report_for_every_client_can_be_written() {
         "holding_or_subsidiary_of_public",
         "holding_or_subsidiary_of_larger",
         "total_revenue",
+        "has_group",
         "rule6_members",
         "rule6_not_listed",
         "rule6_parent_files",

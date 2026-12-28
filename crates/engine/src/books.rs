@@ -328,6 +328,14 @@ impl Books {
         }
         out
     }
+    /// The title of a page. In a group's statements it says that they are consolidated.
+    pub fn titled(&self, title: &str) -> String {
+        match title.strip_prefix("Notes to the ") {
+            _ if self.group.is_none() || title.starts_with("Consolidated") => title.into(),
+            Some(rest) => format!("Notes to the consolidated {rest}"),
+            None => format!("Consolidated {title}"),
+        }
+    }
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
     /// an entry made is among them, with nothing from the trial balance and an id of its own.
     pub fn wrong_side(&self) -> Vec<Ledger> {

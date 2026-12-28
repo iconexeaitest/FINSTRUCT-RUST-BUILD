@@ -585,7 +585,7 @@ impl<'a> Writer<'a> {
             self.full = full;
             let mut ws = Worksheet::new();
             ws.set_name(self.sheet("BS"))?;
-            self.header(&mut ws, &format!("Balance Sheet as at 31 March {year}"), true)?;
+            self.header(&mut ws, &b.titled(&format!("Balance Sheet as at 31 March {year}")), true)?;
             self.columns(&mut ws, 4, true)?;
             self.statement(&mut ws, &p.bs)?;
             self.sign_block(&mut ws, 5 + p.bs.lines.len() as u32 + 2, 3)?;
@@ -594,7 +594,7 @@ impl<'a> Writer<'a> {
 
             let mut ws = Worksheet::new();
             ws.set_name(self.sheet("PL"))?;
-            self.header(&mut ws, &format!("{} for the year ended 31 March {year}", b.result_title()), true)?;
+            self.header(&mut ws, &b.titled(&format!("{} for the year ended 31 March {year}", b.result_title())), true)?;
             self.columns(&mut ws, 4, false)?;
             self.statement(&mut ws, &p.pl)?;
             if !p.oci.lines.is_empty() {
@@ -712,7 +712,7 @@ impl<'a> Writer<'a> {
     fn equity(&self) -> Result<Worksheet, XlsxError> {
         let mut ws = Worksheet::new();
         ws.set_name(self.sheet("SOCE"))?;
-        self.header(&mut ws, &format!("Statement of Changes in Equity for the year ended 31 March {}", self.books.year_end), true)?;
+        self.header(&mut ws, &self.books.titled(&format!("Statement of Changes in Equity for the year ended 31 March {}", self.books.year_end)), true)?;
         ws.set_landscape();
         ws.set_print_fit_to_pages(1, 1);
         ws.set_column_width(0, 46)?;
@@ -749,7 +749,7 @@ impl<'a> Writer<'a> {
     fn notes(&self) -> Result<Worksheet, XlsxError> {
         let mut ws = Worksheet::new();
         ws.set_name(self.sheet("Notes"))?;
-        self.header(&mut ws, &format!("Notes to the financial statements for the year ended 31 March {}", self.books.year_end), true)?;
+        self.header(&mut ws, &self.books.titled(&format!("Notes to the financial statements for the year ended 31 March {}", self.books.year_end)), true)?;
         self.columns(&mut ws, 4, true)?;
         let cols = 2 + self.pack.notes.iter().flat_map(shown).map(|t| t.cols.len()).max().unwrap_or(0) as u16;
         for c in 4..cols {

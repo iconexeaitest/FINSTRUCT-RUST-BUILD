@@ -15,7 +15,7 @@ SCREENS.O1 = {
       ['ratios', 'Ratios', 'Schedule III, and the ones the office defined', 'xdp', map],
       ['provisions', 'Provisions quoted', 'Working paper of the library entries quoted beside the notes', 'dp', need(y.study?.quotes?.length, 'Nothing is quoted yet')],
       ['auditor', 'Auditor\'s report', 'With the CARO and controls annexures where they apply', 'dp', map],
-      ...(isCompany() ? [['board', 'Board\'s report', '', 'dp', map], ['notice', 'AGM notice', '', 'dp', map]] : []),
+      ...(isCompany() && !y.group?.is ? [['board', 'Board\'s report', '', 'dp', map], ['notice', 'AGM notice', '', 'dp', map]] : []),
     ];
     const one = (id, f, t, off) => `<button class="btn" data-act="file" data-arg="${id}/${f}"${off ? ' disabled' : ''}>${t}</button>`;
     const rows = list.map(([id, t, about, forms, off]) => `<tr><td><b>${t}</b>${about || off ? `<br><span class="nay">${off || about}</span>` : ''}</td><td class="num files">${forms.includes('x') ? one(id, 'xlsx', 'Excel', off) : ''} ${forms.includes('d') ? `${one(id, 'docx', 'Word', off)} ${one(id, 'pdf', 'PDF', off)}` : ''}</td></tr>`);

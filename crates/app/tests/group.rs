@@ -201,6 +201,11 @@ async fn the_answer_key_comes_out_of_the_office() {
         }
         let v = o.year(g.year).await;
         assert!(gate(&v, "onsolidation").0, "{}", gate(&v, "onsolidation").1);
+        // The head of a ledger belongs to the entity. Another one here stops the group until it is added up again.
+        let sales = v["ledgers"].as_array().unwrap().iter().find(|l| l["name"] == "Debtors").unwrap().clone();
+        o.act(&o.maker, "confirm", json!({"year": g.year, "ids": [sales["id"]], "code": if two { "IA_AS041" } else { "CO_AS033" }})).await.unwrap();
+        let e = gate(&o.year(g.year).await, "onsolidation");
+        assert!(!e.0 && e.1.contains("another head"), "{}", e.1);
         // A change in an entity's own year puts the group out of date, and adding up again drafts what changed.
         let ids = o.year(g.sterling).await["ledgers"].clone();
         let rent = ids.as_array().unwrap().iter().find(|l| l["name"] == "Purchases").unwrap().clone();
@@ -234,5 +239,67 @@ async fn an_ordinary_year_is_no_group() {
     for a in ["group_part_add", "group_part_save", "group_part_drop", "group_at", "group_item_save", "group_item_drop", "group_add_up", "group_draft"] {
         assert_eq!(o.act(&o.checker, a, json!({"year": y})).await.unwrap_err().0, 403, "{a}");
         assert!(o.act(&o.maker, a, json!({"year": y})).await.is_err(), "{a}");
+    }
+}
+
+/// The books of a quiet year: balances brought forward, the result in the surplus, nothing else.
+fn quiet(lines: &[Line]) -> Vec<Line> {
+    let result: i64 = lines.iter().filter(|l| l.1.contains("_PL")).map(|l| l.3).sum();
+    lines
+        .iter()
+        .filter(|l| !l.1.contains("_PL"))
+        .map(|l| (l.0, l.1, l.2, l.3 + if l.0 == "Retained earnings" { result } else { 0 }, l.3 + if l.0 == "Retained earnings" { result } else { 0 }))
+        .collect()
+}
+
+#[tokio::test]
+async fn the_next_year_starts_from_the_group_of_the_last() {
+    for two in [false, true] {
+        let o = Office::new(if two { "group-n2" } else { "group-n1" }).await;
+        let g = group(&o, two).await;
+        post(&o, g.year).await;
+        let was = o.year(g.year).await;
+        for (y, lines, unit) in [(g.parent, &PARENT[..], 1_00_000), (g.sterling, &STERLING[..], 1_00_000), (g.falcon, &FALCON[..], 1_000)] {
+            let n = o.act(&o.maker, "year_next", json!({"from": y})).await.unwrap()["year"].as_i64().unwrap();
+            // Last year's own statements carry the income of last year, so it stays beside the new figures.
+            let mut rows = quiet(lines);
+            rows.iter_mut().for_each(|r| r.4 = lines.iter().find(|l| l.0 == r.0).unwrap().3);
+            rows.extend(lines.iter().filter(|l| l.1.contains("_PL")).map(|l| (l.0, l.1, l.2, 0, l.3)));
+            fill(&o, n, two, &rows, unit).await;
+        }
+        let n = o.act(&o.maker, "year_next", json!({"from": g.year})).await.unwrap()["year"].as_i64().unwrap();
+        let v = o.year(n).await;
+        assert_eq!((v["group"]["is"].clone(), v["group"]["parts"].as_array().unwrap().len()), (json!(true), 4));
+        // The rates, results and unsold goods of the new year are asked for. Nothing of last year stands in for them.
+        let asked: Vec<&str> = v["group"]["needs"].as_array().unwrap().iter().filter_map(|n| n["field"].as_str()).collect();
+        assert!(["close", "average", "profit", "gain"].iter().all(|k| asked.contains(k)), "{asked:?}");
+        let old = v["group"]["parts"].as_array().unwrap().iter().find(|p| p["name"] == "Falcon Trading Inc").unwrap()["rates"].clone();
+        save(&o, n, "Falcon", json!({"rates": {"close": "84", "average": "84", "close_last": old["close_last"], "average_last": old["average_last"], "date": old["date"], "prior": old["prior"], "before": old["before"], "source": "Reserve Bank of India reference rate"}})).await;
+        save(&o, n, "Arcadia", json!({"profit": [0, 100 * LAKH]})).await;
+        let mut gain = v["group"]["gains"][0].clone();
+        gain["amount"] = json!([20 * LAKH, 20 * LAKH]);
+        o.act(&o.maker, "group_item_save", json!({"year": n, "kind": "gain", "id": gain["id"], "data": gain})).await.unwrap();
+        for p in o.year(n).await["group"]["pairs"].as_array().unwrap() {
+            let mut data = p.clone();
+            data["reason"] = json!("Still on its way");
+            data.as_object_mut().unwrap().remove("off");
+            o.act(&o.maker, "group_item_save", json!({"year": n, "kind": "pair", "id": p["id"], "data": data})).await.unwrap();
+        }
+        o.act(&o.maker, "group_add_up", json!({"year": n})).await.unwrap();
+        assert_eq!(o.year(n).await["group"]["needs"], json!([]));
+        for l in o.year(n).await["ledgers"].as_array().unwrap().iter().filter(|l| l["code"].is_null()) {
+            o.act(&o.maker, "confirm", json!({"year": n, "ids": [l["id"]], "code": if two { "IA_AS049" } else { "CO_AS107" }})).await.unwrap();
+        }
+        post(&o, n).await;
+        let v = o.year(n).await;
+        assert!(v["group"]["proofs"].as_array().unwrap().iter().all(|p| p["ok"] == true), "{}", v["group"]["proofs"]);
+        // Last year in the new statements is this year in the old ones, line by line.
+        for sheet in ["bs", "pl"] {
+            for l in was["pack"][sheet]["lines"].as_array().unwrap().iter().filter(|l| l["cy"].as_i64().is_some_and(|c| c != 0)) {
+                assert_eq!(figure(&v, sheet, l["key"].as_str().unwrap(), "py"), l["cy"].as_i64().unwrap(), "{two} {}", l["key"]);
+            }
+        }
+        assert_eq!(figure(&v, "bs", "bs.assets", "cy"), figure(&was, "bs", "bs.assets", "cy"));
+        assert_eq!(figure(&v, "pl", "pl.pat", "cy"), 0);
     }
 }
