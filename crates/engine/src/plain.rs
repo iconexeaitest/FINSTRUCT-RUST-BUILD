@@ -6,8 +6,9 @@ use crate::cashflow;
 use crate::disclosures::{self, Heads};
 use crate::master::{Format, Master, MasterLine};
 use crate::money::Paise;
+use crate::more;
 use crate::notes::{self, Table, PAYABLE_AGES, RECEIVABLE_AGES};
-use crate::statements::{code, line, sentence, separate_limit, slug, Eps, Pack, RowKind, Sheet, Term};
+use crate::statements::{by_name, code, line, sentence, separate_limit, shown_by_name, size_of, slug, Eps, Pack, RowKind, Sheet, Term};
 use std::collections::HashMap;
 
 struct Heading {
@@ -63,19 +64,29 @@ pub(crate) fn build(books: &Books) -> Pack {
         for l in &h.codes {
             let k = l.sign();
             let key = format!("{}.{}", n.id, l.code);
-            if l.needs_nature() {
+            if l.needs_nature() || by_ledger(books, l) {
                 // Shown ledger by ledger, because the client's own names say what they are.
-                let named: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code && (l.statement == "BS" || x.cy.abs().max(x.py.abs()) > limit)).collect();
+                let named: Vec<_> = books.ledgers.iter().filter(|x| x.code == l.code && (l.statement == "BS" || l.is_grant() || size_of(books, x) > limit)).collect();
                 let mut rest = vec![code(&l.code, k)];
                 for x in &named {
                     let key = format!("{}.L{}", n.id, x.id);
-                    n.add(RowKind::Line, &key, &x.name, None, vec![Term::Ledger { id: x.id, k }]);
+                    n.add(RowKind::Line, &key, &x.name, None, vec![by_name(books, x, k)]);
                     total.push(line(key, 1));
-                    rest.push(Term::Ledger { id: x.id, k: -k });
+                    rest.push(by_name(books, x, -k));
                 }
-                let shown = named.iter().fold([0, 0], |a, x| [a[0] + x.cy, a[1] + x.py]);
+                let shown = shown_by_name(books, &named);
                 if by_code.get(l.code.as_str()).copied().unwrap_or_default() != shown {
-                    n.add(RowKind::Line, &key, if l.statement == "BS" { "Others" } else { "Miscellaneous expenses (each item within the Schedule III limit)" }, None, rest);
+                    n.add(
+                        RowKind::Line,
+                        &key,
+                        if l.statement == "BS" || books.new_layout() && !books.format.is_company() {
+                            "Others"
+                        } else {
+                            "Miscellaneous expenses (each item within the Schedule III limit)"
+                        },
+                        None,
+                        rest,
+                    );
                     total.push(line(key, 1));
                 }
                 continue;
@@ -84,7 +95,7 @@ pub(crate) fn build(books: &Books) -> Pack {
             if takes_result(l) {
                 terms.push(line(carried, 1));
             }
-            n.add(RowKind::Line, &key, &l.sub_heading, None, terms);
+            n.add(RowKind::Line, &key, caption(books, l, &live), None, terms);
             total.push(line(key, 1));
         }
         n.add(RowKind::Total, &format!("{}.total", n.id), "Total", None, total);
@@ -92,11 +103,17 @@ pub(crate) fn build(books: &Books) -> Pack {
     }
 
     let bs = balance_sheet(&heads);
-    let pl = result(books.format, &heads);
+    let pl = result(books, &heads);
     let soce = Sheet::new("soce", "Statement of Changes in Equity");
     let last = heads.last().map_or(2, |h| h.note);
     for (n, h) in notes.iter_mut().zip(&heads) {
         n.tables = tables(books, &live, n, h);
+    }
+    if books.new_layout() {
+        let debt = Heads::plain_debt(books.format);
+        if let Some(i) = heads.iter().position(|h| h.codes.iter().any(|l| debt.contains(&l.code.as_str()))) {
+            notes[i].tables.insert(0, disclosures::terms(books, &debt));
+        }
     }
     notes.extend(own_notes(books, &live, last));
     let cfs = if books.cash_flow_left_out().is_some() { Sheet::new("cf", "") } else { cashflow::build(books, &live) };
@@ -119,6 +136,26 @@ pub(crate) fn build(books: &Books) -> Pack {
         pack.eps = crate::statements::eps(books, &pack);
     }
     pack
+}
+
+/// Heads that hold whatever has no head of its own. Only the client's own names say what is in them.
+fn by_ledger(b: &Books, l: &MasterLine) -> bool {
+    let s = l.sub_heading.as_str();
+    b.new_layout()
+        && (s.starts_with("Administrative and ")
+            || s.starts_with("Other current ")
+            || ["Other income", "Other expenses", "Other receipts", "Other payables", "Receivables and other assets"].contains(&s)
+            || l.is_grant())
+}
+
+/// The caption of a head, in the words that fit this entity.
+fn caption<'a>(b: &Books, l: &'a MasterLine, live: &dyn Fn(&str) -> bool) -> &'a str {
+    match l.code.as_str() {
+        "CO_EL007" if b.section8() => "Income and expenditure account, surplus / (deficit)",
+        // The advance tax stands on its own line among the assets, so nothing is set off here.
+        "LL_EL030" if b.new_layout() && live("LL_AS041") => "Provision for income tax",
+        _ => &l.sub_heading,
+    }
 }
 
 fn balance_sheet(heads: &[Heading]) -> Sheet {
@@ -188,9 +225,9 @@ pub(crate) fn has_tax(format: Format) -> bool {
     Master::of(format).statement("PL").any(|m| m.group == "Tax expense")
 }
 
-fn result(format: Format, heads: &[Heading]) -> Sheet {
-    let non_profit = format.is_non_profit();
-    let mut pl = Sheet::new("pl", if non_profit { "Income and Expenditure Account" } else { "Statement of Profit and Loss" });
+fn result(books: &Books, heads: &[Heading]) -> Sheet {
+    let (format, non_profit) = (books.format, books.surplus());
+    let mut pl = Sheet::new("pl", books.result_title());
     let word = if non_profit { "Surplus / (deficit)" } else { "Profit / (loss)" };
     let of = |g: &str| -> Vec<&Heading> { heads.iter().filter(|h| h.first.statement == "PL" && h.first.group.starts_with(g)).collect() };
     let put = |pl: &mut Sheet, list: Vec<&Heading>, k: i64| -> Vec<Term> {
@@ -273,6 +310,25 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             all.first().copied()
         }
     };
+    if b.new_layout() {
+        match h.first.heading.as_str() {
+            "Trade receivables" => out.push(more::split(b, live, "split-receivables", "Trade receivables")),
+            "Long-term loans and advances" if company || b.format == Format::Llp => out.push(more::split(b, live, "split-long", "Long-term loans and advances")),
+            "Short-term loans and advances" if company || b.format == Format::Llp => out.push(more::split(b, live, "split-short", "Short-term loans and advances")),
+            "Reserves and surplus" if company => out.extend(more::reserves(b, n, carried(b.format, live))),
+            "Capital grants" => out.push(more::grants(b, &h.codes.iter().map(|l| l.code.as_str()).collect::<Vec<_>>())),
+            "Deferred tax liabilities (net)" | "Deferred tax assets (net)" => {
+                let all =
+                    |side: &str| Master::of(b.format).statement("BS").filter(|m| m.heading == format!("Deferred tax {side} (net)")).map(|m| m.code.as_str()).collect::<Vec<_>>();
+                let k = if h.first.heading.contains("assets") { 1 } else { -1 };
+                let alone = !(all("assets").iter().any(|c| live(c)) && all("liabilities").iter().any(|c| live(c)));
+                let charge: Vec<&str> = Master::of(b.format).statement("PL").filter(|m| m.sub_heading == "Deferred tax").map(|m| m.code.as_str()).collect();
+                out.extend(notes::deferred(b, k, &all(if k == 1 { "assets" } else { "liabilities" }), &charge, None, alone));
+            }
+            "Other expenses" => out.extend(more::sundry(b, live)),
+            _ => {}
+        }
+    }
     match h.first.heading.as_str() {
         "Property, Plant and Equipment" | "Fixed assets" => out.extend(notes::movement(b, live, "ppe", &h.first.heading, contra(false).unwrap_or(""), charge(false).unwrap_or(""))),
         // Only where the format keeps amortisation apart; elsewhere one ledger covers both.
@@ -317,7 +373,7 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
         }
         "Share capital" if live("CO_EL001") => out.extend(notes::shares(b, year, "CO_EL001")),
         "Partners' capital account" | "Partners' capital accounts" => out.push(disclosures::partners(b, &partner_notes(n, live, b.format))),
-        "Long-term borrowings" if company => {
+        "Long-term borrowings" if company && !b.new_layout() => {
             let debt = Heads::plain_debt(b.format);
             out.push(disclosures::terms(b, &debt));
         }
@@ -355,8 +411,25 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
     if b.format.is_company() || b.format == Format::Llp {
         put("Related party disclosures", disclosures::parties(b));
     }
+    if b.new_layout() {
+        put("Size of the entity", vec![more::size(b, live)]);
+        if let Some(t) = more::benefits(b) {
+            put("Employee benefits", vec![t]);
+        }
+        let moved = more::funds(b, live);
+        if !moved.is_empty() {
+            put("Movement in funds", moved);
+        }
+        if let Some(t) = Some(b).filter(|b| b.format == Format::Div1).and_then(|b| more::foreign(b, live)) {
+            put("Foreign currency", vec![t]);
+        }
+    }
     if b.format == Format::Div1 && !b.ratios_left_out() {
         put("Ratios", vec![disclosures::ratios(b, live, &Heads::div1())]);
+    }
+    if b.new_layout() && b.format == Format::Div1 {
+        put("Additional regulatory information", vec![more::regulatory(b, live)]);
+        put("Approval of the financial statements", vec![more::approval(b)]);
     }
     let own = disclosures::custom(b);
     if !own.is_empty() {

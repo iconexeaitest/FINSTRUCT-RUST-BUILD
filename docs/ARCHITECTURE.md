@@ -25,6 +25,7 @@ window (crates/desktop)
 
 - **Import.** `tb::look` reads any sheet, finds the heading row and suggests what each column holds. A person corrects it (C2). The choice is kept per client with the headings, and is used again only when they are the same. `intake.rs` accepts the figures, compares openings with last year and rolls a year over.
 - **Workings.** A page is data: what is asked, tables, figures with formulas, and the lines of an entry. `calc.rs` works in whole numbers with nine places, with limits on length and size. `work.rs` keeps the pages, drafts entries and says whether the books still agree.
+- **Layout of version 4.1.** `more.rs` adds notes and questions that version 4.0 did not have. `Year::marks` puts the facts `layout` and `entity` on the books of every year, but not on one that was signed in version 4.0 (its `kept` has no layout): that year prints as it was signed until it is unlocked. `more::apart` compares notes with statements and asks for a reason (`why.*`) where they differ.
 - **Files.** `out::make` is the one way out. Statements, workings and lists are one `Doc`, written by `word.rs` and `pdf.rs` (Arimo, embedded). The window opens the system's Save As in the client's folder.
 
 - **Library.** The entries are data in the program. A quote (`quotes`) keeps a copy of the entry, the note, the person and a remark. `study::view` gives the quotes, the entries that fit each note by its caption, and what was quoted before for the same kind of note. The official text opens by entry and link number, so the page cannot name an address.

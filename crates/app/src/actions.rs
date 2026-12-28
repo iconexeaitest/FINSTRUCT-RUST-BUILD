@@ -1147,6 +1147,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             // The office's own ratios are kept too: a later change must not reach a signed year.
             let mut kept = json!(y.settings);
             kept[ratios::KEPT] = json!(ratios::own(c, &y)?);
+            kept[finstruct_engine::books::LAYOUT] = json!(finstruct_engine::books::LAYOUT_NOW);
             c.execute("UPDATE years SET locked_by=?2,locked_at=?3,fingerprint=?4,kept=?5,changed=?3 WHERE id=?1", params![id, u.name, now(), print, kept.to_string()])
                 .map_err(dberr)?;
             log(

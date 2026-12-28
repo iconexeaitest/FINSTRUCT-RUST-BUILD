@@ -438,7 +438,7 @@ impl<'a> Facts<'a> {
     }
     /// The name of a statement of this year, as it is headed.
     pub fn result_title(&self) -> &str {
-        self.g.books.format.result_title()
+        self.g.books.result_title()
     }
     pub fn profit(&self) -> Paise {
         self.g.pack.cy("pl.pat")

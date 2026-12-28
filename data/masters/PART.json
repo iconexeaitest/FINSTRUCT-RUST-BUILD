@@ -435,6 +435,20 @@
    "origin": "added"
   },
   {
+   "code": "PT_EL133",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Other current liabilities",
+   "sub_heading": "Interest accrued and due to micro and small enterprises",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 203,
+   "origin": "added"
+  },
+  {
    "code": "PT_EL131",
    "statement": "BS",
    "side": "EQUITY_LIAB",
@@ -1051,6 +1065,20 @@
    "origin": "office"
   },
   {
+   "code": "PT_AS149",
+   "statement": "BS",
+   "side": "ASSETS",
+   "group": "Current assets",
+   "heading": "Other current assets",
+   "sub_heading": "Interest accrued on deposits",
+   "normal_balance": "DR",
+   "current": true,
+   "note": 19,
+   "cf_class": "INVESTING",
+   "order": 465,
+   "origin": "added"
+  },
+  {
    "code": "NC_IN001",
    "statement": "PL",
    "side": null,
@@ -1076,6 +1104,62 @@
    "note": 20,
    "cf_class": "PROFIT",
    "order": 15,
+   "origin": "added"
+  },
+  {
+   "code": "PT_IN101",
+   "statement": "PL",
+   "side": null,
+   "group": "Income",
+   "heading": "Other income",
+   "sub_heading": "Discount received",
+   "normal_balance": "CR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 16,
+   "origin": "added"
+  },
+  {
+   "code": "PT_IN102",
+   "statement": "PL",
+   "side": null,
+   "group": "Income",
+   "heading": "Other income",
+   "sub_heading": "Commission received",
+   "normal_balance": "CR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 17,
+   "origin": "added"
+  },
+  {
+   "code": "PT_IN103",
+   "statement": "PL",
+   "side": null,
+   "group": "Income",
+   "heading": "Other income",
+   "sub_heading": "Rent received",
+   "normal_balance": "CR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 18,
+   "origin": "added"
+  },
+  {
+   "code": "PT_IN104",
+   "statement": "PL",
+   "side": null,
+   "group": "Income",
+   "heading": "Other income",
+   "sub_heading": "Profit on sale of property, plant and equipment",
+   "normal_balance": "CR",
+   "current": null,
+   "note": null,
+   "cf_class": "INVESTING",
+   "order": 19,
    "origin": "added"
   },
   {
@@ -1249,6 +1333,202 @@
    "origin": "office"
   },
   {
+   "code": "PT_EX101",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Rent",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 125,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX102",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Power, fuel, electricity and water",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 130,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX103",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Repairs and maintenance",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 135,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX104",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Insurance",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 140,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX105",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Rates and taxes (excluding taxes on income)",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 145,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX106",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Freight and transport",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 150,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX107",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Travelling and conveyance",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 155,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX108",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Printing, stationery and communication",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 160,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX109",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Legal and professional fees",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 165,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX110",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Payments to the auditor and for accounts",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 170,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX111",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Advertisement, commission and selling expenses",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 175,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX112",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Bad debts written off",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "PROFIT",
+   "order": 180,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX113",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Provision for doubtful debts",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "OPERATING_NONCASH",
+   "order": 185,
+   "origin": "added"
+  },
+  {
+   "code": "PT_EX114",
+   "statement": "PL",
+   "side": null,
+   "group": "Expenses",
+   "heading": "Other expenses",
+   "sub_heading": "Loss on sale of property, plant and equipment",
+   "normal_balance": "DR",
+   "current": null,
+   "note": null,
+   "cf_class": "INVESTING",
+   "order": 190,
+   "origin": "added"
+  },
+  {
    "code": "NC_EX009",
    "statement": "PL",
    "side": null,
@@ -1259,7 +1539,7 @@
    "current": null,
    "note": 28,
    "cf_class": "PROFIT",
-   "order": 120,
+   "order": 220,
    "origin": "office"
   },
   {
@@ -1273,7 +1553,7 @@
    "current": null,
    "note": null,
    "cf_class": "PROFIT",
-   "order": 130,
+   "order": 230,
    "origin": "added",
    "signed": true
   },
@@ -1288,7 +1568,7 @@
    "current": null,
    "note": null,
    "cf_class": "PROFIT",
-   "order": 140,
+   "order": 240,
    "origin": "added"
   },
   {
@@ -1302,7 +1582,7 @@
    "current": null,
    "note": 25,
    "cf_class": "PROFIT",
-   "order": 145,
+   "order": 245,
    "origin": "office"
   },
   {
@@ -1316,7 +1596,7 @@
    "current": null,
    "note": null,
    "cf_class": "TAX",
-   "order": 150,
+   "order": 250,
    "origin": "office"
   },
   {
@@ -1330,7 +1610,7 @@
    "current": null,
    "note": null,
    "cf_class": "TAX",
-   "order": 155,
+   "order": 255,
    "origin": "added"
   },
   {
@@ -1344,7 +1624,7 @@
    "current": null,
    "note": null,
    "cf_class": "TAX",
-   "order": 160,
+   "order": 260,
    "origin": "office"
   },
   {
@@ -1358,7 +1638,7 @@
    "current": null,
    "note": null,
    "cf_class": "PROFIT",
-   "order": 162,
+   "order": 262,
    "origin": "added"
   },
   {
@@ -1372,7 +1652,7 @@
    "current": null,
    "note": null,
    "cf_class": "TAX",
-   "order": 164,
+   "order": 264,
    "origin": "added"
   },
   {
@@ -1386,7 +1666,7 @@
    "current": null,
    "note": 29,
    "cf_class": "NONE",
-   "order": 180,
+   "order": 280,
    "origin": "office"
   }
  ]

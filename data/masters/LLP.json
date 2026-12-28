@@ -463,6 +463,20 @@
    "origin": "office"
   },
   {
+   "code": "LL_EL108",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Other current liabilities",
+   "sub_heading": "Employee benefits payable",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "OPERATING_WC",
+   "order": 305,
+   "origin": "added"
+  },
+  {
    "code": "LL_EL029",
    "statement": "BS",
    "side": "EQUITY_LIAB",
@@ -502,6 +516,20 @@
    "note": 9,
    "cf_class": "FINANCING",
    "order": 330,
+   "origin": "added"
+  },
+  {
+   "code": "LL_EL109",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Other current liabilities",
+   "sub_heading": "Interest accrued and due to micro and small enterprises",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 332,
    "origin": "added"
   },
   {

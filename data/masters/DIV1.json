@@ -564,6 +564,20 @@
    "origin": "office"
   },
   {
+   "code": "CO_EL118",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Other current liabilities",
+   "sub_heading": "Interest accrued and due to micro and small enterprises",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 385,
+   "origin": "added"
+  },
+  {
    "code": "CO_EL031",
    "statement": "BS",
    "side": "EQUITY_LIAB",

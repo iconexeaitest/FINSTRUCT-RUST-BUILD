@@ -4,6 +4,7 @@
 // key and the assumed dates come from tests/files/v4. SCALE=2 gives sharp pictures. Every comparison goes to
 // results.json in the folder of its case: a wrong figure is written down and the walk goes on.
 import { open, wait } from './chrome.mjs';
+import { methods, REASONS, WORDS } from './entities_words.mjs';
 import { execFileSync } from 'node:child_process';
 import { mkdirSync, readFileSync, writeFileSync, readdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -110,7 +111,7 @@ async function one(name) {
     // A method that only the client can tell is asked for, never offered as a fact.
     for (const s of await js("S.y.policies.filter(x=>x.status==='new'&&x.live&&x.text.includes('[')).map(x=>x.subject)")) {
       await click(`.work [data-row="${s}"]`); await until(`S.sel.N2==='${s}'`);
-      await js("(t=>{t.value=t.value.replace(/\\[straight line.*?\\]/,'straight line').replace(/\\[first in.*?\\]/,'weighted average').replace(/\\[say which.*?\\]/,'none').replace(/\\[the useful.*?\\]/,'the useful lives that the management expects').replace(/\\[an actuarial.*?\\]/,'an actuarial valuation').replace(/\\[fair value.*?\\]/,'fair value').replace(/\\[treated.*?\\]/,'treated as deferred income')})(document.querySelector('#policy textarea'))");
+      await js(`(t=>{t.value=${JSON.stringify(methods(company).map(([r, w]) => [r.source, w]))}.reduce((v,[r,w])=>v.replace(new RegExp(r),w),t.value)})(document.querySelector('#policy textarea'))`);
       await click('.cmd .btn.pri'); await until(`S.y.policies.some(x=>x.subject==='${s}'&&x.status==='draft') && !busy`);
     }
 
@@ -123,12 +124,12 @@ async function one(name) {
     await change(MAKER, 'F3');
     if (indas) { await is('An Ind AS company is not offered to leave the cash flow out', false, "[...document.querySelectorAll('.cmd .btn')].some(b=>b.textContent==='Leave it out')"); check('An Ind AS company cannot leave the cash flow out', false, 'It was accepted' === await refused('fact', { year, key: 'cf.omit', value: 'x' })); }
     if (NO_CASH_FLOW[name]) { await click('.cmd .btn', 'Leave it out'); await type('.dlg textarea', NO_CASH_FLOW[name]); await ok(); await said('Left out'); }
+    // Remuneration credited to partners is not cash. A person moves it out of the capital brought in; interest on capital the program knows by its head.
+    const credited = !NO_CASH_FLOW[name] ? (c.partners || []).reduce((a, x) => a + x.amounts[2], 0) : 0;
+    if (credited) { await js(`act('reclass_add',{from:'cf.fin.funds',to:'cf.noncash',amount:'${rupees(credited)}',description:'Remuneration credited to partners',reason:'Credited to the current accounts, not paid'},'Moved')`); await until('S.y.pack.cfs.lines.some(l=>l.key==="cf.noncash"&&l.cy) && !busy'); }
     await to('N1'); await shot('facts-open'); await facts();
     await is('Receipts and payments offered', cashBook, "S.y.pack.notes.some(n=>(n.tables||[]).some(t=>t.id==='receipts'))");
     await tables();
-    // Remuneration and interest credited to partners are not cash. A person moves them out of the capital brought in.
-    const credited = !NO_CASH_FLOW[name] ? (c.partners || []).reduce((a, x) => a + x.amounts[2] + x.amounts[3], 0) : 0;
-    if (credited) { await js(`act('reclass_add',{from:'cf.fin.funds',to:'cf.noncash',amount:'${rupees(credited)}',description:'Remuneration and interest credited to partners',reason:'Credited to the current accounts, not paid'},'Moved')`); await until('S.y.pack.cfs.lines.some(l=>l.key==="cf.noncash"&&l.cy) && !busy'); await js("act('fact',{key:'py:cf.noncash',value:'0'},'Saved')"); await until("S.y.asks.some(a=>a.key==='py:cf.noncash'&&a.value!==null) && !busy"); }
     await is('No figure is told in two ways', [], "S.y.asks.filter(a=>a.key.startsWith('why.')&&a.value===null).map(a=>a.why)");
     await is('Facts and placeholders still open', BLANKS[name] || [], "[...S.y.asks.filter(a=>(a.value===null&&!a.optional)||a.problem).map(a=>a.key),...S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>t.id)]");
     await tab('Notes'); await shot('notes');
@@ -213,45 +214,43 @@ async function one(name) {
     for (const [s, list] of [['F1', ['total_assets', 'total_other_side']], ['F2', ['income', 'after_tax']], ['F3', NO_CASH_FLOW[name] ? [] : ['closing_cash']]]) { const text = await seen(s); for (const x of list) check(`${s} shows ${x}`, true, text.includes(await fig(k[x])) || `${await fig(k[x])} is not on the screen`); }
   }
 
-  /* The boxes under Facts to enter. Last year's cash flow is assumed, and made to end at the opening cash. */
+  /* The boxes under Facts to enter. Last year's cash flow is worked out from the balances of the year before last in the
+     key, line by line in the way the program does it for this year, and has to end at last year's cash. */
   async function facts() {
-    const y1 = await js("({asks:S.y.asks.map(a=>({key:a.key,kind:a.kind,why:a.why,optional:a.optional,value:a.value})),tax:(l=>(l.find(x=>x.key==='pl.pat').py-(l.find(x=>x.key==='pl.pbt')?.py??l.find(x=>x.key==='pl.pat').py)))(S.y.pack.pl.lines),capital:S.y.ledgers.filter(l=>/share capital/i.test(l.name)).reduce((a,l)=>[a[0]-l.cy,a[1]-l.py],[0,0]),open:S.y.pack.cfs.lines.find(l=>l.key==='cf.open')?.cy||0})");
-    const kind = { TRUST: 'a public charitable trust', NPO: 'a society registered for charitable objects', AOP_BOI: 'an association of persons', LLP: 'a limited liability partnership', PARTNERSHIP: 'a partnership firm', PROPRIETORSHIP: 'a proprietary concern' }[c.entity] || (c.public ? 'a public company incorporated in India' : 'a private company incorporated in India');
+    const w = WORDS[name], capital = await js("S.y.ledgers.filter(l=>/share capital/i.test(l.name)).reduce((a,l)=>[a[0]-l.cy,a[1]-l.py],[0,0])");
     const given = {
-      'note.corporate': `${c.name} is ${kind}. It ${c.nature}. This is an invented client.`, 'note.policies': 'The statements are prepared on the historical cost basis, on accrual.', 'note.contingent': 'Nil',
-      'note.shares': 'There is one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': String(y1.capital[0] / 1000), 'eps.shares.py': String(y1.capital[1] / 1000), 'dividend.cy': '0', 'dividend.py': '0',
-      ...Object.fromEntries(Object.entries(c.opening_equity).map(([k, v]) => [`py:soce.${k}.open`, rupees(v)])), 'py:cf.tax': rupees(y1.tax), 'py:cf.open': rupees(Math.round(y1.open * 0.9)),
+      'note.corporate': w.corporate, 'note.policies': 'The statements are prepared on the historical cost basis, on accrual.', 'note.contingent': w.contingent, 'note.shares': w.shares,
+      'eps.shares.cy': String(capital[0] / 1000), 'eps.shares.py': String(capital[1] / 1000), 'dividend.cy': '0', 'dividend.py': '0', ...Object.fromEntries(Object.entries(w.sign).map(([k, v]) => [`sign.${k}`, v])),
+      ...Object.fromEntries(Object.entries(c.opening_equity).map(([k, v]) => [`py:soce.${k}.open`, rupees(v)])), ...(c.sold ? { 'cf.sold.cy': rupees(c.sold.cy.money) } : {}),
+      ...Object.fromEntries(Object.entries(await last()).map(([k, v]) => [`py:${k}`, rupees(v)])),
     };
-    for (const a of y1.asks.filter(a => a.value === null && !a.optional && !(a.key in given))) { const m = / gives (\(?)([\d,.]+)/.exec(a.why); given[a.key] = m ? (m[1] ? '-' : '') + m[2].replace(/\.$/, '') : a.kind === 'text' ? 'Nil' : '0'; }
-    if (given['py:cf.finance-costs'] && +given['py:cf.finance-costs'].replace(/,/g, '')) given['py:cf.fin.costs'] = '-' + given['py:cf.finance-costs'];
     const enter = async map => { await js(`(m=>{for(const b of document.querySelectorAll('#facts .factbox')){const v=m[b.dataset.key];if(v!==undefined)b.querySelector('[data-v]').value=v}})(${JSON.stringify(map)})`); await quiet(); await click('.cmd .btn.pri', 'Save all on this page'); await said('saved'); await until('!busy'); };
     await tab('Facts to enter'); await enter(given);
-    const gap = await js("(l=>l.length?l.find(x=>x.key==='cf.open').cy-(l.find(x=>x.key==='cf.close').py??0):0)(S.y.pack.cfs.lines)");
-    // What last year's column cannot give is assumed: assets bought, debts and stock that grew, and loans repaid.
-    if (gap) {
-      const has = y1.asks.map(a => a.key).filter(k => /^py:cf\.(wc|inv|fin)\./.test(k)), pick = r => has.find(k => r.test(k));
-      const parts = (gap < 0 ? [[/inv\.ppe|inv\.purchase|inv\.fixed/, 45], [/fin\.(long|borrow|repay|short|loan)/, 20], [/wc\.receivables/, 15], [/wc\.inventories/, 12], [/wc\.other-assets/, 8]] : [[/fin\.(funds|long|borrow|short|loan)/, 60], [/wc\.other-liabilities/, 15], [/wc\.payables/, 25]]).map(([r, w]) => [pick(r), w]).filter(([k]) => k);
-      if (!parts.length) parts.push([pick(/wc\.payables/) || has[0], 1]);
-      let left = gap; const all = parts.reduce((a, [, w]) => a + w, 0), map = {};
-      parts.forEach(([k, w], n) => { const v = n === parts.length - 1 ? left : Math.round(gap * w / all / 1e5) * 1e5; left -= v; map[k] = rupees(v); });
-      await tab('Facts entered'); await enter(map);
-    }
+    // A line that shows only once an answer is in, such as the money for assets sold.
+    const more = await last(); if (await js(`S.y.asks.some(a=>a.value===null&&!a.optional&&a.key in ${JSON.stringify(Object.fromEntries(Object.keys(more).map(k => [`py:${k}`, 1])))})`)) await enter(Object.fromEntries(Object.entries(more).map(([k, v]) => [`py:${k}`, rupees(v)])));
     await is('Last year\'s cash flow ends at the opening cash', !NO_CASH_FLOW[name] || null, NO_CASH_FLOW[name] ? 'null' : "(l=>l.find(x=>x.key==='cf.open').cy===l.find(x=>x.key==='cf.close').py)(S.y.pack.cfs.lines)");
+  }
+  async function last() {
+    const v = await js(`(${lastYear})(${JSON.stringify({ ppy: Object.fromEntries(c.ledgers.map(l => [l.name, l.ppy])), facts: { 'cf.sold.cy': c.sold?.py.money || 0, 't.grants.released.0': c.ledgers.filter(l => l.code === 'TR_EL020').reduce((a, l) => a + l.py - l.ppy, 0) } })})`);
+    // Last year's remuneration was credited too, and is moved in the same way.
+    const pay = !NO_CASH_FLOW[name] && c.partners ? c.ledgers.filter(l => /working partners/.test(l.name)).reduce((a, l) => a + l.py, 0) : 0;
+    if (pay) { v['cf.noncash'] = pay; v['cf.fin.funds'] -= pay; }
+    return v;
   }
 
   /* Each placeholder through its own dialog. The cells are worked out so that the table agrees with the books. */
   async function tables() {
-    const cells = await js(`(${records})(${JSON.stringify({ partners: c.partners || [], cash_book: c.cash_book || {}, small: c.small, director: c.name })})`);
+    const work = () => js(`(${records})(${JSON.stringify({ partners: c.partners || [], cash_book: c.cash_book || {}, cash_book_py: c.cash_book_py || {}, sold: c.sold, ppy: Object.fromEntries(c.ledgers.map(l => [l.name, l.ppy])), code: Object.fromEntries(c.ledgers.map(l => [l.name, l.code])), words: WORDS[name], reasons: { ...REASONS, ...WORDS[name].reasons } })})`), cells = await work();
     const list = () => js("S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>({id:t.id,list:t.list?.key||null,cols:t.list?.cols||null}))");
     let first = true;
     // The second round is for the reasons that a ratio asks for once it is worked out.
-    for (let round = 0; round < 2; round++) for (const t of await list()) {
+    for (let round = 0; round < 2; round++, Object.assign(cells, Object.fromEntries(Object.entries(await work()).filter(([k]) => /\.why\d/.test(k))))) for (const t of await list()) {
       if ((BLANKS[name] || []).includes(t.id)) continue;
       await js(`SCREENS.N1.on.open('${t.id}')`); await until(`document.querySelector('#place [data-t="${t.id}"]')`);
       if (t.list && !(t.list in cells)) { await click(`#place [data-t="${t.id}"] [data-act=skip]`); await type('.dlg textarea', 'There is none this year'); await ok(); await until("!document.querySelector('.dlg') && !busy"); continue; }
       await click(`#place [data-t="${t.id}"] [data-act=fill]`); await until("document.querySelector('.dlg')");
       if (t.list) await js(`(rows=>{const f=document.querySelector('.dlg');while(f.querySelectorAll('.fillt tbody:last-of-type tr').length<rows.length)f.querySelector('[data-more]').click();const trs=[...f.querySelectorAll('.fillt tbody:last-of-type tr')];rows.forEach((r,i)=>{trs[i].querySelector('[data-n]').value=r[0];[...trs[i].querySelectorAll('[data-c]')].forEach((x,k)=>x.value=r[k+1]??'')})})(${JSON.stringify(cells[t.list])})`);
-      else { await js(`(m=>{for(const x of document.querySelectorAll('.dlg [data-k]'))if(x.dataset.k in m)x.value=m[x.dataset.k];else if('t' in x.dataset&&!x.value&&x.dataset.k.includes('.why'))x.value='Change in volumes and in the loan balance'})(${JSON.stringify(cells)})`); await click('.dlg [data-nil]'); }
+      else { await js(`(m=>{for(const x of document.querySelectorAll('.dlg [data-k]'))if(x.dataset.k in m)x.value=m[x.dataset.k];})(${JSON.stringify(cells)})`); await click('.dlg [data-nil]'); }
       if (first || ['receipts', 'partners', 'msmed'].includes(t.id)) { await shot(`fill-${t.id}`); first = false; }
       await ok(); await until("!document.querySelector('.dlg') || !document.querySelector('.dlg .msg.err')?.hidden"); await until('!busy');
       const e = await js("document.querySelector('.dlg .msg.err:not([hidden])')?.textContent||''"); if (e) { check(`Table ${t.id} is taken`, '', e); await js('shut()'); }
@@ -305,77 +304,107 @@ async function one(name) {
   }
 }
 
-/* Runs in the page. Works out the cells of each note table from the figures that the program shows beside them. */
+/* Runs in the page. Last year's column of the cash flow: the terms of each line, read one year back. */
+function lastYear(given) {
+  const y = S.y, sheets = [y.pack.bs, y.pack.pl, y.pack.oci, y.pack.soce, y.pack.cfs, ...y.pack.notes].filter(Boolean), at = {};
+  for (const s of sheets) for (const l of s.lines) at[l.key] = l;
+  const year = ['cy', 'py'], own = (l, n) => n === 2 ? given.ppy[l.name] || 0 : l[year[n]], ledger = Object.fromEntries(y.ledgers.map(l => [l.id, l]));
+  const of = (terms, n) => terms.reduce((a, t) => a + (t.k ?? 1) * (t.t === 'code' ? y.ledgers.filter(l => l.code === t.code).reduce((b, l) => b + own(l, n + (t.prev ? 1 : 0)), 0) : t.t === 'item' || t.t === 'ledger' ? own(ledger[t.id] || {}, n + (t.prev ? 1 : 0)) || 0 : t.t === 'line' ? (at[t.key] ? of(at[t.key].terms, n + (t.prev ? 1 : 0)) : 0) : t.t === 'fact' ? given.facts[t.cy] || 0 : 0), 0);
+  return Object.fromEntries(y.pack.cfs.lines.filter(l => l.py_fact || y.asks.some(a => a.key === `py:${l.key}`)).map(l => [l.key, of(l.terms, 1)]));
+}
+
+/* Runs in the page. The cells of each note table, from the figures of the books and the balances of the year before last. */
 function records(given) {
-  const y = S.y, out = {}, money = v => (v < 0 ? '-' : '') + Math.floor(Math.abs(v) / 100) + '.' + String(Math.abs(v) % 100).padStart(2, '0');
+  const y = S.y, out = {}, money = v => (v < 0 ? '-' : '') + Math.floor(Math.abs(v) / 100) + '.' + String(Math.abs(v) % 100).padStart(2, '0'), w = given.words;
   const T = Object.fromEntries(y.pack.notes.flatMap(n => n.tables || []).map(t => [t.id, t])), cell = {}, asks = new Set();
   for (const t of Object.values(T)) for (const r of t.rows) for (const c of r.cells) { if (c.fact) asks.add(c.fact); if (c.is === 'figure' && c.line.key) cell[c.line.key] = c.line.cy; }
   const at = k => cell['t.' + k] || 0, put = (k, v) => { if (asks.has('t.' + k)) out['t.' + k] = money(v); }, count = (k, v) => { if (asks.has('t.' + k)) out['t.' + k] = String(v); }, words = (k, v) => { if (asks.has('t.' + k)) out['t.' + k] = v; };
-  const lines = [...y.ledgers, ...y.entries.filter(e => e.status === 'posted').flatMap(e => e.lines)], sum = (test, n, k = 1) => lines.filter(test).reduce((a, l) => a + k * (n ? l.py : l.cy), 0);
-  const both = f => [0, 1].forEach(f);
-  // Fixed assets: what was bought and sold is taken from the gross amounts, and depreciation is shared by gross amount.
+  // A sum over the ledgers: 0 this year with the posted entries, 1 last year, 2 the year before last.
+  const lines = [...y.ledgers, ...y.entries.filter(e => e.status === 'posted').flatMap(e => e.lines)], sum = (test, n, k = 1) => (n === 2 ? y.ledgers : lines).filter(test).reduce((a, l) => a + k * (n === 2 ? given.ppy[l.name] || 0 : n ? l.py : l.cy), 0), is = (...c) => l => c.includes(l.code), named = r => l => r.test(l.name);
+  const both = f => [0, 1].forEach(f), debit = l => /_AS/.test(l.code);
+  // Fixed assets: what was sold is known, and what was bought is the rest of the movement. Depreciation is shared by cost.
   const kind = { ppe: l => !/right-of-use|mortisation/i.test(l.name), rou: l => /right-of-use/i.test(l.name), intangible: l => /mortisation/i.test(l.name) };
   for (const id of Object.keys(kind)) if (T[id]) {
-    const classes = [...new Set([...asks].filter(k => k.startsWith(`t.${id}.gross0.`)).map(k => k.split('.').pop()))], g = n => classes.map(c => at(`${id}.gross${n}.${c}`)), g1 = g(1), g2 = g(2), all = g1.reduce((a, v) => a + v, 0);
+    const classes = [...new Set([...asks].filter(k => k.startsWith(`t.${id}.gross0.`)).map(k => k.split('.').pop()))], sold = (c, n, part) => given.sold?.code === c ? given.sold[n ? 'py' : 'cy'][part] : 0;
+    const g = n => classes.map(c => sum(is(c), n)), G = [g(0), g(1), g(2)], land = classes.map(c => /freehold|\bLand$/i.test(headName(c)) || /_AS001$/.test(c) && id === 'ppe');
     const wore = n => sum(l => kind[id](l) && /^(Depreciation|Amortisation)/.test(l.name), n), dep = n => sum(l => kind[id](l) && /^Accumulated/.test(l.name), n, -1);
-    const land = classes.map(c => /freehold|^Land$/i.test(headName(c)) || /_AS001$/.test(c) && id === 'ppe');
-    // What last year's cash flow paid for assets was added last year.
-    const flow = y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py, bought = id === 'ppe' ? Math.max(-(flow || 0), 0) : 0, ends = classes.findLastIndex((c, i) => !land[i]), base1 = g1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0); let rest = bought;
-    classes.forEach((c, i) => { const v = land[i] ? 0 : i === ends ? rest : Math.round(bought * g1[i] / base1); rest -= v; put(`${id}.add1.${c}`, v); put(`${id}.gross0.${c}`, g1[i] - v); put(`${id}.add2.${c}`, Math.max(g2[i] - g1[i], 0)); put(`${id}.less2.${c}`, Math.max(g1[i] - g2[i], 0)); });
-    const shareOf = (row, amount) => { const base = g1.reduce((a, v, i) => a + (land[i] ? 0 : v), 0), last = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === last ? left : Math.round(amount * g1[i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
-    shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(1) - wore(1)); shareOf('back2', dep(1) + wore(0) - dep(0));
+    classes.forEach((c, i) => {
+      put(`${id}.gross0.${c}`, G[2][i]);
+      both(n => { const less = sold(c, n, 'gross') || Math.max(G[n + 1][i] - G[n][i], 0); put(`${id}.less${2 - n}.${c}`, less); put(`${id}.add${2 - n}.${c}`, G[n][i] - G[n + 1][i] + less); put(`${id}.back${2 - n}.${c}`, sold(c, n, 'worn')); });
+    });
+    const shareOf = (row, amount) => { const base = G[1].reduce((a, v, i) => a + (land[i] ? 0 : v), 0), end = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === end ? left : Math.round(amount * G[1][i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
+    shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(2));
   }
-  both(n => { put(`cwip.going${n}.0`, at(`cwip.all${n}.total`)); const mse = at(`msmed.payables.${n}`), rest = at(`payables${n}.all.total`) - mse; put(`payables${n}.mse0.1`, mse); put(`payables${n}.others0.1`, rest - Math.round(rest / 10)); put(`payables${n}.others0.2`, Math.round(rest / 10)); });
-  both(n => { const bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), good = at(`receivables${n}.all.total`) - bad; const old = sum(l => /debtors - more than six months/i.test(l.name), n) || Math.round(good / 10); put(`receivables${n}.good0.1`, good - old); put(`receivables${n}.good0.2`, old); put(`receivables${n}.impaired0.4`, bad); });
-  if (given.small) both(n => { const owed = sum(l => /^Interest payable to MSME/.test(l.name), n, -1); put(`msmed.interest.${n}`, owed); put(`msmed.accrued.${n}`, owed); });
+  both(n => { put(`cwip.going${n}.0`, at(`cwip.all${n}.total`)); const mse = at(`msmed.payables.${n}`), rest = at(`payables${n}.all.total`) - mse; const late = sum(named(/^Interest payable to MSME/), n) ? Math.round(mse * 0.4) : 0; put(`payables${n}.mse0.1`, mse - late); put(`payables${n}.mse0.2`, late); put(`payables${n}.others0.1`, rest - Math.round(rest / 10)); put(`payables${n}.others0.2`, Math.round(rest / 10)); });
+  // The ageing follows the ledgers. Where one ledger holds every debt, a tenth is taken as older.
+  const parted = y.ledgers.some(l => /six months/i.test(headName(l.code)) && /debtor|receivable/i.test(l.name));
+  both(n => { const bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), good = at(`receivables${n}.all.total`) - bad; const old = sum(named(/debtors - more than six months/i), n) || (parted ? 0 : Math.round(good / 10)); put(`receivables${n}.good0.1`, good - old); put(`receivables${n}.good0.2`, old); put(`receivables${n}.impaired0.4`, bad); });
+  // Interest to small suppliers: due, charged and paid, both years.
+  both(n => { const owed = k => sum(named(/^Interest payable to MSME/), k, -1), cost = sum(named(/^Interest on delayed payment to MSME/), n), paid = owed(n + 1) + cost - owed(n); put(`msmed.interest.${n}`, owed(n)); put(`msmed.accrued.${n}`, owed(n)); put(`msmed.paid.${n}`, paid); put(`msmed.late.${n}`, cost ? Math.round(at(`msmed.payables.${n}`) * 0.4) : 0); });
+  const holders = w.owners || [];
   if (T.shares) {
-    const s = [at('shares.close.a0') / 1000, at('shares.close.a1') / 1000];
-    both(n => { count(`shares.authorised.n${n}`, Math.max(...s) * 2); put(`shares.authorised.a${n}`, Math.max(...s) * 2000); });
-    count('shares.open.n1', s[1]); put('shares.open.a1', at('shares.close.a1')); count('shares.issue.n0', s[0] - s[1]); put('shares.issue.a0', at('shares.close.a0') - at('shares.close.a1'));
-    const held = f => s.map(v => String(Math.round(v * f)));
-    out['list.holders'] = [['First Promoter', ...held(0.6)], ['Second Promoter', ...held(0.4)]]; out['list.promoters'] = out['list.holders'];
+    const n = [at('shares.close.a0') / 1000, at('shares.close.a1') / 1000];
+    both(k => { count(`shares.authorised.n${k}`, Math.max(...n) * 2); put(`shares.authorised.a${k}`, Math.max(...n) * 2000); });
+    count('shares.open.n1', n[1]); put('shares.open.a1', at('shares.close.a1')); count('shares.issue.n0', n[0] - n[1]); put('shares.issue.a0', at('shares.close.a0') - at('shares.close.a1'));
+    out['list.holders'] = holders.map(([who, part]) => [who, ...n.map(v => String(Math.round(v * part)))]); out['list.promoters'] = out['list.holders'];
   }
-  const line = (l, ...more) => [l.name, ...more, money(-l.cy), money(-l.py)], codes = new Set(y.pack.notes.filter(n => /borrowings$/i.test(n.title)).flatMap(n => n.lines.map(l => l.key.split('.').pop())));
-  if (T.terms) out['list.terms'] = y.ledgers.filter(l => codes.has(l.code) && (l.cy || l.py)).map(l => line(l, /overdraft|cash credit/i.test(l.name) ? 'Working capital' : 'Loan', '9.50% a year', 'As agreed with the lender', /unsecured|director/i.test(l.name) ? 'None' : 'Charge on assets'));
+  const debt = y.ledgers.filter(l => l.name in w.loans && (l.cy || l.py));
+  if (T.terms) out['list.terms'] = debt.map(l => [l.name, ...w.loans[l.name], money(-l.cy), money(-l.py)]);
   if (T.partners) out['list.partners'] = given.partners.map(x => [x.name, ...x.amounts.map(money)]);
   if (T.parties) {
-    const owed = y.ledgers.filter(l => /from director/i.test(l.name)), pay = y.ledgers.filter(l => /directors remuneration|working partners/i.test(l.name));
-    out['list.parties'] = owed.length || pay.length ? [[owed[0]?.name.split(' - ')[1] || 'Partners', owed.length ? 'Director' : 'Key managers']] : [['Managing director', 'Key manager']];
-    if (pay.length) out['list.dealings'] = pay.map(l => [out['list.parties'][0][0], 'Remuneration', money(l.cy), money(l.py)]);
-    if (owed.length) out['list.owed'] = owed.map(l => [l.name.split(' - ')[1], 'Loan taken', money(-l.cy), money(-l.py)]);
+    out['list.parties'] = w.parties || []; words('control.parent.0', w.control);
+    // Pay by person: the ledger of the directors, shared as agreed, and the managers whose pay is within salaries.
+    const booked = [0, 1].map(n => sum(named(/^(directors|managerial) remuneration|working partners/i), n)), pay = [...Object.entries(w.pay || {}).map(([who, part], i, all) => [who, ...booked.map(v => i === all.length - 1 ? v - all.slice(0, -1).reduce((a, x) => a + Math.round(v * x[1]), 0) : Math.round(v * part))]), ...(w.staff || []).map(([who, a, b]) => [who, a * 100, b * 100])];
+    out['list.dealings'] = [...pay.map(([who, a, b]) => [who, 'Remuneration', money(a), money(b)]), ...(w.fees ? [[w.fees[0], 'Sitting fees', money(w.fees[1] * 100), money(w.fees[2] * 100)]] : []), ...y.ledgers.filter(l => /from director/i.test(l.name) && (l.cy !== l.py || l.py !== given.ppy[l.name])).map(l => [w.lender, 'Loan received, less repaid', money(l.py - l.cy), money(given.ppy[l.name] - l.py)]), ...(w.pay && given.partners.length ? given.partners.map(p => [p.name.replace(/^M\w+ /, ''), 'Interest on capital', money(p.amounts[3]), money(p.amounts[3])]) : [])];
+    both(n => { const all = pay.reduce((a, p) => a + p[n + 1], 0), after = Math.round(all * 0.08); put(`pay.short.${n}`, all - after); put(`pay.after.${n}`, after); });
+    const lent = y.ledgers.filter(l => /from director/i.test(l.name)); out['list.owed'] = lent.map(l => [w.lender, 'Loan taken', money(-l.cy), money(-l.py)]);
+    for (const id of ['parties', 'dealings', 'owed']) if (!out['list.' + id].length) delete out['list.' + id];
   }
-  for (const [k, v] of Object.entries(given.cash_book)) put(`receipts.${k}.0`, v);
-  if (T.receipts) {
-    // Last year is assumed: every line at nine tenths of this year, and the main receipt makes it end at the cash in the books.
-    const aop = 'AO_RP002' in given.cash_book, rp = aop ? 'AO_RP' : 'TR_RP', main = `${rp}${aop ? '002' : '005'}`, paid = k => +k.slice(5) >= (aop ? 6 : 9);
-    const closed = at(`receipts.${rp}${aop ? '012' : '015'}.1`), open = Math.round(closed * 0.9); let need = closed - open;
-    for (const [k, v] of Object.entries(given.cash_book)) if (k !== main) { const paidFor = k === (aop ? 'AO_RP009' : 'TR_RP012') && y.pack.cfs.lines.find(l => l.key === 'cf.inv.ppe')?.py; const was = paidFor ? -paidFor : Math.round(v * 0.9 / 1e5) * 1e5; need += paid(k) ? was : -was; put(`receipts.${k}.1`, was); }
-    put(`receipts.${rp}001.1`, open); put(`receipts.${main}.1`, need);
-  }
-  if (T.dtl) { const [was, now] = [at('dtl.total.0'), at('dtl.total.3')]; out['list.dtl'] = [['Property, plant and equipment', money(was), money(now - was - at('dtl.total.2')), money(at('dtl.total.2'))]]; }
-  if (T.materials) { put('materials.open.1', -at('materials.close.1')); put('materials.buy.0', at('materials.total.0') - at('materials.open.0') - at('materials.close.0')); put('materials.buy.1', at('materials.total.1')); }
-  if (T.inventories) {
-    const kinds = [...asks].filter(k => k.startsWith('t.inventories.open-')).map(k => k.split('.')[2].slice(5));
-    let left = at('inventories.total.1') - kinds.reduce((a, c) => a + at(`inventories.close-${c}.1`), 0);
-    kinds.forEach((c, i) => { const v = i === kinds.length - 1 ? left : -at(`inventories.close-${c}.1`); left -= v; put(`inventories.open-${c}.1`, v); });
-  }
+  // Receipts and payments of both years, as the cash book of the key has them.
+  for (const [n, book] of [given.cash_book, given.cash_book_py].entries()) for (const [k, v] of Object.entries(book)) put(`receipts.${k}.${n}`, v);
+  if (T.receipts) put(`receipts.${'AO_RP002' in given.cash_book ? 'AO_RP' : 'TR_RP'}001.1`, y.ledgers.filter(l => /_(AS009|AS010|AS023|AS011|AS012)$/.test(l.code) && /cash|bank/i.test(l.name) && /cash|bank/i.test(headName(l.code))).reduce((a, l) => a + given.ppy[l.name], 0));
+  // Deferred tax: what the provisions for employees will allow later, and the rest on fixed assets.
+  for (const n of [0, 1]) for (const id of ['dtl', 'dta']) { const key = id + (n ? '1' : ''); if (!T[key]) continue;
+    const k = id === 'dta' ? 1 : -1, held = named(/^Deferred tax (liabilit|asset)/i), staff = m => Math.round(sum(named(/^Provision for gratuity/i), m, -1) * 0.25168) * k, oci = T[key].list.cols.length > 2 ? sum(named(/^Tax on remeasurement/i), n, -k) : null;
+    const all = [sum(held, n + 1, k), sum(held, n, k)], own = [staff(n + 1), staff(n)], col = (a, b, o) => [money(a), money(b - a - (o || 0)), ...(oci === null ? [] : [money(o || 0)])];
+    out['list.' + key] = [['Depreciation of fixed assets', ...col(all[0] - own[0], all[1] - own[1])], ['Provisions for employees', ...col(own[0], own[1], oci)]]; }
+  if (T.materials) { const open = [1, 2].map(n => sum(l => /raw material/i.test(l.name) && debit(l), n)); put('materials.open.1', open[1]); both(n => put(`materials.buy.${n}`, at(`materials.total.${n}`) - open[n] - at(`materials.close.${n}`))); }
+  if (T.inventories) for (const k of [...asks].filter(k => k.startsWith('t.inventories.open-'))) { const c = k.split('.')[2].slice(5); put(`inventories.open-${c}.1`, sum(is(c), 2)); }
   both(n => {
     for (const [id, a, b] of [['repairs', 'plant', 'buildings'], ['auditor', 'audit', 'tax']]) { const v = at(`${id}.total.${n}`), x = Math.round(v * 0.7); put(`${id}.${a}.${n}`, x); put(`${id}.${b}.${n}`, v - x); }
     const rate = Math.round(at(`tax.pbt.${n}`) * 0.25168); put(`tax.rate.${n}`, rate); put(`tax.disallowed.${n}`, at(`tax.total.${n}`) - rate - at(`tax.earlier.${n}`));
-    put(`csr.required.${n}`, at(`csr.charged.${n}`)); put(`csr.spent.${n}`, at(`csr.charged.${n}`));
-    const booked = at(`gratuity.booked.${n}`), interest = Math.round(booked * 0.3); put(`gratuity.interest.${n}`, interest); put(`gratuity.service.${n}`, booked - interest); put(`gratuity.events.${n}`, at(`gratuity.oci-booked.${n}`));
-    for (const [k, v] of [['discount', '7.1%'], ['growth', '6%'], ['leave', '5%'], ['mortality', 'IALM 2012-14']]) words(`assumptions.${k}.${n}`, v);
+    put(`csr.required.${n}`, at(`csr.charged.${n}`)); put(`csr.spent.${n}`, at(`csr.charged.${n}`)); words(`csr.nature.${n}`, w.csr?.[0]); words(`csr.reason.${n}`, w.csr?.[1]);
+    // Gratuity: the provision without leave, which is a sixth of it. What the cost did not add was paid.
+    const held = m => sum(is('IA_EL027', 'IA_EL048'), m, -1), leave = m => Math.round(held(m) / 6), owed = m => held(m) - leave(m), booked = at(`gratuity.booked.${n}`), interest = Math.round(owed(n + 1) * 0.071), lost = at(`gratuity.oci-booked.${n}`);
+    put(`gratuity.interest.${n}`, interest); put(`gratuity.service.${n}`, booked - interest); put(`gratuity.rates.${n}`, Math.round(lost * 0.4)); put(`gratuity.events.${n}`, lost - Math.round(lost * 0.4)); put(`gratuity.others.${n}`, leave(n)); put(`gratuity.paid.${n}`, owed(n + 1) + booked + lost - owed(n)); if (n) put('gratuity.open.1', owed(2));
+    for (const [k, v] of [['discount', n ? '7.2%' : '7.1%'], ['growth', '6%'], ['leave', '5%'], ['mortality', 'IALM 2012-14']]) words(`assumptions.${k}.${n}`, v);
     const lease = at(`leasemove.close.${n}`); put(`leasedue.one.${n}`, Math.round(lease * 0.4)); put(`leasedue.five.${n}`, Math.round(lease * 0.8));
     put(`fair${n}.a0.l1`, at(`fair${n}.a0.fvtpl`)); for (const r of [0, 1]) { const v = at(`liquidity${n}.${r}.carried`); put(`liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`liquidity${n}.${r}.five`, Math.round(v * 0.5)); }
     const leased = T[`liquidity${n}`]?.rows.find(r => r.label === 'Lease liabilities')?.cells[0].fact?.split('.')[2]; if (leased) for (const c of ['one', 'five', 'later']) out[`t.liquidity${n}.${leased}.${c}`] = out[`t.leasedue.${c}.${n}`] ?? '0';
-    put(`rates.floating.${n}`, at(`rates.all.${n}`)); put(`ratios.bought.${n}`, sum(l => /^Purchase/i.test(l.name) || /consumed$/i.test(l.name), n)); put(`ratios.gains.${n}`, sum(l => /^(Interest|Dividend).*(deposit|bank|mutual|invest)/i.test(l.name) && l.cy < 0, n, -1)); put(`ratios.invested.${n}`, sum(l => /deposit|mutual fund|investment/i.test(l.name) && l.cy > 0 && !/security/i.test(l.name), n) || 100);
+    put(`rates.floating.${n}`, at(`rates.all.${n}`)); put(`ratios.bought.${n}`, asks.has(`t.materials.buy.${n}`) ? at(`materials.total.${n}`) - sum(l => /raw material/i.test(l.name) && debit(l), n + 1) + sum(l => /raw material/i.test(l.name) && debit(l), n) : sum(named(/^Purchase|packing materials consumed|^Training material/i), n));
+    const placed = m => sum(l => /deposit|mutual fund|investment/i.test(l.name) && debit(l) && !/security|electricity|rent|interest/i.test(l.name), m); put(`ratios.gains.${n}`, sum(l => /^(Interest|Dividend|Fair value gain).*(deposit|bank|mutual|invest)/i.test(l.name) && !debit(l), n, -1)); put(`ratios.invested.${n}`, Math.round((placed(n) + placed(n + 1)) / 2) || 100);
+    // What is due, came in and went out: contracts, provisions, capital grants and funds.
+    put(`contracts.earned.${n}`, sum(is('IA_EL031', 'IA_EL046'), n + 1, -1)); const less = Math.round(at(`price.revenue.${n}`) * 0.004); put(`price.less.${n}`, less); put(`price.contract.${n}`, at(`price.revenue.${n}`) + less);
+    const claims = sum(named(/^Warranty claims/), n), set = m => sum(named(/^Provision for warranty/), m, -1); put(`provmove.added.${n}`, claims); put(`provmove.used.${n}`, set(n + 1) + claims - set(n)); if (n) put('provmove.open.1', set(2));
+    const grant = m => sum(is('TR_EL020'), m, -1), grew = grant(n) - grant(n + 1); put(`grants.received.${n}`, Math.max(grew, 0)); put(`grants.released.${n}`, Math.max(-grew, 0)); if (n) put('grants.open.1', grant(2));
+    for (const k of [...asks].filter(k => k.startsWith(`t.funds${n}.`) && k.endsWith('.out'))) { const c = k.split('.')[2], codes = c === 'TR_EL001' ? ['TR_EL001', 'TR_EL027'] : [c], had = m => sum(is(...codes), m, -1), moved = had(n) - had(n + 1); if (n) put(`funds1.${c}.open`, had(2)); put(`funds${n}.${c}.in`, Math.max(moved, 0)); put(`funds${n}.${c}.out`, Math.max(-moved, 0)); }
+    for (const k of [...asks].filter(k => k.startsWith('t.reserve1.') && k.endsWith('.open'))) put(k.slice(2), sum(is(k.split('.')[2]), 2, -1));
+    put(`foreign.exports.${n}`, sum(l => /^Sales - export/i.test(l.name), n, -1));
+    if (T.finmove1 && n) for (const [r, codes] of [['long', ['IA_EL017', 'IA_EL033']], ['short', ['IA_EL032']], ['lease', ['IA_EL022', 'IA_EL036']], ['interest', ['IA_EL039']]]) put(`finmove1.${r}.open`, sum(is(...codes), 2, -1));
   });
-  put('gratuity.open.1', sum(l => /provision for gratuity/i.test(l.name), 1, -1));
-  if (T.leasemove) { const m = (r, n) => at(`leasemove.${r}.${n}`), move = m('close', 1) + m('interest', 0) - m('close', 0); put('leasemove.open.1', m('close', 1) - m('interest', 1)); put('leasemove.paid.0', Math.max(move, 0)); put('leasemove.new.0', Math.max(-move, 0)); }
+  if (T.leasemove) { const m = (r, n) => at(`leasemove.${r}.${n}`), open = sum(is('IA_EL022', 'IA_EL036'), 2, -1); put('leasemove.open.1', open); put('leasemove.paid.0', m('close', 1) + m('interest', 0) - m('close', 0)); put('leasemove.paid.1', open + m('interest', 1) - m('close', 1)); }
   if (T.losses) {
     const cost = y.pack.cfs.lines.find(l => l.key === 'cf.credit-loss') || {}, now = cost.cy || 0, was = cost.py || 0;
     put('losses.charge.0', now); put('losses.used.0', now - at('losses.close.0') + at('losses.close.1')); put('losses.charge.1', was); put('losses.open.1', at('losses.close.1') - was);
   }
-  if (T.ratios) { for (const r of ['stock', 'buyers', 'sellers', 'equity']) put(`ratios.${r}-open.1`, at(`ratios.${r}.1`)); }
+  if (T.size) { put('size.debt.0', Math.max(...[1, 2].map(n => sum(l => debt.some(d => d.name === l.name), n, -1)))); words('size.status.0', w.size); }
+  for (const [k, v] of Object.entries(w.regulatory)) words(`regulatory.${k}.0`, v);
+  words('approval.date.0', w.date); words('approval.by.0', w.by); words('provwhy.nature.0', w.warranty);
+  if (w.segments) { const [how, big] = w.segments, sold = n => at(`places.sales-all.${n}`), crore = v => `₹ ${(v / 1e7).toLocaleString('en-IN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} lakh`; words('segments.operating.0', how); words('segments.customers.0', [0, 1].map(i => `${big.cy[i * 2]}: ${crore(sold(0) * big.cy[i * 2 + 1])} (last year ${crore(sold(1) * big.py[i * 2 + 1])})`).join('. ') + '.'); }
+  if (T.ratios) {
+    const of = (id, n) => ({ stock: sum(l => debit(l) && /inventor|stock|material|work-in-progress|goods|stores/i.test(headName(l.code)) && /^(raw material|work-in-progress|finished goods|stores|stock)/i.test(l.name), n), buyers: sum(l => debit(l) && /^(Sundry debtors|Trade receivables|Fees receivable)/.test(l.name), n), sellers: sum(l => /^(Sundry creditors|Trade payables|Selvam)/.test(l.name), n, -1), equity: sum(l => /^(Equity share capital|Securities premium|General reserve|Profit and loss account|Income and expenditure account|Retained earnings)/.test(l.name), n, -1) })[id];
+    for (const r of ['stock', 'buyers', 'sellers', 'equity']) put(`ratios.${r}-open.1`, of(r, 2));
+    for (const r of T.ratios.rows) { const k = r.cells.map(c => c.fact || '').find(f => /\.why\d+\.0$/.test(f)), moved = String(r.cells[4]?.text || '').replace(/[(,]/g, ''); if (k && moved && Math.abs(parseFloat(moved)) >= 25) out[k] = given.reasons[Object.keys(given.reasons).find(n => r.label.startsWith(n))]; }
+  }
   return out;
 }

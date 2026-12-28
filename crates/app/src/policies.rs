@@ -16,11 +16,62 @@ struct Policy {
     title: String,
     /// Words of the heads it speaks about. Empty for one that every entity gives.
     when: Vec<String>,
+    /// The same under Ind AS, where that text speaks of less.
+    #[serde(default)]
+    when_ind: Vec<String>,
+    /// The title under the Accounting Standards, where it is another one.
+    #[serde(default)]
+    title_other: String,
+    /// Words of the ledgers it speaks about, for what no head tells.
+    #[serde(default)]
+    names: Vec<String>,
+    /// Only for a client whose result is a "surplus" or a "profit". Empty for both.
+    #[serde(default)]
+    only: String,
+    /// "debt", "benefits", "no benefits" or "no tax": what the books must hold, or must not provide for, besides.
+    #[serde(default)]
+    needs: String,
     /// Under Ind AS, and under the Accounting Standards.
     ind: String,
     other: String,
     source_ind: String,
     source_other: String,
+}
+
+impl Policy {
+    fn title(&self, ind: bool) -> &str {
+        if ind || self.title_other.is_empty() {
+            &self.title
+        } else {
+            &self.title_other
+        }
+    }
+    /// The wording for this client. One that is not for profit has no statement of profit and loss.
+    fn offered(&self, books: &Books) -> String {
+        let text = if books.format == Format::Div2 { &self.ind } else { &self.other };
+        if books.surplus() {
+            text.replace("to profit and loss", "to the income and expenditure account").replace("share is the profit for", "share is the surplus for")
+        } else {
+            text.clone()
+        }
+    }
+    /// The books hold something it speaks about.
+    fn live(&self, books: &Books, heads: &[String], ledgers: &[String]) -> bool {
+        // "income:fees" speaks of a head of income only: bank charges are no fees.
+        let has = |h: &String, w: &String| w.strip_prefix("income:").map_or_else(|| h.contains(w.as_str()), |w| h.starts_with(" income") && h.contains(w));
+        let held = |words: &[String], all: &[String]| words.iter().any(|w| all.iter().any(|h| has(h, w)));
+        let when = if books.format == Format::Div2 && !self.when_ind.is_empty() { &self.when_ind } else { &self.when };
+        (when.is_empty() && self.names.is_empty() || held(when, heads) || held(&self.names, ledgers))
+            && (self.id != "eps" || books.format.is_company())
+            && (self.only.is_empty() || (self.only == "surplus") == books.surplus())
+            && match self.needs.as_str() {
+                "debt" => books.has_debt(),
+                "benefits" => books.provides_benefits(),
+                "no benefits" => !books.provides_benefits(),
+                "no tax" => !heads.iter().any(|h| h.contains("current tax") || h.contains("income tax")),
+                _ => true,
+            }
+    }
 }
 
 fn list() -> &'static [Policy] {
@@ -30,7 +81,7 @@ fn list() -> &'static [Policy] {
 
 /// Every wording that comes with the program, with its title and source: for Ind AS, or for the Accounting Standards.
 pub fn texts(ind: bool) -> Vec<(String, String, String)> {
-    let one = |p: &Policy| if ind { (p.title.clone(), p.ind.clone(), p.source_ind.clone()) } else { (p.title.clone(), p.other.clone(), p.source_other.clone()) };
+    let one = |p: &Policy| if ind { (p.title(ind).into(), p.ind.clone(), p.source_ind.clone()) } else { (p.title(ind).into(), p.other.clone(), p.source_other.clone()) };
     list().iter().map(one).filter(|p| !p.1.is_empty()).collect()
 }
 
@@ -58,8 +109,9 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
         .into_iter()
         .filter(|(_, v)| *v != [0, 0])
         .filter_map(|(code, _)| master.get(code))
-        .map(|m| format!("{} {} {}", m.group, m.heading, m.sub_heading).to_lowercase())
+        .map(|m| format!(" {} {} {}", m.group, m.heading, m.sub_heading).to_lowercase())
         .collect();
+    let ledgers: Vec<String> = books.ledgers.iter().filter(|l| l.cy != 0 || l.py != 0).map(|l| format!(" {}", l.name.to_lowercase())).collect();
     type Kept = (String, String, String, String, String, Option<String>, Option<String>);
     let mut kept: Vec<Kept> = c
         .prepare("SELECT subject,title,text,status,maker,checker,reason FROM policies WHERE year=?1 ORDER BY rowid")
@@ -68,14 +120,14 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
     let ind = y.kind() == Format::Div2;
     let mut out = Vec::new();
     for p in list() {
-        let (offered, source) = if ind { (&p.ind, &p.source_ind) } else { (&p.other, &p.source_other) };
-        let live = !offered.is_empty() && (p.when.is_empty() || p.when.iter().any(|w| heads.iter().any(|h| h.contains(w.as_str())))) && (p.id != "eps" || y.kind().is_company());
+        let (offered, source) = (p.offered(books), if ind { &p.source_ind } else { &p.source_other });
+        let live = !offered.is_empty() && p.live(books, &heads, &ledgers);
         let own = kept.iter().position(|k| k.0 == p.id).map(|i| kept.remove(i));
         if !live && own.is_none() {
             continue;
         }
         let (title, text, status, maker, checker, reason) =
-            own.map_or_else(|| (p.title.clone(), offered.clone(), "new".into(), String::new(), None, None), |k| (k.1, k.2, k.3, k.4, k.5, k.6));
+            own.map_or_else(|| (p.title(ind).into(), offered.clone(), "new".into(), String::new(), None, None), |k| (k.1, k.2, k.3, k.4, k.5, k.6));
         out.push(Row { subject: p.id.clone(), title, offered: offered.clone(), source: source.clone(), text, status, maker, checker, reason, live });
     }
     // What the office added in its own words.

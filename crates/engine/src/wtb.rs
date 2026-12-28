@@ -105,7 +105,7 @@ pub fn rows(b: &Books) -> Vec<WtbRow> {
     };
     let mut out: Vec<WtbRow> = Vec::new();
     for l in &b.ledgers {
-        let flow = cashflow::flow_of(l).map(|f| f.class);
+        let flow = cashflow::flow_in(b, l).map(|f| f.class);
         let mut r = make(&l.code, &l.name, flow);
         let m = l.moves;
         (r.id, r.open, r.dr, r.cr, r.file_adj) = (Some(l.id), m.open, m.dr, m.cr, [m.adj_dr, m.adj_cr]);

@@ -38,7 +38,75 @@
   "ind": "Revenue from contracts with customers is recognised when control of the goods or services passes to the customer, at the price the entity expects to receive, less discounts, rebates and returns. Goods and services tax collected is not part of revenue.",
   "other": "Revenue from goods is recognised when their significant risks and rewards pass to the buyer, and revenue from services as the service is performed, provided there is no major doubt about collection. Goods and services tax collected is not part of revenue.",
   "source_ind": "Ind AS 115",
+  "source_other": "AS 9",
+  "only": "profit"
+ },
+ {
+  "id": "fees",
+  "title": "Fees and charges for services",
+  "when": [
+   "income:fees",
+   "income:charges",
+   "income:sale of services",
+   "income:maintenance",
+   "income:member",
+   "income:hall",
+   "income:rental"
+  ],
+  "only": "surplus",
+  "ind": "Fees and charges for services are income as the service is given, provided collection is probable. An amount received for a later year is carried as a liability.",
+  "other": "Fees and charges for services are income as the service is given, provided there is no major doubt about collection. An amount received for a later year is carried as a liability.",
+  "source_ind": "Ind AS 115",
   "source_other": "AS 9"
+ },
+ {
+  "id": "goods",
+  "title": "Sale of goods",
+  "when": [
+   "income:sale of products",
+   "income:sale of goods",
+   "income:sale of publications"
+  ],
+  "only": "surplus",
+  "ind": "The sale of goods is income when control of the goods passes to the buyer, less returns and discounts.",
+  "other": "The sale of goods is income when their significant risks and rewards pass to the buyer, less returns and discounts.",
+  "source_ind": "Ind AS 115",
+  "source_other": "AS 9"
+ },
+ {
+  "id": "donations",
+  "title": "Donations and corpus",
+  "when": [
+   "income:donation",
+   "corpus",
+   "csr contribution"
+  ],
+  "only": "surplus",
+  "ind": "Donations are income [when they are received, or when the right to receive them is established]. A donation given with the direction that it is part of the corpus is added to the corpus and is not income of the year.",
+  "other": "Donations are income [when they are received, or when the right to receive them is established]. A donation given with the direction that it is part of the corpus is added to the corpus and is not income of the year.",
+  "source_ind": "Ind AS 1",
+  "source_other": "AS 1; ICAI technical guide on not-for-profit organisations"
+ },
+ {
+  "id": "funds",
+  "title": "Earmarked funds",
+  "when": [
+   "earmarked fund",
+   "designated fund"
+  ],
+  "names": [
+   "earmarked",
+   "designated fund",
+   "project fund",
+   "building fund",
+   "sinking fund",
+   "scholarship fund"
+  ],
+  "only": "surplus",
+  "ind": "Money received or set aside for a stated purpose is kept in a fund of its own. What is spent for the purpose is [charged to the fund, or shown as an expense with an equal transfer from the fund]. Income from the investments of a fund is [added to the fund, or taken to the income and expenditure account].",
+  "other": "Money received or set aside for a stated purpose is kept in a fund of its own. What is spent for the purpose is [charged to the fund, or shown as an expense with an equal transfer from the fund]. Income from the investments of a fund is [added to the fund, or taken to the income and expenditure account].",
+  "source_ind": "Ind AS 1",
+  "source_other": "AS 1; ICAI technical guide on not-for-profit organisations"
  },
  {
   "id": "otherincome",
@@ -63,7 +131,7 @@
    "plant and machinery",
    "furniture"
   ],
-  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over the useful lives in Schedule II to the Companies Act, 2013 or, where the management's technical estimate differs, over these lives: [say which assets and lives, or none]. Residual value does not exceed five per cent of cost.",
+  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over [the useful lives in Schedule II to the Companies Act, 2013, or those lives with the assets for which the management's technical estimate differs and the life used for each]. Residual value does not exceed five per cent of cost.",
   "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II, or the rates used].",
   "source_ind": "Ind AS 16; Schedule II",
   "source_other": "AS 10; Schedule II for companies"
@@ -110,7 +178,8 @@
    "right-of-use",
    "right of use",
    "lease liabilit",
-   "rent"
+   " rent",
+   " lease"
   ],
   "ind": "As a lessee, the entity recognises a right-of-use asset and a lease liability at the start of a lease. The liability is the present value of the payments still to be made, at the rate implicit in the lease or, where that is not known, the incremental borrowing rate. The asset is depreciated over the lease term. Payments on short-term leases and on assets of low value are an expense on a straight-line basis.",
   "other": "Payments under an operating lease are an expense on a straight-line basis over the lease term. An asset taken on finance lease is recognised at the lower of its fair value and the present value of the minimum payments.",
@@ -167,7 +236,8 @@
   "ind": "Trade receivables are recognised at the transaction price. The loss allowance is measured at lifetime expected credit losses with a provision matrix based on past defaults, adjusted for what is known about the future.",
   "other": "Trade receivables are carried at their original amount less a provision for debts that are considered doubtful. A debt is written off when there is no prospect of recovery.",
   "source_ind": "Ind AS 109, section 5.5",
-  "source_other": "AS 4; AS 29"
+  "source_other": "AS 4; AS 29",
+  "title_other": "Trade receivables and doubtful debts"
  },
  {
   "id": "investments",
@@ -178,21 +248,22 @@
   "ind": "Investments in subsidiaries, associates and joint ventures are carried at cost less impairment in these separate statements.",
   "other": "Long-term investments are carried at cost less any decline that is not temporary. Current investments are carried at the lower of cost and fair value, item by item or by category.",
   "source_ind": "Ind AS 27",
-  "source_other": "AS 13"
+  "source_other": "AS 13",
+  "when_ind": [
+   "subsidiar",
+   "associate",
+   "joint venture"
+  ]
  },
  {
   "id": "borrowcost",
   "title": "Borrowings and borrowing costs",
-  "when": [
-   "borrowing",
-   "finance cost",
-   "interest expense",
-   "loan"
-  ],
+  "when": [],
   "ind": "Borrowings are recognised at fair value less transaction costs and then at amortised cost. Borrowing costs that belong to an asset which takes a substantial time to get ready are part of its cost. Others are an expense when they are incurred.",
   "other": "Borrowing costs that belong to an asset which takes a substantial time to get ready are part of its cost. Others are an expense when they are incurred.",
   "source_ind": "Ind AS 23; Ind AS 109",
-  "source_other": "AS 16"
+  "source_other": "AS 16",
+  "needs": "debt"
  },
  {
   "id": "employee",
@@ -206,6 +277,23 @@
   ],
   "ind": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity is a defined benefit: the obligation is valued by an actuary by the projected unit credit method, service and interest cost go to profit and loss, and remeasurements to other comprehensive income. Other long-term benefits are valued in the same way, with remeasurements in profit and loss.",
   "other": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. Gratuity and other long-term benefits are provided on the basis of [an actuarial valuation, or the basis used], and actuarial gains and losses go to profit and loss.",
+  "source_ind": "Ind AS 19",
+  "source_other": "AS 15",
+  "needs": "benefits"
+ },
+ {
+  "id": "staff",
+  "title": "Employee benefits",
+  "when": [
+   "employee",
+   "gratuity",
+   "salaries",
+   "leave encashment",
+   "provident"
+  ],
+  "needs": "no benefits",
+  "ind": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. [Say how gratuity and leave are treated: why nothing is provided for, and that they are an expense when they are paid, or that no employee is entitled to them.]",
+  "other": "Short-term benefits are an expense in the year of service. Contributions to provident fund and similar schemes are an expense when due. [Say how gratuity and leave are treated: why nothing is provided for, and that they are an expense when they are paid, or that no employee is entitled to them.]",
   "source_ind": "Ind AS 19",
   "source_other": "AS 15"
  },
@@ -239,27 +327,50 @@
  },
  {
   "id": "grant",
-  "title": "Government grants",
+  "title": "Grants",
   "when": [
    "government grant",
    "deferred income",
-   "subsid"
+   "subsid",
+   "grants —",
+   "state grants",
+   "capital grants",
+   "grants receivable",
+   "foreign contributions"
   ],
   "ind": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is deferred income, taken to profit and loss over the life of the asset. A grant for expenses is income in the period of those expenses.",
-  "other": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for an asset is [treated as deferred income, or deducted from the cost of the asset].",
+  "other": "A grant is recognised when there is reasonable assurance that its conditions will be met and that it will be received. A grant for expenses is income in the period of those expenses; the part not yet used is carried as a liability. A grant for an asset is [treated as deferred income and taken to income over the life of the asset, or deducted from the cost of the asset].",
   "source_ind": "Ind AS 20",
-  "source_other": "AS 12"
+  "source_other": "AS 12",
+  "names": [
+   " grant"
+  ]
  },
  {
   "id": "tax",
   "title": "Income tax",
   "when": [
-   "tax"
+   "income tax",
+   "current tax",
+   "deferred tax",
+   "mat credit",
+   "tax expense"
   ],
   "ind": "Tax expense is current and deferred tax. Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on temporary differences between the carrying amounts and the tax bases, at the rates enacted by the reporting date. A deferred tax asset is recognised only to the extent that taxable profit to use it is probable. Tax on an item of other comprehensive income goes with the item.",
   "other": "Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on timing differences at the rates enacted by the balance sheet date. A deferred tax asset is recognised only with reasonable certainty, and with virtual certainty where there are unabsorbed losses or depreciation.",
   "source_ind": "Ind AS 12",
   "source_other": "AS 22"
+ },
+ {
+  "id": "exempt",
+  "title": "Income tax",
+  "when": [],
+  "only": "surplus",
+  "needs": "no tax",
+  "ind": "There is no provision for income tax, because [say why: such as that the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects].",
+  "other": "There is no provision for income tax, because [say why: such as that the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects].",
+  "source_ind": "Ind AS 12",
+  "source_other": "AS 22; Income-tax Act, 1961, sections 11 to 13"
  },
  {
   "id": "provision",

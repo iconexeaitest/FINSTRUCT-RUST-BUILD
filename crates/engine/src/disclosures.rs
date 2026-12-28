@@ -3,6 +3,7 @@
 //! A table never refers to a cell of another table, because a person may leave either of them out.
 use crate::books::Books;
 use crate::master::{Format, Master};
+use crate::more;
 use crate::notes::{balance, calc, entered, figure, list_words, Cell, Col, How, List, Make, Table};
 use crate::statements::{line, line_prev, RowKind, Sheet, Term};
 use RowKind::{Line as Plain, Subtotal, Total};
@@ -13,7 +14,7 @@ const YEARS: [&str; 2] = ["0", "1"];
 pub(crate) const CUSTOM: usize = 20;
 
 /// The balance sheet codes under these headings; `current` keeps one side of the split only.
-fn heads(headings: &[&str], current: Option<bool>) -> Vec<&'static str> {
+pub(crate) fn heads(headings: &[&str], current: Option<bool>) -> Vec<&'static str> {
     let hit = |m: &&crate::master::MasterLine| m.statement == "BS" && headings.contains(&m.heading.as_str()) && (current.is_none() || m.current == current);
     Master::div2().lines.iter().filter(hit).map(|m| m.code.as_str()).collect()
 }
@@ -92,7 +93,15 @@ impl Heads {
         }
     }
     pub(crate) fn plain_debt(format: Format) -> Vec<&'static str> {
-        Master::of(format).statement("BS").filter(|m| ["Long-term borrowings", "Short-term borrowings"].contains(&m.heading.as_str())).map(|m| m.code.as_str()).collect()
+        let named = ["Long-term borrowings", "Short-term borrowings", "Secured loans", "Unsecured loans"];
+        Master::of(format).statement("BS").filter(|m| named.contains(&m.heading.as_str())).map(|m| m.code.as_str()).collect()
+    }
+    pub(crate) fn debt_of(format: Format) -> Vec<&'static str> {
+        if format == Format::Div2 {
+            heads(&["Borrowings"], None)
+        } else {
+            Self::plain_debt(format)
+        }
     }
 }
 
@@ -131,7 +140,7 @@ pub(crate) fn receipts(b: &Books) -> Table {
     let mut m = Make::new(b, "receipts", "Receipts and payments, from the cash book", cols);
     let mut parts: Vec<(&str, i64)> = Vec::new();
     let mut group = "";
-    for l in master.statement("RP") {
+    for l in master.statement("RP").filter(|l| !l.new || b.new_layout()) {
         if l.group != group {
             group = &l.group;
             m.head(group);
@@ -154,32 +163,32 @@ pub(crate) fn receipts(b: &Books) -> Table {
 
 /// Rows with one column for each year.
 impl Make {
-    fn books(&mut self, kind: RowKind, row: &str, label: &str, codes: &[&str], k: i64) {
+    pub(crate) fn books(&mut self, kind: RowKind, row: &str, label: &str, codes: &[&str], k: i64) {
         let cells = (0..2).map(|y| self.known(row, YEARS[y], balance(codes, y, k))).collect();
         self.row(kind, label, cells);
     }
-    fn ask(&mut self, row: &str, label: &str) {
+    pub(crate) fn ask(&mut self, row: &str, label: &str) {
         let cells = YEARS.map(|y| self.need(row, y)).into();
         self.row(Plain, label, cells);
     }
     /// For a row most companies do not have.
-    fn maybe(&mut self, row: &str, label: &str) {
+    pub(crate) fn maybe(&mut self, row: &str, label: &str) {
         let cells = YEARS.map(|y| self.may(row, y)).into();
         self.row(Plain, label, cells);
     }
-    fn sum(&mut self, kind: RowKind, row: &str, label: &str, parts: &[(&str, i64)]) {
+    pub(crate) fn sum(&mut self, kind: RowKind, row: &str, label: &str, parts: &[(&str, i64)]) {
         let cells = YEARS.map(|y| self.known(row, y, self.all(y, parts))).into();
         self.row(kind, label, cells);
     }
     /// This year opens with last year's closing row; last year's opening is asked for.
-    fn opening(&mut self, row: &str, label: &str, close: &str) {
+    pub(crate) fn opening(&mut self, row: &str, label: &str, close: &str) {
         let cells = vec![self.known(row, "0", vec![self.at(close, "1", 1)]), self.need(row, "1")];
         self.row(Plain, label, cells);
     }
     fn all(&self, col: &str, parts: &[(&str, i64)]) -> Vec<Term> {
         parts.iter().map(|(r, k)| self.at(r, col, *k)).collect()
     }
-    fn agree(&mut self, parts: &[(&str, i64)], says: &str) {
+    pub(crate) fn agree(&mut self, parts: &[(&str, i64)], says: &str) {
         for y in YEARS {
             let t = self.all(y, parts);
             self.tie(says, t);
@@ -188,7 +197,7 @@ impl Make {
 }
 
 /// Rows a person writes: a name, then the columns. An amount is known by its place among the amounts. Returns how many rows there are.
-fn list(b: &Books, m: &mut Make, text: &[usize]) -> usize {
+pub(crate) fn list(b: &Books, m: &mut Make, text: &[usize]) -> usize {
     let key = format!("list.{}", m.t.id);
     let rows = b.facts.get(&key).map(|t| list_words(t)).unwrap_or_default();
     for (r, (name, v)) in rows.iter().enumerate() {
@@ -248,7 +257,7 @@ fn note(no: u32, title: &str, live: &dyn Fn(&str) -> bool, lines: &[(&str, &[&st
 }
 
 /// The notes, numbered after `last`.
-pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
+pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &Sheet) -> Vec<Sheet> {
     let ends = [b.year_end, b.year_end - 1];
     let flow = || ends.map(|y| format!("Year ended 31 March {y}")).to_vec();
     let at_end = || ends.map(|y| format!("As at 31 March {y}")).to_vec();
@@ -288,6 +297,18 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sh
         let lines: [(&str, &[&str], i64); 3] = [("Borrowings", &borrowings, -1), ("Lease liabilities", &leases, -1), ("Less: cash and cash equivalents", &cash, -1)];
         put("Financial risk and capital management", &lines, Some("Net debt"), risk(b, live, &debts, flow(), at_end()));
     }
+    if b.new_layout() {
+        put("Revenue from contracts with customers", &[], None, more::contracts(b, live));
+        put("Operating segments", &[], None, more::segments(b));
+        let owed = more::provisions(b, live);
+        if !owed.is_empty() {
+            put("Provisions other than for employees", &[], None, owed);
+        }
+        let moved = more::financing(b, live, flows);
+        if !moved.is_empty() {
+            put("Changes in liabilities from financing", &[], None, moved);
+        }
+    }
     put(
         "Related party disclosures",
         &[
@@ -302,6 +323,10 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sh
     let h = Heads::div2();
     if !b.ratios_left_out() {
         put("Ratios", &[("Current assets", &h.current_assets, 1), ("Less: current liabilities", &h.current_liabilities, 1)], Some("Working capital"), vec![ratios(b, live, &h)]);
+    }
+    if b.new_layout() {
+        put("Additional regulatory information", &[], None, vec![more::regulatory(b, live)]);
+        put("Approval of the financial statements", &[], None, vec![more::approval(b)]);
     }
     let own = custom(b);
     if !own.is_empty() {
@@ -326,6 +351,12 @@ pub(crate) fn parties(b: &Books) -> Vec<Table> {
         let mut m = Make::new(b, id, title, cols);
         list(b, &mut m, &[0]);
         tables.push(m.t);
+    }
+    if b.new_layout() {
+        tables.insert(1, more::control(b));
+        if b.format == Format::Div2 {
+            tables.insert(3, more::pay(b));
+        }
     }
     tables
 }
@@ -363,6 +394,16 @@ fn leases(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     vec![m.t, due.t]
 }
 
+/// The assumptions of the actuary, in the actuary's words.
+pub(crate) fn actuary(b: &Books, title: &str) -> Table {
+    let mut a = Make::new(b, "assumptions", title, years(b, "As at"));
+    for (k, label) in [("discount", "Discount rate"), ("growth", "Salary growth"), ("leave", "Employees leaving"), ("mortality", "Mortality table")] {
+        let cells = YEARS.map(|y| a.words(b, k, y, true)).into();
+        a.row(Plain, label, cells);
+    }
+    a.t
+}
+
 fn gratuity(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     let mut m = Make::new(b, "gratuity", "Gratuity: obligation, plan assets and cost, from the actuary's report", flow);
     m.head("Obligation");
@@ -387,6 +428,11 @@ fn gratuity(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     m.maybe("used", "Less: benefits paid from the fund");
     m.sum(Subtotal, "held", "At the end of the year", &[("fund", 1), ("income", 1), ("added", 1), ("return", 1), ("used", -1)]);
     m.sum(Total, "net", "Net liability / (asset)", &[("close", 1), ("held", -1)]);
+    if b.new_layout() {
+        m.maybe("others", "Other benefits in the provision, such as leave");
+        m.books(Plain, "provided", "Provision for employee benefits in the balance sheet", &["IA_EL027", "IA_EL048"], -1);
+        m.agree(&[("net", 1), ("others", 1), ("provided", -1)], "The net liability, with other benefits, does not come to the provision in the balance sheet");
+    }
     m.head("Cost for the year");
     m.sum(Subtotal, "cost", "In profit and loss: service cost and net interest", &[("service", 1), ("past", 1), ("interest", 1), ("income", -1)]);
     m.maybe("elsewhere", "Of this, shown under another expense head, such as finance costs");
@@ -395,11 +441,7 @@ fn gratuity(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     m.books(Plain, "oci-booked", "Remeasurement in the books, loss / (gain)", &["IA_OC001"], 1);
     m.agree(&[("cost", 1), ("elsewhere", -1), ("booked", -1)], "The gratuity cost does not come to the expense in the books");
     m.agree(&[("oci", 1), ("oci-booked", -1)], "The remeasurement does not come to other comprehensive income in the books");
-    let mut a = Make::new(b, "assumptions", "Gratuity: actuarial assumptions", at_end.clone());
-    for (k, label) in [("discount", "Discount rate"), ("growth", "Salary growth"), ("leave", "Employees leaving"), ("mortality", "Mortality table")] {
-        let cells = YEARS.map(|y| a.words(b, k, y, true)).into();
-        a.row(Plain, label, cells);
-    }
+    let a = actuary(b, "Gratuity: actuarial assumptions");
     let mut s = Make::new(b, "sensitivity", "Gratuity: the obligation after a change of 1% in one assumption", at_end.clone());
     for (k, label) in [
         ("discount-up", "Discount rate higher by 1%"),
@@ -413,7 +455,7 @@ fn gratuity(b: &Books, flow: Vec<String>, at_end: Vec<String>) -> Vec<Table> {
     for (k, label) in [("one", "Within one year"), ("five", "2 to 5 years"), ("ten", "6 to 10 years"), ("later", "More than 10 years")] {
         p.ask(k, label);
     }
-    vec![m.t, a.t, s.t, p.t]
+    vec![m.t, a, s.t, p.t]
 }
 
 /// Financial assets or liabilities by class. Investments in group companies are carried at cost, outside these categories.
@@ -658,6 +700,17 @@ pub(crate) fn ratios(b: &Books, live: &dyn Fn(&str) -> bool, h: &Heads) -> Table
     if invests {
         put("Income from investments and deposits", [ask("gains", "0"), ask("gains", "1")]);
         put("Average investments and deposits", [ask("invested", "0"), ask("invested", "1")]);
+    }
+    if b.section8() {
+        let own = |t: &str| t.replace("Profit after tax", "Surplus").replace("Net profit", "Net surplus").replace("Profit before", "Surplus before");
+        for r in &mut m.t.rows {
+            r.label = own(&r.label);
+            for c in &mut r.cells {
+                if let Cell::Text { text } = c {
+                    *text = own(text);
+                }
+            }
+        }
     }
     m.t
 }

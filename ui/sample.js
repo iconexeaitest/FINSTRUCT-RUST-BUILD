@@ -5,7 +5,8 @@ function sampleFacts() {
     'note.corporate': 'Meridian Home Appliances Limited is a public company incorporated in India. It makes and sells home appliances. This is a synthetic company.',
     'note.policies': 'The statements are prepared on the historical cost basis under Ind AS. Revenue is recognised when control of goods passes to the customer.',
     'note.contingent': 'Nil',
-    'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
+    'note.shares': 'The company has one class of equity shares of ₹ 10 each. Each holder has one vote for each share.', 'sign.first': 'C. Sample, Managing Director, 00000000', 'sign.second': 'F. Sample, Director, 00000001', 'sign.cfo': 'E. Sample, Chief Financial Officer', 'sign.cs': 'D. Sample, Company Secretary, A00000',
+    'eps.shares.cy': '1,00,00,000', 'eps.shares.py': '1,00,00,000',
   };
   const last = { 'cf.depreciation': 253, 'cf.credit-loss': 3, 'cf.finance-costs': 207, 'cf.investing-income': -13, 'cf.oci': -9, 'cf.wc.receivables': -80, 'cf.wc.loans': -2, 'cf.wc.other-financial-assets': -0.5, 'cf.wc.other-assets': -15, 'cf.wc.inventories': -70, 'cf.wc.payables': 45, 'cf.wc.other-financial-liabilities': 20, 'cf.wc.provisions': 10, 'cf.wc.other-liabilities': 8, 'cf.tax': -110, 'cf.inv.ppe': -440, 'cf.inv.investments': 0, 'cf.inv.deposits': -5, 'cf.inv.interest': 13, 'cf.fin.equity': 0, 'cf.fin.long': -100, 'cf.fin.short': 40, 'cf.fin.lease': -50, 'cf.fin.costs': -205, 'cf.fin.dividends': 0, 'cf.open': 100.5, 'soce.IA_EL001.open': 1000, 'soce.IA_EL002.open': 500, 'soce.IA_EL003.open': 200, 'soce.IA_EL006.open': 216 };
   for (const [k, v] of Object.entries(last)) facts['py:' + k] = (v * 100000).toFixed(2);
@@ -53,7 +54,7 @@ function sampleRecords() {
   }
   for (const n of [0, 1]) {
     for (const [id, a, b] of [['repairs', 'plant', 'buildings'], ['auditor', 'audit', 'tax']]) if (tables[id]) { const v = cy(`t.${id}.total.${n}`), x = Math.round(v * 0.7); put(`t.${id}.${a}.${n}`, x); put(`t.${id}.${b}.${n}`, v - x); }
-    if (tables.tax) { const rate = Math.round(cy(`t.tax.pbt.${n}`) * 0.25168); put(`t.tax.rate.${n}`, rate); put(`t.tax.disallowed.${n}`, cy(`t.tax.total.${n}`) - rate - cy(`t.tax.earlier.${n}`)); }
+    if (tables.tax) { const rate = Math.round(cy(`t.tax.pbt.${n}`) * 0.25168); put(`t.tax.rate.${n}`, rate); const rest = cy(`t.tax.total.${n}`) - rate - cy(`t.tax.earlier.${n}`); put(`t.tax.${rest < 0 ? 'exempt' : 'disallowed'}.${n}`, rest); }
     if (tables.csr) { put(`t.csr.required.${n}`, cy(`t.csr.charged.${n}`) / 2); put(`t.csr.spent.${n}`, cy(`t.csr.charged.${n}`)); }
   }
   ['inventories', 'repairs', 'auditor', 'tax', 'csr'].forEach(nilRest);
@@ -66,8 +67,10 @@ function sampleRecords() {
     out['list.promoters'] = `Aarav Holdings Private Limited|${shares.map(v => Math.round(v * 0.55)).join('|')}`;
   }
   for (const [id, k, codes] of [['dtl', -1, ['IA_EL029']], ['dta', 1, ['IA_AS030', 'IA_AS081']]]) if (tables[id]) {
-    const [now, was] = [total(codes, 0, k), total(codes, 1, k)], oci = 100000;
-    out['list.' + id] = `Property, plant and equipment|${rupees(was + 2000000)}|${rupees(now - was - oci)}|0\nEmployee benefits|${rupees(-2000000)}|0|${rupees(oci)}`;
+    // The charge is the one in profit and loss. The rest of the movement went through other comprehensive income.
+    const [now, was] = [total(codes, 0, k), total(codes, 1, k)], taxed = [0, 1].map(n => total(['IA_PL043', 'IA_PL058'], n, -k)), oci = now - was - taxed[0], other = total(['IA_OC005', 'IA_OC009'], 1, -k);
+    out['list.' + id] = `Property, plant and equipment|${rupees(was + 2000000)}|${rupees(taxed[0])}|0\nEmployee benefits|${rupees(-2000000)}|0|${rupees(oci)}`;
+    out[`list.${id}1`] = `Property, plant and equipment|${rupees(was + 2000000 - taxed[1])}|${rupees(taxed[1])}|0\nEmployee benefits|${rupees(-2000000 - other)}|0|${rupees(other)}`;
   }
   const words = (k, v) => { if (asked(k)) out[k] = v; }, both = (id, row, v) => [0, 1].forEach(n => put(`t.${id}.${row}.${n}`, v(n)));
   if (tables.leasemove) {
@@ -76,9 +79,11 @@ function sampleRecords() {
     const due = n => m('close', n); both('leasedue', 'one', n => Math.round(due(n) * 0.3)); both('leasedue', 'five', n => Math.round(due(n) * 0.9)); nilRest('leasedue');
   }
   if (tables.gratuity) {
-    const g = (r, n) => cy(`t.gratuity.${r}.${n}`), owed = 60000000;
+    // A sixth of the provision is taken as leave. What the cost of the year did not add was paid.
+    const g = (r, n) => cy(`t.gratuity.${r}.${n}`), held = n => total(['IA_EL027', 'IA_EL048'], n, -1), leave = n => Math.round(held(n) / 6), owed = held(0) - leave(0);
     both('gratuity', 'interest', n => Math.round(g('booked', n) * 0.3)); both('gratuity', 'service', n => g('booked', n) - Math.round(g('booked', n) * 0.3));
-    both('gratuity', 'events', n => g('oci-booked', n)); put('t.gratuity.open.1', owed); nilRest('gratuity');
+    both('gratuity', 'events', n => g('oci-booked', n)); both('gratuity', 'others', leave);
+    put('t.gratuity.open.1', held(1) - leave(1) - g('booked', 1) - g('oci-booked', 1)); put('t.gratuity.paid.0', held(1) - leave(1) + g('booked', 0) + g('oci-booked', 0) - owed); nilRest('gratuity');
     for (const [k, v] of [['discount', '7.1%'], ['growth', '6%'], ['leave', '5% to 10%'], ['mortality', 'IALM 2012-14']]) for (const n of [0, 1]) words(`t.assumptions.${k}.${n}`, v);
     for (const [k, v] of [['discount-up', 0.93], ['discount-down', 1.08], ['growth-up', 1.08], ['growth-down', 0.93]]) both('sensitivity', k, () => Math.round(owed * v));
     for (const [k, v] of [['one', 0.1], ['five', 0.5], ['ten', 0.6], ['later', 0.8]]) both('payouts', k, () => Math.round(owed * v));
@@ -98,15 +103,36 @@ function sampleRecords() {
   if (tables.terms) out['list.terms'] = debt.map(l => `${l.name}|Loan|9.10% a year|As agreed with the lender|Stock and receivables|${rupees(-l.cy)}|${rupees(-l.py)}`).join('\n');
   if (tables.currency) out['list.currency'] = 'US dollar, payables|USD|1500000|900000';
   if (tables.parties) {
-    out['list.parties'] = 'Aarav Holdings Private Limited|Promoter group\nManaging director|Key manager';
-    out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nManaging director|Remuneration|3000000|2400000';
+    out['list.parties'] = 'Aarav Holdings Private Limited|Holding company\nC. Sample|Managing Director';
+    out['list.dealings'] = 'Aarav Holdings Private Limited|Interest on loan|2700000|2700000\nC. Sample|Remuneration|3000000|2400000';
     out['list.owed'] = 'Aarav Holdings Private Limited|Loan taken|30000000|30000000';
   }
   if (tables.ratios) {
-    for (const r of ['stock', 'buyers', 'sellers']) put(`t.ratios.${r}-open.1`, cy(`t.ratios.${r}.1`));
+    for (const [r, line, k] of [['stock', 'inventories', 1], ['buyers', 'receivables', 1], ['sellers', 'payables', -1]]) put(`t.ratios.${r}-open.1`, cy(`t.ratios.${r}.1`) + k * (y.pack.cfs.lines.find(l => l.key === 'cf.wc.' + line)?.py || 0));
     both('ratios', 'bought', n => cy(`t.ratios.sales.${n}`) / 2); both('ratios', 'gains', () => 1000000); both('ratios', 'invested', () => 15000000);
+    put('t.ratios.equity-open.1', cy('t.ratios.equity.1'));
     for (let i = 0; i < 11; i++) words(`t.ratios.why${i}.0`, 'Higher sales and a lower loan balance');
   }
+  // What came in and went out of the balances: what the end of the year holds is taken as new, and the rest as used.
+  for (const n of [0, 1]) {
+    const less = Math.round((cy(`t.price.revenue.${n}`) || 0) / 200); put(`t.price.less.${n}`, less); put(`t.price.contract.${n}`, (cy(`t.price.revenue.${n}`) || 0) + less);
+    put(`t.pay.short.${n}`, n ? 220000000 : 280000000); put(`t.pay.after.${n}`, 20000000);
+  }
+  if (tables.contracts) both('contracts', 'earned', n => n ? Math.round(cy('t.contracts.advance.1') * 0.9) : cy('t.contracts.advance.1'));
+  if (tables.provmove) { const end = n => cy(`t.provmove.close.${n}`), used = Math.round(end(1) / 4); put('t.provmove.open.1', end(1)); both('provmove', 'used', () => used); put('t.provmove.added.1', used); put('t.provmove.added.0', end(0) - end(1) + used); nilRest('provmove'); }
+  for (const n of [0, 1]) for (const r of ['long', 'short', 'lease', 'interest']) {
+    const m = c => cy(`t.finmove${n}.${r}.${c}`) || 0, rest = m('close') - m('cash') - m('cost'); if (!tables['finmove' + n]) continue;
+    put(`t.finmove${n}.${r}.open`, rest); put(`t.finmove${n}.${r}.other`, n ? 0 : rest - m('open'));
+  }
+  if (tables.sundry) out['list.sundry'] = `Small items of the factory and the office|${rupees(cy('t.sundry.total.0'))}|${rupees(cy('t.sundry.total.1'))}`;
+  nilRest('places');
+  const said = {
+    'control.parent': 'Aarav Holdings Private Limited, the holding company, incorporated in India. It is also the ultimate holding company', 'provwhy.nature': 'The provision is the expected cost of repairs under warranty, from the claims of earlier years. It is expected to be used within two years. No refund is expected',
+    'segments.operating': 'The Managing Director looks at the results of the business as a whole, so there is one operating segment', 'segments.customers': 'No customer gives a tenth of the revenue', 'approval.date': `16-05-${y.year_end}`, 'approval.by': 'The Board of Directors',
+    'regulatory.returns': 'The quarterly returns given to the bank agree with the books', 'regulatory.deeds': 'The title deeds are held in the name of the Company',
+  };
+  for (const [k, v] of Object.entries(said)) words(`t.${k}.0`, v);
+  for (const t of Object.values(tables)) for (const r of t.rows) for (const c of r.cells) if (t.id === 'regulatory' && c.fact && !(c.fact in out)) out[c.fact] = 'None in either year';
   return out;
 }
 /* Invented answers behind the reports of the sample company. */

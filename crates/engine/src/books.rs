@@ -4,6 +4,11 @@ use crate::money::{div_round, show, Paise, Unit};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 
+/// Facts the program sets itself, beside those a person enters: which notes the year has, and the kind of entity.
+pub const LAYOUT: &str = "layout";
+pub const LAYOUT_NOW: &str = "4.1";
+pub const ENTITY: &str = "entity";
+
 /// A trial balance ledger whose head a person has confirmed.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Ledger {
@@ -179,6 +184,35 @@ impl Books {
     pub fn ratios_left_out(&self) -> bool {
         self.facts.get("ratios.print").is_some_and(|v| v == "no")
     }
+    /// The notes of version 4.1. A year signed in version 4.0 opens without this mark and prints as it was signed.
+    pub fn new_layout(&self) -> bool {
+        self.facts.get(LAYOUT).is_some_and(|v| v == LAYOUT_NOW)
+    }
+    /// A company licensed under section 8 has a surplus, not a profit.
+    pub fn section8(&self) -> bool {
+        self.new_layout() && self.facts.get(ENTITY).is_some_and(|v| v == "SECTION8")
+    }
+    /// The result of the year is a surplus or a deficit.
+    pub fn surplus(&self) -> bool {
+        self.format.is_non_profit() || self.section8()
+    }
+    /// The books hold borrowings, in either year.
+    pub fn has_debt(&self) -> bool {
+        let codes = crate::disclosures::Heads::debt_of(self.format);
+        self.by_code().iter().any(|(c, v)| *v != [0, 0] && codes.contains(c))
+    }
+    /// The books provide for gratuity, leave or another benefit that is paid after the year.
+    pub fn provides_benefits(&self) -> bool {
+        crate::more::benefits(self).is_some()
+    }
+    /// The name of the statement of the year's result. Section 2(40) of the Companies Act names it for a section 8 company.
+    pub fn result_title(&self) -> &'static str {
+        if self.surplus() {
+            Format::Npo.result_title()
+        } else {
+            self.format.result_title()
+        }
+    }
     /// What the trial balance is out by, `[this year, last year]`. Nil unless a tolerance let it in.
     pub fn difference(&self) -> [Paise; 2] {
         self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py])
@@ -259,10 +293,37 @@ impl Books {
         if self.format != Format::Prop {
             right.extend([blank(), blank(), signer.into(), id.into()]);
         }
+        if self.new_layout() {
+            right.truncate(1);
+            for (key, office, number) in self.who_signs() {
+                let said = self.facts.get(key).map_or("", |t| t.trim());
+                // The first director and a sole owner always have a place to sign. Of the others only those who are there.
+                if key != SIGNS[0].0 && no_one(said) {
+                    continue;
+                }
+                let said = if no_one(said) { "" } else { said };
+                let mut parts = said.splitn(2, ',').map(|t| t.trim().to_string()).filter(|t| !t.is_empty());
+                right.extend([blank(), blank()]);
+                right.push(parts.next().unwrap_or_else(|| office.into()));
+                right.push(parts.next().map_or_else(|| if said.is_empty() { number.into() } else { office.into() }, |t| labelled(&t, number)));
+            }
+        }
         let rows = left.len().max(right.len());
         left.resize(rows, blank());
         right.resize(rows, blank());
         left.into_iter().zip(right).map(|(a, b)| [a, b]).collect()
+    }
+    /// Who signs for the entity: the fact that holds the name, the office, and the number that goes with it.
+    pub fn who_signs(&self) -> Vec<(&'static str, &'static str, &'static str)> {
+        let (office, number) = self.format.signs();
+        let mut out = vec![(SIGNS[0].0, office, number)];
+        if self.format != Format::Prop {
+            out.push((SIGNS[1].0, office, number));
+        }
+        if self.format.is_company() {
+            out.extend(SIGNS[2..].iter().copied());
+        }
+        out
     }
     /// Ledgers whose balance is on the wrong side for their head and that no posted entry has cleared. One that only
     /// an entry made is among them, with nothing from the trial balance and an id of its own.
@@ -301,6 +362,27 @@ impl Books {
             })
             .collect()
     }
+}
+
+/// Section 134(1) asks two directors, and the chief financial officer and the company secretary where there is one.
+const SIGNS: [(&str, &str, &str); 4] =
+    [("sign.first", "", ""), ("sign.second", "", ""), ("sign.cfo", "Chief Financial Officer", ""), ("sign.cs", "Company Secretary", "Membership number:")];
+
+/// "Director, 01234567" is printed as "Director, DIN: 01234567".
+fn labelled(said: &str, label: &str) -> String {
+    let (office, number) = said.rsplit_once(',').map_or(("", said), |(a, b)| (a, b.trim()));
+    let bare = !label.is_empty() && number.chars().any(|c| c.is_ascii_digit()) && !number.contains([' ', ':']);
+    if bare {
+        [office, &format!("{label} {number}")].into_iter().filter(|t| !t.is_empty()).collect::<Vec<_>>().join(", ")
+    } else {
+        said.into()
+    }
+}
+
+/// "None", "Nil", "No one is appointed" and the like.
+pub(crate) fn no_one(said: &str) -> bool {
+    let t = said.trim().to_lowercase();
+    ["none", "nil", "no", "not", "n/a", "there"].contains(&t.split([' ', ',', '.', ';']).next().unwrap_or(""))
 }
 
 /// The id of a ledger that only our entries hold: below zero, always the same, and small enough for a screen.

@@ -86,7 +86,13 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
     add(
         "note.corporate",
         if company { "Note 1: corporate information" } else { "Note 1: about the entity" },
-        if ind_as { "Schedule III and Ind AS 1 need it in words" } else { "What it does, where, and under which law it is set up" },
+        if ind_as {
+            "Schedule III and Ind AS 1 need it in words"
+        } else if books.section8() {
+            "What it does, where, and its licence under section 8 of the Companies Act, 2013"
+        } else {
+            "What it does, where, and under which law it is set up"
+        },
         Kind::Text,
         "Notes",
     );
@@ -95,6 +101,33 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
         add("note.shares", "Equity share capital: rights attached to the shares", "From the articles of association", Kind::Text, "Notes");
     }
     add("note.contingent", "Contingent liabilities and commitments", "Not in a trial balance. Say nil if there are none", Kind::Text, "Notes");
+    if books.new_layout() {
+        for (key, office, number) in books.who_signs() {
+            let first = key == "sign.first";
+            let label = if company {
+                ["Who signs: first director", "Who signs: second director", "Who signs: chief financial officer", "Who signs: company secretary"]
+                    [books.who_signs().iter().position(|s| s.0 == key).unwrap_or(0)]
+                .to_string()
+            } else {
+                format!("Who signs: {}{}", office.to_lowercase(), if first { "" } else { ", second" })
+            };
+            let why = format!(
+                "Name, office{}, with commas between them. {}",
+                if number.is_empty() { String::new() } else { format!(", {}", number.trim_end_matches(':')) },
+                if first { "Printed under the signature" } else { "Write None where there is nobody" }
+            );
+            add(key, &label, &why, Kind::Text, "Who signs");
+        }
+        if pack.cfs.get("cf.inv.ppe-sold").is_some() {
+            add(
+                crate::cashflow::SOLD_FOR,
+                "Money received for fixed assets sold, this year",
+                "The books show a result on sale. Purchases and sales are shown apart in the cash flow",
+                Kind::Amount,
+                "Cash flow",
+            );
+        }
+    }
     if company {
         add("eps.shares.cy", "Weighted average equity shares, this year", "Needed for earnings per share", Kind::Count, "Earnings per share");
         add("eps.shares.py", "Weighted average equity shares, last year", "Needed for earnings per share", Kind::Count, "Earnings per share");
@@ -200,7 +233,7 @@ pub fn asks(books: &Books, pack: &Pack) -> Vec<Ask> {
 
 /// The same matter told twice, in a statement and in a note, with two amounts. Nothing is worked out from it: a person
 /// corrects one of them or says why both stand.
-fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(&'static str, String)> {
+fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(String, String)> {
     let cells: Vec<(&str, Paise)> =
         pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.left_out.is_none()).flat_map(|t| t.figures()).filter_map(|f| Some((f.2.key.as_str(), f.2.cy?))).collect();
     let cell = |key: &str| cells.iter().find(|c| c.0 == key).map(|c| c.1);
@@ -210,7 +243,7 @@ fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(&'static str, String)> {
     let mut add = |id: &'static str, a: Option<Paise>, b: Option<Paise>, all: bool, says: &dyn Fn(&str, &str) -> String| {
         if let (Some(a), Some(b)) = (a, b) {
             if if all { a != b } else { (a == 0) != (b == 0) } {
-                out.push((id, says(&show(a), &show(b))));
+                out.push((id.to_string(), says(&show(a), &show(b))));
             }
         }
     };
@@ -241,8 +274,13 @@ fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(&'static str, String)> {
     }
     let partners = cell("t.partners.total.1").zip(cell("t.partners.total.5")).map(|(brought, taken)| brought - taken);
     add("partners-cash", flow("cf.fin.funds").and_then(|l| l.cy), partners, true, &|a, b| {
-        format!("The cash flow has {a} as capital introduced less drawings. The partners' accounts show {b}. Remuneration and interest credited to partners are not cash: move them on F3, Moves between lines, to the line for items without cash")
+        let what =
+            if books.new_layout() { "Remuneration credited to partners is not cash: move it" } else { "Remuneration and interest credited to partners are not cash: move them" };
+        format!("The cash flow has {a} as capital introduced less drawings. The partners' accounts show {b}. {what} on F3, Moves between lines, to the line for items without cash")
     });
+    if books.new_layout() {
+        out.extend(crate::more::apart(books, pack));
+    }
     out
 }
 
