@@ -315,6 +315,12 @@ fn ratio_doc(c: &Connection, y: &Year, books: &Books) -> Res<Doc> {
     d.wide = true;
     let part = |own: bool| all.iter().filter(|r| (r.set == "own") == own).cloned().collect::<Vec<_>>();
     d.blocks.push(ratio_table(&part(false)));
+    // The working paper behind the report on clause 3(xix). It does not go into the auditor's report.
+    let caro: Vec<_> = all.iter().filter(|r| r.caro).cloned().collect();
+    if y.kind().is_company() && !caro.is_empty() {
+        d.sub("Considered for clause 3(xix) of CARO 2020");
+        d.blocks.push(ratio_table(&caro));
+    }
     if !part(true).is_empty() {
         d.sub("Ratios of the office's own");
         d.blocks.push(ratio_table(&part(true)));

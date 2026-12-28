@@ -2,7 +2,7 @@
 //! related parties and ratios. The books give what they can, a person gives the rest, and ties say what does not agree.
 //! A table never refers to a cell of another table, because a person may leave either of them out.
 use crate::books::Books;
-use crate::master::{Format, Master};
+use crate::master::{Format, Master, MasterLine};
 use crate::more;
 use crate::notes::{balance, calc, entered, figure, list_words, Cell, Col, How, List, Make, Table};
 use crate::statements::{line, line_prev, RowKind, Sheet, Term};
@@ -106,12 +106,12 @@ impl Heads {
 }
 
 /// Each partner's account through the year. The closing balances must come to the balance sheet.
-pub(crate) fn partners(b: &Books, notes: &[String]) -> Table {
+pub(crate) fn partners(b: &Books, notes: &[String], y: usize) -> Table {
     let cols = ["Opening", "Introduced", "Remuneration", "Interest", "Share of profit", "Withdrawn"];
     let mut all: Vec<String> = cols.map(String::from).into();
     all.push("Closing".into());
-    let mut m = Make::new(b, "partners", &format!("Capital and current accounts of each partner, year ended 31 March {}", b.year_end), all);
-    let key = "list.partners".to_string();
+    let mut m = Make::new(b, ["partners", "partners1"][y], &format!("Capital and current accounts of each partner, year ended 31 March {}", b.year_end - y as i32), all);
+    let key = format!("list.{}", m.t.id);
     let rows = b.facts.get(&key).map(|t| crate::notes::list_rows(t)).unwrap_or_default();
     for (r, (name, v)) in rows.iter().enumerate() {
         let r = r.to_string();
@@ -124,7 +124,7 @@ pub(crate) fn partners(b: &Books, notes: &[String]) -> Table {
         let cells = (0..7).map(|c| m.known("total", &c.to_string(), sum(&m, c))).collect();
         m.row(Total, "Total", cells);
         let mut t = vec![m.at("total", "6", 1)];
-        t.extend(notes.iter().map(|n| line(n, -1)));
+        t.extend(notes.iter().map(|n| if y == 0 { line(n, -1) } else { line_prev(n, -1) }));
         m.tie("The closing balances do not come to the partners' accounts in the balance sheet", t);
     }
     m.t.list = Some(List { key, rows: rows.len(), cols: cols.map(|c| (c.to_string(), Col::Amount)).into() });
@@ -140,6 +140,9 @@ pub(crate) fn receipts(b: &Books) -> Table {
     let mut m = Make::new(b, "receipts", "Receipts and payments, from the cash book", cols);
     let mut parts: Vec<(&str, i64)> = Vec::new();
     let mut group = "";
+    // Only a client with foreign contributions has an account for them.
+    let abroad = !b.new_layout() || b.ledgers.iter().any(|l| ["fcra", "foreign contribution"].iter().any(|w| l.name.to_lowercase().contains(w)));
+    let caption = |l: &MasterLine| if abroad { l.sub_heading.clone() } else { l.sub_heading.replace(" (including FCRA account)", "") };
     for l in master.statement("RP").filter(|l| !l.new || b.new_layout()) {
         if l.group != group {
             group = &l.group;
@@ -147,10 +150,10 @@ pub(crate) fn receipts(b: &Books) -> Table {
         }
         if l.cf_class == "CASH" && l.group == "Receipts" {
             let cells = vec![m.known(&l.code, "0", balance(&cash, 1, 1)), m.may(&l.code, "1")];
-            m.row(Plain, &l.sub_heading, cells);
+            m.row(Plain, &caption(l), cells);
             parts.push((&l.code, 1));
         } else if l.cf_class == "CASH" {
-            m.books(Subtotal, &l.code, &l.sub_heading, &cash, 1);
+            m.books(Subtotal, &l.code, &caption(l), &cash, 1);
             parts.push((&l.code, -1));
         } else {
             m.maybe(&l.code, &l.sub_heading);
@@ -264,6 +267,10 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
     let mut out: Vec<Sheet> = Vec::new();
     let mut put = |title: &str, lines: &[(&str, &[&str], i64)], total: Option<&str>, tables: Vec<Table>| {
         let mut s = note(last + 1 + out.len() as u32, title, live, lines, total);
+        if title == more::CONTINGENT {
+            s.lines.clear();
+            more::words_only(&mut s);
+        }
         s.tables = tables;
         out.push(s);
     };
@@ -298,6 +305,8 @@ pub(crate) fn notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32, flows: &S
         put("Financial risk and capital management", &lines, Some("Net debt"), risk(b, live, &debts, flow(), at_end()));
     }
     if b.new_layout() {
+        put(more::CONTINGENT, &[], None, vec![]);
+        put("Earnings per share", &[], None, vec![more::eps(b, live)]);
         put("Revenue from contracts with customers", &[], None, more::contracts(b, live));
         if b.group.is_some() {
             put("Operating segments", &[], None, more::group_segments(b));

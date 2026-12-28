@@ -163,11 +163,11 @@
     "ppy": -281306276
    },
    {
-    "name": "Provision for income tax",
+    "name": "Provision for income tax (net of advance tax)",
     "code": "CO_EL032",
-    "cy": -2140035043,
-    "py": -1790044373,
-    "ppy": -1510051837
+    "cy": -160043653,
+    "py": -170008595,
+    "ppy": -177980548
    },
    {
     "name": "Factory land - freehold",
@@ -284,9 +284,9 @@
    {
     "name": "Krishna Valley Bank - current account",
     "code": "CO_AS036",
-    "cy": 25079187012,
-    "py": 14197871789,
-    "ppy": 5153538497
+    "cy": 25079257077,
+    "py": 14197903404,
+    "ppy": 5153539352
    },
    {
     "name": "Fixed deposits with bank - margin for bank guarantee",
@@ -308,13 +308,6 @@
     "cy": 168084619,
     "py": 145054553,
     "ppy": 126630501
-   },
-   {
-    "name": "Advance income tax and TDS receivable",
-    "code": "CO_AS040",
-    "cy": 1980061455,
-    "py": 1620067393,
-    "ppy": 1332072144
    },
    {
     "name": "GST input tax credit",
@@ -593,13 +586,13 @@
   },
   "before": {
    "cy": {
-    "total_assets": 74135137253,
-    "total_other_side": 74135137253,
+    "total_assets": 72155145863,
+    "total_other_side": 72155145863,
     "income": 126753772310,
     "before_tax": 16417624093,
     "after_tax": 14203549559,
     "other_comprehensive": 0,
-    "closing_cash": 25110214575,
+    "closing_cash": 25110284640,
     "notes": {
      "Trade payables": 10837144566,
      "Property, plant and equipment": 19080208556,
@@ -609,13 +602,13 @@
     }
    },
    "py": {
-    "total_assets": 58417182414,
-    "total_other_side": 58417182414,
+    "total_assets": 56797146636,
+    "total_other_side": 56797146636,
     "income": 110496211192,
     "before_tax": 13767474047,
     "after_tax": 11915357489,
     "other_comprehensive": 0,
-    "closing_cash": 14226415778,
+    "closing_cash": 14226447393,
     "notes": {
      "Trade payables": 9427160892,
      "Property, plant and equipment": 17917236600,
@@ -627,13 +620,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 74096687253,
-    "total_other_side": 74096687253,
+    "total_assets": 72116695863,
+    "total_other_side": 72116695863,
     "income": 126753772310,
     "before_tax": 16379174093,
     "after_tax": 14165099559,
     "other_comprehensive": 0,
-    "closing_cash": 25110214575,
+    "closing_cash": 25110284640,
     "notes": {
      "Trade payables": 10837144566,
      "Property, plant and equipment": 19041758556,
@@ -643,13 +636,13 @@
     }
    },
    "py": {
-    "total_assets": 58417182414,
-    "total_other_side": 58417182414,
+    "total_assets": 56797146636,
+    "total_other_side": 56797146636,
     "income": 110496211192,
     "before_tax": 13767474047,
     "after_tax": 11915357489,
     "other_comprehensive": 0,
-    "closing_cash": 14226415778,
+    "closing_cash": 14226447393,
     "notes": {
      "Trade payables": 9427160892,
      "Property, plant and equipment": 17917236600,
@@ -1957,11 +1950,11 @@
     "ppy": -128702766
    },
    {
-    "name": "Provision for income tax",
-    "code": "LL_EL030",
-    "cy": -375035043,
-    "py": -320044373,
-    "ppy": -276051837
+    "name": "Advance tax and TDS (net of provision for income tax)",
+    "code": "LL_AS041",
+    "cy": 43041803,
+    "py": 45080289,
+    "ppy": 46711078
    },
    {
     "name": "Interior fit-out and furniture",
@@ -2057,9 +2050,9 @@
    {
     "name": "Cauvery Bank - current account",
     "code": "LL_AS037",
-    "cy": 2375736191,
-    "py": 1060761322,
-    "ppy": 15654286
+    "cy": 2375754292,
+    "py": 1060658049,
+    "ppy": 15453914
    },
    {
     "name": "Fixed deposit - nine months",
@@ -2081,13 +2074,6 @@
     "cy": 33084619,
     "py": 29054553,
     "ppy": 25830501
-   },
-   {
-    "name": "TDS receivable and advance tax",
-    "code": "LL_AS041",
-    "cy": 418094947,
-    "py": 365021389,
-    "ppy": 322562543
    },
    {
     "name": "GST input credit",
@@ -2296,13 +2282,13 @@
   },
   "before": {
    "cy": {
-    "total_assets": 6063180238,
-    "total_other_side": 6063180238,
+    "total_assets": 5688145195,
+    "total_other_side": 5688145195,
     "income": 6061714216,
     "before_tax": 1817625375,
     "after_tax": 1442543926,
     "other_comprehensive": 0,
-    "closing_cash": 2381563754,
+    "closing_cash": 2381581855,
     "notes": {
      "Trade payables": 343062317,
      "Property, plant and equipment": 903944846,
@@ -2311,13 +2297,13 @@
     }
    },
    "py": {
-    "total_assets": 4331328994,
-    "total_other_side": 4331328994,
+    "total_assets": 4011284621,
+    "total_other_side": 4011284621,
     "income": 5285709640,
     "before_tax": 1494828025,
     "after_tax": 1174744766,
     "other_comprehensive": 0,
-    "closing_cash": 1067005311,
+    "closing_cash": 1066902038,
     "notes": {
      "Trade payables": 302117405,
      "Property, plant and equipment": 865165066,
@@ -2328,13 +2314,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 6054705238,
-    "total_other_side": 6054705238,
+    "total_assets": 5679670195,
+    "total_other_side": 5679670195,
     "income": 6061714216,
     "before_tax": 1809150375,
     "after_tax": 1434068926,
     "other_comprehensive": 0,
-    "closing_cash": 2381563754,
+    "closing_cash": 2381581855,
     "notes": {
      "Trade payables": 343062317,
      "Property, plant and equipment": 895469846,
@@ -2343,13 +2329,13 @@
     }
    },
    "py": {
-    "total_assets": 4331328994,
-    "total_other_side": 4331328994,
+    "total_assets": 4011284621,
+    "total_other_side": 4011284621,
     "income": 5285709640,
     "before_tax": 1494828025,
     "after_tax": 1174744766,
     "other_comprehensive": 0,
-    "closing_cash": 1067005311,
+    "closing_cash": 1066902038,
     "notes": {
      "Trade payables": 302117405,
      "Property, plant and equipment": 865165066,
@@ -2393,6 +2379,41 @@
      18000000,
      0,
      144017090
+    ]
+   }
+  ],
+  "partners_py": [
+   {
+    "name": "Ms Ananya Hegde",
+    "amounts": [
+     456378996,
+     0,
+     320000000,
+     36000000,
+     0,
+     298377499
+    ]
+   },
+   {
+    "name": "Mr Farhan Qureshi",
+    "amounts": [
+     451944329,
+     0,
+     257777777,
+     36000000,
+     0,
+     258632463
+    ]
+   },
+   {
+    "name": "Ms Tara D'Souza",
+    "amounts": [
+     216843492,
+     0,
+     142222223,
+     18000000,
+     0,
+     133035895
     ]
    }
   ]
@@ -2533,11 +2554,11 @@
     "ppy": -64459419
    },
    {
-    "name": "Provision for income tax",
+    "name": "Provision for income tax (net of advance tax)",
     "code": "NC_EL011",
-    "cy": -225035043,
-    "py": -190044373,
-    "ppy": -162051837
+    "cy": -30043653,
+    "py": -25008595,
+    "ppy": -20980548
    },
    {
     "name": "Godown building",
@@ -2619,9 +2640,9 @@
    {
     "name": "Yamuna Co-operative Bank - current account",
     "code": "NC_AS016",
-    "cy": 795324449,
-    "py": 241682978,
-    "ppy": 52802165
+    "cy": 795378031,
+    "py": 241726026,
+    "ppy": 52836786
    },
    {
     "name": "Advances to suppliers",
@@ -2629,13 +2650,6 @@
     "cy": 104043861,
     "py": 91008475,
     "ppy": 80580167
-   },
-   {
-    "name": "Advance tax and TDS",
-    "code": "PT_AS110",
-    "cy": 195044972,
-    "py": 165078826,
-    "ppy": 141105910
    },
    {
     "name": "GST input credit",
@@ -2816,13 +2830,13 @@
   },
   "before": {
    "cy": {
-    "total_assets": 6895274116,
-    "total_other_side": 6895274116,
+    "total_assets": 6700282726,
+    "total_other_side": 6700282726,
     "income": 18587225610,
     "before_tax": 1405006973,
     "after_tax": 1179925524,
     "other_comprehensive": 0,
-    "closing_cash": 811852012,
+    "closing_cash": 811905594,
     "notes": {
      "Partners' capital accounts": 700000000,
      "Trade payables": 1808125722,
@@ -2833,13 +2847,13 @@
     }
    },
    "py": {
-    "total_assets": 5689042313,
-    "total_other_side": 5689042313,
+    "total_assets": 5524006535,
+    "total_other_side": 5524006535,
     "income": 16557620434,
     "before_tax": 1250253094,
     "after_tax": 1060169835,
     "other_comprehensive": 0,
-    "closing_cash": 255726967,
+    "closing_cash": 255770015,
     "notes": {
      "Partners' capital accounts": 700000000,
      "Trade payables": 1605102686,
@@ -2852,13 +2866,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 6890654116,
-    "total_other_side": 6890654116,
+    "total_assets": 6695662726,
+    "total_other_side": 6695662726,
     "income": 18587225610,
     "before_tax": 1400386973,
     "after_tax": 1175305524,
     "other_comprehensive": 0,
-    "closing_cash": 811852012,
+    "closing_cash": 811905594,
     "notes": {
      "Partners' capital accounts": 700000000,
      "Trade payables": 1808125722,
@@ -2869,13 +2883,13 @@
     }
    },
    "py": {
-    "total_assets": 5689042313,
-    "total_other_side": 5689042313,
+    "total_assets": 5524006535,
+    "total_other_side": 5524006535,
     "income": 16557620434,
     "before_tax": 1250253094,
     "after_tax": 1060169835,
     "other_comprehensive": 0,
-    "closing_cash": 255726967,
+    "closing_cash": 255770015,
     "notes": {
      "Partners' capital accounts": 700000000,
      "Trade payables": 1605102686,
@@ -2910,6 +2924,30 @@
      36000000,
      470122210,
      235003277
+    ]
+   }
+  ],
+  "partners_py": [
+   {
+    "name": "Mr Rohit Malhotra",
+    "amounts": [
+     685014986,
+     0,
+     120000000,
+     48000000,
+     636101901,
+     290034186
+    ]
+   },
+   {
+    "name": "Ms Kavita Malhotra",
+    "amounts": [
+     464010803,
+     0,
+     90000000,
+     36000000,
+     424067934,
+     205002267
     ]
    }
   ]
@@ -3401,9 +3439,16 @@
    {
     "name": "Secured loan - Nilgiri Gramin Bank (diagnostic block)",
     "code": "TR_EL026",
-    "cy": -1150000000,
-    "py": -1400000000,
-    "ppy": -1650000000
+    "cy": -900000000,
+    "py": -1150000000,
+    "ppy": -1400000000
+   },
+   {
+    "name": "Current maturities of secured loan - Nilgiri Gramin Bank",
+    "code": "TR_EL104",
+    "cy": -250000000,
+    "py": -250000000,
+    "ppy": -250000000
    },
    {
     "name": "Loan from managing trustee - Dr Meenakshi Raman",
@@ -3435,10 +3480,17 @@
    },
    {
     "name": "Provision for gratuity",
+    "code": "TR_EL103",
+    "cy": -420012921,
+    "py": -370040807,
+    "ppy": -330063115
+   },
+   {
+    "name": "Provision for gratuity - due within a year",
     "code": "TR_EL101",
-    "cy": -490012921,
-    "py": -430040807,
-    "ppy": -382063115
+    "cy": -70008473,
+    "py": -60004863,
+    "ppy": -52001975
    },
    {
     "name": "Hospital land",
@@ -3520,9 +3572,9 @@
    {
     "name": "Nilgiri Gramin Bank - savings account",
     "code": "TR_AS010",
-    "cy": 482798424,
-    "py": 77623006,
-    "ppy": 169803498
+    "cy": 482806897,
+    "py": 77627869,
+    "ppy": 169805473
    },
    {
     "name": "FCRA designated bank account",
@@ -3731,20 +3783,20 @@
     },
     {
      "name": "Provision for gratuity",
-     "code": "TR_EL101",
+     "code": "TR_EL103",
      "cy": -41200000
     }
    ]
   },
   "before": {
    "cy": {
-    "total_assets": 18377763527,
-    "total_other_side": 18377763527,
+    "total_assets": 18377772000,
+    "total_other_side": 18377772000,
     "income": 17490274400,
     "before_tax": 1126644946,
     "after_tax": 1126644946,
     "other_comprehensive": 0,
-    "closing_cash": 813364062,
+    "closing_cash": 813372535,
     "notes": {
      "Corpus fund": 4950000000,
      "Fixed assets": 10370123163,
@@ -3752,13 +3804,13 @@
     }
    },
    "py": {
-    "total_assets": 16508116235,
-    "total_other_side": 16508116235,
+    "total_assets": 16508121098,
+    "total_other_side": 16508121098,
     "income": 15350450258,
     "before_tax": 796863090,
     "after_tax": 796863090,
     "other_comprehensive": 0,
-    "closing_cash": 355739224,
+    "closing_cash": 355744087,
     "notes": {
      "Corpus fund": 4500000000,
      "Fixed assets": 9810067025,
@@ -3768,13 +3820,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 18377763527,
-    "total_other_side": 18377763527,
+    "total_assets": 18377772000,
+    "total_other_side": 18377772000,
     "income": 17490274400,
     "before_tax": 1085444946,
     "after_tax": 1085444946,
     "other_comprehensive": 0,
-    "closing_cash": 813364062,
+    "closing_cash": 813372535,
     "notes": {
      "Corpus fund": 4950000000,
      "Fixed assets": 10370123163,
@@ -3782,13 +3834,13 @@
     }
    },
    "py": {
-    "total_assets": 16508116235,
-    "total_other_side": 16508116235,
+    "total_assets": 16508121098,
+    "total_other_side": 16508121098,
     "income": 15350450258,
     "before_tax": 796863090,
     "after_tax": 796863090,
     "other_comprehensive": 0,
-    "closing_cash": 355739224,
+    "closing_cash": 355744087,
     "notes": {
      "Corpus fund": 4500000000,
      "Fixed assets": 9810067025,
@@ -3808,7 +3860,7 @@
    "TR_RP011": 1363074599,
    "TR_RP010": 5243163530,
    "TR_RP005": 14194201498,
-   "TR_RP009": 8616170203,
+   "TR_RP009": 8616166593,
    "TR_RP012": 1780137562,
    "TR_RP013": 300000000,
    "TR_RP006": 283973766,
@@ -3822,7 +3874,7 @@
    "TR_RP011": 1216605006,
    "TR_RP010": 4604558217,
    "TR_RP005": 12501391779,
-   "TR_RP009": 7696874543,
+   "TR_RP009": 7696871655,
    "TR_RP012": 1693944439,
    "TR_RP013": 300000000,
    "TR_RP006": 257211766,
@@ -4257,11 +4309,11 @@
     "ppy": -1962264
    },
    {
-    "name": "Provision for income tax",
+    "name": "Provision for income tax (net of TDS)",
     "code": "AO_EL101",
-    "cy": -10835043,
-    "py": -9644373,
-    "ppy": -8691837
+    "cy": -5385298,
+    "py": -4845276,
+    "ppy": -4413258
    },
    {
     "name": "Diesel generator",
@@ -4315,9 +4367,9 @@
    {
     "name": "Vembanad Bank - savings account",
     "code": "AO_AS012",
-    "cy": 565311322,
-    "py": 421778056,
-    "ppy": 286851869
+    "cy": 565365562,
+    "py": 421838266,
+    "ppy": 286916855
    },
    {
     "name": "Fixed deposit - eight months",
@@ -4339,13 +4391,6 @@
     "cy": 8223948,
     "py": 7558742,
     "ppy": 7026578
-   },
-   {
-    "name": "TDS receivable",
-    "code": "AO_AS101",
-    "cy": 5503985,
-    "py": 4859307,
-    "ppy": 4343565
    },
    {
     "name": "Prepaid insurance and lift contract",
@@ -4505,13 +4550,13 @@
   },
   "before": {
    "cy": {
-    "total_assets": 1409905285,
-    "total_other_side": 1409905285,
+    "total_assets": 1404455540,
+    "total_other_side": 1404455540,
     "income": 823444183,
     "before_tax": 135530219,
     "after_tax": 124716256,
     "other_comprehensive": 0,
-    "closing_cash": 567438885,
+    "closing_cash": 567493125,
     "notes": {
      "Property, plant and equipment": 160297794,
      "Trade receivables": 64285420,
@@ -4519,13 +4564,13 @@
     }
    },
    "py": {
-    "total_assets": 1189885927,
-    "total_other_side": 1189885927,
+    "total_assets": 1185086830,
+    "total_other_side": 1185086830,
     "income": 748683857,
     "before_tax": 124052023,
     "after_tax": 114366150,
     "other_comprehensive": 0,
-    "closing_cash": 423622045,
+    "closing_cash": 423682255,
     "notes": {
      "Property, plant and equipment": 162064112,
      "Trade receivables": 58522766,
@@ -4535,13 +4580,13 @@
   },
   "after": {
    "cy": {
-    "total_assets": 1409905285,
-    "total_other_side": 1409905285,
+    "total_assets": 1404455540,
+    "total_other_side": 1404455540,
     "income": 823444183,
     "before_tax": 132030219,
     "after_tax": 121216256,
     "other_comprehensive": 0,
-    "closing_cash": 567438885,
+    "closing_cash": 567493125,
     "notes": {
      "Property, plant and equipment": 160297794,
      "Trade receivables": 64285420,
@@ -4549,13 +4594,13 @@
     }
    },
    "py": {
-    "total_assets": 1189885927,
-    "total_other_side": 1189885927,
+    "total_assets": 1185086830,
+    "total_other_side": 1185086830,
     "income": 748683857,
     "before_tax": 124052023,
     "after_tax": 114366150,
     "other_comprehensive": 0,
-    "closing_cash": 423622045,
+    "closing_cash": 423682255,
     "notes": {
      "Property, plant and equipment": 162064112,
      "Trade receivables": 58522766,
@@ -4570,7 +4615,7 @@
    "AO_RP002": 813813967,
    "AO_RP008": 26259545,
    "AO_RP007": 280055640,
-   "AO_RP014": 10267971,
+   "AO_RP014": 10273941,
    "AO_RP009": 19497256,
    "AO_RP010": 70000000,
    "AO_RP003": 92210628,
@@ -4580,7 +4625,7 @@
    "AO_RP002": 748606795,
    "AO_RP008": 27645274,
    "AO_RP007": 250048241,
-   "AO_RP014": 9249079,
+   "AO_RP014": 9253855,
    "AO_RP009": 15597804,
    "AO_RP010": 70000000,
    "AO_RP003": 83141392,

@@ -48,7 +48,10 @@ fn sales(b: &Books) -> Vec<&'static str> {
 pub(crate) fn regulatory(b: &Books, live: Live) -> Table {
     let any = |want: &dyn Fn(&MasterLine) -> bool| pick(b, want).iter().any(|c| live(c));
     let working = any(&|l| l.heading.to_lowercase().contains("borrowings") && l.current == Some(true) && l.sub_heading.contains("from banks"));
-    let debt = Heads::debt_of(b.format).iter().any(|c| live(c));
+    // A loan from a director is not one from a bank or a financial institution.
+    let master = Master::of(b.format);
+    let own = ["related part", "director", "deposits", "debentures", "deferred payment", "lease"];
+    let debt = Heads::debt_of(b.format).iter().any(|c| live(c) && master.get(c).is_some_and(|l| !own.iter().any(|w| l.sub_heading.to_lowercase().contains(w))));
     let block = any(&|l| l.heading == "Property, Plant and Equipment");
     let land = any(&|l| {
         ["Property, Plant and Equipment", "Investment property"].contains(&l.heading.as_str())
@@ -787,6 +790,238 @@ pub(crate) fn contracts(b: &Books, live: Live) -> Vec<Table> {
     vec![m.t, p.t]
 }
 
+/// The title of the note on them. It holds the words of the fact `note.contingent`.
+pub const CONTINGENT: &str = "Contingent liabilities and commitments";
+
+/// A note that holds only words. Its two rows keep the place of the words in the workbook.
+pub(crate) fn words_only(s: &mut Sheet) {
+    s.head(RowKind::Group, "");
+    s.head(RowKind::Group, "");
+}
+
+/// The profit and the number of shares behind earnings per share (AS 20, paragraph 48; Ind AS 33, paragraph 70).
+pub(crate) fn eps(b: &Books, live: Live) -> Table {
+    let mut m = Make::new(b, "eps", "Profit used and number of shares", ends(b, "Year ended"));
+    let own = crate::plain::carried(b.format, live);
+    let title = if b.surplus() { "Surplus / (deficit)" } else { "Profit / (loss)" };
+    let whose = if b.group.is_some() { "for the owners of the parent" } else { "for the holders of equity shares" };
+    let cells = vec![m.known("profit", "0", vec![line(own, 1)]), m.known("profit", "1", vec![line_prev(own, 1)])];
+    m.row(Plain, &format!("{title} for the year {whose}, used for basic and diluted"), cells);
+    let fact = |m: &Make, row: &str, what: &str, y: usize, need: bool| {
+        let key = format!("eps.{what}.{}", ["cy", "py"][y]);
+        let term = Term::Fact { cy: key.clone(), py: key.clone(), k: 1, need };
+        // The number for basic is asked for among the facts; the shares that may still be issued are entered here.
+        Cell::Figure { line: m.line(row, YEARS[y], vec![term]), count: true, fact: (!need).then_some(key) }
+    };
+    let cells = [0, 1].map(|y| fact(&m, "shares", "shares", y, true)).into();
+    m.row(Plain, "Weighted average number of equity shares, for basic", cells);
+    let cells = [0, 1].map(|y| fact(&m, "more", "dilutive", y, false)).into();
+    m.row(Plain, "Add: shares that may still be issued, such as under options or on conversion", cells);
+    let cells = YEARS.map(|y| Make::count(m.known("diluted", y, vec![m.at("shares", y, 1), m.at("more", y, 1)]))).into();
+    m.row(Subtotal, "Weighted average number of equity shares, for diluted", cells);
+    let each = |m: &Make, row: &str, y: &str, basic: Option<String>| calc(How::Each { over: m.key("profit", y), under: m.key(row, y), basic });
+    let cells = YEARS.map(|y| each(&m, "shares", y, None)).into();
+    m.row(Plain, "Basic, ₹ a share", cells);
+    let cells = YEARS.map(|y| each(&m, "diluted", y, Some(m.key("shares", y)))).into();
+    m.row(Plain, "Diluted, ₹ a share", cells);
+    let cells = YEARS.map(|y| calc(How::Each { over: format!("t.shares.close.a{y}"), under: format!("t.shares.close.n{y}"), basic: None })).into();
+    m.row(Plain, "Nominal value of a share, paid up, ₹", cells);
+    m.t
+}
+
+/// The last day on which a loan is paid, as a year and a month, from words such as "until March 2033".
+pub fn paid_until(words: &str) -> Option<(i32, u32)> {
+    const MONTHS: [&str; 12] = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+    let t = words.to_lowercase();
+    if t.contains("demand") {
+        return None;
+    }
+    let w: Vec<&str> = t.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+    w.windows(2)
+        .filter_map(|p| {
+            let month = MONTHS.iter().position(|m| p[0].starts_with(m) && p[0].chars().all(char::is_alphabetic))?;
+            Some((p[1].parse::<i32>().ok().filter(|y| (2000..2100).contains(y))?, month as u32 + 1))
+        })
+        .max()
+}
+
+/// The standards that a person says are left aside as a whole, by number: "the exemptions from AS 3, AS 17 and from parts of AS 15" gives 3 and 17.
+fn left_aside(said: &str) -> Vec<String> {
+    let t = said.to_lowercase();
+    let mut out = Vec::new();
+    // "No exemption is used, and AS 17 is followed in full" leaves nothing aside.
+    let used = |s: &&str| !["no ", "not ", "none of the "].iter().any(|n| s.find("exempt").is_some_and(|i| s[..i].ends_with(n)));
+    for s in t.split('.').filter(used).filter_map(|s| s.find("exempt").map(|i| &s[i..])) {
+        let whole = s.split("part").next().unwrap_or(s);
+        let w: Vec<&str> = whole.split(|c: char| !c.is_alphanumeric()).filter(|w| !w.is_empty()).collect();
+        out.extend(w.windows(2).filter(|p| p[0] == "as" && p[1].chars().all(|c| c.is_ascii_digit())).map(|p| p[1].to_string()));
+    }
+    out
+}
+
+/// What the program knows from one place and a person said otherwise in another: ageing, terms of loans, tax, and the
+/// exemptions of a small entity.
+fn known_apart(b: &Books, pack: &crate::statements::Pack, cell: &dyn Fn(&str) -> Option<Paise>, say: &mut dyn FnMut(String, bool, String)) {
+    let master = Master::of(b.format);
+    let by = b.by_code();
+    let of = |codes: &[&str], y: usize| -> Paise { codes.iter().filter_map(|c| by.get(c)).map(|v| v[y]).sum() };
+    let live = |c: &str| by.get(c).is_some_and(|v| *v != [0, 0]);
+    let tables = || pack.notes.iter().flat_map(|n| &n.tables).filter(|t| t.left_out.is_none());
+    let rows = |id: &str| b.facts.get(&format!("list.{id}")).filter(|_| tables().any(|t| t.id == id)).map(|t| list_words(t)).unwrap_or_default();
+    let when = |y: usize| ["this year", "last year"][y];
+
+    // No share was issued or bought back, so the average is the number itself.
+    for (y, key) in [(0, "eps.shares.cy"), (1, "eps.shares.py")] {
+        let [open, close] = ["open", "close"].map(|r| cell(&format!("t.shares.{r}.n{y}")));
+        let average = b.facts.get(key).and_then(|v| v.parse::<Paise>().ok());
+        if let (Some(open), Some(close), Some(n)) = (open, close, average) {
+            let (low, high) = (open.min(close), open.max(close));
+            say(
+                format!("eps-shares-{y}"),
+                close > 0 && (n < low || n > high),
+                format!("Earnings per share {} rest on {n} shares. The note on share capital opens with {open} and closes with {close}", when(y)),
+            );
+        }
+    }
+
+    // A project that was there a year ago and was not finished is older than a year.
+    for (id, heading, what) in
+        [("cwip", "Capital work-in-progress", "capital work-in-progress"), ("development", "Intangible assets under development", "intangible assets under development")]
+    {
+        let codes = pick(b, &|l| l.statement == "BS" && l.heading == heading);
+        // Without the movements of the year nothing is known of what was finished.
+        let old: Paise = b.ledgers.iter().filter(|l| codes.contains(&l.code.as_str())).filter_map(|l| Some((l.moves.open.unwrap_or(l.py) - l.moves.cr?).max(0))).sum();
+        let aged = |y: usize, from: usize| -> Option<Paise> {
+            let v: Vec<Paise> = ["going", "stopped"].iter().flat_map(|k| (from..4).map(move |a| format!("t.{id}.{k}{y}.{a}"))).filter_map(|k| cell(&k)).collect();
+            (!v.is_empty()).then(|| v.iter().sum())
+        };
+        if let Some(told) = aged(0, 1) {
+            say(
+                format!("{id}-age"),
+                told < old,
+                format!("Of the {what} with which the year opened, {} is still there and so is older than one year. The ageing shows {} above one year", show(old), show(told)),
+            );
+        }
+    }
+
+    // The terms of a loan say until when it is paid.
+    let loans = rows("terms");
+    for y in 0..2 {
+        let Some(later) = cell(&format!("t.liquidity{y}.0.later")) else { continue };
+        let five = b.year_end - y as i32 + 5;
+        let owed = |r: &(String, Vec<String>)| r.1.get(4 + y).and_then(|v| v.parse::<Paise>().ok()).unwrap_or(0) != 0;
+        let beyond: Vec<&str> = loans.iter().filter(|r| owed(r) && r.1.get(2).and_then(|t| paid_until(t)).is_some_and(|d| d > (five, 3))).map(|r| r.0.as_str()).collect();
+        say(
+            format!("loan-end-{y}"),
+            !beyond.is_empty() && later == 0,
+            format!("By its terms, {} is paid after 31 March {five}. The table of payments at 31 March {} shows none after five years", beyond.join(", "), b.year_end - y as i32),
+        );
+        let now = -of(&heads(&["Borrowings"], Some(true)), y);
+        let one = cell(&format!("t.liquidity{y}.0.one")).unwrap_or(now);
+        say(
+            format!("loan-now-{y}"),
+            one < now,
+            format!("Borrowings of {} are current in the balance sheet {}. The table of payments shows {} within a year", show(now), when(y), show(one)),
+        );
+    }
+
+    // An allowance is held against debts that are doubtful.
+    for (id, what) in [("split-receivables", "trade receivables"), ("split-long", "long-term loans and advances"), ("split-short", "short-term loans and advances")] {
+        for (y, col) in YEARS.iter().enumerate() {
+            let [held, bad] = ["allowance", "doubtful"].map(|r| cell(&format!("t.{id}.{r}.{col}")));
+            if let (Some(held), Some(bad)) = (held, bad) {
+                say(
+                    format!("{id}-{y}"),
+                    held != 0 && bad < held.abs(),
+                    format!("An allowance of {} is held against {what} {}. The note shows {} as doubtful", show(held.abs()), when(y), show(bad)),
+                );
+            }
+        }
+    }
+
+    // Income tax: a profit without tax, tax and advance tax side by side, and what the policy says of deferred tax.
+    let policy = b.facts.get("note.policies").map(|t| t.to_lowercase()).unwrap_or_default();
+    let tax = pick(b, &|l| l.statement == "PL" && l.group == "Tax expense");
+    for y in 0..2 {
+        let profit = if y == 0 { Some(pack.cy("pl.pbt")) } else { pack.py("pl.pbt") }.unwrap_or(0);
+        say(
+            format!("no-tax-{y}"),
+            b.taxed()
+                && !b.surplus()
+                && !policy.is_empty()
+                && profit > 0
+                && !tax.iter().any(|c| by.get(c).is_some_and(|v| v[y] != 0))
+                && !policy.contains("no provision for income tax"),
+            format!("There is a profit of {} before tax {} and no tax, and no policy says why. Draft the tax on M2, or give the policy on income tax on N2", show(profit), when(y)),
+        );
+    }
+    let side = |assets: bool| {
+        pick(b, &|l| {
+            let s = l.sub_heading.to_lowercase();
+            l.statement == "BS" && l.cf_class == "TAX" && l.is_debit() == assets && !["deferred", "mat credit"].iter().any(|w| s.contains(w))
+        })
+    };
+    let (paid, owed) = (of(&side(true), 0), -of(&side(false), 0));
+    say(
+        "tax-gross".into(),
+        paid > 0 && owed > 0,
+        format!(
+            "Advance tax of {} and a provision for income tax of {} are both shown. Where the tax can be set off and will be settled net, {} shows one amount. Draft the set-off on M2, or say which years stay apart",
+            show(paid),
+            show(owed),
+            if b.format == Format::Div2 { "Ind AS 12, paragraph 71," } else { "AS 22, paragraph 27," }
+        ),
+    );
+    say(
+        "deferred-policy".into(),
+        !b.has_deferred_tax() && tax.iter().any(|c| live(c)) && policy.contains("deferred tax is recognised"),
+        "The policy on income tax says that deferred tax is recognised. The statements have none, and do not say why. Correct the policy on N2, or draft the deferred tax on M2"
+            .into(),
+    );
+
+    say(
+        "deferred-none".into(),
+        b.has_deferred_tax() && policy.contains("deferred tax is not recognised"),
+        "The policy on income tax says that deferred tax is not recognised. The statements have deferred tax. Correct the policy on N2".into(),
+    );
+
+    // What an actuary values falls due mostly after the year.
+    let staff = |current: bool| -> Paise {
+        let mine = |l: &&crate::books::Ledger| {
+            l.name.to_lowercase().contains("gratuity") && master.get(&l.code).is_some_and(|m| m.statement == "BS" && !m.is_debit() && (m.current == Some(true)) == current)
+        };
+        -b.ledgers.iter().filter(mine).map(|l| b.with_entries(l.id)[0]).sum::<Paise>()
+    };
+    let room = master.statement("BS").any(|l| !l.is_debit() && l.current == Some(false) && l.heading.to_lowercase().contains("provisions"));
+    say(
+        "gratuity-current".into(),
+        room && staff(true) > 0 && staff(false) == 0,
+        format!(
+            "The whole provision for gratuity of {} is shown as current. The part that is paid after twelve months is long-term. Split the ledger, or draft an entry on M2",
+            show(staff(true))
+        ),
+    );
+
+    // An exemption that was not used is not claimed.
+    let aside = left_aside(b.facts.get("t.size.status.0").map_or("", |t| t));
+    let has = |n: &str| aside.iter().any(|a| a == n);
+    let filled = |ids: &[&str]| tables().any(|t| ids.contains(&t.id.as_str()) && t.needed == 0 && !t.rows.is_empty());
+    for (n, used, what) in [
+        ("3", b.cash_flow_left_out().is_none() && !pack.cfs.lines.is_empty(), "has a cash flow statement"),
+        ("17", filled(&["segments", "group-seg"]), "has a note on segments"),
+        ("18", filled(&["parties", "dealings", "owed"]), "has a note on related parties"),
+        ("20", b.format.is_company(), "gives earnings per share"),
+        ("22", b.has_deferred_tax(), "recognises deferred tax"),
+        ("24", pack.pl.get("pl.cont").is_some(), "shows discontinued operations apart"),
+    ] {
+        say(
+            format!("exempt-{n}"),
+            has(n) && used,
+            format!("The note on the size of the entity says that the exemption from AS {n} was used. This paper {what}. Name only the exemptions that were used"),
+        );
+    }
+}
+
 /// The same matter in two notes, or in a note and a statement, with two answers. A person corrects one or says why both stand.
 pub(crate) fn apart(b: &Books, pack: &crate::statements::Pack) -> Vec<(String, String)> {
     let (master, by) = (Master::of(b.format), b.by_code());
@@ -805,6 +1040,8 @@ pub(crate) fn apart(b: &Books, pack: &crate::statements::Pack) -> Vec<(String, S
             out.push((id, text));
         }
     };
+
+    known_apart(b, pack, &cell, &mut say);
 
     // A company not for profit says so, with its licence.
     let about = words("note.corporate").unwrap_or_default();
@@ -915,7 +1152,14 @@ pub(crate) fn apart(b: &Books, pack: &crate::statements::Pack) -> Vec<(String, S
             format!("The books charge {} as remuneration of directors or partners {}. The related party note shows {}", show(booked), when(y), show(paid(y))),
         );
         if let Some(total) = cell(&format!("t.pay.total.{y}")) {
-            say(format!("managers-{y}"), listed && total != paid(y), format!("The pay of key managers {} is {} by kind and {} by person", when(y), show(total), show(paid(y))));
+            // Sitting fees are pay of a director too (Ind AS 24, paragraph 9).
+            let fees: Paise = rows("dealings").iter().filter(|r| r.1.first().is_some_and(|n| n.to_lowercase().contains("sitting fee"))).map(|r| money(r.1.get(y + 1))).sum();
+            let person = paid(y) + fees;
+            say(
+                format!("managers-{y}"),
+                listed && total != person,
+                format!("The pay of key managers {}, with sitting fees, is {} by kind and {} by person", when(y), show(total), show(person)),
+            );
         }
     }
     let loans = pick(b, &|l| {

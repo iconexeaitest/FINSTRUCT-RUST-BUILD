@@ -152,6 +152,36 @@
    "origin": "office"
   },
   {
+   "code": "TR_EL103",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Non-current liabilities",
+   "heading": "Long-term provisions",
+   "sub_heading": "Provision for employee benefits",
+   "normal_balance": "CR",
+   "current": false,
+   "note": null,
+   "cf_class": "OPERATING_WC",
+   "order": 102,
+   "origin": "added",
+   "new": true
+  },
+  {
+   "code": "TR_EL104",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Short-term borrowings",
+   "sub_heading": "Current maturities of long-term borrowings",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 105,
+   "origin": "added",
+   "new": true
+  },
+  {
    "code": "TR_EL006",
    "statement": "BS",
    "side": "EQUITY_LIAB",

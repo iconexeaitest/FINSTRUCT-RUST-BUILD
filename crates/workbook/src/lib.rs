@@ -127,7 +127,10 @@ pub fn export_with(books: &Books, pack: &Pack, draft: bool, papers: &[Paper]) ->
                 let at = first.tables[&t.id] + 2 + r as u32;
                 let got = results.get(&("Notes".to_string(), at, 2 + c as u16));
                 let per = if text.ends_with('%') { 100.0 } else { 1.0 };
-                let same = match text.trim_end_matches('%').replace(',', "").parse::<f64>().ok() {
+                // A loss for each share stands in brackets.
+                let plain = text.trim_end_matches('%').replace(',', "");
+                let plain = plain.strip_prefix('(').and_then(|t| t.strip_suffix(')')).map_or(plain.clone(), |t| format!("-{t}"));
+                let same = match plain.parse::<f64>().ok() {
                     Some(want) => got.and_then(|g| g.parse::<f64>().ok()).is_some_and(|g| (g * per - want).abs() < 0.0051),
                     None => got == Some(text),
                 };
@@ -520,7 +523,7 @@ impl<'a> Writer<'a> {
     /// The notes that belong under a statement, then the space for signatures. What is printed ends there.
     fn sign_block(&self, ws: &mut Worksheet, mut row: u32, last_col: u16) -> Result<(), XlsxError> {
         let exact = self.unit() == Unit::Rupee && self.books.look.decimals == 2;
-        let notes: Vec<String> = self.books.footnotes().into_iter().filter(|t| !(exact && t.starts_with("Figures are rounded"))).collect();
+        let notes: Vec<String> = self.books.footnotes().into_iter().chain(self.books.with_notes(self.pack)).filter(|t| !(exact && t.starts_with("Figures are rounded"))).collect();
         for t in &notes {
             // Across the sheet, so that a long line is not cut where the page ends.
             ws.merge_range(row, 0, row, 3, t, &self.st.sub.clone().set_text_wrap().set_align(FormatAlign::Top))?;
@@ -779,6 +782,10 @@ impl<'a> Writer<'a> {
         for n in &self.pack.notes {
             let row = self.cells[&n.lines[0].key][0].row;
             ws.write_with_format(row - 1, 0, format!("{}. {}", n.note.unwrap_or(0), n.title), &self.st.group)?;
+            if n.title == finstruct_engine::CONTINGENT {
+                last = self.fact_note(&mut ws, row - 1, "note.contingent", &format!("{}. {}", n.note.unwrap_or(0), n.title))?;
+                continue;
+            }
             self.statement(&mut ws, n)?;
             last = row + n.lines.len() as u32 + 1;
             for t in shown(n) {
@@ -786,7 +793,7 @@ impl<'a> Writer<'a> {
             }
         }
         for (key, title) in [("note.shares", "Equity share capital: rights attached to the shares"), ("note.contingent", "Contingent liabilities and commitments")] {
-            if key == "note.shares" && !self.books.format.is_company() {
+            if key == "note.shares" && !self.books.format.is_company() || key == "note.contingent" && self.books.new_layout() {
                 continue;
             }
             last = self.fact_note(&mut ws, last, key, title)?;
@@ -828,6 +835,13 @@ impl<'a> Writer<'a> {
                         let (f, style) = match how {
                             How::Share { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00%"),
                             How::Times { over, under } => (format!("IF({1}=0,\"n/a\",{0}/{1})", of(over), of(under)), "#,##0.00"),
+                            How::Each { over, under, basic } => {
+                                let scale = if self.full { "" } else { "*Divisor" };
+                                let per = |n: &str| format!("ROUND({}{scale}/{},2)", of(over), of(n));
+                                let v = per(under);
+                                let v = basic.as_ref().map_or(v.clone(), |b| format!("IF({v}<0,MIN({v},{}),{v})", per(b)));
+                                (format!("IF({}=0,\"n/a\",{v})", of(under)), "#,##0.00;(#,##0.00)")
+                            }
                             How::Change { now, was } => (format!("IF({1}=0,\"n/a\",({0}-{1})/{1})", of(now), of(was)), "#,##0.00%"),
                             How::Drift => (format!("IFERROR(({0}-{1})/{1},\"n/a\")", beside(2), beside(1)), "#,##0.00%"),
                         };

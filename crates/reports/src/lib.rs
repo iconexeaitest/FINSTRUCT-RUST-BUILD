@@ -436,6 +436,16 @@ impl<'a> Facts<'a> {
             _ => "Proprietor",
         }
     }
+    /// Who answers for the statements (SA 700). An association whose office bearers sign has a committee that does.
+    pub fn in_charge(&self) -> &'static str {
+        let office = ["sign.first", "sign.second"].iter().filter_map(|k| self.g.books.facts.get(*k)).map(|t| t.to_lowercase()).collect::<String>();
+        let bearer = ["president", "chair", "secretary", "treasurer", "committee"].iter().any(|w| office.contains(w));
+        if self.g.entity == "AOP_BOI" && self.g.books.new_layout() && bearer {
+            "Managing Committee"
+        } else {
+            self.addressee()
+        }
+    }
     /// True only when a person said so. No figures for last year may also mean that they were never imported.
     pub fn first_year(&self) -> bool {
         self.g.books.no_last_year() && self.need("first_year").is_ok_and(|v| *v == Value::Bool(true))

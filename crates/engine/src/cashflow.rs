@@ -404,7 +404,14 @@ pub fn build(books: &Books, live: &dyn Fn(&str) -> bool) -> Sheet {
     put(&mut s, ("cf.investing-income", label), vec![role_codes(&[Role::Interest, Role::InvestmentGain, Role::AssetSale], 1)], &mut op);
     let remeasured: Vec<&str> = master.statement("OCI").filter(|m| !["TAX", "INVESTING"].contains(&m.cf_class.as_str()) && m.code != "IA_OC003").map(|m| m.code.as_str()).collect();
     put(&mut s, ("cf.oci", "Remeasurements in other comprehensive income"), vec![codes(&remeasured, -1)], &mut op);
-    put(&mut s, (NON_CASH, "Other non-cash items"), vec![], &mut op);
+    // What a person moved here says what it is.
+    let mut said: Vec<&str> = books.reclass.iter().filter(|r| r.to_line == NON_CASH || r.from_line == NON_CASH).map(|r| r.description.trim()).collect();
+    said.dedup();
+    let named = match said[..] {
+        [one] if new && !one.is_empty() && one.chars().count() <= 90 => one.to_string(),
+        _ => "Other non-cash items".into(),
+    };
+    put(&mut s, (NON_CASH, &named), vec![], &mut op);
     s.add(
         RowKind::Subtotal,
         "cf.before-wc",

@@ -1,7 +1,7 @@
 //! What version 4.1 adds to the statements, on the ten invented clients of `tests/files/v4/key.json`: the notes it asks
 //! for, and the figures told in two ways that it stops at. A year signed in version 4.0 has none of it.
 use finstruct_engine::books::{ENTITY, LAYOUT, LAYOUT_NOW};
-use finstruct_engine::{build, facts, Books, Entry, EntryLine, Format, Ledger, Pack, Unit};
+use finstruct_engine::{build, facts, Books, Entry, EntryLine, Format, Ledger, Moves, Pack, Reclass, Unit};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
@@ -310,5 +310,184 @@ fn the_ratios_ask_for_last_years_opening() {
         let open = t.figures().find(|f| f.4.is_some_and(|k| k == "t.ratios.equity-open.1")).unwrap_or_else(|| panic!("{case}"));
         assert_eq!(open.2.cy, None, "{case}");
         assert!(t.needed > 0);
+    }
+}
+
+/// What the program can know by itself is asked about when a person said it otherwise.
+#[test]
+fn what_one_place_proves_is_asked_about_in_the_other() {
+    // Work in progress that was there a year ago and was not finished is older than a year.
+    let mut b = books("company_as", true);
+    let l = b.ledgers.iter_mut().find(|l| l.name.starts_with("Capital work-in-progress")).unwrap();
+    l.moves = Moves { open: Some(l.py), dr: Some(l.cy - l.py), cr: Some(0), ..Default::default() };
+    let (all, old) = (l.cy, l.py);
+    nil(&mut b, &["cwip"]);
+    say(&mut b, &[("t.cwip.going0.0", &all.to_string())]);
+    assert!(raises(&b, "cwip-age"));
+    say(&mut b, &[("t.cwip.going0.0", &(all - old).to_string()), ("t.cwip.going0.1", &old.to_string())]);
+    assert!(!raises(&b, "cwip-age"));
+
+    // A loan that is paid until 2033 has a part after five years, and what is current falls due within one.
+    let mut b = books("company_indas", true);
+    nil(&mut b, &["liquidity0", "liquidity1"]);
+    say(&mut b, &[("list.terms", "Term loan|Term loan|8.9%|Quarterly instalments until June 2033|Charge|100000|100000")]);
+    assert!(raises(&b, "loan-end-0") && raises(&b, "loan-end-1") && raises(&b, "loan-now-0"));
+    say(&mut b, &[("t.liquidity0.0.later", "5"), ("t.liquidity0.0.one", "90000000000")]);
+    assert!(!raises(&b, "loan-end-0") && !raises(&b, "loan-now-0"));
+    use finstruct_engine::paid_until;
+    assert_eq!(paid_until("Monthly instalments until October 2030, the last in Nov 2030"), Some((2030, 11)));
+    assert_eq!((paid_until("On demand, renewed in March 2027"), paid_until("In 24 instalments")), (None, None));
+
+    // An allowance stands against doubtful debts.
+    let mut b = books("llp", true);
+    nil(&mut b, &["split-receivables"]);
+    assert!(raises(&b, "split-receivables-0"));
+    let held = build(&b).values["t.split-receivables.allowance.0"][0].unwrap().abs().to_string();
+    say(&mut b, &[("t.split-receivables.doubtful.0", &held)]);
+    assert!(!raises(&b, "split-receivables-0"));
+
+    // The average number of shares lies between the opening and the closing number.
+    let mut b = books("company_as", true);
+    nil(&mut b, &["shares"]);
+    say(&mut b, &[("t.shares.open.n1", "1000"), ("eps.shares.cy", "1000"), ("eps.shares.py", "900")]);
+    assert!(!raises(&b, "eps-shares-0") && raises(&b, "eps-shares-1"));
+}
+
+#[test]
+fn tax_is_told_in_one_way() {
+    let policy = |b: &mut Books, t: &str| say(b, &[("note.policies", t)]);
+    // A profit without tax needs a reason that is printed.
+    let mut b = books("company_small", true);
+    policy(&mut b, "Historical cost.");
+    assert!(raises(&b, "no-tax-1") && !raises(&b, "no-tax-0"));
+    policy(&mut b, "There is no provision for income tax, because losses were brought forward.");
+    assert!(!raises(&b, "no-tax-1"));
+    // A proprietor pays the tax as a person, and a trust is exempt.
+    for case in ["proprietorship", "trust"] {
+        let mut b = books(case, true);
+        policy(&mut b, "Historical cost.");
+        assert!(!raises(&b, "no-tax-0"), "{case}");
+    }
+    // Deferred tax that the policy recognises stands in the statements.
+    for case in ["llp", "partnership", "aop"] {
+        let mut b = books(case, true);
+        policy(&mut b, "Deferred tax is recognised on timing differences.");
+        assert!(raises(&b, "deferred-policy"), "{case}");
+        policy(&mut b, "Deferred tax is not recognised, because the entity is small.");
+        assert!(!raises(&b, "deferred-policy"), "{case}");
+    }
+    // Advance tax beside the provision for the same tax.
+    let mut b = books("company_as", true);
+    policy(&mut b, "Deferred tax is not recognised, because there are no timing differences.");
+    assert!(raises(&b, "deferred-none"));
+    assert!(!raises(&b, "tax-gross"));
+    code_of(&mut b, "GST input", "CO_AS040");
+    assert!(raises(&b, "tax-gross"));
+}
+
+#[test]
+fn an_exemption_that_was_not_used_is_not_claimed() {
+    let mut b = books("llp", true);
+    say(
+        &mut b,
+        &[
+            ("t.size.status.0", "Yes. It used the exemptions from AS 3, AS 17 and AS 18, and from parts of AS 15 and AS 22."),
+            ("list.parties", "A. Partner|Partner"),
+            ("t.control.parent.0", "None"),
+        ],
+    );
+    let all = apart(&b);
+    assert!(["exempt-3", "exempt-18"].iter().all(|k| all.iter().any(|a| a == k)) && !all.iter().any(|a| a == "exempt-17" || a == "exempt-22"), "{all:?}");
+    say(&mut b, &[("t.size.status.0", "Not a small entity. No exemption is used, and AS 18 is followed in full.")]);
+    assert!(!raises(&b, "exempt-18"));
+    say(&mut b, &[("cf.omit", "Small"), ("t.size.status.0", "Yes. It used the exemptions from AS 3.")]);
+    assert!(!raises(&b, "exempt-3"));
+}
+
+/// Gratuity and loans of the formats without Schedule III have a long-term and a current part too.
+#[test]
+fn what_is_paid_later_stands_apart_in_every_format() {
+    let mut b = books("trust", true);
+    let p = build(&b);
+    assert!(p.bs.lines.iter().any(|l| l.label == "Long-term provisions") && !raises(&b, "gratuity-current") && !raises(&b, "maturities"));
+    assert_eq!(p.cy("bs.assets"), p.cy("bs.el"));
+    code_of(&mut b, "Provision for gratuity", "TR_EL101");
+    code_of(&mut b, "Current maturities", "TR_EL026");
+    assert!(raises(&b, "gratuity-current") && raises(&b, "maturities"));
+}
+
+#[test]
+fn the_notes_give_what_the_standards_ask_of_every_client() {
+    for (case, format) in CASES {
+        let b = books(case, true);
+        let p = build(&b);
+        let title = |t: &str| p.notes.iter().find(|n| n.title == t);
+        let note = title("Contingent liabilities and commitments").unwrap_or_else(|| panic!("{case}")).note.unwrap();
+        assert!(note > 2 && p.notes.windows(2).all(|w| w[0].note.unwrap() + 1 == w[1].note.unwrap()), "{case}");
+        assert_eq!(title("Earnings per share").is_some(), format.is_company(), "{case}");
+        let last = p.notes.last().unwrap().note.unwrap();
+        assert!(b.with_notes(&p).unwrap().contains(&format!("notes 1 to {last} form part")));
+        assert!(build(&books(case, false)).notes.iter().all(|n| n.title != "Contingent liabilities and commitments") && books(case, false).with_notes(&p).is_none(), "{case}");
+        // Only a client with foreign contributions has an account for them.
+        let words = format!("{:?}", p.notes);
+        assert_eq!(words.contains("FCRA account"), case == "trust", "{case}");
+    }
+    // The only loan of the section 8 company is from a director.
+    let rows = |case: &str| {
+        build(&books(case, true))
+            .notes
+            .iter()
+            .flat_map(|n| n.tables.clone())
+            .find(|t| t.id == "regulatory")
+            .unwrap()
+            .rows
+            .iter()
+            .map(|r| r.label.clone())
+            .collect::<Vec<_>>()
+            .join("|")
+    };
+    assert!(!rows("section8").contains("Use of the borrowings") && rows("company_as").contains("Use of the borrowings"));
+    // The accounts of the partners for both years.
+    for case in ["llp", "partnership"] {
+        assert!(tables(&build(&books(case, true))).contains(&"partners1"), "{case}");
+    }
+    // An amount that a person moved says what it is.
+    let mut b = books("llp", true);
+    let to = |b: &Books| build(b).cfs.get("cf.noncash").unwrap().label.clone();
+    assert_eq!(to(&b), "Other non-cash items");
+    b.reclass.push(Reclass {
+        description: "Remuneration credited to partners".into(),
+        from_line: "cf.fin.funds".into(),
+        to_line: "cf.noncash".into(),
+        amount: 1,
+        reason: "Not paid".into(),
+    });
+    assert_eq!(to(&b), "Remuneration credited to partners");
+}
+
+/// AS 20, paragraph 48: the profit, the number of shares and what a share is worth on paper.
+#[test]
+fn the_note_on_earnings_agrees_with_the_face() {
+    for case in ["company_as", "company_indas", "company_small", "section8"] {
+        let mut b = books(case, true);
+        nil(&mut b, &["shares"]);
+        say(&mut b, &[("eps.shares.cy", "250000"), ("eps.shares.py", "250000"), ("eps.dilutive.cy", "50000")]);
+        let p = build(&b);
+        let t = p.notes.iter().flat_map(|n| &n.tables).find(|t| t.id == "eps").unwrap();
+        let row = |name: &str| -> Vec<String> {
+            t.rows
+                .iter()
+                .find(|r| r.label.starts_with(name))
+                .unwrap()
+                .cells
+                .iter()
+                .map(|c| if let finstruct_engine::notes::Cell::Calc { text, .. } = c { text.clone() } else { String::new() })
+                .collect()
+        };
+        let face = |v: [Option<i64>; 2]| v.map(|v| finstruct_engine::money::show(v.unwrap())).to_vec();
+        assert_eq!((row("Basic"), row("Diluted")), (face(p.eps.basic), face(p.eps.diluted)), "{case}");
+        // A loss is not made smaller by shares that may still be issued.
+        assert_eq!(row("Basic")[0] == row("Diluted")[0], p.cy("pl.pat") < 0, "{case}");
+        assert_eq!(t.needed, 0);
     }
 }

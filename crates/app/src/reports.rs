@@ -6,7 +6,7 @@ use crate::model::{dberr, fingerprint, load, Res, Year};
 use finstruct_engine::{build, Books, Pack};
 use finstruct_reports::{
     self as reports, clean, dates, decide,
-    doc::{Doc, Style},
+    doc::Doc,
     look::{self, Look},
     opinion, question, Given, Kind, Report, KINDS,
 };
@@ -135,8 +135,13 @@ impl Work {
     fn report(&self, kind: &str) -> Res<Report> {
         let g = self.given();
         let mut r = reports::build_with(&g, kind, self.formats.get(kind).map(formats::Row::used).as_ref()).ok_or("There is no such report")?;
-        // The ratios stand behind the report on clause 3(xix) only when the client wants ratios printed.
-        if kind == "auditor" && self.books.group.is_none() && !self.ratios.is_empty() && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true)) {
+        // Until version 4.1 the ratios stood behind the report on clause 3(xix). Now they stay in the working papers, on F5.
+        if kind == "auditor"
+            && !self.books.new_layout()
+            && self.books.group.is_none()
+            && !self.ratios.is_empty()
+            && decide::decide(&g).iter().any(|d| d.name == "caro" && d.yes == Some(true))
+        {
             r.doc.annexure("Ratios considered for clause 3(xix) of the Order");
             r.doc.blocks.push(crate::out::ratio_table(&self.ratios));
         }
@@ -456,13 +461,12 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             if !open.is_empty() {
                 return Err(open.join(". "));
             }
-            // The trail has no key of its own. Its last fingerprint on paper shows later whether it was written anew.
+            // The trail has no key of its own. Its last fingerprint, kept with the signature on G2 and in the file of the
+            // trail that the reviewer stores, shows later whether it was written anew. It is no part of the report.
             let (line, print) = crate::db::last_line(c).map_err(dberr)?;
-            let mut doc = r.doc;
-            doc.styled(format!("Audit trail when signed: line {line}, fingerprint {print}"), Style::Italic);
-            let doc = json!(doc).to_string();
+            let doc = json!(r.doc).to_string();
             c.execute("INSERT INTO signed(year,kind,by_whom,at,doc) VALUES(?1,?2,?3,?4,?5)", params![id, kind, u.name, now(), doc]).map_err(dberr)?;
-            log("Report signed", r.title.into())?;
+            log("Report signed", format!("{}. Audit trail when signed: line {line}, fingerprint {print}", r.title))?;
             Ok(json!({}))
         }
         "report_unsign" => {

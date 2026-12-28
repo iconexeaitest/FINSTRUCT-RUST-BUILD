@@ -101,7 +101,8 @@ export function answers(two, n) {
 /* What stands in the square brackets of a policy, by its subject. */
 export const methods = two => ({
   'group-goodwill': two ? ['their share of the net assets'] : ['tested for impairment at each balance sheet date and not amortised'],
-  ppe: two ? ['the useful lives in Schedule II to the Companies Act, 2013'] : ['straight-line', 'the useful lives in Schedule II to the Companies Act, 2013'],
+  ppe: ['straight-line', 'the useful lives in Schedule II to the Companies Act, 2013'],
+  tax: two ? [] : ['no entity of the group has timing differences, and no tax effect is taken on profits that are taken out on consolidation'],
   inventory: ['weighted average'], employee: ['an actuarial valuation on the projected unit credit method'], grant: ['treated as deferred income and taken to income over the life of the asset'],
 });
 

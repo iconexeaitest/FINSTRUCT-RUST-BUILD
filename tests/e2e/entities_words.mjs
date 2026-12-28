@@ -10,7 +10,7 @@ const LOANS = {
   'Current maturities of term loan - Agri Infra Finance Ltd': ['Term loan, due within a year', '10.25% a year, fixed', 'One instalment of ₹ 30.00 lakh in March', 'Charge on the refrigerated vans'],
   'Unsecured loan from director - Mr Basavaraj Patil': ['Loan from a director', 'Free of interest', 'Repayable after 31 March 2028', 'None'],
   'Cash credit - Krishna Valley Bank': ['Working capital', '9.75% a year, linked to the bank\'s rate', 'On demand, renewed each year', 'Charge on stock and trade receivables'],
-  'Term loan - Deccan Mercantile Bank': ['Term loan', '8.90% a year, linked to the bank\'s rate', 'Quarterly instalments of ₹ 110.00 lakh until March 2033', 'First charge on the plant at Chakan'],
+  'Term loan - Deccan Mercantile Bank': ['Term loan', '8.90% a year, linked to the bank\'s rate', 'Quarterly instalments of ₹ 110.00 lakh until June 2033', 'First charge on the plant at Chakan'],
   'Current maturities of term loan': ['Term loan, due within a year', '8.90% a year, linked to the bank\'s rate', 'Four quarterly instalments of ₹ 110.00 lakh', 'First charge on the plant at Chakan'],
   'Working capital loan - Deccan Mercantile Bank': ['Working capital', '8.60% a year, linked to the bank\'s rate', 'On demand, renewed each year', 'Charge on stock and trade receivables'],
   'Term loan - Vaigai Bank (looms)': ['Term loan', '10.10% a year, linked to the bank\'s rate', 'Monthly instalments of ₹ 83,333 until October 2030', 'Charge on the power looms'],
@@ -29,6 +29,7 @@ const LOANS = {
   'Loan from Mrs Maria Fernandes (relative)': ['Loan from a relative of the proprietor', 'Free of interest', 'Repayable after 31 March 2028', 'None'],
   'Overdraft - Zuari Bank': ['Working capital', '10.40% a year, linked to the bank\'s rate', 'On demand, renewed each year', 'Charge on stock and trade receivables'],
   'Secured loan - Nilgiri Gramin Bank (diagnostic block)': ['Term loan', '9.20% a year, linked to the bank\'s rate', 'Yearly instalments of ₹ 25.00 lakh until March 2031', 'Charge on the diagnostic block'],
+  'Current maturities of secured loan - Nilgiri Gramin Bank': ['Term loan, due within a year', '9.20% a year, linked to the bank\'s rate', 'One instalment of ₹ 25.00 lakh in March', 'Charge on the diagnostic block'],
   'Loan from managing trustee - Dr Meenakshi Raman': ['Loan from a trustee', 'Free of interest', 'Repayable after 31 March 2028', 'None'],
 };
 const REGULATORY = {
@@ -38,10 +39,11 @@ const REGULATORY = {
   schemes: 'No scheme of arrangement was approved in the year.', passed: 'No funds were advanced, lent or received for passing on to others through intermediaries.', undisclosed: 'No income was disclosed or surrendered in a tax assessment that is not in the books.', crypto: 'The Company did not deal in crypto currency or virtual currency.',
 };
 const SMC = 'Yes. The Company is a small and medium-sized company (SMC) as defined in the Companies (Accounting Standards) Rules, 2021, and follows the Accounting Standards as they apply to an SMC. It used the exemptions from AS 17 and from parts of AS 15, AS 19, AS 20, AS 28 and AS 29.';
-const MSME = who => `Yes. The ${who} is a micro, small or medium-sized entity by the criteria of ICAI for entities that are not companies, and follows the Accounting Standards as they apply to it. It used the exemptions from AS 3, AS 17, AS 18, AS 20 and AS 24, and from parts of AS 10, AS 15, AS 19, AS 22, AS 26, AS 28 and AS 29.`;
+// The cash flow statement and the note on related parties are given by some: then those exemptions were not used.
+const MSME = (who, given = {}) => `Yes. The ${who} is a micro, small or medium-sized entity by the criteria of ICAI for entities that are not companies, and follows the Accounting Standards as they apply to it. It used the exemptions from ${given.used || 'AS 3, AS 17, AS 18, AS 20 and AS 24'}, and from parts of AS 10, AS 15, AS 19, AS 22, AS 26, AS 28 and AS 29.`;
 const DIRECTOR = 'C. Sample, Director, 00000000', DATED = { company_as: '31-07-2026', company_indas: '28-05-2026', section8: '10-08-2026', company_small: '14-08-2026', llp: '14-08-2026', partnership: '28-08-2026', proprietorship: '31-08-2026', trust: '21-08-2026', npo: '07-08-2026', aop: '29-05-2026' };
 const company = (first, second, more) => ({ sign: { first, second, cfo: 'None', cs: 'None' }, by: 'The Board of Directors', shares: share, size: SMC, contingent: NO_LIABILITY, ...more });
-const other = (name, first, second, by, size, more) => ({ sign: { first, ...(second ? { second } : {}) }, by, size: MSME(size), contingent: NO_LIABILITY, ...more });
+const other = (name, first, second, by, size, more) => ({ sign: { first, ...(second ? { second } : {}) }, by, size: MSME(size, more), contingent: NO_LIABILITY, ...more });
 
 export const WORDS = {
   company_as: company(DIRECTOR, 'Basavaraj Patil, Director, 00000001', {
@@ -55,9 +57,9 @@ export const WORDS = {
     corporate: 'Sahyadri Rail Components Limited is a public company incorporated in India under the Companies Act. Its shares are not listed. It makes couplers, draft gear and wheel sets for railway wagons at Chakan, near Pune. Its registered office is in Bengaluru. This is an invented client.',
     contingent: 'Contingent liabilities: performance guarantees given by the bank for the Company ₹ 245.00 lakh (last year ₹ 220.00 lakh), against the margin money in the note on other bank balances.\nCommitments: contracts for the heat treatment line still to be carried out, less advances, ₹ 164.00 lakh (last year ₹ 212.00 lakh).',
     owners: [['Sahyadri Holdings Private Limited', 0.6], ['Deccan Wagon Investments Private Limited', 0.4]], control: 'Sahyadri Holdings Private Limited, the holding company, incorporated in India, which holds 60% of the equity shares. It is also the ultimate holding company.',
-    parties: [['Sahyadri Holdings Private Limited', 'Holding company'], ['Deccan Wagon Investments Private Limited', 'Shareholder with significant influence'], ['C. Sample', 'Managing Director'], ['E. Sample', 'Chief Financial Officer'], ['D. Sample', 'Company Secretary'], ['Asha Example', 'Independent director']],
+    parties: [['Sahyadri Holdings Private Limited', 'Holding company'], ['Deccan Wagon Investments Private Limited', 'Shareholder with significant influence'], ['C. Sample', 'Managing Director'], ['E. Sample', 'Chief Financial Officer'], ['D. Sample', 'Company Secretary'], ['Asha Example', 'Non-executive director'], ['F. Sample', 'Independent director'], ['G. Sample', 'Independent director']],
     // The managing director's pay is a ledger. The other two are within salaries. In rupees, both years.
-    staff: [['E. Sample', 4860000, 4420000], ['D. Sample', 2140000, 1980000]], pay: { 'C. Sample': 1 }, fees: ['Asha Example', 320000, 280000], csr: ['Digital classrooms in four schools near Chakan', 'There is no shortfall'],
+    staff: [['E. Sample', 4860000, 4420000], ['D. Sample', 2140000, 1980000]], pay: { 'C. Sample': 1 }, fees: [['Asha Example', 160000, 140000], ['F. Sample', 200000, 180000], ['G. Sample', 200000, 160000]], csr: ['Digital classrooms in four schools near Chakan', 'There is no shortfall'],
     warranty: 'Wheel sets and couplers are sold with a warranty of 24 months. The provision is the expected cost of repairs and replacements, from the claims of the last three years. It is expected to be used within the next two years. The number and the cost of claims are uncertain. No refund from a supplier is expected.',
     segments: ['The Managing Director looks at the results of the business as a whole when resources are given. It makes and sells components for railway wagons, so there is one operating segment.', { cy: ['Customer A', 0.31, 'Customer B', 0.14], py: ['Customer A', 0.29, 'Customer B', 0.15] }],
   }),
@@ -76,12 +78,12 @@ export const WORDS = {
     owners: [['Leela Kurup', 0.6], ['C. Sample', 0.4]], control: 'Leela Kurup, who holds 60% of the equity shares. There is no holding company.',
     parties: [['Leela Kurup', 'Director, holds more than half of the shares'], ['C. Sample', 'Director and shareholder']], lender: 'Leela Kurup',
   }),
-  llp: other('llp', 'Ananya Hegde, Designated Partner, 00000002', 'Farhan Qureshi, Designated Partner, 00000003', 'The partners', 'LLP', { corporate: 'Indiranagar Design Studio LLP is a limited liability partnership registered under the Limited Liability Partnership Act, 2008. It designs interiors, graphics and signage from its studio in Bengaluru. This is an invented client.',
+  llp: other('llp', 'Ananya Hegde, Designated Partner, 00000002', 'Farhan Qureshi, Designated Partner, 00000003', 'The partners', 'LLP', { used: 'AS 17, AS 20 and AS 24', corporate: 'Indiranagar Design Studio LLP is a limited liability partnership registered under the Limited Liability Partnership Act, 2008. It designs interiors, graphics and signage from its studio in Bengaluru. This is an invented client.',
     control: 'None. The partners decide together and no partner controls the LLP.', parties: [['Ananya Hegde', 'Designated partner'], ['Farhan Qureshi', 'Designated partner'], ["Tara D'Souza", 'Partner']], pay: { 'Ananya Hegde': 3600 / 8100, 'Farhan Qureshi': 2900 / 8100, "Tara D'Souza": 1600 / 8100 },
   }),
   partnership: other('partnership', 'Rohit Malhotra, Partner', 'Kavita Malhotra, Partner', 'The partners', 'firm', { corporate: 'Malhotra Hardware Stores is a partnership firm registered under the Indian Partnership Act, 1932. It sells hardware, tools, paints and sanitaryware. The partners share profit and loss in the ratio of 6 to 4. This is an invented client.' }),
   proprietorship: other('proprietorship', 'Anthony Fernandes, Proprietor', '', 'The proprietor', 'concern', { corporate: 'Fernandes Marine Supplies is the business of Anthony Fernandes, its sole proprietor. It sells and repairs marine engines, ropes and nets. These statements cover the business and not the other affairs of the proprietor. This is an invented client.' }),
-  trust: other('trust', 'Dr Meenakshi Raman, Managing Trustee', 'K. Example, Trustee', 'The trustees', 'Trust', { corporate: 'Shantivan Hospital Trust is a public charitable trust, registered under section 12AB of the Income-tax Act, 1961 and under the Foreign Contribution (Regulation) Act, 2010. It runs a charitable hospital. This is an invented client.' }),
+  trust: other('trust', 'Dr Meenakshi Raman, Managing Trustee', 'K. Example, Trustee', 'The trustees', 'Trust', { used: 'AS 17, AS 18, AS 20 and AS 24', corporate: 'Shantivan Hospital Trust is a public charitable trust, registered under section 12AB of the Income-tax Act, 1961 and under the Foreign Contribution (Regulation) Act, 2010. It runs a charitable hospital. This is an invented client.' }),
   npo: other('npo', 'P. Example, President', 'S. Example, Secretary', 'The governing body', 'Society', { corporate: 'Himalaya Folk Arts Society is a society registered under the Societies Registration Act, 1860 and under section 12AB of the Income-tax Act, 1961. It keeps the folk arts of the hills alive through festivals, classes and a small museum. This is an invented client.' }),
   aop: other('aop', 'V. Example, President', 'T. Example, Treasurer', 'The managing committee', 'Association', { corporate: 'Palmgrove Apartment Owners Association is an association of the owners of an apartment block. It looks after the common areas for its members and collects maintenance charges from them. This is an invented client.' }),
 };
@@ -93,6 +95,8 @@ export const methods = company => [
   [/\[an actuarial.*?\]/, 'an actuarial valuation'], [/\[fair value.*?\]/, 'fair value'], [/\[treated.*?\]/, 'treated as deferred income and taken to income over the life of the asset'], [/\[when they are received.*?\]/, 'when they are received'],
   [/\[charged to the fund.*?\]/, 'charged to the fund'], [/\[added to the fund.*?\]/, 'taken to the income and expenditure account'],
   [/\[say why: such as that the income.*?\]/, 'the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects'],
+  [/\[say why there is no tax.*?\]/, 'losses and depreciation brought forward from earlier years were more than the taxable income of last year, and this year closed with a loss'], [/\[say why there is no deferred tax.*?\]/, 'the unabsorbed losses and depreciation leave a deferred tax asset on the whole, and there is no virtual certainty of taxable income against which it can be set off'],
+  [/\[say why: such as that the entity uses.*?\]/, 'the entity is a small entity by the criteria of ICAI and uses the exemption from that part of AS 22'],
   [/\[Say how gratuity.*?\]/, 'No employee has completed the years of service that entitle to gratuity, so nothing is provided for. Leave is taken within the year or paid for, and is an expense of that year.'],
 ];
 // Why a ratio moved by more than a quarter, by the first words of the ratio.

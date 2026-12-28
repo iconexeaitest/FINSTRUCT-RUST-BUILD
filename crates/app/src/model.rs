@@ -697,7 +697,7 @@ impl Year {
             let x = cache.verified(self, &books, &pack, &done);
             let (ok, text) = match &x {
                 Ok((n, d)) if d.is_empty() => (true, format!("{n} cells recalculated and compared: no difference")),
-                Ok((n, d)) => (false, format!("{} of {n} cells differ", d.len())),
+                Ok((n, d)) => (false, format!("{} of {n} cells differ: {}", d.len(), d.iter().take(3).cloned().collect::<Vec<_>>().join("; "))),
                 Err(e) => (false, e.clone()),
             };
             add("Linked Excel", ok, text.clone(), text, "F1");

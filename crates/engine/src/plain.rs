@@ -154,6 +154,10 @@ fn caption<'a>(b: &Books, l: &'a MasterLine, live: &dyn Fn(&str) -> bool) -> &'a
         "CO_EL007" if b.section8() => "Income and expenditure account, surplus / (deficit)",
         // The advance tax stands on its own line among the assets, so nothing is set off here.
         "LL_EL030" if b.new_layout() && live("LL_AS041") => "Provision for income tax",
+        // The client's own ledger says that the advance tax is set off.
+        _ if b.new_layout() && l.sub_heading == "Provision for income tax" && b.ledgers.iter().any(|x| x.code == l.code && x.name.to_lowercase().contains("net of")) => {
+            "Provision for income tax (net of advance tax)"
+        }
         _ => &l.sub_heading,
     }
 }
@@ -388,7 +392,13 @@ fn tables(b: &Books, live: &dyn Fn(&str) -> bool, n: &Sheet, h: &Heading) -> Vec
             }
         }
         "Share capital" if live("CO_EL001") => out.extend(notes::shares(b, year, "CO_EL001")),
-        "Partners' capital account" | "Partners' capital accounts" => out.push(disclosures::partners(b, &partner_notes(n, live, b.format))),
+        "Partners' capital account" | "Partners' capital accounts" => {
+            let notes = partner_notes(n, live, b.format);
+            out.push(disclosures::partners(b, &notes, 0));
+            if b.new_layout() && !b.no_last_year() {
+                out.push(disclosures::partners(b, &notes, 1));
+            }
+        }
         "Long-term borrowings" if company && !b.new_layout() => {
             let debt = Heads::plain_debt(b.format);
             out.push(disclosures::terms(b, &debt));
@@ -417,10 +427,20 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
         let no = last + 1 + out.len() as u32;
         let mut s = Sheet::new(&format!("n{no}"), title);
         s.note = Some(no);
-        s.head(RowKind::Group, "Given by the entity");
+        if title == more::CONTINGENT {
+            more::words_only(&mut s);
+        } else {
+            s.head(RowKind::Group, "Given by the entity");
+        }
         s.tables = tables;
         out.push(s);
     };
+    if b.new_layout() {
+        put(more::CONTINGENT, vec![]);
+        if b.format.is_company() {
+            put("Earnings per share", vec![more::eps(b, live)]);
+        }
+    }
     if b.format.is_non_profit() {
         put("Receipts and payments account", vec![disclosures::receipts(b)]);
     }

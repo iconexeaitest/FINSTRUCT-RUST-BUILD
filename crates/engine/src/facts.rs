@@ -279,6 +279,15 @@ fn apart_in_notes(books: &Books, pack: &Pack) -> Vec<(String, String)> {
         format!("The cash flow has {a} as capital introduced less drawings. The partners' accounts show {b}. {what} on F3, Moves between lines, to the line for items without cash")
     });
     if books.new_layout() {
+        let before = cell("t.partners1.total.1").zip(cell("t.partners1.total.5")).map(|(brought, taken)| brought - taken);
+        if let (Some(a), Some(b)) = (last("cf.fin.funds"), before) {
+            if a != b {
+                out.push((
+                    "partners-cash-last".into(),
+                    format!("Last year's cash flow has {} as capital introduced less drawings. The partners' accounts of last year show {}", show(a), show(b)),
+                ));
+            }
+        }
         out.extend(crate::more::apart(books, pack));
     }
     out

@@ -294,3 +294,19 @@ fn a_working_in_the_workbook_equals_the_engine() {
         std::fs::write(format!("{dir}/workings.xlsx"), &x.bytes).unwrap();
     }
 }
+
+#[test]
+fn a_loss_for_each_share_equals_the_engine() {
+    let mut b = books("formats/div1_two_years.csv", Unit::Lakh, &[("layout", "4.1"), ("eps.shares.cy", "1000000"), ("eps.shares.py", "1000000")]);
+    b.format = Format::Div1;
+    let profit = build(&b).cy("pl.pat");
+    let master = finstruct_engine::Master::of(b.format);
+    let of = |statement: &str, debit: bool| b.ledgers.iter().find(|l| master.get(&l.code).is_some_and(|m| m.statement == *statement && m.is_debit() == debit)).unwrap();
+    let line = |l: &Ledger, v: i64| EntryLine { name: l.name.clone(), code: l.code.clone(), cy: v, py: 0 };
+    let lines = vec![line(of("PL", true), profit + 500_000_000), line(of("BS", false), -profit - 500_000_000)];
+    b.entries.push(Entry { no: 1, narration: "A cost that turns the profit into a loss".into(), lines });
+    let p = build(&b);
+    assert!(p.cy("pl.pat") < 0 && p.eps.basic[0].unwrap() < 0);
+    let x = finstruct_workbook::export_with(&b, &p, true, &[]).unwrap();
+    assert!(x.differences.is_empty(), "{:#?}", x.differences);
+}

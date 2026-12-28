@@ -3,7 +3,7 @@
 use crate::doc::{Block, Doc, Style};
 use finstruct_engine::notes::{self, Cell, Table};
 use finstruct_engine::statements::{Line, RowKind, Sheet};
-use finstruct_engine::{Books, Format, Pack, Paise, Unit};
+use finstruct_engine::{Books, Format, Pack, Paise, Unit, CONTINGENT};
 
 const OPEN: &str = "To be filled";
 
@@ -72,6 +72,14 @@ fn sign(doc: &mut Doc, b: &Books) {
     doc.sign(left, right);
 }
 
+/// Below a statement: that the notes belong to it, then the place to sign.
+fn below(doc: &mut Doc, b: &Books, pack: &Pack) {
+    if let Some(t) = b.with_notes(pack) {
+        doc.para(t);
+    }
+    sign(doc, b);
+}
+
 /// One table of a note, as the screen shows it.
 pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     let look = finstruct_engine::Look { decimals: 0, ..b.look.clone() };
@@ -109,6 +117,11 @@ pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     Block::Table { head, rows, widths, figures: (0..n).filter(|i| !words(*i)).map(|i| i + 1).collect(), bold }
 }
 
+/// The name of a statement inside a sentence: "Cash Flow Statement".
+pub(crate) fn capitals(title: &str) -> String {
+    title.trim_start_matches("Consolidated ").into()
+}
+
 fn note_words(doc: &mut Doc, b: &Books, title: &str, key: &str) {
     doc.sub(title);
     match b.facts.get(key).filter(|t| !t.trim().is_empty()) {
@@ -119,7 +132,7 @@ fn note_words(doc: &mut Doc, b: &Books, title: &str, key: &str) {
 
 /// The statements, then the notes, once for each unit.
 pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
-    let mut doc = Doc::default();
+    let mut doc = Doc { full_size: b.new_layout(), ..Doc::default() };
     let y = b.year_end;
     let at = [format!("As at 31 March {y}"), format!("As at 31 March {}", y - 1)];
     let of = [format!("Year ended 31 March {y}"), format!("Year ended 31 March {}", y - 1)];
@@ -136,7 +149,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
     for (n, unit) in units.iter().enumerate() {
         let tail = if n > 0 { format!(", in {}", if *unit == Unit::Rupee { "full rupees" } else { unit.label() }) } else { String::new() };
         statement(&mut doc, b, *unit, &b.titled(&format!("Balance sheet as at 31 March {y}{tail}")), &[&pack.bs], at.clone());
-        sign(&mut doc, b);
+        below(&mut doc, b, pack);
         let new = b.format == Format::Div2 && y >= 2028;
         let title = b.titled(&format!("{} for the year ended 31 March {y}{tail}", b.result_title()));
         if new {
@@ -155,16 +168,16 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                 bold: vec![],
             });
         }
-        sign(&mut doc, b);
+        below(&mut doc, b, pack);
         if b.format == Format::Div2 {
             statement(&mut doc, b, *unit, &b.titled(&format!("Statement of changes in equity for the year ended 31 March {y}{tail}")), &[&pack.soce], of.clone());
-            sign(&mut doc, b);
+            below(&mut doc, b, pack);
         }
         if b.cash_flow_left_out().is_none() && !pack.cfs.lines.is_empty() {
             // A year signed before version 4.1 prints as it was signed.
             let title = if b.new_layout() { &pack.cfs.title } else { "Cash flow statement" };
             statement(&mut doc, b, *unit, &format!("{title} for the year ended 31 March {y}{tail}"), &[&pack.cfs], of.clone());
-            sign(&mut doc, b);
+            below(&mut doc, b, pack);
         }
         doc.annexure(b.titled(&format!("Notes to the financial statements{tail}")));
         doc.styled(format!("Amounts in {}", unit.label()), Style::Under);
@@ -174,6 +187,10 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
         note_words(&mut doc, b, "1. Corporate information", "note.corporate");
         note_words(&mut doc, b, if b.format == Format::Div2 { "2. Material accounting policies" } else { "2. Significant accounting policies" }, "note.policies");
         for s in &pack.notes {
+            if s.title == CONTINGENT {
+                note_words(&mut doc, b, &format!("{}. {CONTINGENT}", s.note.unwrap_or(0)), "note.contingent");
+                continue;
+            }
             doc.sub(format!("{}. {}", s.note.unwrap_or(0), s.title));
             let (mut rows, mut bold) = (Vec::new(), Vec::new());
             rows_of(b, *unit, &s.lines, &mut rows, &mut bold);
@@ -205,8 +222,13 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                 note_words(&mut doc, b, "Rights attached to the shares", "note.shares");
             }
         }
-        note_words(&mut doc, b, "Contingent liabilities and commitments", "note.contingent");
+        if !b.new_layout() {
+            note_words(&mut doc, b, CONTINGENT, "note.contingent");
+        }
+        // The notes are signed too, in each unit in which they are given.
+        if b.new_layout() || n + 1 == units.len() {
+            sign(&mut doc, b);
+        }
     }
-    sign(&mut doc, b);
     doc
 }

@@ -545,6 +545,10 @@ async fn every_format_goes_from_the_trial_balance_to_a_signed_year() {
         for t in v["pack"]["notes"].as_array().unwrap().iter().flat_map(|n| n["tables"].as_array().into_iter().flatten()) {
             let _ = o.act(&o.maker, "fact", json!({"year": y, "key": format!("skip:{}", t["id"].as_str().unwrap()), "value": "Not needed for the test"})).await;
         }
+        // An answer can raise a question of its own, such as a profit without tax.
+        for a in o.year(y).await["asks"].as_array().unwrap().iter().filter(|a| a["value"].is_null() && a["optional"] == false) {
+            o.act(&o.maker, "fact", json!({"year": y, "key": a["key"], "value": "Known, and right for the test"})).await.unwrap();
+        }
         o.act(&o.maker, "submit", json!({"year": y})).await.unwrap_or_else(|e| panic!("{id}: {e:?}"));
         o.act(&o.checker, "lock", json!({"year": y})).await.unwrap_or_else(|e| panic!("{id}: {e:?}"));
         // The kind of entity cannot change under a trial balance.

@@ -44,6 +44,8 @@ pub enum How {
     Share { over: String, under: String },
     /// One amount over another, as a number of times.
     Times { over: String, under: String },
+    /// Rupees for each share. A loss is not made smaller by shares that may still be issued: then it is what `basic` gives.
+    Each { over: String, under: String, basic: Option<String> },
     /// The change from one amount to another, in percent of the earlier one.
     Change { now: String, was: String },
     /// The change between the first two ratios of the row, in percent of the second.
@@ -761,11 +763,17 @@ pub(crate) fn settle(tables: &mut [Table], values: &HashMap<String, [Option<Pais
             for c in &mut r.cells {
                 match c {
                     Cell::Figure { line, .. } => line.cy = at(&line.key),
+                    Cell::Calc { how: How::Each { over, under, basic }, text } => {
+                        let of = |under: &str| at(over).zip(at(under)).filter(|(_, n)| *n > 0).map(|(v, n)| crate::money::div_round(v, n));
+                        let v = of(under).map(|v| if v < 0 { basic.as_deref().and_then(of).map_or(v, |b| b.min(v)) } else { v });
+                        *text = v.map_or("–".into(), crate::money::show);
+                    }
                     Cell::Calc { how, text } => {
                         let (v, percent) = match how {
                             How::Share { over: a, under } => (over(a, under), true),
                             How::Times { over: a, under } => (over(a, under), false),
                             How::Change { now, was } => (over(now, was).map(|v| v.map(|v| v - 1.0)), true),
+                            How::Each { .. } => (None, false),
                             How::Drift => {
                                 let v = seen.first().copied().flatten().zip(seen.get(1).copied().flatten());
                                 let v = v.map(|(a, b)| a.zip(b).filter(|(_, b)| *b != 0.0).map(|(a, b)| (a - b) / b));

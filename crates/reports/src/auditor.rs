@@ -213,7 +213,12 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         doc.para(format!("{rule}{sought}"));
         if o.kind != "disclaimer" {
             let except = if o.kind == "unmodified" { String::new() } else { format!(", except for {matter}") };
-            doc.para(format!("In our opinion, proper books of account have been kept by the {noun} so far as appears from our examination of those books{except}. The Balance Sheet and the {result} dealt with by this report are in agreement with the books of account."));
+            let dealt = if f.g.books.new_layout() && f.has_cash_flow() {
+                format!("The Balance Sheet, the {result} and the {}", crate::statements::capitals(&f.g.pack.cfs.title))
+            } else {
+                format!("The Balance Sheet and the {result}")
+            };
+            doc.para(format!("In our opinion, proper books of account have been kept by the {noun} so far as appears from our examination of those books{except}. {dealt} dealt with by this report are in agreement with the books of account."));
         }
         return signature(f, doc);
     }
@@ -353,9 +358,10 @@ fn key_matters(f: &Facts, text: &str) -> Vec<(String, String)> {
 
 fn responsibilities(f: &Facts, doc: &mut Doc, o: &Opinion, title: &str, fs: &str, matters: bool) {
     let (noun, company) = (f.noun(), f.is_company());
-    let who = if company { "The Company's Board of Directors".to_string() } else { format!("The {}", f.addressee()) };
-    let are = if company || matches!(f.g.entity, "PROPRIETORSHIP" | "NPO") { "is" } else { "are" };
-    let whose = match f.addressee() {
+    let body = f.in_charge();
+    let who = if company { "The Company's Board of Directors".to_string() } else { format!("The {body}") };
+    let are = if company || matches!(body, "Proprietor" | "Managing Committee") { "is" } else { "are" };
+    let whose = match body {
         _ if company => "Management's and Board of Directors'".to_string(),
         a if a.ends_with('s') => format!("{a}'"),
         a => format!("{a}'s"),
@@ -466,6 +472,29 @@ fn rule_11(f: &Facts, fs: &str, close: &str) -> Vec<String> {
     vec![a, b, c, e, v, t]
 }
 
+/// Clause 3(iii)(b) where clause 3(iii)(a) says that there was no loan, guarantee or security: only the investments are
+/// left, and the books name them.
+fn invested(f: &Facts, key: &str) -> Option<String> {
+    let b = f.g.books;
+    if key != "caro_iii_b" || !b.new_layout() || f.g.answers.get("caro_iii_a")?["status"] != "negative" {
+        return None;
+    }
+    let master = finstruct_engine::Master::of(b.format);
+    let made = |l: &&finstruct_engine::Ledger| {
+        master
+            .get(&l.code)
+            .is_some_and(|m| m.statement == "BS" && m.is_debit() && m.heading.to_lowercase().contains("investment") && !m.heading.to_lowercase().contains("property"))
+            && l.moves.dr.map_or(l.cy > l.py, |v| v > 0)
+    };
+    let names: Vec<&str> = b.ledgers.iter().filter(made).map(|l| l.name.as_str()).collect();
+    (!names.is_empty()).then(|| {
+        format!(
+            "The Company made investments during the year ({}). In our opinion they are not prejudicial to the Company's interest. During the year the Company did not provide any guarantee or security, or grant any loan or advance in the nature of a loan.",
+            names.join("; ")
+        )
+    })
+}
+
 fn annexure_a(f: &Facts, doc: &mut Doc, title: &str, close: &str) {
     doc.annexure("Annexure A to the Independent Auditor's Report");
     doc.styled(format!("(Referred to in paragraph 1 under 'Report on Other Legal and Regulatory Requirements' section of our report to the Members of {} of even date on the {title} for the year ended {close})", f.company()), Style::Under);
@@ -476,7 +505,7 @@ fn annexure_a(f: &Facts, doc: &mut Doc, title: &str, close: &str) {
         let subs: Vec<&str> = c.clause.split('(').skip(1).map(|s| s.trim_end_matches(')')).collect();
         let (state, words) = f.status(&c.key);
         let (body, extra) = match state {
-            "affirmative" => (c.affirmative.clone(), words),
+            "affirmative" => (invested(f, &c.key).unwrap_or_else(|| c.affirmative.clone()), words),
             "negative" => (c.negative.clone(), words),
             "not_applicable" => {
                 let why = if words.is_empty() { c.reason.clone().unwrap_or_default() } else { words };

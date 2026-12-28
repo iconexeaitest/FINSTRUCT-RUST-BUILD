@@ -173,7 +173,7 @@
    "plant and machinery",
    "furniture"
   ],
-  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, over [the useful lives in Schedule II to the Companies Act, 2013, or those lives with the assets for which the management's technical estimate differs and the life used for each]. Residual value does not exceed five per cent of cost.",
+  "ind": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II to the Companies Act, 2013, or those lives with the assets for which the management's technical estimate differs and the life used for each]. Residual value does not exceed five per cent of cost.",
   "other": "Property, plant and equipment are carried at cost less accumulated depreciation and impairment. Cost includes duties that cannot be recovered and the cost of bringing the asset to use. Depreciation is charged from the day an asset is ready for use, by the [straight line or written down value] method over [the useful lives in Schedule II, or the rates used].",
   "source_ind": "Ind AS 16; Schedule II",
   "source_other": "AS 10; Schedule II for companies"
@@ -402,7 +402,8 @@
   "ind": "Tax expense is current and deferred tax. Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on temporary differences between the carrying amounts and the tax bases, at the rates enacted by the reporting date. A deferred tax asset is recognised only to the extent that taxable profit to use it is probable. Tax on an item of other comprehensive income goes with the item.",
   "other": "Current tax is the amount payable on the taxable income of the year. Deferred tax is recognised on timing differences at the rates enacted by the balance sheet date. A deferred tax asset is recognised only with reasonable certainty, and with virtual certainty where there are unabsorbed losses or depreciation.",
   "source_ind": "Ind AS 12",
-  "source_other": "AS 22"
+  "source_other": "AS 22",
+  "other_none": "Current tax is the amount payable on the taxable income of the year. Deferred tax is not recognised, because [say why: such as that the entity uses the exemption of a small entity from that part of AS 22, or that there are no timing differences]."
  },
  {
   "id": "exempt",
@@ -414,6 +415,17 @@
   "other": "There is no provision for income tax, because [say why: such as that the income is exempt under sections 11 and 12 of the Income-tax Act, 1961 while the registration under section 12AB stands and the income is applied to the objects].",
   "source_ind": "Ind AS 12",
   "source_other": "AS 22; Income-tax Act, 1961, sections 11 to 13"
+ },
+ {
+  "id": "notax",
+  "title": "Income tax",
+  "when": [],
+  "only": "profit",
+  "needs": "no tax at all",
+  "ind": "There is no provision for income tax, because [say why there is no tax: such as that losses and depreciation brought forward are more than the taxable income]. Deferred tax is not recognised, because [say why there is no deferred tax: such as that taxable profit is not probable against which the losses can be set off].",
+  "other": "There is no provision for income tax, because [say why there is no tax: such as that losses and depreciation brought forward are more than the taxable income]. Deferred tax is not recognised, because [say why there is no deferred tax: such as that there is no virtual certainty of taxable income against which the losses can be set off].",
+  "source_ind": "Ind AS 12, paragraphs 34 to 36 and 81(e)",
+  "source_other": "AS 22, paragraphs 15 to 18"
  },
  {
   "id": "provision",

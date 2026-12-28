@@ -75,6 +75,9 @@ pub struct Doc {
     /// Printed across the page, for tables with many columns.
     #[serde(default)]
     pub wide: bool,
+    /// A statement that would need small letters for one page goes over to a second one.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub full_size: bool,
     /// Letters, letterhead and order that a person set. A signed report keeps its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub look: Option<crate::look::Look>,

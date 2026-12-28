@@ -208,6 +208,15 @@ impl Books {
     pub fn provides_benefits(&self) -> bool {
         crate::more::benefits(self).is_some()
     }
+    /// The format has a line for tax. A proprietor pays the tax of the business as a person.
+    pub fn taxed(&self) -> bool {
+        crate::plain::has_tax(self.format)
+    }
+    /// The books hold deferred tax, in either year.
+    pub fn has_deferred_tax(&self) -> bool {
+        let master = Master::of(self.format);
+        self.by_code().iter().any(|(c, v)| *v != [0, 0] && master.get(c).is_some_and(|l| l.sub_heading.to_lowercase().contains("deferred tax")))
+    }
     /// The name of the statement of the year's result. Section 2(40) of the Companies Act names it for a section 8 company.
     pub fn result_title(&self) -> &'static str {
         if self.surplus() {
@@ -219,6 +228,11 @@ impl Books {
     /// What the trial balance is out by, `[this year, last year]`. Nil unless a tolerance let it in.
     pub fn difference(&self) -> [Paise; 2] {
         self.ledgers.iter().fold([0; 2], |a, l| [a[0] + l.cy, a[1] + l.py])
+    }
+    /// Said below each statement: the notes are part of it.
+    pub fn with_notes(&self, pack: &crate::statements::Pack) -> Option<String> {
+        let last = pack.notes.iter().filter_map(|n| n.note).max()?;
+        self.new_layout().then(|| format!("The accompanying notes 1 to {last} form part of these {}financial statements.", if self.group.is_some() { "consolidated " } else { "" }))
     }
     /// What must be said below the statements: an accepted difference, and rounding where the office wants it.
     pub fn footnotes(&self) -> Vec<String> {

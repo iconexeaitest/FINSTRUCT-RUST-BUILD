@@ -745,3 +745,43 @@ fn the_reports_ask_for_what_the_law_wants_in_them() {
     let r = of(&a, "board");
     assert!(!asked(&r, "csr_policy") && !asked(&r, "mr3_report") && !text(&r).contains("Average net profit of the three"), "{:?}", r.asked);
 }
+
+/// A year of version 4.1: what the reports say of the people and of the books.
+#[test]
+fn the_papers_name_the_same_people_and_only_what_there_is() {
+    use finstruct_engine::books::{LAYOUT, LAYOUT_NOW};
+    let mark = |b: &mut Books| drop(b.facts.insert(LAYOUT.into(), LAYOUT_NOW.into()));
+    let mut b = books(Format::Div2, "meridian.csv");
+    mark(&mut b);
+    b.facts.insert("list.parties".into(), "C. Sample|Managing Director\nAsha Example|Independent director".into());
+    let p = pack_of(&b);
+    let mut a = listed();
+    a.insert("director_changes".into(), json!("Ms Asha Example retires by rotation at the meeting."));
+    a.insert("csr_committee".into(), json!("C. Sample | Chairperson, director | 2 | 2\nF. Sample | Member, independent director | 2 | 2"));
+    a.insert("audit_committee".into(), json!("The members are G. Sample (independent, chairperson) and C. Sample."));
+    let ids = |b: &Books, a: &Answers, kind: &str| -> Vec<String> { build(&given(b, &p, "COMPANY", a, None), kind).unwrap().conflicts.iter().map(|c| c.id.clone()).collect() };
+    let board = ids(&b, &a, "board");
+    assert!(board.contains(&"must.rotation".into()) && board.contains(&"related_names".into()), "{board:?}");
+    assert!(ids(&b, &a, "notice").contains(&"must.rotation".into()));
+    b.facts
+        .insert("list.parties".into(), "C. Sample|Managing Director\nAsha Example|Non-executive director\nF. Sample|Independent director\nG. Sample|Independent director".into());
+    let board = ids(&b, &a, "board");
+    assert!(!board.contains(&"must.rotation".into()) && !board.contains(&"related_names".into()), "{board:?}");
+
+    // Clause 3(iii)(b): the investments by name, and that there was nothing else.
+    a.insert("caro_iii_a".into(), json!({"status": "negative", "words": ""}));
+    a.insert("caro_iii_b".into(), json!({"status": "affirmative", "words": ""}));
+    let said = text(&build(&given(&b, &p, "COMPANY", &a, Some(&decision("unmodified"))), "auditor").unwrap());
+    let old = "The investments made, the guarantees provided";
+    let bought = b.ledgers.iter().any(|l| l.cy > l.py && l.name.to_lowercase().contains("invest") && l.code.contains("_AS"));
+    assert_eq!(said.contains("The Company made investments during the year ("), bought);
+    assert_eq!(said.contains(old), !bought);
+
+    // An association whose president signs has a committee that answers for the accounts, and the cash flow is named.
+    let mut b = books(Format::Aop, "formats/aop_two_years.csv");
+    mark(&mut b);
+    b.facts.insert("sign.first".into(), "V. Example, President".into());
+    let p = pack_of(&b);
+    let said = text(&build(&given(&b, &p, "AOP_BOI", &a, Some(&decision("unmodified"))), "auditor").unwrap());
+    assert!(said.contains("The Managing Committee is responsible for the preparation") && said.contains("and the Cash Flow Statement dealt with by this report"), "{said}");
+}

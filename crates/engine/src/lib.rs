@@ -20,5 +20,6 @@ pub mod wtb;
 pub use books::{Books, Entry, EntryLine, Ledger, Look, Moves, Reclass};
 pub use master::{Category, Format, Master};
 pub use money::{Paise, Unit};
+pub use more::{paid_until, CONTINGENT};
 pub use notes::Table;
 pub use statements::{behind, build, cash_behind, Line, Pack, RowKind, Sheet, Term};

@@ -25,7 +25,7 @@ function entryView(e) {
 <p class="nay">A summary in simple words. The official text prevails.${e.source_note.map(x => ' ' + esc(x)).join('')} ${esc(e.id)}, version ${e.version}, checked ${isoDate(e.checked_on)}.</p>`;
 }
 const noteKey = n => n.key === 'note.policies' ? 'Accounting policies' : n.title;
-const quotable = () => ['Corporate information', 'Accounting policies', ...S.y.pack.notes.map(n => n.title), 'Contingent liabilities and commitments'];
+const quotable = () => ['Corporate information', 'Accounting policies', ...S.y.pack.notes.map(n => n.title).filter(t => t !== 'Contingent liabilities and commitments'), 'Contingent liabilities and commitments'];
 const quoteWhy = () => !S.y ? 'Open a client year to quote it' : !S.y.pack ? 'Confirm the mapping first' : noOver();
 /* What stands beside one note: the quotes, and what the memory agent recalls. It is working paper evidence and is not printed. */
 function quotesOf(title) {

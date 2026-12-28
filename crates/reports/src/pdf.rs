@@ -343,7 +343,7 @@ pub(crate) fn scales(doc: &Doc, faces: &Faces) -> HashMap<usize, f32> {
             (a..=z).for_each(|i| lay(doc, i, &mut p));
             p.pages.len() == 1
         };
-        if let Some(s) = (0..=8).map(|n| 1.0 - n as f32 * 0.04).find(fits) {
+        if let Some(s) = (0..=if doc.full_size { 3 } else { 8 }).map(|n| 1.0 - n as f32 * 0.04).find(fits) {
             out.extend((a..=z).map(|i| (i, s)));
         }
     }

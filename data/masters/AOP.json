@@ -125,6 +125,21 @@
    "origin": "office"
   },
   {
+   "code": "AO_EL103",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Non-current liabilities",
+   "heading": "Long-term provisions",
+   "sub_heading": "Provision for employee benefits",
+   "normal_balance": "CR",
+   "current": false,
+   "note": null,
+   "cf_class": "OPERATING_WC",
+   "order": 82,
+   "origin": "added",
+   "new": true
+  },
+  {
    "code": "AO_EL102",
    "statement": "BS",
    "side": "EQUITY_LIAB",
@@ -137,6 +152,21 @@
    "cf_class": "FINANCING",
    "order": 85,
    "origin": "added"
+  },
+  {
+   "code": "AO_EL104",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Short-term borrowings",
+   "sub_heading": "Current maturities of long-term borrowings",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "FINANCING",
+   "order": 86,
+   "origin": "added",
+   "new": true
   },
   {
    "code": "AO_EL006",
@@ -221,6 +251,21 @@
    "cf_class": "TAX",
    "order": 140,
    "origin": "added"
+  },
+  {
+   "code": "AO_EL105",
+   "statement": "BS",
+   "side": "EQUITY_LIAB",
+   "group": "Current liabilities",
+   "heading": "Short-term provisions",
+   "sub_heading": "Provision for employee benefits",
+   "normal_balance": "CR",
+   "current": true,
+   "note": null,
+   "cf_class": "OPERATING_WC",
+   "order": 141,
+   "origin": "added",
+   "new": true
   },
   {
    "code": "AO_AS009",

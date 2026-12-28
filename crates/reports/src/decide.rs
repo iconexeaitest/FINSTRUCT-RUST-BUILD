@@ -627,6 +627,88 @@ fn across(f: &Facts, notice: bool) -> Vec<(&'static str, String)> {
     out
 }
 
+/// The note on related parties against the reports: a director who retires by rotation is not an independent one, and the
+/// people that the reports name in an office stand in the note (sections 149(13) and 152(6); Ind AS 24, paragraph 9).
+fn people(f: &Facts) -> Vec<(&'static str, String)> {
+    let g = f.g;
+    let mut out = Vec::new();
+    if !g.books.new_layout() {
+        return out;
+    }
+    let parties: Vec<(String, String)> =
+        g.books.facts.get("list.parties").map(|t| t.lines().filter_map(|l| l.split_once('|')).map(|(a, b)| (a.trim().to_string(), b.to_lowercase())).collect()).unwrap_or_default();
+    let words = |k: &str| g.answers.get(k).and_then(Value::as_str).unwrap_or("");
+    let papers = ["ordinary_business_extra", "director_changes", "director_reappointment_details"].map(words).join("\n");
+    let named = named_independent(&["csr_committee", "audit_committee", "nomination_committee", "director_changes", "independent_directors_declaration"].map(words).join("\n"));
+    let same = |a: &str, b: &str| a.to_lowercase().contains(&b.to_lowercase());
+    // A sentence, or a line, that has the name and the rotation in it.
+    let rotates = |who: &str| {
+        papers
+            .split('\n')
+            .flat_map(|l| l.split(". "))
+            .map(str::to_lowercase)
+            .any(|s| s.contains(&who.to_lowercase()) && s.contains("rotation") && !["not liable", "not retire", "does not"].iter().any(|w| s.contains(w)))
+    };
+    let independent: Vec<&str> = parties
+        .iter()
+        .filter(|p| p.1.contains("independent") && !p.1.contains("not independent") && !p.1.contains("non-independent"))
+        .map(|p| p.0.as_str())
+        .chain(named.iter().map(String::as_str))
+        .collect();
+    if let Some(who) = independent.iter().find(|w| rotates(w)) {
+        out.push((
+            "must.rotation",
+            format!("{who} is an independent director in one paper and retires by rotation in another. An independent director does not retire by rotation (section 149(13))"),
+        ));
+    }
+    if g.books.format == Format::Div2 && !parties.is_empty() {
+        let missing: Vec<&str> = named.iter().filter(|n| !parties.iter().any(|p| same(&p.0, n) || same(n, &p.0))).map(String::as_str).collect();
+        if !missing.is_empty() {
+            out.push((
+                "related_names",
+                format!("The reports name {} as independent directors. The note on related parties does not list them (Ind AS 24, paragraph 9)", missing.join(", ")),
+            ));
+        }
+        let kmp = words("kmp_details");
+        let office = |p: &&(String, String)| ["managing director", "chief financial", "company secretary", "chief executive", "whole-time"].iter().any(|w| p.1.contains(w));
+        let absent: Vec<&str> = parties.iter().filter(office).filter(|p| !same(kmp, &p.0)).map(|p| p.0.as_str()).collect();
+        if kmp.contains(". ") && kmp.to_lowercase().contains("managing director") && !absent.is_empty() {
+            out.push(("related_managers", format!("The note on related parties lists {} as key managers. The Board's report does not name them", absent.join(", "))));
+        }
+    }
+    out
+}
+
+/// The people whom a text calls independent: "F. Sample (independent, chairperson)" or "F. Sample | Member, independent director".
+fn named_independent(text: &str) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for l in text.lines() {
+        let low = l.to_lowercase();
+        if let Some((who, rest)) = l.split_once(" | ") {
+            if rest.to_lowercase().contains("independent") {
+                out.push(who.trim().into());
+            }
+            continue;
+        }
+        if low.len() != l.len() {
+            continue;
+        }
+        for mark in [" (independent", ", independent director"] {
+            for (at, _) in low.match_indices(mark) {
+                let before = &l[..at];
+                let from = [", ", " and ", ": ", " are ", " is ", "; "].iter().filter_map(|c| before.rfind(c).map(|i| i + c.len())).max().unwrap_or(0);
+                let who = before[from..].trim();
+                if who.chars().next().is_some_and(char::is_uppercase) && who.split(' ').count() > 1 && who.len() < 60 {
+                    out.push(who.into());
+                }
+            }
+        }
+    }
+    out.sort();
+    out.dedup();
+    out
+}
+
 /// The explanations that are printed, each a paragraph.
 pub(crate) fn explained(f: &Facts, kind: &str) -> Vec<String> {
     across(f, kind == "notice").into_iter().filter_map(|(id, _)| f.g.answers.get(&format!("why.{id}")).and_then(Value::as_str)).flat_map(crate::lines).collect()
@@ -919,7 +1001,7 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
                     "A company that has to spend more than ₹ 50 lakh needs a CSR committee (section 135(9)). The annexure says that there is none".into(),
                 );
             }
-            for (id, text) in across(f, false) {
+            for (id, text) in across(f, false).into_iter().chain(people(f)) {
                 add(id, true, text);
             }
             let address = |t: &str| t.contains("www.") || t.contains("http") || t.contains(".com") || t.contains(".in/");
@@ -940,7 +1022,7 @@ pub(crate) fn conflicts(f: &Facts, kind: &str) -> Vec<Conflict> {
             let turnover = g.answers.get("turnover_prev_year").and_then(Value::as_i64);
             let doubles = across(f, true);
             let cost_auditor = doubles.iter().any(|d| d.0 == "both.cost_auditor");
-            for (id, text) in doubles {
+            for (id, text) in doubles.into_iter().chain(people(f).into_iter().filter(|p| p.0 == "must.rotation")) {
                 add(id, true, text);
             }
             add(

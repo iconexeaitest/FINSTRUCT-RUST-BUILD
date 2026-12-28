@@ -61,7 +61,7 @@ L|PF and ESI payable|CO_EL028|410|465|
 L|Salaries and wages payable|CO_EL029|4270|4960|
 L|Interest accrued but not due on term loans|CO_EL110|690|580|
 L|Expenses payable|CO_EL031|3180|3640|
-L|Provision for income tax|CO_EL032|17900|21400|
+L|Provision for income tax (net of advance tax)|CO_EL032|1700|1600|
 A|Factory land - freehold|CO_AS001|26500|26500|r n=Property, plant and equipment
 A|Factory building and godown|CO_AS003|68400|71900|n=Property, plant and equipment
 A|Plant and machinery - pulping and freezing lines|CO_AS004|142600|163800|n=Property, plant and equipment
@@ -82,7 +82,6 @@ A|Krishna Valley Bank - current account|CO_AS036|0|0|c bank
 A|Fixed deposits with bank - margin for bank guarantee|CO_AS109|4500|5000|r
 A|Advances to suppliers|CO_AS038|6900|7700|
 A|Prepaid expenses|CO_AS039|1450|1680|
-A|Advance income tax and TDS receivable|CO_AS040|16200|19800|
 A|GST input tax credit|CO_AS042|5300|6150|
 A|Interest accrued on fixed deposits|CO_AS043|180|210|
 I|Sales - frozen fruit and pulp (domestic)|CO_PL001|836000|941000|n=Revenue from operations
@@ -288,7 +287,7 @@ L|Advances from clients|LL_EL105|1850|2240|
 L|GST payable|LL_EL027|980|1120|
 L|TDS payable|LL_EL028|310|365|
 L|Salaries payable|LL_EL108|1430|1610|
-L|Provision for income tax|LL_EL030|3200|3750|
+A|Advance tax and TDS (net of provision for income tax)|LL_AS041|450|430|
 A|Interior fit-out and furniture|LL_AS005|4300|4700|n=Property, plant and equipment
 A|Computers and plotters|LL_AS007|6200|7600|n=Property, plant and equipment
 A|Office equipment|LL_AS004|1450|1620|n=Property, plant and equipment
@@ -306,7 +305,6 @@ A|Cauvery Bank - current account|LL_AS037|0|0|c bank
 A|Fixed deposit - nine months|LL_AS038|1500|2000|r
 A|Advances to vendors|LL_AS039|540|610|
 A|Prepaid expenses|LL_AS040|290|330|
-A|TDS receivable and advance tax|LL_AS041|3650|4180|
 A|GST input credit|LL_AS043|430|510|
 I|Design fees - interiors|LL_PL002|39800|45600|n=Revenue from operations
 I|Design fees - graphics and signage|LL_PL002|12900|14800|n=Revenue from operations
@@ -356,7 +354,7 @@ L|GST payable|NC_EL010|430|510|
 L|TDS payable|NC_EL010|65|78|
 L|Outstanding expenses|NC_EL008|520|590|
 L|Advances from contractors|NC_EL009|740|860|
-L|Provision for income tax|NC_EL011|1900|2250|
+L|Provision for income tax (net of advance tax)|NC_EL011|250|300|
 A|Godown building|PT_AS134|8900|8900|r n=Property, plant and equipment
 A|Racks and lifting tackle|PT_AS135|1750|1980|n=Property, plant and equipment
 A|Furniture and counters|PT_AS136|1320|1410|n=Property, plant and equipment
@@ -370,7 +368,6 @@ A|Sundry debtors - more than six months|PT_AS005|840|960|n=Trade receivables
 A|Cash in hand|NC_AS015|140|165|c
 A|Yamuna Co-operative Bank - current account|NC_AS016|0|0|c bank
 A|Advances to suppliers|NC_AS019|910|1040|
-A|Advance tax and TDS|PT_AS110|1650|1950|
 A|GST input credit|NC_AS020|480|560|
 I|Sales - hardware and tools|NC_IN001|118600|132400|n=Revenue from operations
 I|Sales - paints and sanitaryware|NC_IN001|46300|52700|n=Revenue from operations
@@ -456,12 +453,14 @@ L|Free treatment fund|TR_EL028|5200|6100|
 L|General reserve|TR_EL029|7500|7500|r
 L|Income and expenditure account - balance brought forward|TR_EL002|38600|0|open=1
 L|Capital grant - state health mission|TR_EL020|9400|8800|r
-L|Secured loan - Nilgiri Gramin Bank (diagnostic block)|TR_EL026|14000|11500|r
+L|Secured loan - Nilgiri Gramin Bank (diagnostic block)|TR_EL026|11500|9000|r
+L|Current maturities of secured loan - Nilgiri Gramin Bank|TR_EL104|2500|2500|r
 L|Loan from managing trustee - Dr Meenakshi Raman|TR_EL005|3000|3000|r
 L|Outstanding expenses|TR_EL006|2140|2410|
 L|Sundry creditors - medicines and supplies|TR_EL030|8650|9720|
 L|Advances received from patients|TR_EL031|1320|1510|
-L|Provision for gratuity|TR_EL101|4300|4900|
+L|Provision for gratuity|TR_EL103|3700|4200|
+L|Provision for gratuity - due within a year|TR_EL101|600|700|
 A|Hospital land|TR_AS102|16000|16000|r n=Fixed assets
 A|Hospital building|TR_AS103|64000|68500|was=60700 n=Fixed assets
 A|Medical equipment|TR_AS104|46800|54300|was=37800 n=Fixed assets
@@ -554,7 +553,7 @@ L|Maintenance received in advance|AO_EL008|215|248|
 L|Outstanding expenses|AO_EL007|184|203|
 L|Sundry creditors|AO_EL020|326|361|
 L|TDS payable|AO_EL019|22|25|
-L|Provision for income tax|AO_EL101|96|108|
+L|Provision for income tax (net of TDS)|AO_EL101|48|53|
 A|Diesel generator|AO_AS108|1450|1450|r n=Property, plant and equipment
 A|CCTV and gym equipment|AO_AS108|820|985|n=Property, plant and equipment
 A|Furniture of the club house|AO_AS109|310|340|n=Property, plant and equipment
@@ -566,7 +565,6 @@ A|Vembanad Bank - savings account|AO_AS012|0|0|c bank
 A|Fixed deposit - eight months|AO_AS103|800|900|r
 A|Maintenance dues receivable|AO_AS013|585|642|n=Trade receivables
 A|Advances to contractors|AO_AS014|75|82|
-A|TDS receivable|AO_AS101|48|55|
 A|Prepaid insurance and lift contract|AO_AS015|92|101|
 I|Maintenance charges from members|AO_IN001|6240|6860|r n=Revenue from operations
 I|Water charges recovered|AO_IN013|415|452|n=Revenue from operations
@@ -813,12 +811,12 @@ NPO_BOOK = {
     "TR_RP004": ["TR_EL027", "TR_EL001", "TR_EL002", "TR_EL029"],
     "TR_RP005": ["TR_IN015", "TR_IN016", "TR_IN017", "TR_AS033", "TR_EL031"],
     "TR_RP006": ["TR_IN004", "TR_AS112"],
-    "TR_RP009": ["TR_EX012", "TR_EX013", "TR_AS034", "TR_EL101"],
+    "TR_RP009": ["TR_EX012", "TR_EX013", "TR_AS034", "TR_EL101", "TR_EL103"],
     "TR_RP010": ["TR_EX010", "TR_EX011", "TR_EL030", "TR_AS025"],
     "TR_RP011": ["TR_EX003", "TR_EX014", "TR_EX015", "TR_EL006", "TR_AS035"],
     "TR_RP012": ["TR_AS102", "TR_AS103", "TR_AS104", "TR_AS105", "TR_AS106", "TR_AS107", "TR_AS108", "TR_AS032", "TR_AS101", "TR_EX004"],
     "TR_RP013": ["TR_AS008", "TR_AS021", "TR_AS022"],
-    "TR_RP014": ["TR_EL026", "TR_EL005"],
+    "TR_RP014": ["TR_EL026", "TR_EL104", "TR_EL005"],
     "TR_RP016": ["TR_EX101"],
 }
 AOP_BOOK = {
@@ -841,18 +839,22 @@ PARTNERS = {
 }
 
 
-def partners(key, ledgers, after):
-    out, interest = [], next(l["cy"] for l in ledgers if "nterest on partners capital" in l["name"])
-    capital = {n: -next(l["cy"] for l in ledgers if l["name"].endswith(n) and l["code"].endswith("EL001")) for n, *_ in PARTNERS[key]}
+def partners(key, ledgers, after, y="cy", before="open"):
+    """The accounts of the partners in a year. For the year before, "before" is the balance at the end of the year before last."""
+    out, interest = [], next(l[y] for l in ledgers if "nterest on partners capital" in l["name"])
+    capital = {n: -next(l[y] for l in ledgers if l["name"].endswith(n) and l["code"].endswith("EL001")) for n, *_ in PARTNERS[key]}
+    salary, told = next(l[y] for l in ledgers if "working partners" in l["name"]), 0
     whole, given = sum(p[2] for p in PARTNERS[key]), 0
     for i, (name, pay, parts) in enumerate(PARTNERS[key]):
         mine = [l for l in ledgers if l["name"].endswith(name)]
-        opened = -sum(l["open"] for l in mine)
+        paid = pay * 100_000 if y == "cy" else salary * pay // sum(p[1] for p in PARTNERS[key]) if i < len(PARTNERS[key]) - 1 else salary - told
+        told += paid
+        opened = -sum(l[before] for l in mine)
         share = 0 if not whole else after - given if i == len(PARTNERS[key]) - 1 else after * parts // whole
         given += share
         earned = interest * capital[name] // sum(capital.values())
-        closing = -sum(l["cy"] for l in mine) + share
-        out.append(dict(name=name, amounts=[opened, 0, pay * 100_000, earned, share, opened + pay * 100_000 + earned + share - closing]))
+        closing = -sum(l[y] for l in mine) + share
+        out.append(dict(name=name, amounts=[opened, 0, paid, earned, share, opened + paid + earned + share - closing]))
     return out
 
 
@@ -943,7 +945,7 @@ def main():
             entry=dict(narration=narration, lines=[dict(name=n, code=by[n]["code"], cy=v) for n, v in entry]),
             before=figures(ledgers), after=figures(ledgers, entry),
             opening_equity={l["code"]: -l["ppy"] for l in ledgers if l["parts"] is not None or l["code"] in ("IA_EL001", "IA_EL002", "IA_EL003")},
-            **({"partners": partners(key, ledgers, figures(ledgers, entry)["cy"]["after_tax"])} if key in PARTNERS else {}),
+            **({"partners": partners(key, ledgers, figures(ledgers, entry)["cy"]["after_tax"]), "partners_py": partners(key, ledgers, figures(ledgers)["py"]["after_tax"], "py", "ppy")} if key in PARTNERS else {}),
             **({"cash_book": cash_book(ledgers, key), "cash_book_py": cash_book(ledgers, key, "py")} if c.get("rp") else {}),
             **({"sold": {"code": by[c["sold"]["asset"]]["code"], **{y: dict(zip(("gross", "worn", "money"), sale(c["sold"], by, y))) for y in ("cy", "py")}}} if c.get("sold") else {}),
         )

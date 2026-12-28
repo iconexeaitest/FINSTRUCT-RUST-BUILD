@@ -240,7 +240,7 @@ async function one(name) {
 
   /* Each placeholder through its own dialog. The cells are worked out so that the table agrees with the books. */
   async function tables() {
-    const work = () => js(`(${records})(${JSON.stringify({ partners: c.partners || [], cash_book: c.cash_book || {}, cash_book_py: c.cash_book_py || {}, sold: c.sold, ppy: Object.fromEntries(c.ledgers.map(l => [l.name, l.ppy])), code: Object.fromEntries(c.ledgers.map(l => [l.name, l.code])), words: WORDS[name], reasons: { ...REASONS, ...WORDS[name].reasons } })})`), cells = await work();
+    const work = () => js(`(${records})(${JSON.stringify({ partners: c.partners || [], partners_py: c.partners_py || [], cash_book: c.cash_book || {}, cash_book_py: c.cash_book_py || {}, sold: c.sold, ppy: Object.fromEntries(c.ledgers.map(l => [l.name, l.ppy])), code: Object.fromEntries(c.ledgers.map(l => [l.name, l.code])), words: WORDS[name], reasons: { ...REASONS, ...WORDS[name].reasons } })})`), cells = await work();
     const list = () => js("S.y.pack.notes.flatMap(n=>n.tables||[]).filter(t=>!t.left_out&&(t.needed>0||t.problem)).map(t=>({id:t.id,list:t.list?.key||null,cols:t.list?.cols||null}))");
     let first = true;
     // The second round is for the reasons that a ratio asks for once it is worked out.
@@ -358,7 +358,11 @@ function records(given) {
     const shareOf = (row, amount) => { const base = G[1].reduce((a, v, i) => a + (land[i] ? 0 : v), 0), end = classes.findLastIndex((c, i) => !land[i]); let left = amount; classes.forEach((c, i) => { const v = land[i] ? 0 : i === end ? left : Math.round(amount * G[1][i] / base); left -= v; put(`${id}.${row}.${c}`, v); }); };
     shareOf('charge1', wore(1)); shareOf('charge2', wore(0)); shareOf('dep0', dep(2));
   }
-  both(n => { put(`cwip.going${n}.0`, at(`cwip.all${n}.total`)); const mse = at(`msmed.payables.${n}`), rest = at(`payables${n}.all.total`) - mse; const late = sum(named(/^Interest payable to MSME/), n) ? Math.round(mse * 0.4) : 0; put(`payables${n}.mse0.1`, mse - late); put(`payables${n}.mse0.2`, late); put(`payables${n}.others0.1`, rest - Math.round(rest / 10)); put(`payables${n}.others0.2`, Math.round(rest / 10)); });
+  both(n => { // What was there a year ago and was not finished is older by a year. What is finished first is what is oldest.
+    const wip = m => sum(l => /^Capital work-in-progress/.test(l.name), m), all = at(`cwip.all${n}.total`), kept = Math.min(wip(n), wip(n + 1)), oldest = n ? 0 : Math.max(0, Math.min(wip(1), wip(2)) - (wip(1) - kept)); put(`cwip.going${n}.0`, all - kept); put(`cwip.going${n}.1`, kept - oldest); put(`cwip.going${n}.2`, oldest);
+    // The allowance is held against debts of the same amount and more, which are doubtful.
+    for (const id of ['split-receivables', 'split-long', 'split-short']) put(`${id}.doubtful.${n}`, Math.round(Math.abs(at(`${id}.allowance.${n}`)) * 1.5));
+     const mse = at(`msmed.payables.${n}`), rest = at(`payables${n}.all.total`) - mse; const late = sum(named(/^Interest payable to MSME/), n) ? Math.round(mse * 0.4) : 0; put(`payables${n}.mse0.1`, mse - late); put(`payables${n}.mse0.2`, late); put(`payables${n}.others0.1`, rest - Math.round(rest / 10)); put(`payables${n}.others0.2`, Math.round(rest / 10)); });
   // The ageing follows the ledgers. Where one ledger holds every debt, a tenth is taken as older.
   const parted = y.ledgers.some(l => /six months/i.test(headName(l.code)) && /debtor|receivable/i.test(l.name));
   both(n => { const bad = sum(l => /impaired|doubtful/i.test(l.name) && !/provision|allowance|charge/i.test(l.name), n), good = at(`receivables${n}.all.total`) - bad; const old = sum(named(/debtors - more than six months/i), n) || (parted ? 0 : Math.round(good / 10)); put(`receivables${n}.good0.1`, good - old); put(`receivables${n}.good0.2`, old); put(`receivables${n}.impaired0.4`, bad); });
@@ -373,13 +377,13 @@ function records(given) {
   }
   const debt = y.ledgers.filter(l => l.name in w.loans && (l.cy || l.py));
   if (T.terms) out['list.terms'] = debt.map(l => [l.name, ...w.loans[l.name], money(-l.cy), money(-l.py)]);
-  if (T.partners) out['list.partners'] = given.partners.map(x => [x.name, ...x.amounts.map(money)]);
+  for (const [id, list] of [['partners', given.partners], ['partners1', given.partners_py]]) if (T[id]) out['list.' + id] = list.map(x => [x.name, ...x.amounts.map(money)]);
   if (T.parties) {
     out['list.parties'] = w.parties || []; words('control.parent.0', w.control);
     // Pay by person: the ledger of the directors, shared as agreed, and the managers whose pay is within salaries.
     const booked = [0, 1].map(n => sum(named(/^(directors|managerial) remuneration|working partners/i), n)), pay = [...Object.entries(w.pay || {}).map(([who, part], i, all) => [who, ...booked.map(v => i === all.length - 1 ? v - all.slice(0, -1).reduce((a, x) => a + Math.round(v * x[1]), 0) : Math.round(v * part))]), ...(w.staff || []).map(([who, a, b]) => [who, a * 100, b * 100])];
-    out['list.dealings'] = [...pay.map(([who, a, b]) => [who, 'Remuneration', money(a), money(b)]), ...(w.fees ? [[w.fees[0], 'Sitting fees', money(w.fees[1] * 100), money(w.fees[2] * 100)]] : []), ...y.ledgers.filter(l => /from director/i.test(l.name) && (l.cy !== l.py || l.py !== given.ppy[l.name])).map(l => [w.lender, 'Loan received, less repaid', money(l.py - l.cy), money(given.ppy[l.name] - l.py)]), ...(w.pay && given.partners.length ? given.partners.map(p => [p.name.replace(/^M\w+ /, ''), 'Interest on capital', money(p.amounts[3]), money(p.amounts[3])]) : [])];
-    both(n => { const all = pay.reduce((a, p) => a + p[n + 1], 0), after = Math.round(all * 0.08); put(`pay.short.${n}`, all - after); put(`pay.after.${n}`, after); });
+    out['list.dealings'] = [...pay.map(([who, a, b]) => [who, 'Remuneration', money(a), money(b)]), ...(w.fees || []).map(([who, a, b]) => [who, 'Sitting fees', money(a * 100), money(b * 100)]), ...y.ledgers.filter(l => /from director/i.test(l.name) && (l.cy !== l.py || l.py !== given.ppy[l.name])).map(l => [w.lender, 'Loan received, less repaid', money(l.py - l.cy), money(given.ppy[l.name] - l.py)]), ...(w.pay && given.partners.length ? given.partners.map(p => [p.name.replace(/^M\w+ /, ''), 'Interest on capital', money(p.amounts[3]), money(given.partners_py.find(q => q.name === p.name).amounts[3])]) : [])];
+    both(n => { const fees = (w.fees || []).reduce((a, f) => a + f[n + 1] * 100, 0), all = pay.reduce((a, p) => a + p[n + 1], 0) + fees, after = Math.round((all - fees) * 0.08); put(`pay.short.${n}`, all - after); put(`pay.after.${n}`, after); });
     const lent = y.ledgers.filter(l => /from director/i.test(l.name)); out['list.owed'] = lent.map(l => [w.lender, 'Loan taken', money(-l.cy), money(-l.py)]);
     for (const id of ['parties', 'dealings', 'owed']) if (!out['list.' + id].length) delete out['list.' + id];
   }
@@ -402,7 +406,10 @@ function records(given) {
     put(`gratuity.interest.${n}`, interest); put(`gratuity.service.${n}`, booked - interest); put(`gratuity.rates.${n}`, Math.round(lost * 0.4)); put(`gratuity.events.${n}`, lost - Math.round(lost * 0.4)); put(`gratuity.others.${n}`, leave(n)); put(`gratuity.paid.${n}`, owed(n + 1) + booked + lost - owed(n)); if (n) put('gratuity.open.1', owed(2));
     for (const [k, v] of [['discount', n ? '7.2%' : '7.1%'], ['growth', '6%'], ['leave', '5%'], ['mortality', 'IALM 2012-14']]) words(`assumptions.${k}.${n}`, v);
     const lease = at(`leasemove.close.${n}`); put(`leasedue.one.${n}`, Math.round(lease * 0.4)); put(`leasedue.five.${n}`, Math.round(lease * 0.8));
-    put(`fair${n}.a0.l1`, at(`fair${n}.a0.fvtpl`)); for (const r of [0, 1]) { const v = at(`liquidity${n}.${r}.carried`); put(`liquidity${n}.${r}.one`, Math.round(v * 0.6)); put(`liquidity${n}.${r}.five`, Math.round(v * 0.5)); }
+    put(`fair${n}.a0.l1`, at(`fair${n}.a0.fvtpl`)); { // Borrowings by their terms: ₹ 110 lakh a quarter with interest on what is left; what is on demand counts within the year.
+      const owed = sum(l => /^(Term loan|Current maturities of term loan)/.test(l.name), n, -1), demand = sum(l => /^Working capital loan/.test(l.name), n, -1), due = [demand, 0, 0]; let left = owed;
+      for (let q = 0; left > 0; q++) { const part = Math.min(left, 110e7); due[q < 4 ? 0 : q < 20 ? 1 : 2] += part + Math.round(left * 0.089 / 4); left -= part; }
+      ['one', 'five', 'later'].forEach((c, i) => put(`liquidity${n}.0.${c}`, due[i])); }
     const leased = T[`liquidity${n}`]?.rows.find(r => r.label === 'Lease liabilities')?.cells[0].fact?.split('.')[2]; if (leased) for (const c of ['one', 'five', 'later']) out[`t.liquidity${n}.${leased}.${c}`] = out[`t.leasedue.${c}.${n}`] ?? '0';
     put(`rates.floating.${n}`, at(`rates.all.${n}`)); put(`ratios.bought.${n}`, asks.has(`t.materials.buy.${n}`) ? at(`materials.total.${n}`) - sum(l => /raw material/i.test(l.name) && debit(l), n + 1) + sum(l => /raw material/i.test(l.name) && debit(l), n) : sum(named(/^Purchase|packing materials consumed|^Training material/i), n));
     const placed = m => sum(l => /deposit|mutual fund|investment/i.test(l.name) && debit(l) && !/security|electricity|rent|interest/i.test(l.name), m); put(`ratios.gains.${n}`, sum(l => /^(Interest|Dividend|Fair value gain).*(deposit|bank|mutual|invest)/i.test(l.name) && !debit(l), n, -1)); put(`ratios.invested.${n}`, Math.round((placed(n) + placed(n + 1)) / 2) || 100);

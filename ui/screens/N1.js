@@ -1,4 +1,5 @@
 'use strict';
+const CONTINGENT = 'Contingent liabilities and commitments';
 const fillSample = () => S.y.client.sample && canEdit() ? more(btn('Fill the sample records', 'sample')) : '';
 SCREENS.N1 = {
   title: 'Notes', get sub() { return S.y.kind === 'div2' ? 'Laid out as listed companies publish them. The trial balance fills the notes; client records fill the placeholders' : 'The trial balance fills the notes; client records fill the placeholders'; },
@@ -6,7 +7,7 @@ SCREENS.N1 = {
     const y = S.y, c = closed();
     if (c) return { body: c };
     const need = y.asks.filter(a => (a.value === null && !a.optional) || a.problem), off = noOver();
-    const tabs = [{ id: 'facts', t: 'Facts to enter', n: need.length, hot: true }, { id: 'done', t: 'Facts entered', n: y.asks.filter(a => a.value !== null && !a.problem).length }, { id: 'notes', t: 'Notes', n: y.pack.notes.length + 3 }, { id: 'place', t: 'Placeholders', n: y.pack.notes.flatMap(n => n.tables || []).filter(tableOpen).length, hot: true }];
+    const tabs = [{ id: 'facts', t: 'Facts to enter', n: need.length, hot: true }, { id: 'done', t: 'Facts entered', n: y.asks.filter(a => a.value !== null && !a.problem).length }, { id: 'notes', t: 'Notes', n: y.pack.notes.length + (y.pack.notes.some(n => n.title === CONTINGENT) ? 2 : 3) }, { id: 'place', t: 'Placeholders', n: y.pack.notes.flatMap(n => n.tables || []).filter(tableOpen).length, hot: true }];
     const bare = y.asks.filter(a => a.optional && a.value === null);
     if (!S.tab.N1 && !need.length) S.tab.N1 = 'notes';
     const waits = y.pack.notes.filter(noteOpen);
@@ -17,7 +18,7 @@ SCREENS.N1 = {
       return { tabs, tab, cmd: btn('Save all on this page', 'save', { main: true, off: off || (list.length ? '' : 'Nothing to save') }) + fillSample() + (off ? '' : why('An empty box is left open. For nil, enter 0 or write Nil')), body: `<form class="pagebody" id="facts">${groups.map(g => `<h3 class="eh">${g}</h3>${list.filter(a => a.group === g).map(a => factBox(a, off)).join('')}`).join('') || '<div class="empty"><h3>Nothing left to enter</h3><p>Every fact that the statements need has an answer.</p></div>'}</form>` };
     }
     const word = (note, title, key) => ({ note, title, key, lines: [] });
-    const notes = [word(1, 'Corporate information', 'note.corporate'), word(2, y.kind === 'div2' ? 'Material accounting policies' : 'Significant accounting policies', 'note.policies'), ...y.pack.notes, word('', 'Contingent liabilities and commitments', 'note.contingent')];
+    const notes = [word(1, 'Corporate information', 'note.corporate'), word(2, y.kind === 'div2' ? 'Material accounting policies' : 'Significant accounting policies', 'note.policies'), ...y.pack.notes.map(n => n.title === CONTINGENT ? word(n.note, n.title, 'note.contingent') : n), ...(y.pack.notes.some(n => n.title === CONTINGENT) ? [] : [word('', CONTINGENT, 'note.contingent')])];
     const id = n => n.key || String(n.note);
     if (!notes.some(n => id(n) === S.sel.N1)) S.sel.N1 = '3';
     const cur = notes.find(n => id(n) === S.sel.N1) || notes[0];

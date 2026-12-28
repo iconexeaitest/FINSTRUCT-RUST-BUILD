@@ -28,12 +28,15 @@ struct Policy {
     /// Only for a client whose result is a "surplus" or a "profit". Empty for both.
     #[serde(default)]
     only: String,
-    /// "debt", "benefits", "no benefits" or "no tax": what the books must hold, or must not provide for, besides.
+    /// "debt", "benefits", "no benefits", "no tax" or "no tax at all": what the books must hold, or must not provide for, besides.
     #[serde(default)]
     needs: String,
     /// Under Ind AS, and under the Accounting Standards.
     ind: String,
     other: String,
+    /// Under the Accounting Standards while the books hold no deferred tax.
+    #[serde(default)]
+    other_none: String,
     source_ind: String,
     source_other: String,
     /// "only" for consolidated statements, "never" for one that they do without. Empty for both.
@@ -57,6 +60,7 @@ impl Policy {
         let text = match (books.format == Format::Div2, books.group.is_some() && !self.ind_group.is_empty()) {
             (true, true) => &self.ind_group,
             (true, false) => &self.ind,
+            _ if !self.other_none.is_empty() && !books.has_deferred_tax() => &self.other_none,
             _ => &self.other,
         };
         if books.surplus() {
@@ -94,6 +98,7 @@ impl Policy {
                 "benefits" => books.provides_benefits(),
                 "no benefits" => !books.provides_benefits(),
                 "no tax" => !heads.iter().any(|h| h.contains("current tax") || h.contains("income tax")),
+                "no tax at all" => books.taxed() && !books.has_deferred_tax() && !heads.iter().any(|h| h.contains("current tax") || h.contains("income tax")),
                 _ => true,
             }
     }
