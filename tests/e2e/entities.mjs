@@ -267,39 +267,61 @@ async function one(name) {
     const debt = await js("S.y.ledgers.filter(l=>/loan|overdraft|cash credit/i.test(l.name)&&l.cy<0).reduce((a,l)=>a-l.cy,0)");
     const last = await js("S.y.pack.notes.find(n=>/^Revenue from operations|activity income/.test(n.title))?.lines.filter(l=>l.key.endsWith('.total')).pop().py||0");
     const csr = c.ledgers.filter(l => /^CSR expenditure/.test(l.name)).reduce((a, l) => a + l.cy, 0), abroad = ['cy', 'py'].map(y => c.ledgers.filter(l => /export/i.test(l.name) && /sales/i.test(l.name)).reduce((a, l) => a - l[y], 0));
-    const loss = c.after.cy.after_tax < 0, thing = c.entity === 'SECTION8' ? 'company with charitable objects' : 'Company';
+    const loss = c.after.cy.after_tax < 0, thing = 'Company';
     const own = {
       ...Object.fromEntries(dates.filter(d => d.answer).map(d => [d.answer, d.date])),
-      is_public: c.public ? 'yes' : 'no', is_listed: 'no', evoting_offered: 'no', csr_applicable: csr ? 'yes' : 'no', max_borrowings_bank_fi: rupees(debt), max_borrowings_any: rupees(debt), csr_obligation: rupees(csr), csr_spent: rupees(csr), ...(abroad[0] ? { forex_earnings: rupees(abroad[0]), forex_earnings_py: rupees(abroad[1]) } : {}),
+      is_public: c.public ? 'yes' : 'no', is_listed: 'no', evoting_offered: 'no', csr_applicable: csr ? 'yes' : 'no', max_borrowings_bank_fi: rupees(debt), max_borrowings_any: rupees(debt), csr_obligation: rupees(csr), csr_spent: rupees(csr), forex_earnings: rupees(abroad[0]), forex_earnings_py: rupees(abroad[1]), forex_outgo: '0', forex_outgo_py: '0',
       ...(c.public ? { ordinary_business_extra: 'Re-appointment of Ms Asha Example, who retires by rotation and offers herself for re-appointment\nOrdinary resolution\nRESOLVED THAT Ms Asha Example, who retires by rotation under section 152(6) of the Companies Act, 2013, be and is hereby re-appointed as a Director.' } : {}), turnover_prev_year: rupees(last), turnover_latest_audited: rupees(last), partners_contribution: '7500000.00',
-      caro_iii_a: { status: 'negative', words: '' },
+      ...Object.fromEntries(['iii_a', 'iii_c', 'iii_d', 'iii_e', 'iii_f', 'ix_e', 'ix_f'].map(k => [`caro_${k}`, { status: 'negative', words: '' }])),
+      // Only the Ind AS company has intangibles, investments, cost records and an internal audit.
+      ...Object.fromEntries(['i_a_intangibles', 'iii_b', 'iv', 'vi', 'xiv_a', 'xiv_b'].map(k => [`caro_${k}`, { status: indas ? 'affirmative' : 'negative', words: '' }])),
+      // The Board's report bears the date of the auditor's, so it was there to be read.
+      other_information: { status: dates.find(d => d.answer === 'report_date')?.date === dates.find(d => d.answer === 'board_report_date')?.date ? 'nothing_to_report' : 'not_yet_received', words: '' },
+      managerial_remuneration: { status: await js("S.y.pack.notes.flatMap(n=>n.tables||[]).some(t=>t.id==='dealings'&&/remuneration|salary/i.test(JSON.stringify(t.rows)))||S.y.ledgers.some(l=>/director.*remuneration|managerial/i.test(l.name))") ? 'compliant' : 'none', words: '' },
+      loans_guarantees_186: indas ? 'The Company gave no loan and no guarantee and provided no security. It invested in units of liquid mutual funds; the amounts are in the notes on investments and are within the limit of section 186(2).' : 'The Company gave no loan and no guarantee, provided no security and made no investment under section 186 of the Act.',
+      related_party_aoc2: 'All contracts with related parties were in the ordinary course of business and at arm\'s length. None was material, so there is nothing to state in Form AOC-2.',
+      director_changes: c.public ? 'Ms Asha Example retires by rotation at the annual general meeting and offers herself for re-appointment. No director was appointed or resigned in the year.' : 'No director was appointed or resigned in the year. The articles do not provide for retirement by rotation.',
+      kmp_details: c.public ? 'C. Sample is the Managing Director, E. Sample the Chief Financial Officer and D. Sample the Company Secretary. There was no change in the year.' : 'The Company is not required to appoint key managerial personnel under section 203 of the Act. There was no change in the year.',
+      ...(await js("S.y.ledgers.some(l=>/director/i.test(l.name)&&/loan|deposit/i.test(l.name)&&l.cy<0)") ? { director_loans: `${{ company_small: '₹ 11.00 lakh was accepted in the year', company_as: 'Nothing was accepted in the year', section8: 'Nothing was accepted in the year' }[name]}. The director declared in writing that the money was not given out of borrowed funds. It is not a deposit under the Companies (Acceptance of Deposits) Rules, 2014.` } : {}),
+      secretarial_standards: 'yes', auditor_remarks_reply: 'The reports of the auditors have no qualification, reservation, adverse remark or disclaimer.',
+      statutory_auditor_appointment: `Sample & Associates, Chartered Accountants (registration number 000000S), hold office for five years, from the annual general meeting of 2024 to that of 2029.`,
+      ...(csr ? {
+        csr_details: 'The Company works for education near its factory. There is no excess of an earlier year, and none is carried forward.', csr_policy: 'The Company supports schooling and digital learning for children who live near its factory, through projects that it runs itself.',
+        csr_committee: csr > 50e7 ? 'Asha Example | Chairperson, independent director | 2 | 2\nC. Sample | Member, managing director | 2 | 2\nF. Sample | Member, independent director | 2 | 1' : 'The Company has no CSR committee, because it had to spend less than ₹ 50 lakh (section 135(9)). The Board does its work.', csr_chair: 'Asha Example', csr_web: 'www.example.org/csr',
+        csr_impact: 'Not needed: the average obligation of the three preceding years is below ₹ 10 crore.', csr_average_profit: rupees(csr * 50), csr_surplus: '0', csr_set_off: '0', csr_admin: '0', csr_impact_spent: '0', csr_transfers: 'There is no unspent amount.', csr_past_unspent: 'There was no unspent amount in the three preceding years.', csr_assets: 'None.',
+      } : {}),
+      ...(indas ? {
+        secretarial_auditor: 'S. Sample & Associates, Company Secretaries, carried out the secretarial audit. Their report in Form MR-3 has no remark.', mr3_report: 'The secretarial audit report of S. Sample & Associates, Company Secretaries, for the financial year 2025-26 is dated 28 May 2026 and has no qualification. It is the file Example_MR-3_FY2025-26.pdf, which goes behind this page.', internal_auditor: 'I. Sample & Co, Chartered Accountants, are the internal auditors.',
+        director_reappointment_details: 'Name: Ms Asha Example\nAge: 52 years\nQualification and experience: Engineer, 28 years in manufacturing\nTerms and pay: Liable to retire by rotation, sitting fees only\nFirst appointed: 12 September 2018\nShares held: Nil\nRelationship with other directors and key managerial personnel: None\nBoard meetings attended in the year: 4 of 4\nOther directorships and committees: None',
+        notice_signatory: 'D. Sample', notice_signatory_designation: 'Company Secretary', notice_signatory_membership: 'A00000',
+      } : { internal_auditor: 'The Company is not required to appoint an internal auditor.', notice_signatory: 'C. Sample', notice_signatory_designation: 'Director', notice_signatory_membership: '00000000' }),
+      chairman_name: 'C. Sample', chairman_designation: indas ? 'Managing Director' : 'Director', chairman_din: '00000000',
       cost_records: indas ? 'The Company maintains the cost records prescribed under section 148(1). Sample Cost & Co, Cost Accountants, are the cost auditors for the year.' : 'The products of the Company are not covered by the rules on cost records.',
       ...(indas ? { special_business: 'Remuneration of the cost auditor\nOrdinary resolution\nRESOLVED THAT the remuneration of ₹ 1,50,000, with taxes and out-of-pocket expenses, payable to Sample Cost & Co, Cost Accountants, for the cost audit of the financial year, be and is hereby ratified.', explanatory_statement: 'The Board approved the appointment and the remuneration of the cost auditor. Section 148(3) and Rule 14 ask the members to ratify the remuneration. No director or key manager has an interest in it.' } : {}),
-      partner_role: 'Partner', board_place: 'Bengaluru', place: 'Bengaluru', cin: `U00000KA2015P${c.public ? 'L' : 'T'}C000000`.slice(0, 21), registered_office: '14 Example Road, Bengaluru 560001', agm_venue: 'the registered office, 14 Example Road, Bengaluru 560001', venue_route: 'From Bengaluru City station take Example Road for 3 km. The office is beside the Example Library.',
+      partner_role: 'Partner', board_place: 'Bengaluru', place: 'Bengaluru', cin: `U00000KA2015${c.entity === 'SECTION8' ? 'NPL' : c.public ? 'PLC' : 'PTC'}000000`, registered_office: '14 Example Road, Bengaluru 560001', agm_venue: 'the registered office, 14 Example Road, Bengaluru 560001', venue_route: 'From Bengaluru City station take Example Road for 3 km. The office is beside the Example Library.',
       state_of_affairs: `The ${thing} ${c.nature}. ${loss ? 'Yarn cost more in the year and fabric prices did not follow, so the year closed with a loss. The Board expects better prices in the next one.' : 'The year went as the Board expected, and no change of business is planned.'}`,
       dividend_recommended: c.entity === 'SECTION8' ? 'The Company is licensed under section 8 and pays no dividend.' : 'The Board does not recommend a dividend for the year.',
       board_meeting_dates: '12 June 2025, 10 September 2025, 11 December 2025 and 12 March 2026', agm_number: '9', annual_return_url: 'www.example.org/annual-return', company_website: 'www.example.org', company_email: 'office@example.org',
       energy_conservation: 'Lights and motors were changed to efficient ones where they wore out.', technology_absorption: 'No new technology was brought in.', technology_benefits: 'None.', rnd_spending: 'Nil.', energy_investment: 'Nil.',
-      ...(indas ? {} : { special_business: 'None', explanatory_statement: 'None' }), ...(agm ? { evoting_from: at(-4), evoting_to: at(-1), cutoff_date: at(-7), book_closure_from: at(-6), book_closure_to: agm } : {}),
+      ...(agm ? { evoting_from: at(-4), evoting_to: at(-1), cutoff_date: at(-7), book_closure_from: at(-6), book_closure_to: agm } : {}),
     };
-    for (const [screen, first] of company ? [['R1', 1], ['R2'], ['R3'], ['R4'], ['R2'], ['R3']] : [['R1', 1], ['R2'], ['R2']]) {
+    for (const [screen, first] of company ? [['R1', 1], ['R2'], ['R3'], ['R4'], ['R2'], ['R3'], ['R4'], ['R3']] : [['R1', 1], ['R2'], ['R2']]) {
       await report(screen); await tab(first ? 'About the client' : 'Questions');
       if (await js("!!document.querySelector('.cmd .more')")) { await under('Put in every offered answer').catch(() => {}); await until('!busy'); }
-      const n = await js(`((own,first)=>{const kind={R2:'auditor',R3:'board',R4:'notice'}['${screen}'],need=first?S.rep.profile:S.rep.reports.find(r=>r.kind===kind).asked.filter(a=>!a[1]).map(a=>a[0]);
+      const n = await js(`((own,first)=>{const kind={R2:'auditor',R3:'board',R4:'notice'}['${screen}'],need=first?S.rep.profile:S.rep.reports.find(r=>r.kind===kind).asked.filter(a=>!a[1]||a[0] in own).map(a=>a[0]);
         const list=S.rep.questions.filter(q=>need.includes(q.key)&&!q.answer),said=sampleAnswers(list);
         for(const q of list){const offer=q.key in S.given;if(q.key in own)S.given[q.key]=own[q.key];else if(!offer&&said[q.key]!==undefined)S.given[q.key]=said[q.key]}
         for(const k of ['agm_date','notice_date','previous_agm_date'])if(own[k]&&!S.rep.questions.find(q=>q.key===k)?.answer&&S.rep.questions.some(q=>q.key===k))S.given[k]=own[k];
         draw();return Object.keys(S.given).length})(${JSON.stringify(own)},${!!first})`);
       if (n) { await quiet(); await click('.cmd .btn.pri', 'Save the answers'); await type('.dlg [name=source]', 'Assumed for the test'); await ok(); await said('saved'); await until('S.rep?.of===S.y && !busy'); if (!first) await shot(`answers-${screen}`); }
     }
-    // An answer that speaks against the figures is corrected, or a person says why both stand.
+    // The answers are right and complete, so none speaks against the figures, the dates or another paper.
     for (const s of company ? ['R2', 'R3', 'R4'] : ['R2']) {
       await report(s); const kind = { R2: 'auditor', R3: 'board', R4: 'notice' }[s];
       const against = await js(`S.rep.reports.find(r=>r.kind==='${kind}').conflicts.filter(x=>!x.why).map(x=>({id:x.id,text:x.text}))`);
-      results.push({ case: name, stage: `${s}: answers against the figures or the dates`, expected: null, found: against, ok: true });
+      check(`${s}: answers against the figures, the dates or another paper`, [], against);
       if (name === 'section8' && s === 'R4') check('16 clear days are enough for a section 8 company, as on the Dates tab', false, against.some(x => x.id === 'notice_days'));
       if (against.length) { await tab('Against the figures'); await shot(`against-${s}`); }
-      for (const x of against) { await click(`.work [data-act=keep][data-arg="${x.id}"]`); await type('.dlg [name=reason]', 'Checked for the test. The answer stands'); await ok(); await until("!document.querySelector('.dlg') && S.rep?.of===S.y && !busy"); }
       await is(`${s}: not answered`, s === 'R4' ? [] : ['The opinion'], `S.rep.reports.find(r=>r.kind==='${kind}').gaps.map(g=>/^The (audit )?opinion/.test(g.label)?'The opinion':g.label)`);
     }
   }

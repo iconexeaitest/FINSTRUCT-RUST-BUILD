@@ -28,6 +28,8 @@ function opinionPage() {
 ${area('going_concern', 'Material uncertainty related to going concern', 'SA 570. Leave it empty if there is none.')}${p.going_concern && !off ? '<div class="f full"><button type="button" class="btn" data-act="proposed">Put in the proposed paragraph</button></div>' : ''}
 ${area('emphasis', 'Emphasis of matter', 'SA 706. Leave it empty if there is none.')}${area('other', 'Other matter', 'SA 706. Leave it empty if there is none.')}${isCompany() ? area('board', "The Board's explanation of the auditors' remarks", "Section 134(3)(f). Printed in the Board's report.") : ''}</div></form>`;
 }
+/* A reason closes most of them. Rule 'fix' asks for another answer. */
+const openConflict = x => !x.why || x.rule === 'fix';
 const isCompany = () => ['COMPANY', 'SECTION8'].includes(S.y.client.entity);
 function reportScreen(kind, title, sub) {
   return {
@@ -38,12 +40,12 @@ function reportScreen(kind, title, sub) {
       if (!repData()) return waiting;
       const r = repOf(kind);
       if (r.not_needed) return { cmd: btn('About the client', 'client', { main: true }), body: `<div class="grid"><div class="empty"><h3>Not needed</h3><p>${esc(r.not_needed)}.</p></div></div>` };
-      const left = r.conflicts.filter(x => !x.why).length, off = answerOff() || (r.signed ? 'The report is signed' : '');
+      const left = r.conflicts.filter(openConflict).length, off = answerOff() || (r.signed ? 'The report is signed' : '');
       const q = r.asked.filter(([k]) => !S.rep.profile.includes(k)), waits = q.filter(([k, may]) => !may && !S.rep.questions.find(x => x.key === k)?.answer).length;
       const tabs = [{ id: 'ask', t: 'Questions', n: waits, hot: true }, ...(kind === 'auditor' ? [{ id: 'opinion', t: 'Opinion', n: S.rep.opinion && !S.rep.stale ? undefined : 1, hot: true }] : []), { id: 'against', t: 'Against the figures', n: left, hot: true }, { id: 'report', t: 'Report' }, { id: 'format', t: 'Format', n: formatsOpen(kind) || undefined, hot: true }], tab = tabOf(tabs);
       if (tab === 'ask') return { tabs, tab, cmd: saveCmd(off), body: questionPage(q, off) };
       if (tab === 'opinion') return { tabs, tab, cmd: btn('Confirm the opinion', 'opinion', { off: preparer() ? 'Only the reviewer confirms it' : r.signed ? 'The report is signed' : '' }), body: opinionPage() };
-      if (tab === 'against') return { tabs, tab, cmd: why('Correct the answer, or say why both stand'), body: gridWrap('Against the figures', table([['', 26], ['What does not agree'], ['Why the answer stays', 300], ['', 150]], r.conflicts.map(x => `<tr><td>${dot(x.why ? 'g' : 'r')}</td><td>${esc(x.text)}</td><td>${esc(x.why || '')}</td><td class="num">${off ? '' : `<button class="btn" data-act="keep" data-arg="${x.id}">${x.why ? 'Change' : 'Keep the answer'}</button>`}</td></tr>`)), 'The answers are compared with the statements and with each other', 'wrap') };
+      if (tab === 'against') return { tabs, tab, cmd: why('Correct the answer, or say why both stand. Where two papers contradict each other, the explanation is printed'), body: gridWrap('Against the figures', table([['', 26], ['What does not agree'], ['Why the answer stays', 300], ['', 150]], r.conflicts.map(x => `<tr><td>${dot(openConflict(x) ? 'r' : 'g')}</td><td>${esc(x.text)}</td><td>${x.rule === 'fix' ? 'Only another answer closes this' : esc(x.why || '')}</td><td class="num">${off || x.rule === 'fix' ? '' : `<button class="btn" data-act="keep" data-arg="${x.id}">${x.why ? 'Change' : x.rule === 'print' ? 'Explain in the report' : 'Keep the answer'}</button>`}</td></tr>`)), 'The answers are compared with the statements and with each other', 'wrap') };
       if (tab === 'format') return { tabs, tab, ...formatPage(kind, r.signed ? 'The report is signed' : '') };
       const sign = preparer() ? '' : r.signed ? btn('Take the signature back', 'unsign') : btn('Sign the report', 'sign', { off: r.open[0] });
       return { tabs, tab, cmd: btn(r.signed ? 'Save the signed Word file' : 'Save a draft Word file', 'word', { arg: kind, main: true }) + sign + btn('PDF', 'pdf', { arg: kind }) + (r.gaps.length && preparer() ? why(`${r.gaps.length} open, in yellow`) : ''), body: reportSheet(r) };
@@ -52,7 +54,10 @@ function reportScreen(kind, title, sub) {
       ...REPORT,
       ...formatActs(kind, title),
       client: () => { S.tab.R1 = 'about'; go('R1'); },
-      keep: id => dialog('Keep the answer', `<p>${esc(repOf(kind).conflicts.find(x => x.id === id).text)}.</p><div class="form">${field('Why the answer is right', `<textarea name="reason" maxlength="1000" autofocus>${esc(repOf(kind).conflicts.find(x => x.id === id).why || '')}</textarea>`, true, 'Empty it to take the reason out.')}</div>`, 'Save', f => act('conflict_why', { conflict: id, reason: val(f, 'reason') }, 'Saved')),
+      keep(id) {
+        const x = repOf(kind).conflicts.find(x => x.id === id), print = x.rule === 'print';
+        dialog(print ? 'Explain in the report' : 'Keep the answer', `<p>${esc(x.text)}.</p><div class="form">${field(print ? `The explanation, as it is printed in ${kind === 'notice' ? 'the notice' : "the Board's report"}` : 'Why the answer is right', `<textarea name="reason" maxlength="1000" autofocus>${esc(x.why || '')}</textarea>`, true, print ? 'The members read this. Write full sentences. Empty it to take it out.' : 'Empty it to take the reason out.')}</div>`, 'Save', f => act('conflict_why', { conflict: id, reason: val(f, 'reason') }, 'Saved'));
+      },
       pen(i) {
         const r = repOf(kind), formed = (r.doc.formed || []).find(o => o.block === +i), own = r.doc.own.find(o => o.block === +i) || formed, now = r.doc.blocks[i].text;
         dialog('Change the words', `<p>The change holds for this report. When an answer or a figure changes this paragraph, the standard words come back.</p><div class="form">${field('Paragraph', `<textarea name="words" maxlength="20000" style="min-height:220px" autofocus>${esc(now)}</textarea>`, true, 'Two stars on each side make a word bold. Empty it to put the standard words back.' + (S.rep.formats.some(f => f.kind === kind && f.chosen) ? ' Where your format has words for it, those come back.' : ''))}</div>`, 'Save', f => act('own_words', { kind, standard: own ? own.standard : now, words: val(f, 'words') }, 'Saved'), true);

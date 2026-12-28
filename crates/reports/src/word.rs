@@ -1,6 +1,7 @@
 //! Writes a report as a Word file. Headings 14 point and text 12 point in Arial, on A4.
 use crate::doc::{Block, Doc, Style};
 use crate::GAP;
+use std::collections::HashMap;
 use std::io::{Cursor, Write};
 use zip::write::SimpleFileOptions;
 
@@ -65,9 +66,10 @@ fn para(props: &str, inner: &str) -> String {
     format!("<w:p><w:pPr>{props}</w:pPr>{inner}</w:p>")
 }
 
-fn field(code: &str) -> String {
+/// A field with the value it shows until Word works it out again.
+fn field(code: &str, shown: &str) -> String {
     format!(
-        r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>1</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#
+        r#"<w:r><w:fldChar w:fldCharType="begin"/></w:r><w:r><w:instrText xml:space="preserve"> {code} </w:instrText></w:r><w:r><w:fldChar w:fldCharType="separate"/></w:r><w:r><w:t>{shown}</w:t></w:r><w:r><w:fldChar w:fldCharType="end"/></w:r>"#
     )
 }
 
@@ -75,7 +77,7 @@ fn cell(width: u32, props: &str, inner: &str) -> String {
     format!(r#"<w:tc><w:tcPr><w:tcW w:w="{width}" w:type="dxa"/>{props}</w:tcPr>{inner}</w:tc>"#)
 }
 
-fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32, one_page: Option<f32>) -> String {
+fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize], bold: &[usize], width: u32, one_page: Option<f32>, short: bool) -> String {
     let (scale, keep_all) = (one_page.unwrap_or(1.0), one_page.is_some());
     let whole: u32 = widths.iter().sum::<u32>().max(1);
     let w: Vec<u32> = widths.iter().map(|x| x * width / whole).collect();
@@ -112,7 +114,13 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
     let tight = if keep_all { format!(r#"<w:spacing w:before="{gap}" w:after="{gap}"/>"#) } else { String::new() };
     let mut row = |cells: &[String], top: bool, strong: bool, keep: bool| {
         let keep = if keep { "<w:keepNext/>" } else { "" };
-        t.push_str(if top { "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>" } else { "<w:tr>" });
+        // Only a row that would fill much of a page is cut.
+        let long = cells.iter().any(|c| c.chars().count() > 700);
+        t.push_str(match (top, long) {
+            (true, _) => "<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>",
+            (_, false) => "<w:tr><w:trPr><w:cantSplit/></w:trPr>",
+            _ => "<w:tr>",
+        });
         for (i, c) in cells.iter().enumerate() {
             let side = if figures.contains(&i) { "right" } else { "left" };
             let fill = if top { r#"<w:shd w:val="clear" w:color="auto" w:fill="E7E6E6"/>"# } else { "" };
@@ -121,10 +129,12 @@ fn table(head: &[String], rows: &[Vec<String>], widths: &[u32], figures: &[usize
         }
         t.push_str("</w:tr>");
     };
-    // The heading stays with the first row, a short table on one page, and the last rows with the signatures.
+    // The heading stays with the first rows, a short table on one page, and the last rows with the signatures. A heading
+    // inside the table stays with the row below it, and the last row with the one before it.
+    let n = rows.len();
     row(head, true, true, true);
     for (i, r) in rows.iter().enumerate() {
-        row(r, false, bold.contains(&i), (keep_all && i + 3 >= rows.len()) || (rows.len() <= 6 && i + 1 < rows.len()));
+        row(r, false, bold.contains(&i), (keep_all && i + 3 >= n) || (i + 1 < n && (short || i < 2 || i + 2 == n || r[1..].iter().all(String::is_empty))));
     }
     t.push_str("</w:tbl>");
     t + &para(if keep_all { r#"<w:keepNext/><w:spacing w:after="0"/>"# } else { r#"<w:spacing w:after="60"/>"# }, "")
@@ -171,29 +181,37 @@ fn indent(level: u8, hanging: bool) -> String {
     }
 }
 
-/// The contents list names each part and leads to it. It gives no page numbers: only Word knows them, and a wrong one is
-/// worse than none.
-fn contents(doc: &Doc) -> String {
+/// The contents list names each part, leads to it and gives its page. The number comes from our own count of the pages;
+/// Word replaces it when the file is printed or the list is updated.
+fn contents(doc: &Doc, starts: &HashMap<usize, usize>) -> String {
     let mut out = para(r#"<w:pStyle w:val="Heading1"/><w:jc w:val="center"/>"#, &runs("Contents", true, false));
+    let edge = if doc.wide { ACROSS } else { WIDTH };
     for (i, b) in doc.blocks.iter().enumerate() {
         if let Block::Heading { level: 1, text } | Block::Title { text, listed: true } = b {
+            let page = starts.get(&i).map(usize::to_string).unwrap_or_default();
             out.push_str(&para(
-                r#"<w:spacing w:after="0" w:line="252" w:lineRule="auto"/><w:jc w:val="left"/>"#,
-                &format!(r#"<w:hyperlink w:anchor="part{i}" w:history="1">{}</w:hyperlink>"#, runs(text, false, false)),
+                &format!(r#"<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="{edge}"/></w:tabs><w:spacing w:after="0" w:line="252" w:lineRule="auto"/><w:ind w:right="600"/><w:jc w:val="left"/>"#),
+                &format!(
+                    r#"<w:hyperlink w:anchor="part{i}" w:history="1">{}<w:r><w:tab/></w:r>{}</w:hyperlink>"#,
+                    runs(text, false, false),
+                    field(&format!("PAGEREF part{i} \\h"), &page)
+                ),
             ));
         }
     }
     out
 }
 
-fn body(doc: &Doc) -> String {
+fn body(doc: &Doc) -> Result<String, String> {
     let mut out = String::new();
-    let small = crate::pdf::Faces::load().map(|f| crate::pdf::scales(doc, &f)).unwrap_or_default();
+    let pages = crate::pdf::pages(doc)?;
+    let small = &pages.scale;
     for (i, b) in doc.blocks.iter().enumerate() {
         let scale = small.get(&i).copied().unwrap_or(1.0);
         let mark = |inner: String| format!(r#"<w:bookmarkStart w:id="{i}" w:name="part{i}"/>{inner}<w:bookmarkEnd w:id="{i}"/>"#);
         // A signature never stands on a page of its own.
-        let keep = if matches!(doc.blocks.get(i + 1), Some(Block::Sign { .. })) { "<w:keepNext/>" } else { "" };
+        let next = doc.blocks.get(i + 1);
+        let keep = if matches!(next, Some(Block::Sign { .. })) || crate::pdf::opens(b, next) { "<w:keepNext/>" } else { "" };
         out.push_str(&match b {
             Block::Title { text, listed } => {
                 let style = if *listed { r#"<w:pStyle w:val="Heading1"/><w:jc w:val="center"/>"# } else { r#"<w:pStyle w:val="Title"/>"# };
@@ -212,19 +230,19 @@ fn body(doc: &Doc) -> String {
             Block::Item { mark, text, level, style } => {
                 let strong = *style == Style::Bold;
                 para(
-                    &format!("{}{}{}", if strong { "<w:keepNext/>" } else { keep }, indent(*level, true), if text.contains('\n') { r#"<w:jc w:val="left"/>"# } else { "" }),
+                    &format!("{}{}{}", keep, indent(*level, true), if text.contains('\n') { r#"<w:jc w:val="left"/>"# } else { "" }),
                     &format!("{}{}", run(&format!("{mark}\t"), strong, false, false), runs(text, strong, false)),
                 )
             }
-            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }, small.get(&i).copied()),
+            Block::Table { head, rows, widths, figures, bold } => table(head, rows, widths, figures, bold, if doc.wide { ACROSS } else { WIDTH }, small.get(&i).copied(), pages.short.contains(&i)),
             Block::Sign { left, right } => sign(left, right, scale),
             // The part after it begins on a new page by itself, or is sent to one here.
-            Block::Contents if matches!(doc.blocks.get(i + 1), Some(Block::Break)) => contents(doc),
-            Block::Contents => contents(doc) + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
+            Block::Contents if matches!(doc.blocks.get(i + 1), Some(Block::Break)) => contents(doc, &pages.starts),
+            Block::Contents => contents(doc, &pages.starts) + &para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
             Block::Break => para("", r#"<w:r><w:br w:type="page"/></w:r>"#),
         });
     }
-    out
+    Ok(out)
 }
 
 fn styles(font: &str) -> String {
@@ -237,7 +255,7 @@ fn styles(font: &str) -> String {
     };
     let left = r#"<w:jc w:val="left"/>"#;
     format!(
-        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr>{font}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:style>{}{}{}<w:style w:type="paragraph" w:styleId="Cell"><w:name w:val="Table text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style></w:styles>"#,
+        r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr>{font}<w:sz w:val="24"/><w:szCs w:val="24"/><w:lang w:val="en-IN"/></w:rPr></w:rPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/><w:pPr><w:widowControl/><w:spacing w:after="120" w:line="264" w:lineRule="auto"/><w:jc w:val="both"/></w:pPr></w:style>{}{}{}<w:style w:type="paragraph" w:styleId="Cell"><w:name w:val="Table text"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="30" w:after="30" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:rPr><w:sz w:val="22"/><w:szCs w:val="22"/></w:rPr></w:style></w:styles>"#,
         head("Title", "Title", 28, None, r#"<w:jc w:val="center"/>"#),
         head("Heading1", "heading 1", 28, Some(0), left),
         head("Heading2", "heading 2", 24, Some(1), left),
@@ -255,7 +273,7 @@ pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Resul
     if let Some(d) = draft {
         top.push_str(&para(centre, &small(d, "C00000")));
     }
-    let foot = para(centre, &format!("{}{}{}{}", run("Page ", false, false, false), field("PAGE"), run(" of ", false, false, false), field("NUMPAGES")));
+    let foot = para(centre, &format!("{}{}{}{}", run("Page ", false, false, false), field("PAGE", "1"), run(" of ", false, false, false), field("NUMPAGES", "1")));
     let xml = r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>"#;
     let rel = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
     let kind = "application/vnd.openxmlformats-officedocument.wordprocessingml";
@@ -292,7 +310,7 @@ pub fn docx(doc: &Doc, title: &str, company: &str, draft: Option<&str>) -> Resul
             "word/document.xml",
             format!(
                 r#"{xml}<w:document xmlns:w="{W}" xmlns:r="{rel}"><w:body>{}<w:sectPr><w:headerReference w:type="default" r:id="rId2"/><w:footerReference w:type="default" r:id="rId3"/>{}<w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr></w:body></w:document>"#,
-                body(doc),
+                body(doc)?,
                 if doc.wide { r#"<w:pgSz w:w="16838" w:h="11906" w:orient="landscape"/>"# } else { r#"<w:pgSz w:w="11906" w:h="16838"/>"# }
             ),
         ),

@@ -156,8 +156,10 @@ impl Writer<'_> {
         }
         for t in p.worked.problems.iter().chain(std::iter::once(&p.typed.remark)).chain(std::iter::once(&p.spec.source)).filter(|t| !t.is_empty()) {
             ws.merge_range(r, 0, r, 5, t, &self.st.wrap)?;
+            ws.set_row_height(r, (t.chars().count() / 130 + 1) as f64 * 15.0)?;
             r += 1;
         }
+        ws.set_print_area(0, 0, r, widest.max(5))?;
         self.expected.extend(found.into_iter().map(|(r, c, v)| (name.clone(), r, c, v)));
         Ok(ws)
     }

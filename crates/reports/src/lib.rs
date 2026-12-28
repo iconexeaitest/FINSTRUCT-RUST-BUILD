@@ -222,6 +222,15 @@ pub struct Conflict {
     pub text: String,
     /// Why the person keeps the answer.
     pub why: Option<String>,
+    /// "": a reason closes it. "print": two papers of the year contradict each other, so the reason is printed in
+    /// the report, where a reader finds both. "fix": only another answer closes it.
+    pub rule: &'static str,
+}
+
+impl Conflict {
+    pub fn open(&self) -> bool {
+        self.why.is_none() || self.rule == "fix"
+    }
 }
 
 #[derive(Serialize)]
@@ -436,9 +445,26 @@ impl<'a> Facts<'a> {
     pub fn has_cash_flow(&self) -> bool {
         self.g.books.cash_flow_left_out().is_none() && !self.g.pack.cfs.lines.is_empty()
     }
-    /// The name of a statement of this year, as it is headed.
+    /// The name of a statement of this year, as it is headed. Section 2(40)(ii) gives a company that is not for
+    /// profit an income and expenditure account.
     pub fn result_title(&self) -> &str {
-        self.g.books.format.result_title()
+        if self.section8() {
+            Format::Npo.result_title()
+        } else {
+            self.g.books.format.result_title()
+        }
+    }
+    pub fn section8(&self) -> bool {
+        self.g.entity == "SECTION8"
+    }
+    /// What the year left: a surplus or deficit where nobody takes a profit.
+    pub fn gain(&self) -> &'static str {
+        match (self.section8() || self.g.books.format.is_non_profit(), self.profit() < 0) {
+            (true, false) => "surplus",
+            (true, true) => "deficit",
+            (false, false) => "profit",
+            (false, true) => "loss",
+        }
     }
     pub fn profit(&self) -> Paise {
         self.g.pack.cy("pl.pat")

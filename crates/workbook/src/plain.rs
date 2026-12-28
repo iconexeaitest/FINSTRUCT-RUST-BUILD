@@ -58,8 +58,9 @@ pub fn lists(company: &str, lists: &[List]) -> Result<Vec<u8>, String> {
             }
             ws.set_freeze_panes(4, 1)?;
             ws.set_repeat_rows(3, 3)?;
-            ws.set_landscape();
-            ws.set_print_fit_to_pages(1, 0);
+            ws.set_landscape().set_paper_size(9).set_print_fit_to_pages(1, 0);
+            ws.set_print_area(0, 0, 4 + l.rows.len() as u32, l.head.len().max(1) as u16 - 1)?;
+            ws.set_footer("&L&\"Arial,Regular\"&10&A&R&\"Arial,Regular\"&10Page &P of &N");
         }
         wb.save_to_buffer()
     };

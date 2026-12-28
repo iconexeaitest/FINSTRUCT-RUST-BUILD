@@ -538,6 +538,10 @@
     [
      "not_applicable",
      "Not applicable, private company"
+    ],
+    [
+     "none",
+     "No remuneration was paid"
     ]
    ],
    "words_for": [
@@ -735,6 +739,12 @@
    ]
   },
   {
+   "key": "director_loans",
+   "kind": "text",
+   "label": "Money received from directors or their relatives: how much was accepted in the year, and whether each of them declared in writing that it is not borrowed money (Rule 2(1)(c)(viii), Deposits Rules)",
+   "group": "Board's report"
+  },
+  {
    "key": "loans_guarantees_186",
    "kind": "text",
    "label": "Loans, guarantees and investments under section 186",
@@ -839,8 +849,92 @@
   {
    "key": "csr_details",
    "kind": "text",
-   "label": "CSR committee, main points and web address of the policy, and the annexure with the annual report on CSR",
+   "label": "CSR in the Board's report itself: main points of the policy and what the Company does with an excess",
    "group": "Board's report"
+  },
+  {
+   "key": "csr_policy",
+   "kind": "text",
+   "label": "Brief outline of the CSR policy",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_committee",
+   "kind": "text",
+   "label": "CSR committee, one member on each line: name | designation | meetings held in the year | meetings attended. None, if at most ₹ 50 lakh had to be spent and there is no committee",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_chair",
+   "kind": "text",
+   "label": "Name of the chairperson of the CSR committee, who signs the annual report on CSR",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_web",
+   "kind": "text",
+   "label": "Web address where the CSR committee, the policy and the projects are shown",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_impact",
+   "kind": "text",
+   "label": "Impact assessment under Rule 8(3): its summary and web address, or why none is needed",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_average_profit",
+   "kind": "amount",
+   "label": "Average net profit of the three preceding years, section 135(5)",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_surplus",
+   "kind": "amount",
+   "label": "Surplus from CSR projects of earlier years",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_set_off",
+   "kind": "amount",
+   "label": "Excess of earlier years set off in this year",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_admin",
+   "kind": "amount",
+   "label": "Of the amount spent: administrative overheads",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_impact_spent",
+   "kind": "amount",
+   "label": "Of the amount spent: impact assessment",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_transfers",
+   "kind": "text",
+   "label": "Unspent CSR amount: moved to the Unspent CSR Account or to a fund of Schedule VII, with amounts and dates",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_past_unspent",
+   "kind": "text",
+   "label": "Unspent CSR amount of the three preceding years: year, amount, where it was moved and what is left, or that there is none",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_assets",
+   "kind": "text",
+   "label": "Capital assets created or acquired through CSR in the year: what, where, date, amount and owner, or that there are none",
+   "group": "Annual report on CSR"
+  },
+  {
+   "key": "csr_reason",
+   "kind": "text",
+   "label": "Why the Company did not spend two per cent of the average net profit",
+   "group": "Annual report on CSR"
   },
   {
    "key": "kmp_details",
@@ -888,6 +982,12 @@
    "key": "secretarial_auditor",
    "kind": "text",
    "label": "Secretarial auditor and the remarks in the secretarial audit report",
+   "group": "Board's report"
+  },
+  {
+   "key": "mr3_report",
+   "kind": "text",
+   "label": "Secretarial audit report in Form MR-3 that goes behind the Board's report: who signed it, its date and UDIN, and the name of the file. The program does not write this report",
    "group": "Board's report"
   },
   {
@@ -981,6 +1081,12 @@
    "key": "secretarial_standards",
    "kind": "yes",
    "label": "Complied with Secretarial Standards SS-1 and SS-2",
+   "group": "Board's report"
+  },
+  {
+   "key": "secretarial_standards_exceptions",
+   "kind": "text",
+   "label": "Secretarial Standards: what was not complied with, and why",
    "group": "Board's report"
   },
   {

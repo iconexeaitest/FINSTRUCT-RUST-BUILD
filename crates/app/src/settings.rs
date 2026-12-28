@@ -46,7 +46,7 @@ impl Default for Settings {
     fn default() -> Self {
         Settings {
             unit: "lakh".into(),
-            look: Look::default(),
+            look: Look { footnote: true, ..Look::default() },
             tolerance: USUAL_TOLERANCE,
             blanks: "stop".into(),
             idle: 30,

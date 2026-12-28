@@ -10,12 +10,12 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
     ws.set_name("SchIII_Master")?;
     let bold = base().set_bold().set_border_bottom(FormatBorder::Medium).set_text_wrap();
     for (c, (h, w)) in [
-        ("Sub-Heading (MAPPING)", 90.0),
+        ("Sub-Heading (MAPPING)", 64.0),
         ("REF CODE", 12.0),
         ("BS / PL", 9.0),
-        ("Sch III GROUP", 30.0),
-        ("SUB-GROUP", 46.0),
-        ("HEADING", 60.0),
+        ("Sch III GROUP", 24.0),
+        ("SUB-GROUP", 32.0),
+        ("HEADING", 42.0),
         ("Code", 12.0),
         ("Usual class", 16.0),
     ]
@@ -28,10 +28,12 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
     for (i, m) in master.lines.iter().filter(|m| m.mappable()).enumerate() {
         let [r, st, group, sub_group, heading, full, usual] = wtb::head_cells(master, m);
         for (c, t) in [full, r, st, group, sub_group, heading, m.code.clone(), usual].iter().enumerate() {
-            ws.write_string_with_format(1 + i as u32, c as u16, t, &base())?;
+            ws.write_string_with_format(1 + i as u32, c as u16, t, &base().set_text_wrap().set_align(FormatAlign::Top))?;
         }
     }
     ws.set_freeze_panes(1, 0)?;
+    ws.set_repeat_rows(0, 0)?.set_landscape().set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, count(kind) as u32, 7)?;
+    ws.set_footer("&L&\"Arial,Regular\"&10&A&R&\"Arial,Regular\"&10Page &P of &N");
     Ok(ws)
 }
 
@@ -135,7 +137,9 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     ws.add_conditional_format(TOP, 5, last, 6, &red)?;
     ws.set_freeze_panes(TOP, 6)?;
     ws.set_repeat_rows(0, 0)?;
-    ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0);
+    // An empty template prints one page to look at, a filled one its ledgers.
+    let used = if rows.is_empty() { 40 } else { rows.len() as u32 };
+    ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0).set_print_area(0, 0, TOP + used - 1, 15)?;
     wb.push_worksheet(ws);
     wb.push_worksheet(checks(title, year_end, rows, TOP + 1, last + 1)?);
     wb.push_worksheet(master_sheet(kind)?);
@@ -184,6 +188,7 @@ fn checks(title: &str, year_end: i32, rows: &[WtbRow], from: u32, to: u32) -> Re
     ws.set_column_width(0, 70)?;
     ws.set_column_width(1, 20)?;
     ws.set_column_width(2, 10)?;
+    ws.set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, 13, 2)?;
     Ok(ws)
 }
 
@@ -285,7 +290,8 @@ impl Writer<'_> {
         }
         ws.set_freeze_panes(4, 6)?;
         ws.set_repeat_rows(0, 3)?;
-        ws.set_landscape();
+        // Sixteen columns with paise need the larger paper, as in the template.
+        ws.set_landscape().set_paper_size(8).set_print_area(0, 0, end, 15)?;
         wb.push_worksheet(ws);
         for (n, c) in [("TB_CODE", "Q"), ("TB_CY", "N"), ("TB_PY", "O")] {
             wb.define_name(n, &format!("=Trial_Balance!${c}${}:${c}${end}", TB_TOP + 1))?;

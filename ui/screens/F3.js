@@ -4,7 +4,7 @@ SCREENS.F3 = {
   draw() {
     const y = S.y, c = closed();
     if (c) return { body: c };
-    const tabs = [{ id: 'cf', t: 'Cash flow statement' }, { id: 'ties', t: 'Tie-outs' }, { id: 'class', t: 'Class by ledger', n: y.ledgers.length }, { id: 'moves', t: 'Moves between lines', n: y.reclass.length }], tab = tabOf(tabs), off = noEdit();
+    const tabs = [{ id: 'cf', t: y.pack.cfs.title }, { id: 'ties', t: 'Tie-outs' }, { id: 'class', t: 'Class by ledger', n: y.ledgers.length }, { id: 'moves', t: 'Moves between lines', n: y.reclass.length }], tab = tabOf(tabs), off = noEdit();
     if (y.cash_flow_left_out) return { body: empty('The cash flow statement is left out', y.cash_flow_left_out, off ? '' : btn('Prepare it after all', 'keep')) };
     if (tab === 'cf') return { tabs, tab, cmd: exportCmd() + (y.kind === 'div2' || off ? '' : btn('Leave it out', 'omit')) + why('Lines that are nil in both years are in full view'), body: statement([y.pack.cfs], 'Cash flow statement', `Cash flow statement, year ended 31 March ${y.year_end}`, { dates: yearCols(), nil: true, parts: true }) };
     if (tab === 'ties') return { tabs, tab, cmd: btn('View the statement', 'show', { main: true }), body: tieOuts(y) };

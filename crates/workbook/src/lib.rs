@@ -504,13 +504,17 @@ impl<'a> Writer<'a> {
         Ok(())
     }
 
-    /// The notes that belong under a statement, then the space for signatures.
-    fn sign_block(&self, ws: &mut Worksheet, mut row: u32) -> Result<(), XlsxError> {
-        for t in self.books.footnotes() {
-            ws.write_with_format(row, 0, t, &self.st.sub)?;
+    /// The notes that belong under a statement, then the space for signatures. What is printed ends there.
+    fn sign_block(&self, ws: &mut Worksheet, mut row: u32, last_col: u16) -> Result<(), XlsxError> {
+        let exact = self.unit() == Unit::Rupee && self.books.look.decimals == 2;
+        let notes: Vec<String> = self.books.footnotes().into_iter().filter(|t| !(exact && t.starts_with("Figures are rounded"))).collect();
+        for t in &notes {
+            // Across the sheet, so that a long line is not cut where the page ends.
+            ws.merge_range(row, 0, row, 3, t, &self.st.sub.clone().set_text_wrap().set_align(FormatAlign::Top))?;
+            ws.set_row_height(row, (t.chars().count() / 105 + 1) as f64 * 15.0)?;
             row += 1;
         }
-        row += u32::from(!self.books.footnotes().is_empty());
+        row += u32::from(!notes.is_empty());
         for texts in self.books.signatures() {
             for (col, text) in [0, 2].into_iter().zip(texts) {
                 if !text.is_empty() {
@@ -519,6 +523,7 @@ impl<'a> Writer<'a> {
             }
             row += 1;
         }
+        ws.set_print_area(0, 0, row, last_col)?;
         Ok(())
     }
 
@@ -533,7 +538,7 @@ impl<'a> Writer<'a> {
         ws.set_screen_gridlines(false);
         ws.set_column_width(0, 34)?;
         ws.set_column_width(1, 70)?;
-        ws.set_print_fit_to_pages(1, 1);
+        ws.set_paper_size(9).set_print_fit_to_pages(1, 1).set_print_area(0, 0, 14, 1)?;
         ws.write_with_format(0, 0, "Financial statements, linked workbook", &self.st.title)?;
         for (r, l, v) in [
             (2, if b.format.is_company() { "Company" } else { "Entity" }, b.company.clone()),
@@ -581,7 +586,7 @@ impl<'a> Writer<'a> {
             self.header(&mut ws, &format!("Balance Sheet as at 31 March {year}"), true)?;
             self.columns(&mut ws, 4, true)?;
             self.statement(&mut ws, &p.bs)?;
-            self.sign_block(&mut ws, 5 + p.bs.lines.len() as u32 + 2)?;
+            self.sign_block(&mut ws, 5 + p.bs.lines.len() as u32 + 2, 3)?;
             ws.set_print_fit_to_pages(1, 1);
             wb.push_worksheet(ws);
 
@@ -622,7 +627,7 @@ impl<'a> Writer<'a> {
                     ws.write_formula_with_format(r, col, self.formula(&ws, r, col, &f), &base().set_num_format("#,##0.00;(#,##0.00)"))?;
                 }
             }
-            self.sign_block(&mut ws, if eps.is_empty() { row - 1 } else { row + 5 })?;
+            self.sign_block(&mut ws, if eps.is_empty() { row - 1 } else { row + 5 }, 3)?;
             ws.set_print_fit_to_pages(1, 1);
             wb.push_worksheet(ws);
 
@@ -632,10 +637,10 @@ impl<'a> Writer<'a> {
 
             let mut ws = Worksheet::new();
             ws.set_name(self.sheet("CFS"))?;
-            self.header(&mut ws, &format!("Statement of Cash Flows for the year ended 31 March {year} (indirect method)"), true)?;
+            self.header(&mut ws, &format!("{} for the year ended 31 March {year} (indirect method)", p.cfs.title), true)?;
             self.columns(&mut ws, 4, false)?;
             self.statement(&mut ws, &p.cfs)?;
-            self.sign_block(&mut ws, 5 + p.cfs.lines.len() as u32 + 2)?;
+            self.sign_block(&mut ws, 5 + p.cfs.lines.len() as u32 + 2, 3)?;
             ws.set_print_fit_to_pages(1, 1);
             if !p.cfs.lines.is_empty() {
                 wb.push_worksheet(ws);
@@ -689,6 +694,7 @@ impl<'a> Writer<'a> {
             ws.write_with_format(row, 3, format!("{:?}", m.to).replace("IncomeTaxes", "Income taxes"), &base().set_align(FormatAlign::Right))?;
             row += 1;
         }
+        ws.set_print_area(0, 0, row, 3)?;
         wb.push_worksheet(ws);
 
         let mut ws = Worksheet::new();
@@ -696,7 +702,7 @@ impl<'a> Writer<'a> {
         self.header(&mut ws, &format!("Division II reconciled with Ind AS 118, years ended 31 March {year} and {}", year - 1), true)?;
         self.columns(&mut ws, 4, false)?;
         self.statement(&mut ws, &p.recon)?;
-        ws.set_print_fit_to_pages(1, 0);
+        ws.set_print_area(0, 0, 5 + p.recon.lines.len() as u32, 3)?;
         wb.push_worksheet(ws);
         Ok(())
     }
@@ -734,7 +740,7 @@ impl<'a> Writer<'a> {
                 };
             }
         }
-        self.sign_block(&mut ws, 23)?;
+        self.sign_block(&mut ws, 23, s.lines.iter().filter(|l| l.kind == RowKind::Group).count().max(3) as u16)?;
         Ok(ws)
     }
 
@@ -743,7 +749,8 @@ impl<'a> Writer<'a> {
         ws.set_name(self.sheet("Notes"))?;
         self.header(&mut ws, &format!("Notes to the financial statements for the year ended 31 March {}", self.books.year_end), true)?;
         self.columns(&mut ws, 4, true)?;
-        for c in 4..2 + self.pack.notes.iter().flat_map(shown).map(|t| t.cols.len()).max().unwrap_or(0) as u16 {
+        let cols = 2 + self.pack.notes.iter().flat_map(shown).map(|t| t.cols.len()).max().unwrap_or(0) as u16;
+        for c in 4..cols {
             ws.set_column_width_pixels(c, 130)?;
         }
         ws.set_landscape();
@@ -771,6 +778,7 @@ impl<'a> Writer<'a> {
             }
             last = self.fact_note(&mut ws, last, key, title)?;
         }
+        ws.set_print_area(0, 0, last, cols.max(4) - 1)?;
         Ok(ws)
     }
 
@@ -846,6 +854,8 @@ impl<'a> Writer<'a> {
         ws.set_name("Policies")?.set_column_width(0, 110)?;
         ws.write_with_format(0, 0, &self.books.company, &self.st.bold)?;
         ws.write_with_format(1, 0, "Accounting policies", &self.st.bold)?;
+        ws.set_paper_size(9).set_print_fit_to_pages(1, 0).set_repeat_rows(0, 1)?.set_print_area(0, 0, text.lines().count() as u32 + 3, 0)?;
+        ws.set_footer("&L&\"Arial,Regular\"&10&A&R&\"Arial,Regular\"&10Page &P of &N");
         for (i, l) in text.lines().enumerate() {
             let row = i as u32 + 3;
             match l.strip_prefix("**").and_then(|l| l.strip_suffix("**")) {
@@ -916,7 +926,7 @@ impl<'a> Writer<'a> {
                 ws.write_blank(r, c, &self.st.input)?;
             }
         }
-        ws.set_landscape();
+        ws.set_landscape().set_repeat_rows(3, 3)?.set_print_area(0, 0, end - SPARE as u32, 6)?;
         ws.set_freeze_panes(4, 0)?;
         wb.push_worksheet(ws);
         for (n, c) in [("EN_CY", "E"), ("EN_PY", "F"), ("EN_ROW", "G")] {
@@ -946,7 +956,7 @@ impl<'a> Writer<'a> {
                 }
             }
         }
-        ws.set_landscape();
+        ws.set_landscape().set_repeat_rows(3, 3)?.set_print_area(0, 0, 4 + b.reclass.len() as u32, 4)?;
         wb.push_worksheet(ws);
         let end = 4 + b.reclass.len() + SPARE;
         for (n, c) in [("RC_FROM", "B"), ("RC_TO", "C"), ("RC_AMOUNT", "D")] {
@@ -1002,6 +1012,7 @@ impl<'a> Writer<'a> {
                 None => ws.write_blank(r, 2, &self.st.input)?,
             };
         }
+        ws.set_repeat_rows(3, 3)?.set_print_area(0, 0, self.fact_row.values().copied().max().unwrap_or(3) + 1, 2)?;
         wb.push_worksheet(ws);
         Ok(())
     }
@@ -1056,6 +1067,7 @@ impl<'a> Writer<'a> {
             };
             ws.write_formula_with_format(row, 3, self.formula(&ws, row, 3, &result), &base().set_bold().set_align(FormatAlign::Right))?;
         }
+        ws.set_print_area(0, 0, 4 + rows.len() as u32, 3)?;
         Ok(ws)
     }
 }

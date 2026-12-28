@@ -38,7 +38,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         parts.push("the Statement of Changes in Equity".into());
     }
     if f.has_cash_flow() {
-        parts.push("the Statement of Cash Flows".into());
+        parts.push(format!("the {}", f.g.pack.cfs.title));
     }
     let parts = and(&parts);
     let policies = if ind_as { "material" } else { "significant" };
@@ -66,13 +66,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     } else {
         "in conformity with the accounting principles generally accepted in India, including the Accounting Standards issued by the Institute of Chartered Accountants of India (\"ICAI\") to the extent they apply"
     };
-    let loss = f.profit() < 0;
-    let gain = match (f.g.books.format.is_non_profit(), loss) {
-        (true, false) => "surplus",
-        (true, true) => "deficit",
-        (false, false) => "profit",
-        (false, true) => "loss",
-    };
+    let gain = f.gain();
     let mut shows = vec![format!("the state of affairs of the {noun} as at {close}")];
     if ind_as {
         let whole = f.figure("oci.tci").and_then(|v| v[0]).unwrap_or(0);
@@ -259,7 +253,10 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         Some(false) => "Reporting on the adequacy of the internal financial controls with reference to financial statements and the operating effectiveness of such controls under section 143(3)(i) of the Act is not applicable to the Company, by virtue of the exemption in notification G.S.R. 583(E) dated 13 June 2017.".into(),
         None => format!("{}whether reporting on internal financial controls applies]", crate::GAP),
     });
-    let pay = match f.status("managerial_remuneration") {
+    // Section 197 limits what a public company pays. A private company is asked only when it is tied to a public one.
+    let private = !f.public() && f.yes("holding_or_subsidiary_of_public") != Some(true) && f.g.answers.contains_key("is_public");
+    let pay = match if private { ("not_applicable", String::new()) } else { f.status("managerial_remuneration") } {
+        ("none", _) => "The Company has not paid any remuneration to its directors during the year.".into(),
         ("compliant", _) => format!("In our opinion and {told}, the remuneration paid by the Company to its directors during the year is in accordance with the provisions of section 197 read with Schedule V of the Act."),
         ("excess", words) => format!("The remuneration paid by the Company to its directors during the year is in excess of the limits laid down under section 197 of the Act, as follows: {words}"),
         ("not_applicable", words) => format!("The Company is a private company and accordingly the requirements of section 197 of the Act are not applicable. {words}").trim().into(),
