@@ -18,18 +18,40 @@ function take(p) {
     if (!x) throw new Error('The books no longer need this policy. Choose Prepare again');
     return dialog(x.title, `<p>${esc(x.text)}</p><p class="nay">Based on ${esc(x.source)}. To change the words, open N2.</p>`, 'Send to the reviewer', () => act(p.action, p.body, 'Sent to the reviewer'), true);
   }
-  return act(p.action, p.body, { work_open: 'Opened on W2. Fill it in there', quote: 'Quoted', answers: 'Answer saved' }[p.action]);
+  return act(p.action, p.body, { work_open: 'Opened on W2. Fill it in there', quote: 'Quoted', answers: 'Answer saved', fact: 'Reason saved' }[p.action]);
+}
+/* What the program has learnt. The reviewer decides about each lesson; a lesson decides nothing. */
+const waits = l => l.status === (preparer() ? 'asked' : 'offered');
+function learnt(list) {
+  const state = l => l.status === 'approved' ? (l.down ? ['o', 'Marked down'] : ['g', 'In use']) : { asked: ['o', 'Needs an answer'], offered: ['o', 'Waits for the reviewer'], paused: ['r', 'Paused'], rejected: ['', 'Turned down'] }[l.status];
+  const years = n => `${n} finished ${n === 1 ? 'year' : 'years'}`;
+  const tried = r => !r ? '' : r.years ? `Tried on ${years(r.years)}: ${r.right} put right, ${r.broken} broken, ${r.same} untouched` : 'Not tested: no finished year has such a ledger';
+  const buttons = l => [l.kind === 'answer' && ['asked', 'offered', 'rejected'].includes(l.status) && btn(l.status === 'asked' ? 'Answer' : 'Change', 'lesson_answer', { arg: l.id }), ...(preparer() ? [] : [['offered', 'paused', 'rejected'].includes(l.status) && l.then && btn('Approve', 'lesson_yes', { arg: l.id }), ['offered', 'asked'].includes(l.status) && btn('Turn down', 'lesson_no', { arg: l.id }), l.status === 'approved' && btn('Pause', 'lesson_pause', { arg: l.id }), btn('Forget', 'lesson_forget', { arg: l.id })])].filter(Boolean).join(' ');
+  const order = ['offered', 'asked', 'paused', 'approved', 'rejected'];
+  const rows = [...list].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status)).map(l => {
+    const [c, t] = state(l);
+    return `<tr><td class="rn">${l.id}</td><td><b>${esc(l.what)}</b><br>${esc(l.then || 'No answer yet')}<br><span class="nay">${esc([l.kind_name, l.client ? `Only for ${l.client}` : 'For every client', tried(l.replay)].filter(Boolean).join('. '))}</span></td><td>${c ? dot(c) + ' ' : ''}${t}<br><span class="nay">${esc([l.reason, l.checker && `By ${l.checker}`].filter(Boolean).join('. '))}</span></td><td>${l.uses ? `Right ${l.hits} of ${l.uses} times` : '<span class="nay">Not used yet</span>'}</td><td class="lbtn">${buttons(l)}</td></tr>`;
+  });
+  return { cmd: why(preparer() ? 'The reviewer approves a lesson. It proposes and never confirms, posts, answers or signs' : 'A lesson is tried on finished years before it can be used. Two misses in ten uses pause it'),
+    body: gridWrap('What it has learnt', rows.length ? table([['No.', 44, 'num'], ['Lesson'], ['State', 170], ['Record', 130], ['', 210]], rows) : '<div class="empty"><p>Nothing yet. When a person corrects a proposal, or does the same for a client two years running, a lesson is offered here.</p></div>', '', 'wrap') };
+}
+function answerFor(l) {
+  const f = dialog('Answer for the assistant', `<div class="src">${esc(l.what)}</div><div class="form"><div class="f full"><div class="lb">For</div><div class="seg" role="radiogroup">${[['one', l.client || 'Every client'], ...(l.client ? [['office', 'Every client']] : [])].map(([v, t], i) => `<label><input type="radio" name="scope" value="${v}"${i ? '' : ' checked'}><span>${esc(t)}</span></label>`).join('')}</div></div><div class="full" data-office hidden>${field('The question in general words', input('question', '', 'maxlength="300"'), true, 'Write it again without anything about the client.')}</div>${field('Answer', '<textarea name="answer" rows="5" maxlength="1500"></textarea>', true)}</div>`, 'Send to the reviewer', f => {
+    const office = !l.client || $('input[name=scope]:checked', f).value === 'office';
+    return act('lesson_answer', { id: l.id, office, question: l.client ? val(f, 'question') : l.what, answer: val(f, 'answer') }, 'Saved. The assistant uses it when the reviewer approves it');
+  }, true);
+  f.addEventListener('change', () => { $('[data-office]', f).hidden = $('input[name=scope]:checked', f).value !== 'office'; });
 }
 SCREENS.G1 = {
   title: 'Agent run', sub: 'What each built-in agent read, what it found, and where the run stopped for a person',
   draw() {
-    const rules = S.state.rules;
+    const lessons = S.state.lessons;
     // What the run held is settled once a person has answered it.
     const settled = s => s.state === 'waiting' && (s.agent === 'Guardrail agent' ? S.y.pack : s.agent === 'Knowledge agent' && S.y.pack && !S.y.ledgers.some(l => l.category_ask));
     const y = { ...S.y, steps: S.y.steps.map(s => settled(s) ? { ...s, state: 'done', result: s.result + '. Answered since' } : s) };
     if (!y.run) return { body: closed() || empty('No run yet', 'The agents start when a trial balance is accepted.') };
-    const tabs = [{ id: 'run', t: 'This run', n: y.steps.length }, ...(y.prepared ? [{ id: 'prep', t: 'Prepared for you', n: y.prepared.proposals.length, hot: preparer() }] : []), { id: 'rules', t: 'Firm rules', n: rules.length, hot: rules.some(r => r.status === 'offered') }], tab = tabOf(tabs);
-    if (tab === 'rules') return { tabs, tab, cmd: why('A rule votes for every client once a person accepts it. It never confirms a ledger'), body: gridWrap('Firm rules', table([['Words in the name'], ['Side', 80], ['Head', 380], ['Status', 110], ['By', 120], ['', 170]], rules.map(r => `<tr><td>${esc(r.words)}</td><td>${r.debit ? 'Debit' : 'Credit'}</td><td>${esc(r.head)}</td><td>${dot({ offered: 'o', accepted: 'g', rejected: 'r' }[r.status])} ${{ offered: 'Offered', accepted: 'In use', rejected: 'Off' }[r.status]}</td><td>${esc(r.by || '–')}</td><td>${preparer() ? (r.status === 'accepted' ? btn('Switch off', 'off', { arg: r.id }) : btn('Use it', 'on', { arg: r.id })) : ''}</td></tr>`)), '', 'wrap') };
+    const tabs = [{ id: 'run', t: 'This run', n: y.steps.length }, ...(y.prepared ? [{ id: 'prep', t: 'Prepared for you', n: y.prepared.proposals.length, hot: preparer() }] : []), { id: 'learnt', t: 'What it has learnt', n: lessons.length, hot: lessons.some(waits) }], tab = tabOf(tabs);
+    if (tab === 'learnt') return { tabs, tab, ...learnt(lessons) };
     if (tab === 'prep') return { tabs, tab, ...prepared(y.prepared) };
     const st = { done: ['Done', 'g'], waiting: ['Needs you', 'r'], problem: ['Problem', 'r'] };
     const of = a => y.steps.filter(s => s.agent === a), worst = l => l.some(s => s.state !== 'done') ? 'r' : 'g';
@@ -45,7 +67,10 @@ SCREENS.G1 = {
     record: () => download('run/' + S.y.id),
     prepare: () => act('prepare', {}, 'Prepared again. Nothing was confirmed or posted'),
     take: i => take(S.y.prepared.proposals[+i]),
-    on: id => act('rule', { id: +id, accept: true }, 'The rule is in use from the next run'),
-    off: id => act('rule', { id: +id, accept: false }, 'The rule is switched off'),
+    lesson_yes: id => act('lesson_approve', { id: +id }, 'In use from the next run. It only proposes'),
+    lesson_no: id => act('lesson_reject', { id: +id }, 'Turned down. It is not offered again'),
+    lesson_pause: id => act('lesson_pause', { id: +id }, 'Paused. It votes no more'),
+    lesson_forget: id => dialog('Forget this lesson', '<p>Its words and its record are deleted. The audit trail keeps only its number. The same correction can teach it again.</p>', 'Forget', () => act('lesson_forget', { id: +id }, 'Forgotten')),
+    lesson_answer: id => answerFor(S.state.lessons.find(l => l.id === +id)),
   },
 };

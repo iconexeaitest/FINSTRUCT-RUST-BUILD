@@ -277,6 +277,10 @@ pub fn prepare(c: Connection) -> Result<Connection, String> {
             Ok(())
         })
         .map_err(|e| if in_use(&e) { OPEN_ALREADY.into() } else { format!("The database could not be prepared: {e}") })?;
+    // Rules of version 4.0 become lessons, all or none.
+    let done = c.unchecked_transaction().map_err(|e| e.to_string())?;
+    crate::learn::bring_over(&done)?;
+    done.commit().map_err(|e| e.to_string())?;
     Ok(c)
 }
 

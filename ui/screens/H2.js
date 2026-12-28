@@ -12,7 +12,7 @@ function helpText() {
 const helpPic = (name, alt) => `<img class="hpic" src="/ui/help/${esc(name)}" alt="${esc(alt)}" loading="lazy">`;
 /* The walk that fits the open client comes first. */
 const myWalk = () => S.y && HELP.all.walks.find(w => w.entity === S.y.client.entity && (!w.division || w.division === S.y.client.division || w.entity === 'SECTION8'));
-const KINDS = { help: 'Help', library: 'Reference library', policy: 'Accounting policy', question: 'Question of the reports', date: 'Date under the law', check: 'Check', figure: 'Figure in the statements', next: 'This client' };
+const KINDS = { office: 'Answer of this office', help: 'Help', library: 'Reference library', policy: 'Accounting policy', question: 'Question of the reports', date: 'Date under the law', check: 'Check', figure: 'Figure in the statements', next: 'This client' };
 const answerView = p => `<div class="ans"><small>${esc(KINDS[p.kind] || '')}</small><h3 class="eh">${esc(p.title)}</h3><p>${esc(p.text)}</p>${p.points.length ? `<ul class="lib">${p.points.map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p class="nay">Source: ${esc(p.source)}</p>${p.entry ? btn('Read it in the library', 'readentry', { arg: p.entry }) : p.screen && p.screen !== 'H2' ? btn(`Open ${p.screen} ${SCREENS[p.screen].title}`, 'go', { arg: p.screen }) : ''}</div>`;
 function screenHelp(code) {
   const h = HELP.all.screens[code], hint = S.y?.hints?.[code], open = OFFICE.includes(code) || (S.y && screens().includes(code));
@@ -35,7 +35,7 @@ SCREENS.H2 = {
     if (HELP.at) { S.sel.H2 = HELP.at; S.tab.H2 = 'screens'; HELP.at = null; }
     const tabs = [{ id: 'screens', t: 'Screens', n: all.length }, { id: 'walks', t: 'A full year', n: HELP.all.walks.length }, ...(a ? [{ id: 'answer', t: 'Answer' }] : [])], tab = tabOf(tabs);
     const cmd = `<input data-ask value="${esc(HELP.q)}" maxlength="300" placeholder="Ask, for example: how do I post an entry?" aria-label="Ask a question" class="askbox">${btn('Ask', 'ask', { main: true })}` + why(S.y ? `Also answers about ${S.y.client.name}` : 'Open a client to ask about it as well');
-    if (tab === 'answer') return { tabs, tab, cmd, body: `<div class="pagebody">${a.known ? answerView(a.best) + (a.others.length ? `<details class="ds"><summary>Other passages that fit</summary>${a.others.map(answerView).join('')}</details>` : '') : `<div class="ans"><h3 class="eh">No answer</h3><p>${esc(a.says)}</p></div>`}<p class="nay">The assistant works on this computer. It shows passages as they stand and changes nothing.</p></div>` };
+    if (tab === 'answer') return { tabs, tab, cmd, body: `<div class="pagebody">${a.known ? answerView(a.best) + (a.others.length ? `<details class="ds"><summary>Other passages that fit</summary>${a.others.map(answerView).join('')}</details>` : '') : `<div class="ans"><h3 class="eh">No answer</h3><p>${esc(a.says)}</p>${btn('Ask the office to answer it', 'askoffice')}</div>`}<p class="nay">The assistant works on this computer. It shows passages as they stand and changes nothing.</p></div>` };
     const list = tab === 'walks' ? [...(mine ? [mine] : []), ...HELP.all.walks.filter(w => w !== mine)].map(w => [w.key, w.title, w === mine ? 'Like the client that is open' : w.lead]) : all.map(c => [c, SCREENS[c].title, '']);
     const cur = list.some(x => x[0] === S.sel.H2) ? S.sel.H2 : list[0][0];
     const rows = list.map(([k, t, more]) => `<tr data-row="${k}" class="${k === cur ? 'sel' : ''}"><td>${tab === 'walks' ? '' : `<span class="mono">${k}</span> `}${esc(t)}${more ? `<br><small class="nay">${esc(more)}</small>` : ''}</td></tr>`);
@@ -43,6 +43,7 @@ SCREENS.H2 = {
   },
   on: {
     ask: () => askNow($('[data-ask]').value),
+    askoffice: () => act('lesson_ask', { question: HELP.q }, 'Kept. It waits on G1, What it has learnt'),
     readentry: id => { LIB.q = ''; LIB.from = 'all'; S.sel.L1 = id; go('L1'); $('#liblist .sel')?.scrollIntoView({ block: 'center' }); },
   },
 };

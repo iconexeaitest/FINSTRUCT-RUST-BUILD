@@ -245,6 +245,11 @@ pub fn kinds(c: &Connection, id: i64) -> Res<Vec<String>> {
         .collect())
 }
 
+/// Whether last year's answer is offered without a lesson.
+pub(crate) fn offered_anyway(key: &str) -> bool {
+    FIRM.contains(&key) || LASTING.contains(&key)
+}
+
 /// Answers from the statements, the client file and earlier years that a person may take. None is taken by itself.
 fn offers(c: &Connection, w: &Work, open: &[String]) -> Res<Vec<Value>> {
     let mut out: Vec<Value> =
@@ -252,9 +257,10 @@ fn offers(c: &Connection, w: &Work, open: &[String]) -> Res<Vec<Value>> {
     if open.iter().any(|k| k == "cin") && !w.year.client.cin.is_empty() {
         out.push(json!({"key": "cin", "value": w.year.client.cin, "from": "The client file"}));
     }
+    let learnt = crate::learn::report_keys(c, w.year.client.id)?;
     for k in open.iter().filter(|k| !out.iter().any(|o| o["key"] == k.as_str())).cloned().collect::<Vec<_>>() {
         let firm = FIRM.contains(&k.as_str());
-        if !firm && !LASTING.contains(&k.as_str()) {
+        if !firm && !LASTING.contains(&k.as_str()) && !learnt.contains(&k) {
             continue;
         }
         let found: Option<(String, i32, String)> = c

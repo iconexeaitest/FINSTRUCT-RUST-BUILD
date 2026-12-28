@@ -114,6 +114,7 @@ async fn each_person_does_only_their_part() {
     let y = o.mapped().await;
     for a in [
         "client_save",
+        "date_save",
         "tb_file",
         "tb_accept",
         "run",
@@ -125,7 +126,6 @@ async fn each_person_does_only_their_part() {
         "keep_side",
         "reclass_add",
         "submit",
-        "rule",
         "ai_suggest",
         "tally_tb",
     ] {
@@ -147,11 +147,16 @@ async fn each_person_does_only_their_part() {
         "recovery_key",
         "key_change",
         "client_erase",
+        "date_approve",
+        "lesson_approve",
+        "lesson_reject",
+        "lesson_pause",
+        "lesson_forget",
     ] {
         assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "Only the reviewer can do this".into()), "{a}");
     }
     // An action that is not listed is refused, whoever asks.
-    for a in ["delete_audit", "agent_confirm", "sql"] {
+    for a in ["rule", "delete_audit", "agent_confirm", "sql"] {
         assert_eq!(o.act(&o.maker, a, json!({"year": y})).await.unwrap_err(), (403, "There is no such action".into()), "{a}");
     }
 }

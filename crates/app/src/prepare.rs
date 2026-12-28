@@ -2,9 +2,9 @@
 //! proposal names an action that exists; it does nothing until a person takes it, and then the guard decides as always.
 use crate::db::{audit, now};
 use crate::model::{dberr, fingerprint, load, Res, Year};
-use crate::{policies, reports, study, work};
+use crate::{learn, policies, reports, study, work};
 use finstruct_agents as agents;
-use finstruct_engine::{build, money::show, Format, Master};
+use finstruct_engine::{build, facts, money::show, Format, Master};
 use finstruct_reports::{question, Kind};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -102,6 +102,20 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
         ));
         n += 1;
     }
+    let wrong = n;
+    for l in learn::approved(c, y.client.id, "entry")?.iter().filter(|l| !learn::has_entry(y, &l.cue["lines"])) {
+        let title = l.result["narration"].as_str().unwrap_or("").to_string();
+        list.push(of(
+            "Entries",
+            "Memory agent",
+            title.clone(),
+            "Posted for this client two years running. Fill in the amounts; the reviewer posts it".into(),
+            "M2",
+            "entry_save",
+            json!({"narration": title, "kind": "books", "lines": l.result["lines"], "shape": l.cue["lines"]}),
+        ));
+    }
+    step("Memory agent", "Recall entries of earlier years", format!("{} to look at", list.len() - wrong));
     step("Guardrail agent", "Look for balances on the wrong side", if n == 0 { "None that it can propose an entry for".into() } else { format!("{n} with a draft entry to take") });
 
     let mut heads: Vec<(String, String)> = books
@@ -113,10 +127,15 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
         .collect();
     heads.sort(); // the same books give the same record
     let there = work::list(c, y.id)?;
+    let learnt: Vec<(String, bool)> =
+        learn::approved(c, y.client.id, "working")?.iter().map(|l| (l.cue["spec"].as_str().unwrap_or("").to_string(), l.result["offer"] == json!(true))).collect();
     let mut n = 0;
     for s in work::specs(c)?.iter().filter(|s| s.offered(y.kind()) && !there.iter().any(|w| w.spec.id == s.id)) {
         let hit = WORKINGS.iter().find(|w| w.0 == s.id).and_then(|w| w.1.iter().find(|t| heads.iter().any(|h| h.0.contains(*t))));
+        let known = learnt.iter().find(|l| l.0 == s.id).map(|l| l.1);
         let why = match (s.id.as_str(), hit) {
+            _ if known == Some(false) => continue,
+            _ if known == Some(true) => "Opened for this client two years running".into(),
             (_, Some(t)) => format!("The books have a balance under {}", heads.iter().find(|h| h.0.contains(*t)).map_or("", |h| &h.1)),
             ("tax", _) if y.kind().is_company() || y.kind() == Format::Llp => "Tax comes last, after the other entries".into(),
             ("partners", _) => "What the law allows as remuneration and interest of partners".into(),
@@ -146,6 +165,21 @@ fn record(c: &Connection, y: &Year) -> Res<Record> {
         "Offer a policy for each subject in the books",
         format!("{} to read and send, {} need the method of this client on N2", list.len() - before, choose.len()),
     );
+
+    let asks = facts::asks(&books, &pack);
+    for l in learn::approved(c, y.client.id, "reason")? {
+        let Some(a) = asks.iter().find(|a| l.cue["key"] == json!(a.key) && a.value.is_none()) else { continue };
+        let t = l.result["text"].as_str().unwrap_or("");
+        list.push(of(
+            "Reasons",
+            "Memory agent",
+            format!("{}: {t}", a.label),
+            "The reason given two years running. Check that it is still true".into(),
+            "N1",
+            "fact",
+            json!({"key": a.key, "value": t}),
+        ));
+    }
 
     let titles: Vec<&str> = pack.notes.iter().map(|n| n.title.as_str()).collect();
     let view = study::view(c, y, &titles)?;
@@ -251,6 +285,8 @@ fn done(c: &Connection, y: &Year, p: &Proposal) -> Res<bool> {
     let text = |v: &Value| v.as_str().unwrap_or("").to_string();
     match p.action.as_str() {
         "confirm_agreed" => Ok(y.mapped()),
+        "entry_save" if !p.body["shape"].is_null() => Ok(learn::has_entry(y, &p.body["shape"])),
+        "fact" => has("SELECT EXISTS(SELECT 1 FROM facts WHERE year=?1 AND key=?2)", &text(&p.body["key"])),
         "entry_save" => {
             let l = &p.body["lines"][0];
             let (name, code) = (text(&l["name"]), text(&l["code"]));

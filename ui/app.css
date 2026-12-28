@@ -346,3 +346,4 @@ html{zoom:var(--z,1)}body{container-type:inline-size}
 .ck{display:flex;gap:8px;align-items:baseline;font-weight:400}
 .ck input{width:auto;flex:none}
 tr.own td:first-child{padding-left:26px}
+.lbtn .btn{margin:0 4px 4px 0}

@@ -5,6 +5,7 @@ mod finish;
 mod guardrail;
 mod hints;
 pub mod learner;
+pub mod lessons;
 mod library;
 mod mask;
 pub mod security;
@@ -49,11 +50,16 @@ impl Item {
 }
 
 /// A rule the firm has accepted: a ledger with all these words, on this side, belongs to this head.
-#[derive(Clone, Debug, Serialize, Deserialize)]
+#[derive(Clone, Debug, Default, Serialize, Deserialize)]
 pub struct FirmRule {
     pub words: String,
     pub debit: bool,
     pub code: String,
+    /// How often it was used and right since it was approved.
+    pub uses: usize,
+    pub hits: usize,
+    /// It was wrong once in its last uses.
+    pub down: bool,
 }
 
 /// A ledger a person confirmed before.
@@ -170,7 +176,7 @@ pub fn map_ledgers(items: &[Item], k: &Knowledge) -> Run {
         (get(r), get(p), get(f), get(g), get(l), get(a), get(h))
     });
     for (name, job, b) in [
-        ("Memory agent", "Apply rules the firm accepted", &rules),
+        ("Memory agent", "Apply lessons the reviewer approved", &rules),
         ("Memory agent", "Recall ledgers a person confirmed before", &past),
         ("Knowledge agent", "Match names to the Schedule III library", &library),
         ("Knowledge agent", "Read the ledger's group in Tally or Zoho", &group),
@@ -224,12 +230,17 @@ fn ballot(items: &[Item], f: impl Fn(&Item) -> Vec<Vote>) -> Ballot {
     items.iter().map(|i| (i.id, f(i))).filter(|(_, v)| !v.is_empty()).collect()
 }
 
+/// The rule for a ledger: the one with the most words is the most particular one.
+pub fn rule_for<'a>(i: &Item, rules: &'a [FirmRule]) -> Option<&'a FirmRule> {
+    rules.iter().filter(|r| lessons::fits(r, i)).max_by_key(|r| (r.words.split(' ').count(), std::cmp::Reverse(r.words.clone())))
+}
+
 fn rule_votes(i: &Item, rules: &[FirmRule]) -> Vec<Vote> {
-    let w = words(&i.name);
-    let hits = rules.iter().filter(|r| r.debit == i.debit() && !r.words.is_empty() && r.words.split(' ').all(|x| w.iter().any(|y| y == x)));
-    // The rule with the most words is the most particular one.
-    hits.max_by_key(|r| (r.words.split(' ').count(), std::cmp::Reverse(r.words.clone())))
-        .map(|r| Vote { agent: 'R', code: r.code.clone(), score: 97, why: format!("Firm rule for \"{}\"", r.words) })
+    rule_for(i, rules)
+        .map(|r| {
+            let record = if r.uses > 0 { format!(", right {} of {} times", r.hits, r.uses) } else { String::new() };
+            Vote { agent: 'R', code: r.code.clone(), score: if r.down { lessons::DOWN } else { lessons::FULL }, why: format!("Firm rule for \"{}\"{record}", r.words) }
+        })
         .into_iter()
         .collect()
 }

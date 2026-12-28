@@ -118,6 +118,7 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
         .and_then(|mut q| q.query_map([y.id], |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?, r.get(3)?, r.get(4)?, r.get(5)?, r.get(6)?)))?.collect())
         .map_err(dberr)?;
     let ind = y.kind() == Format::Div2;
+    let mut learnt = crate::learn::wordings(c, y.client.id)?;
     let mut out = Vec::new();
     for p in list() {
         let (offered, source) = (p.offered(books), if ind { &p.source_ind } else { &p.source_other });
@@ -126,9 +127,16 @@ pub fn view(c: &Connection, y: &Year, books: &Books) -> Res<Vec<Row>> {
         if !live && own.is_none() {
             continue;
         }
+        let mut source = source.clone();
+        // The wording that the reviewer accepted for this client before comes in place of the program's.
+        let own = own.or_else(|| {
+            let (title, text) = learnt.remove(&p.id)?;
+            source = format!("{source}. In the wording this client had before");
+            Some((p.id.clone(), title, text, "new".into(), String::new(), None, None))
+        });
         let (title, text, status, maker, checker, reason) =
             own.map_or_else(|| (p.title(ind).into(), offered.clone(), "new".into(), String::new(), None, None), |k| (k.1, k.2, k.3, k.4, k.5, k.6));
-        out.push(Row { subject: p.id.clone(), title, offered: offered.clone(), source: source.clone(), text, status, maker, checker, reason, live });
+        out.push(Row { subject: p.id.clone(), title, offered: offered.clone(), source, text, status, maker, checker, reason, live });
     }
     // What the office added in its own words.
     out.extend(kept.into_iter().map(|k| Row {

@@ -2,7 +2,7 @@
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::assist;
 use crate::db::{self, audit};
-use crate::model::{self, dberr, head, load, Cache, Res};
+use crate::model::{self, dberr, load, Cache, Res};
 use crate::out;
 use crate::people;
 use crate::place;
@@ -19,10 +19,7 @@ use axum::middleware::{from_fn_with_state, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
 use axum::{Json, Router};
-use finstruct_engine::{
-    wtb::{self, WtbRow},
-    Master,
-};
+use finstruct_engine::wtb::{self, WtbRow};
 use rusqlite::{Connection, OptionalExtension};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -283,14 +280,10 @@ async fn state(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
             let s = y.stage(&c).map_err(bad)?;
             years.push(json!({"id": id, "client": y.client.id, "year_end": y.year_end, "stage": s.key, "next": s.next, "with": s.with, "screen": s.screen, "changed": y.changed}));
         }
-        let rules: Vec<Value> = c
-            .prepare("SELECT id,words,debit,code,status,by_whom FROM rules ORDER BY id DESC")
-            .and_then(|mut q| q.query_map([], |r| { let code: String = r.get(3)?; Ok(json!({"id": r.get::<_, i64>(0)?, "words": r.get::<_, String>(1)?, "debit": r.get::<_, bool>(2)?, "head": Master::find(&code).map(head), "status": r.get::<_, String>(4)?, "by": r.get::<_, Option<String>>(5)?})) })?.collect())
-            .map_err(|e| bad(dberr(e)))?;
         out["user"] = json!({"name": who.name, "role": who.role});
         out["clients"] = json!(clients);
         out["years"] = json!(years);
-        out["rules"] = json!(rules);
+        out["lessons"] = json!(crate::learn::view(&c).map_err(bad)?);
         out["audit_ok"] = json!(db::audit_break(&c).map_err(|e| bad(dberr(e)))?.is_none());
         out["trial"] = json!(trial::list(&c).map_err(|e| bad(dberr(e)))?);
         let office = settings::get(&c);

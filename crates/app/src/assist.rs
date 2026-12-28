@@ -318,6 +318,7 @@ pub fn ask(c: &Connection, year: Option<&Year>, question: &str, cache: &mut Cach
     if let Some(y) = year {
         all.extend(from_year(c, y, cache)?);
     }
+    all.extend(crate::learn::passages(c, year.map(|y| y.client.id))?);
     let a = answer(q, &all);
     let mut out = json!(a);
     if !a.known {
