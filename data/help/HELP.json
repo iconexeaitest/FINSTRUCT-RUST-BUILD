@@ -5,7 +5,7 @@
    "steps": [
     "Choose New client to add a client, or choose a row to open its year.",
     "Read the column that says what is next. It names the step and the person.",
-    "To try the program without client data, choose More, then Open the sample company."
+    "A new office sees First steps until it has a client of its own. The first step opens a sample company in one click."
    ],
    "tips": [
     "The stage of a year comes from the checks. Nobody can type a stage.",
@@ -37,7 +37,8 @@
    "tips": [
     "The type of entity decides the format, so choose it before the trial balance is read. After that it cannot change.",
     "An Ind AS company uses Division II up to FY 2025-26, has a choice for FY 2026-27, and uses Ind AS 118 from FY 2027-28.",
-    "A new year starts from last year's closing. This year's trial balance still has to be imported."
+    "A new year starts from last year's closing. This year's trial balance still has to be imported.",
+    "To remove a client for good, the reviewer chooses More, then Erase this client. It is refused while a signed year is younger than the years kept in Settings. Backups and saved files are listed for you to delete."
    ],
    "subjects": [
     "entity type",
@@ -48,7 +49,9 @@
     "year end",
     "client folder",
     "division I or division II",
-    "change format"
+    "change format",
+    "erase a client",
+    "delete a client"
    ],
    "picture": "screen-C1.webp"
   },
@@ -64,7 +67,8 @@
     "A trial balance must sum to zero in both years, or be out by no more than the limit in Settings. A larger difference is refused and nothing is imported.",
     "An accepted difference is shown and recorded. It is never put into a ledger.",
     "Tally and Zoho Books are only read. The program never writes to them.",
-    "An empty template in the office's own pattern is under More, Save the empty template."
+    "An empty template in the office's own pattern is under More, Save the empty template.",
+    "The address of Tally comes from Settings. A Tally on another computer needs the reviewer's reason, because that way is not encrypted."
    ],
    "subjects": [
     "import",
@@ -94,7 +98,7 @@
    ],
    "tips": [
     "A difference between two branches becomes a ledger that says so. It is never written off.",
-    "Only branches of one legal entity can be added together. Consolidation of a group of companies is not in this version."
+    "Only branches of one legal entity can be added together. A group of companies is prepared on C4."
    ],
    "subjects": [
     "branch",
@@ -107,19 +111,50 @@
    ],
    "picture": "screen-C3.webp"
   },
+  "C4": {
+   "what": "A group is prepared here: the parent and its subsidiaries line by line, associates and joint ventures by the equity method.",
+   "steps": [
+    "Open the parent's year and choose Start a group. The group gets a year of its own.",
+    "Add the entities. A company abroad opens as a reporting pack in its own currency.",
+    "Give the facts under Still missing: share, day it joined, control, and the rates for a company abroad.",
+    "On Between entities, pair the accounts that face each other. The program offers likely pairs.",
+    "On Adjustments, enter the profit that is still inside the group, then choose Add up the group.",
+    "Give a head on M1 to what does not agree. The reviewer reads the drafted entries and posts them.",
+    "The worksheet shows each entity, what is taken out, the entries and the group. Save it on O1 with Form AOC-1."
+   ],
+   "tips": [
+    "When the year of an entity changes, the group is out of date. Add it up again, and only the difference is drafted.",
+    "Each entity should be signed and locked first. The reviewer can accept one that is not, with a reason.",
+    "A change of share while control stays, and a group within a group, are refused in this version."
+   ],
+   "subjects": [
+    "consolidation",
+    "consolidated statements",
+    "group companies",
+    "subsidiary",
+    "associate",
+    "joint venture",
+    "minority interest",
+    "goodwill on consolidation",
+    "AOC-1"
+   ],
+   "picture": "screen-C4.webp"
+  },
   "M1": {
    "what": "Mapping gives each ledger its head in the statements. The agents propose and a person confirms.",
    "steps": [
     "Start with the tab Needs you. These ledgers are held because the agents disagree or something looks unsafe.",
     "Choose Choose head and pick the head, or confirm the proposed one.",
     "Read the agreed list, then use More, Confirm agreed.",
-    "The statements open when every ledger is confirmed."
+    "The statements open when every ledger is confirmed.",
+    "When every ledger has its head, choose See the balance sheet."
    ],
    "tips": [
     "Details shows why a head was proposed, vote by vote.",
     "The program never confirms a ledger by itself.",
     "A confirmed ledger can be reopened with Reopen this ledger.",
-    "The program remembers what you confirmed. Next year the same ledger gets the same proposal."
+    "The program remembers what you confirmed. Next year the same ledger gets the same proposal.",
+    "When you change a proposed head, the program offers it as a lesson. It is used only after the reviewer approves it on G1."
    ],
    "subjects": [
     "map a ledger",
@@ -224,15 +259,18 @@
    "what": "Notes shows every note, and asks for the facts and tables that a trial balance cannot hold.",
    "steps": [
     "On the tab Facts to enter, type the answers and choose Save all on this page.",
-    "On the tab Placeholders, fill the tables, such as ageing of receivables and payables.",
-    "On the tab Notes, read each note. Choose Quote a provision to put a library entry beside it."
+    "On the tab Placeholders, fill the tables that apply: ageing, regulatory information, segments, movements in borrowings and provisions, funds and grants, and last year's openings.",
+    "On the tab Notes, read each note. Choose Quote a provision to put a library entry beside it.",
+    "Under Who signs, enter each name, office and number. Write None where there is nobody."
    ],
    "tips": [
     "A fact is never invented. It shows as missing until a person answers.",
     "A table must come to the balance in the books. If it does not, the note stays open and shows the difference.",
     "A quoted provision is evidence for the reviewer. It is not printed with the note.",
     "For a trust, a society or an AOP, the receipts and payments account is filled here from the cash book.",
-    "The reviewer can change the work here: choose Change as the reviewer and give a reason. The audit trail keeps the old and the new value."
+    "The reviewer can change the work here: choose Change as the reviewer and give a reason. The audit trail keeps the old and the new value.",
+    "When two parts of the statements differ, the page says so. Correct one of them, or give the reason.",
+    "For a group, only segments of the group are asked for. Their revenue must agree with the statement of profit and loss."
    ],
    "subjects": [
     "note",
@@ -331,7 +369,8 @@
    ],
    "tips": [
     "An Ind AS company always gets a cash flow statement.",
-    "The cash flow needs last year's balances. Without them it cannot be worked out."
+    "The cash flow needs last year's balances. Without them it cannot be worked out.",
+    "Interest credited to partners is not cash until they draw it, so it is not shown as paid."
    ],
    "subjects": [
     "cash flow",
@@ -390,12 +429,16 @@
    "steps": [
     "Open the tab About the client and answer the questions. They decide which reports and annexures apply.",
     "Open the tab What applies to read the reason for each result.",
-    "Open the tab Dates to see the last day for each filing, with its law."
+    "Open the tab Dates to see the last day for each filing, with its law. Choose Add a date for one of your own, or Change beside a listed one, and name the source.",
+    "Choose Look for changed dates to let the agent read the Government sites, or paste the text of a circular. Take over what is right. The reviewer approves each date."
    ],
    "tips": [
     "A question without an answer decides nothing.",
     "A date that has passed only warns. It never stops your work.",
-    "Dates show the day in the Act, and an extension where the authority gave one."
+    "Dates show the day in the Act, and an extension where the authority gave one.",
+    "The program's own date stays visible beside yours, and Take back removes yours.",
+    "The agent finds only what a page says in plain text. Read the page behind the link before you accept a date. Some sites refuse programs; then paste the text.",
+    "A company with a subsidiary, an associate or a joint venture is asked whether it needs consolidated statements, and whether the exemption applies."
    ],
    "subjects": [
     "reports",
@@ -408,7 +451,12 @@
     "income-tax return",
     "tax audit",
     "small company",
-    "caro apply"
+    "caro apply",
+    "add a due date",
+    "change a due date",
+    "extended date",
+    "circular",
+    "exemption from consolidation"
    ],
    "picture": "screen-R1.webp"
   },
@@ -416,6 +464,7 @@
    "what": "The auditor's report, with the CARO and internal controls annexures where they apply.",
    "steps": [
     "Answer the questions, then open the tab Against the figures and settle what speaks against the books.",
+    "On the tab Against the figures there are three kinds of points. A warning takes a reason. When two reports contradict each other, change one, or choose Explain in the report and the words are printed. What the law does not allow needs another answer.",
     "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "If you bring in a Word file, check each paragraph that is matched, then send it. The reviewer approves the format before its first use.",
     "The reviewer confirms the opinion on the tab Opinion.",
@@ -457,6 +506,7 @@
    "what": "The Board's report of a company, with the figures and note numbers taken from the statements.",
    "steps": [
     "Answer the questions, group by group.",
+    "On the tab Against the figures there are three kinds of points. A warning takes a reason. When two reports contradict each other, change one, or choose Explain in the report and the words are printed. What the law does not allow needs another answer.",
     "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "On the tab Report, change a paragraph to your own words where you need to.",
     "The reviewer signs it after the year is locked."
@@ -466,7 +516,8 @@
     "Your own format is approved by the reviewer before its first use, and can be used again next year.",
     "Only a company has a Board's report.",
     "The office can keep model reports, such as the ICAI illustrative reports, as reference files: More, Add a reference file. They stay in your own data.",
-    "Change the look sets the letters of the Word file and a letterhead, and the order of the sections."
+    "Change the look sets the letters of the Word file and a letterhead, and the order of the sections.",
+    "The annual report on CSR is built from your answers. The secretarial audit report, Form MR-3, comes from the secretarial auditor: name it here and attach the paper yourself."
    ],
    "subjects": [
     "board's report",
@@ -489,6 +540,7 @@
    "what": "The notice of the annual general meeting, with its resolutions, explanatory statement and proxy form.",
    "steps": [
     "Enter the date, time and place of the meeting and the date of the notice.",
+    "On the tab Against the figures there are three kinds of points. A warning takes a reason. When two reports contradict each other, change one, or choose Explain in the report and the words are printed. What the law does not allow needs another answer.",
     "On the tab Format, read what the template agent suggests for this client and why. Then keep the program's words, or start from your own Word file, last year's report or a reference file of the office.",
     "Check the tab Against the figures. It warns when the notice is too short or the meeting is late.",
     "The reviewer signs it after the year is locked."
@@ -521,14 +573,16 @@
   "O1": {
    "what": "Every file that can be saved is on this page, as Excel, Word or PDF.",
    "steps": [
+    "Choose Save the full set to put every file that applies into the client's folder in one go. What does not apply is listed with the reason.",
     "Choose rounded figures, full rupees or both.",
     "Choose Excel, Word or PDF beside the file you need.",
-    "Choose where to save it. The client's own folder is offered."
+    "Choose where to save it. The client's own folder is offered.",
+    "For a group, the consolidation worksheet and Form AOC-1 are here as well."
    ],
    "tips": [
     "The Excel file of the statements is linked to its trial balance by formulas.",
     "The version in the file name goes up when the content changes.",
-    "Saved files are not encrypted. Keep them in a safe folder."
+    "Saved files are not encrypted unless Settings turns on Windows encryption. Keep them on an encrypted drive."
    ],
    "subjects": [
     "save",
@@ -539,7 +593,10 @@
     "print",
     "download",
     "file name",
-    "version"
+    "version",
+    "save the full set",
+    "all files",
+    "aoc-1"
    ],
    "picture": "screen-O1.webp"
   },
@@ -549,12 +606,14 @@
     "Open the tab Prepared for you. It lists proposals: a head to confirm, a working to open, a policy to word, a provision to quote.",
     "Choose Take it to use one proposal, or Open to look at the page first.",
     "Choose Prepare again after the figures have changed.",
-    "Open the tab This run to see each agent and its result."
+    "Open the tab This run to see each agent and its result.",
+    "Open the tab What it has learnt. The reviewer reads each lesson with its record, then chooses Approve, Turn down, Pause or Forget.",
+    "A question that the assistant could not answer waits there too. Choose Answer to write one for the office."
    ],
    "tips": [
     "The program prepares and stops at each step that needs a person. It never confirms, posts, answers, signs or locks.",
     "A proposal does nothing until a person takes it.",
-    "The tab Firm rules holds what the office taught the agents. A rule works only after a person accepts it."
+    "A lesson is tried on past years first. After one miss it counts for less, and after two misses in ten uses it is paused."
    ],
    "subjects": [
     "agent",
@@ -565,7 +624,11 @@
     "automation",
     "firm rule",
     "take it",
-    "what did the program do"
+    "what did the program do",
+    "what it has learnt",
+    "lesson",
+    "approve a lesson",
+    "forget a lesson"
    ],
    "picture": "screen-G1.webp"
   },
@@ -624,9 +687,11 @@
   "S1": {
    "what": "Settings holds the choices of the whole office. The reviewer changes them and everybody can read them.",
    "steps": [
-    "Choose a tab: rounding, tolerance, checks, AI, Tally and Zoho, or office and security.",
+    "Choose a tab: rounding, tolerance, checks, AI, Tally and Zoho, office and security, or data protection.",
     "Change what you need and choose Save settings.",
-    "On Office and security, enter the CA who signs, choose the backup, and show the recovery key once."
+    "On Office and security, enter the CA who signs, choose the backup, and show the recovery key once. The program asks for your password first.",
+    "On Data protection, read what is in force now and what the office must do itself. Choose the years to keep clients, and test or delete old backups.",
+    "On Tally and Zoho, turn on Due dates if the agent may read Government sites for changed dates."
    ],
    "tips": [
     "Write the recovery key down and keep it away from this computer. Without it nobody can open the data on another computer.",
@@ -634,7 +699,10 @@
     "The limit for a trial balance difference comes as ₹ 3. Only the reviewer can change it.",
     "AI is off when the program is new. When the reviewer turns it on, only masked words are sent, never amounts or names.",
     "The program works without the internet. The database on this computer is encrypted.",
-    "A signed year keeps the settings it was signed with."
+    "A signed year keeps the settings it was signed with.",
+    "After you change the key, old backups still open only with the old key. Keep both.",
+    "When the AI service or its address changes, the saved AI key is removed and has to be entered again.",
+    "After the idle time the screen closes and asks for the sign-in. Save long text before you leave."
    ],
    "subjects": [
     "settings",
@@ -655,7 +723,12 @@
     "membership number",
     "signing ca",
     "security",
-    "encryption"
+    "encryption",
+    "data protection",
+    "encryption",
+    "change the key",
+    "retention",
+    "dpdp"
    ],
    "picture": "screen-S1.webp"
   },
@@ -683,7 +756,9 @@
    "steps": [
     "Type a question and choose Ask. The answer comes from this help, the library, the masters and the open client, and names its source.",
     "Choose a screen on the left to read about it.",
-    "Choose a type of client to follow its year in pictures."
+    "Choose a type of client to follow its year in pictures.",
+    "When there is no answer, choose Ask the office to answer it. It waits on G1.",
+    "About shows the version, the support contact and the licences, and makes a support file without client names or figures. Read it before you save it."
    ],
    "tips": [
     "The program answers only with words it has. When it does not know, it says so.",
@@ -698,7 +773,11 @@
     "ask",
     "guide",
     "walk-through",
-    "keyboard"
+    "keyboard",
+    "support",
+    "version",
+    "about",
+    "licences"
    ],
    "picture": "screen-H2.webp"
   }
@@ -1136,6 +1215,52 @@
     {
      "screen": "G2",
      "text": "The preparer sends the year. The reviewer checks it, signs and locks it, and then signs the reports."
+    }
+   ]
+  },
+  {
+   "key": "group",
+   "entity": "GROUP",
+   "division": "",
+   "title": "Group of companies",
+   "lead": "Consolidated statements beside the parent's own, under section 129(3) of the Companies Act 2013.",
+   "steps": [
+    {
+     "screen": "R1",
+     "text": "In the parent's year, answer the questions about subsidiaries, associates and joint ventures. R1 says whether consolidated statements are needed."
+    },
+    {
+     "screen": "C4",
+     "text": "Choose Start a group. Add each entity, with its share, the day it joined and its net assets on that day.",
+     "picture": "screen-C4.webp"
+    },
+    {
+     "screen": "C4",
+     "text": "For a company abroad, enter its trial balance in its own currency and the opening, average and closing rates with their source."
+    },
+    {
+     "screen": "C4",
+     "text": "Pair the balances and the trade between the entities. What differs stays visible until somebody explains it."
+    },
+    {
+     "screen": "C4",
+     "text": "Enter the profit on goods still inside the group, then choose Add up the group."
+    },
+    {
+     "screen": "M2",
+     "text": "The reviewer reads each drafted entry, such as goodwill and the share of outside holders, and posts it."
+    },
+    {
+     "screen": "F1",
+     "text": "The statements show owners and non-controlling interests apart. Under the Accounting Standards the name is minority interest."
+    },
+    {
+     "screen": "N1",
+     "text": "Fill the notes of the group, segments included where the standard asks for them."
+    },
+    {
+     "screen": "O1",
+     "text": "Save the statements, the consolidation worksheet and Form AOC-1. Then lock the year on G2 and sign the report."
     }
    ]
   }

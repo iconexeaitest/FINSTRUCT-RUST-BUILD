@@ -32,6 +32,8 @@ pub const TABLES: &[(&str, &str)] = &[
     ("own_dates", "client"),
     ("lesson_uses", "year"),
     ("lessons", "client"),
+    ("group_parts", "year"),
+    ("group_items", "year"),
     ("ratios", "client"),
     ("report_formats", "client"),
     ("years", "client"),
@@ -87,6 +89,10 @@ pub fn client(c: &Connection, who: &str, b: &Value) -> Res<(Vec<i64>, Value)> {
     let x = model::clients(c)?.into_iter().find(|x| x.id == id).ok_or("This client does not exist")?;
     if b["name"].as_str().map(str::trim) != Some(&x.name) {
         return Err("Type the client's name exactly as it stands on C1".into());
+    }
+    let groups: Vec<String> = column(c, "SELECT DISTINCT g.name FROM group_parts p JOIN years y ON y.id=p.year JOIN clients g ON g.id=y.client WHERE p.of_client=?1", id)?;
+    if !groups.is_empty() {
+        return Err(format!("This client is part of {}. Erase the group first", groups.join(", ")));
     }
     let reason = b["reason"].as_str().unwrap_or("").trim();
     if reason.is_empty() || reason.chars().count() > 500 {

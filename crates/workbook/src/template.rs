@@ -4,7 +4,7 @@ use finstruct_engine::master::Format as Kind;
 use rust_xlsxwriter::{DataValidation, DataValidationErrorStyle};
 
 /// The list behind the mapping, on its own sheet: full name, columns A to E, the head's code and the usual class.
-pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
+pub(crate) fn master_sheet(kind: Kind, group: bool) -> Result<Worksheet, XlsxError> {
     let master = Master::of(kind);
     let mut ws = Worksheet::new();
     ws.set_name("SchIII_Master")?;
@@ -25,14 +25,14 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
         ws.write_with_format(0, c as u16, *h, &bold)?;
         ws.set_column_width(c as u16, *w)?;
     }
-    for (i, m) in master.lines.iter().filter(|m| m.mappable()).enumerate() {
+    for (i, m) in master.lines.iter().filter(|m| listed(m, group)).enumerate() {
         let [r, st, group, sub_group, heading, full, usual] = wtb::head_cells(master, m);
         for (c, t) in [full, r, st, group, sub_group, heading, m.code.clone(), usual].iter().enumerate() {
             ws.write_string_with_format(1 + i as u32, c as u16, t, &base().set_text_wrap().set_align(FormatAlign::Top))?;
         }
     }
     ws.set_freeze_panes(1, 0)?;
-    ws.set_repeat_rows(0, 0)?.set_landscape().set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, count(kind) as u32, 7)?;
+    ws.set_repeat_rows(0, 0)?.set_landscape().set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, count(kind, group) as u32, 7)?;
     ws.set_footer("&L&\"Arial,Regular\"&10&A&R&\"Arial,Regular\"&10Page &P of &N");
     Ok(ws)
 }
@@ -42,13 +42,20 @@ fn wrapped(f: Format) -> Format {
     f.set_text_wrap().set_align(FormatAlign::Top)
 }
 
-fn count(kind: Kind) -> usize {
-    Master::of(kind).lines.iter().filter(|m| m.mappable()).count()
+/// A group has heads that no single company may use, such as goodwill on consolidation. Only its files list them.
+fn listed(m: &finstruct_engine::master::MasterLine, group: bool) -> bool {
+    m.mappable() || group && m.group_only
+}
+fn of_group(kind: Kind, codes: impl Iterator<Item = impl AsRef<str>>) -> bool {
+    codes.into_iter().any(|c| Master::of(kind).get(c.as_ref()).is_some_and(|m| m.group_only))
+}
+fn count(kind: Kind, group: bool) -> usize {
+    Master::of(kind).lines.iter().filter(|m| listed(m, group)).count()
 }
 
 /// Columns A to E and the hidden code follow from the mapping in F.
-pub(crate) fn lookups(kind: Kind, row: u32) -> Vec<(u16, String)> {
-    let last = count(kind) + 1;
+pub(crate) fn lookups(kind: Kind, group: bool, row: u32) -> Vec<(u16, String)> {
+    let last = count(kind, group) + 1;
     let r = row + 1;
     [(0, "B"), (1, "C"), (2, "D"), (3, "E"), (4, "F"), (16, "G")]
         .iter()
@@ -56,9 +63,9 @@ pub(crate) fn lookups(kind: Kind, row: u32) -> Vec<(u16, String)> {
         .collect()
 }
 
-pub(crate) fn dropdowns(ws: &mut Worksheet, kind: Kind, from: u32, to: u32) -> Result<(), XlsxError> {
+pub(crate) fn dropdowns(ws: &mut Worksheet, kind: Kind, group: bool, from: u32, to: u32) -> Result<(), XlsxError> {
     let list = DataValidation::new()
-        .allow_list_formula(format!("=SchIII_Master!$A$2:$A${}", count(kind) + 1).as_str().into())
+        .allow_list_formula(format!("=SchIII_Master!$A$2:$A${}", count(kind, group) + 1).as_str().into())
         .set_error_style(DataValidationErrorStyle::Stop)
         .set_error_message("Choose a sub-heading from the list")?;
     ws.add_data_validation(from, 5, to, 5, &list)?;
@@ -87,6 +94,7 @@ pub fn template(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Resu
 fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<u8>, XlsxError> {
     // Laid out as the office's own Mapped_TB: headings in row 1, ledgers from row 2. The totals are on the sheet Checks.
     const TOP: u32 = 1;
+    let group = of_group(kind, rows.iter().map(|r| &r.code));
     let mut wb = crate::new_book();
     let mut ws = Worksheet::new();
     ws.set_name("Mapped_TB")?;
@@ -102,7 +110,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     for r in TOP..=last {
         let row = rows.get((r - TOP) as usize);
         let cells = row.and_then(|w| master.get(&w.code)).map(|m| wtb::head_cells(master, m));
-        for (c, f) in lookups(kind, r).into_iter().filter(|x| x.0 < 6) {
+        for (c, f) in lookups(kind, group, r).into_iter().filter(|x| x.0 < 6) {
             let shown = cells.as_ref().map_or("", |x| x[c as usize].as_str());
             ws.write_formula_with_format(r, c, Formula::new(f).set_result(shown), &if row.is_some() { wrapped(base()) } else { base() })?;
         }
@@ -134,7 +142,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         }
         ws.write_string_with_format(r, 15, &w.flow, &words.clone().set_align(FormatAlign::Left).set_indent(1))?;
     }
-    dropdowns(&mut ws, kind, TOP, last)?;
+    dropdowns(&mut ws, kind, group, TOP, last)?;
     // A balance without a mapping stands out, as in the office's own tool.
     let red = rust_xlsxwriter::ConditionalFormatFormula::new()
         .set_rule(format!("=AND($F{0}=\"\",N($K{0})<>0)", TOP + 1).as_str())
@@ -147,7 +155,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0).set_print_area(0, 0, TOP + used - 1, 15)?;
     wb.push_worksheet(ws);
     wb.push_worksheet(checks(title, year_end, rows, TOP + 1, last + 1)?);
-    wb.push_worksheet(master_sheet(kind)?);
+    wb.push_worksheet(master_sheet(kind, group)?);
     wb.save_to_buffer()
 }
 
@@ -219,6 +227,7 @@ impl Writer<'_> {
     /// The sixteen columns, then hidden ones: the head's code, and the adjustments and last year of the client's file.
     pub(crate) fn trial_balance(&self, wb: &mut Workbook) -> Result<(), XlsxError> {
         let kind = self.books.format;
+        let group = self.books.group.is_some();
         let num = |v: Paise, input: bool| {
             let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default())).set_align(FormatAlign::Top);
             if input {
@@ -237,7 +246,7 @@ impl Writer<'_> {
         let end = TB_TOP + (self.tb.len() + SPARE) as u32;
         for r in TB_TOP..end {
             let x = r + 1;
-            for (c, f) in lookups(kind, r) {
+            for (c, f) in lookups(kind, group, r) {
                 ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &f), &wrapped(base()))?;
             }
             let row = self.tb.get((r - TB_TOP) as usize);
@@ -276,7 +285,7 @@ impl Writer<'_> {
                 ws.write_with_format(r, c, v as f64 / 100.0, &num(v, false))?;
             }
         }
-        dropdowns(&mut ws, kind, TB_TOP, end - 1)?;
+        dropdowns(&mut ws, kind, group, TB_TOP, end - 1)?;
         for (c, h) in [(16u16, "Code"), (17, "Adj Debit in the file"), (18, "Adj Credit in the file"), (19, "Prev Year in the file")] {
             ws.write_with_format(3, c, h, &self.st.head_num)?;
             ws.set_column_width(c, 18)?;
@@ -301,7 +310,7 @@ impl Writer<'_> {
         for (n, c) in [("TB_CODE", "Q"), ("TB_CY", "N"), ("TB_PY", "O")] {
             wb.define_name(n, &format!("=Trial_Balance!${c}${}:${c}${end}", TB_TOP + 1))?;
         }
-        wb.push_worksheet(master_sheet(kind)?);
+        wb.push_worksheet(master_sheet(kind, group)?);
         Ok(())
     }
 }

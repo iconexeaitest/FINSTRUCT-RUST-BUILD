@@ -192,7 +192,7 @@ pub fn accept(c: &Connection, id: i64, source: &str, t: &mut TbFile) -> Res<Acce
     // An entry may now be inside the new balances. Only a person can say. One that was never meant for the client's
     // books is asked about when its ledgers moved, as they do when our own working trial balance is read back.
     if !old.ledgers.is_empty() {
-        for e in old.entries.iter().filter(|e| e.status == "posted") {
+        for e in old.entries.iter().filter(|e| e.status == "posted" && e.step.is_none()) {
             let year = usize::from(e.kind == "py");
             let lines: Vec<(&str, Paise)> = e.lines.iter().map(|l| (l.name.as_str(), [l.cy, l.py][year])).filter(|l| l.1 != 0).collect();
             let by = |n: &str| moved.get(n).map_or(0, |m| m[year]);
@@ -431,6 +431,7 @@ pub fn roll(c: &Connection, u: &str, y: &Year, format: &str) -> Res<i64> {
     }
     crate::formats::carry(c, y.id, new, u)?;
     crate::work::carry(c, u, y, new)?;
+    crate::group::carry(c, u, y, new)?;
     Ok(new)
 }
 

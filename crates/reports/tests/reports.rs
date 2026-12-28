@@ -52,6 +52,7 @@ fn books(format: Format, file: &str) -> Books {
         facts: BTreeMap::new(),
         tolerance: 0,
         look: Default::default(),
+        group: None,
         signer: Default::default(),
         moves_note: String::new(),
     }
@@ -131,7 +132,7 @@ fn decision(kind: &str) -> Decision {
 }
 
 fn given<'a>(books: &'a Books, pack: &'a Pack, entity: &'a str, answers: &'a Answers, opinion: Option<&'a Decision>) -> Given<'a> {
-    Given { books, pack, entity, answers, opinion }
+    Given { books, pack, entity, answers, opinion, family: None }
 }
 
 fn text(r: &Report) -> String {
@@ -245,8 +246,21 @@ fn every_report_for_every_client_can_be_written() {
             assert_eq!(t.contains("do not give a true and fair view"), kind == "adverse", "{entity} {kind}");
         }
     }
-    // A question that no report reads would be asked for nothing. These are read by the decisions and the checks.
-    let by_decisions = ["is_dormant", "is_startup", "special_act", "holding_or_subsidiary", "holding_or_subsidiary_of_public", "holding_or_subsidiary_of_larger", "total_revenue"];
+    // A question that no report reads would be asked for nothing. These are read by the decisions and the checks, or by the report on a group.
+    let by_decisions = [
+        "is_dormant",
+        "is_startup",
+        "special_act",
+        "holding_or_subsidiary",
+        "holding_or_subsidiary_of_public",
+        "holding_or_subsidiary_of_larger",
+        "total_revenue",
+        "has_group",
+        "rule6_members",
+        "rule6_not_listed",
+        "rule6_parent_files",
+        "group_unaudited",
+    ];
     let unread: Vec<&str> = wording().questions.iter().map(|q| q.key.as_str()).filter(|k| !read.contains(*k) && !by_decisions.contains(k)).collect();
     assert!(unread.is_empty(), "{unread:?}");
 }

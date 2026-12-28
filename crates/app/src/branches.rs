@@ -159,7 +159,7 @@ pub fn combine(all: &[Branch], pairs: &[Pair]) -> TbFile {
 }
 
 /// The ledgers of the year are the branches added together, no more and no less.
-fn in_step(y: &Year, t: &TbFile) -> bool {
+pub(crate) fn in_step(y: &Year, t: &TbFile) -> bool {
     let sums = |it: &mut dyn Iterator<Item = (&str, Paise, Paise)>| {
         let mut m: BTreeMap<String, [Paise; 2]> = BTreeMap::new();
         for (n, cy, py) in it {

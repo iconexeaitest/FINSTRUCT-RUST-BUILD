@@ -19,7 +19,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 13. Every adjustment can have a working (`crates/engine/src/workings.rs`, `data/masters/WORKINGS.json`). A working proposes an entry; the preparer drafts it and the reviewer posts it. Tax and deferred tax come last. One that is out of date stops signing. A type made by the office needs the reviewer's approval before its first use.
 14. A new trial balance after posted entries asks, entry by entry, whether the client passed them. Openings are compared with last year's closing. Neither is ever decided by the program.
 15. Ratios are always worked out and shown on F5. The client's answer to "Do you want to print ratios?" decides whether the files carry them.
-16. Branches belong to one legal entity. What does not agree between two branches becomes a ledger that says so; it is never written off. Consolidation of several entities is not built.
+16. Branches belong to one legal entity. What does not agree between two branches becomes a ledger that says so; it is never written off. A group is a client of its own beside the parent (`crates/engine/src/group.rs`, `crates/app/src/group.rs`, screen C4): it adds up the final closing of each entity's year, and every elimination is a drafted entry that the reviewer posts. The heads with `group_only` are never offered to an ordinary client. What C4 refuses is listed there; do not let it through without the calculation behind it.
 17. Files go where a person chooses. The client's folder is offered: client, year, then Trial balance, Working papers, Financial statements or Reports (`crates/app/src/files.rs`). Every file leaves through `out::make`.
 18. An outside AI model is off until the reviewer turns it on, per office and per client. It gets masked words only, and its vote has no score: it cannot change a head, a hold or a status.
 19. The signing CA comes from S1, or from the answers of that client's year; the UDIN is per client year, entered on G2 by the reviewer, also after the lock (`udin` in `crates/reports/src/lib.rs`, `Books::signatures`). What is missing is printed blank, never invented. Files are named Company_FS_FY2025-26_V1 (`version` in `crates/app/src/out.rs`).
@@ -61,15 +61,21 @@ python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictu
 node tests/e2e/protect.mjs http://127.0.0.1:7118/ <pictures>   # data protection, idle lock, keys, erasure
 node tests/e2e/release.mjs http://127.0.0.1:7118/ <pictures>   # first steps, full set, About and support file
 node tests/e2e/entities.mjs http://127.0.0.1:7118/ <folder> <case>   # ten kinds of client, trial balance to locked year
+node tests/e2e/group.mjs http://127.0.0.1:7118/ <pictures> [1|2]   # a group, from four files to signed statements
+node tests/e2e/learn.mjs http://127.0.0.1:7118/ <pictures>     # own due dates, lessons
+node tests/e2e/release.mjs http://127.0.0.1:7118/ <pictures>   # first steps, full set, About
 node tests/e2e/help.mjs http://127.0.0.1:7118/   # takes the pictures of the help again; build afterwards
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
 ```
 
-## Scope: version 4, on top of version 3
+## Scope: version 4.1, on top of version 4
+
+Version 4.1 adds: consolidated statements for Divisions I and II with AOC-1 and segments (C4), own due dates and the agent that looks for changed ones (`duedates.rs`; off until the reviewer turns it on, Government sites only, sends nothing about a client), learning agents (`crates/agents/src/lessons.rs`, `learn.rs`, tab "What it has learnt" on G1), data protection (`docs/SECURITY.md`), first steps, the full set of files, About. A lesson is offered by a person's decision, tried on past years, approved by the reviewer, marked down after a miss and paused after two in ten uses; it proposes and never decides. A year signed in 4.0 prints as it was signed (`Books::new_layout`). `[publish 4.1]` in a head commit puts the installer and the zip with guide and test report into `installers/FinStruct-4.1/`.
+
 
 Version 4 adds: own report formats, reference templates and look (R2 to R4, tab Format), due dates (R1, tab Dates; data in `data/masters/DATES.json`), help menu and assistant (H2), preparation run (`prepare.rs`), changes by the reviewer with a reason, size and full view on every screen, installation beside version 3. A push whose head commit says `[publish 4.1]` puts the tested installer and the zip into `installers/FinStruct-4.1/`; `installers/FinStruct-4.0/` stays. The support file and the About page are in `crates/app/src/about.rs`; the maker's details in `data/masters/MAKER.json` stay blank until the owner gives them. ICAI text never enters the repository: a reference file is the office's own copy.
 
-Version 3 adds: any layout of trial balance with columns matched by a person (C2), the sixteen-column working trial balance (W1), workings and own types (W2), seven adjustment cases (M2), policies (N2), ratios (F5), branches (C3), roll-over (C1), files as Excel, Word and PDF (O1). Next: consolidation, and physical verification sheets for the asset register.
+Version 3 adds: any layout of trial balance with columns matched by a person (C2), the sixteen-column working trial balance (W1), workings and own types (W2), seven adjustment cases (M2), policies (N2), ratios (F5), branches (C3), roll-over (C1), files as Excel, Word and PDF (O1). Next: physical verification sheets for the asset register.
 
 Prototype 2, in this order: formats outside Ind AS (built), own window with installer and data folder (built), auditor's report, Board's report and AGM notice (built), reference library with citations beside notes (built), open points on F3 and F4 (built). Help menu and the chart of clients by category come last, after the full build.
 

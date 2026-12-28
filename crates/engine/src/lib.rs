@@ -6,6 +6,7 @@ pub mod cashflow;
 pub mod checks;
 mod disclosures;
 pub mod facts;
+pub mod group;
 pub mod master;
 pub mod money;
 mod more;

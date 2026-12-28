@@ -28,13 +28,14 @@ fn of(entity: &str, format: Format, year_end: i32, last_year: bool, answers: Val
         reclass: vec![],
         facts: BTreeMap::new(),
         tolerance: 0,
+        group: None,
         look: Default::default(),
         signer: Default::default(),
         moves_note: String::new(),
     };
     let pack = pack_of(&books);
     let answers: BTreeMap<String, Value> = serde_json::from_value(answers).unwrap();
-    let g = Given { books: &books, pack: &pack, entity, answers: &answers, opinion: None };
+    let g = Given { books: &books, pack: &pack, entity, answers: &answers, opinion: None, family: None };
     (dates(&g, (2026, 12, 24)), not_listed(&g).is_some())
 }
 fn row<'a>(v: &'a [Due], id: &str) -> &'a Due {
@@ -148,10 +149,11 @@ fn the_office_can_change_a_date_and_add_its_own() {
         look: Default::default(),
         signer: Default::default(),
         moves_note: String::new(),
+        group: None,
     };
     let pack = pack_of(&books);
     let answers: BTreeMap<String, Value> = serde_json::from_value(json!({"first_year": false, "agm_date": "2026-09-20"})).unwrap();
-    let g = Given { books: &books, pack: &pack, entity: "COMPANY", answers: &answers, opinion: None };
+    let g = Given { books: &books, pack: &pack, entity: "COMPANY", answers: &answers, opinion: None, family: None };
     let change = |id, status: &str, date: &str, office| Own {
         id,
         of: "tax_audit".into(),

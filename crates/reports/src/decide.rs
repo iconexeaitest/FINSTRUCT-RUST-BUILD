@@ -40,6 +40,7 @@ pub fn profile(entity: &str) -> &'static [&'static str] {
             "special_act",
             "holding_or_subsidiary",
             "holding_or_subsidiary_of_public",
+            "has_group",
             "paid_up_capital",
             "reserves_surplus",
             "turnover_prev_year",
@@ -267,12 +268,53 @@ pub fn decide(g: &Given) -> Vec<Decision> {
             vec![],
         );
     }
+    if matches!(g.entity, "COMPANY" | "SECTION8") {
+        // Section 129(3), and the exemption in the second proviso to Rule 6. All three conditions have to be met.
+        const THREE: [&str; 3] = ["rule6_members", "rule6_not_listed", "rule6_parent_files"];
+        let group = g.books.group.is_some() || g.family.is_some();
+        let exempt = if any_no(g, &THREE) { Some(false) } else { known_all(g, &THREE).then_some(true) };
+        let need = if group {
+            Some(true)
+        } else {
+            match yes_of(g, "has_group") {
+                Some(true) => exempt.map(|e| !e),
+                x => x,
+            }
+        };
+        let keys: Vec<&str> = if yes_of(g, "has_group") == Some(true) { THREE.to_vec() } else { vec!["has_group"] };
+        out.push(Decision {
+            name: "consolidation",
+            title: "Consolidated financial statements",
+            yes: need,
+            result: match need {
+                Some(true) if g.books.group.is_some() => "These statements",
+                Some(true) if group => "Required, open on C4",
+                Some(true) => "Required. Start the group on C4",
+                Some(false) => "Not required",
+                None => "Open",
+            }
+            .into(),
+            why: "A company with a subsidiary, an associate or a joint venture prepares them, unless all three conditions of Rule 6 are met".into(),
+            source: "Section 129(3) of the Companies Act, 2013; Rule 6 of the Companies (Accounts) Rules, 2014".into(),
+            missing: if need.is_none() { keys.iter().filter(|k| yes_of(g, k).is_none()).map(|k| k.to_string()).collect() } else { vec![] },
+        });
+    }
     let mut seen = std::collections::HashSet::new();
     for d in &mut out {
         seen.clear();
         d.missing.retain(|k| seen.insert(k.clone()));
     }
     out
+}
+
+fn yes_of(g: &Given, k: &str) -> Option<bool> {
+    g.answers.get(k).and_then(Value::as_bool)
+}
+fn any_no(g: &Given, keys: &[&str]) -> bool {
+    keys.iter().any(|k| yes_of(g, k) == Some(false))
+}
+fn known_all(g: &Given, keys: &[&str]) -> bool {
+    keys.iter().all(|k| yes_of(g, k).is_some())
 }
 
 pub(crate) fn not_needed(f: &Facts, kind: &str) -> Option<String> {
@@ -288,6 +330,9 @@ pub(crate) fn not_needed(f: &Facts, kind: &str) -> Option<String> {
             None
         }
         _ if !f.is_company() => Some("Only a company has this report".into()),
+        "board" | "notice" if f.g.books.group.is_some() => {
+            Some("The parent reports on the group in its own Board's report and lays both statements before its own meeting. Open the parent's year".into())
+        }
         "notice" if result("agm") == Some(false) => Some("A one person company does not hold an annual general meeting".into()),
         _ => None,
     }

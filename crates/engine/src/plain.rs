@@ -253,23 +253,30 @@ fn result(books: &Books, heads: &[Heading]) -> Sheet {
     let special = of("Exceptional");
     let (exceptional, extraordinary): (Vec<&Heading>, Vec<&Heading>) = special.into_iter().partition(|h| h.title.starts_with("Exceptional"));
     let partners = of("Partners' remuneration");
-    let mut step = |pl: &mut Sheet, key: &str, label: String, next: Vec<&Heading>| {
+    let mut step = |pl: &mut Sheet, key: &str, label: String, next: Vec<&Heading>, k: i64| {
         if !next.is_empty() {
             pl.add(RowKind::Subtotal, key, &label, None, std::mem::take(&mut from));
             from = vec![line(key, 1)];
-            from.extend(put(pl, next, -1));
+            from.extend(put(pl, next, k));
         }
     };
-    let before = [(!exceptional.is_empty(), "exceptional items"), (!extraordinary.is_empty(), "extraordinary items"), (!partners.is_empty(), "partners' remuneration")];
+    let associates = of(crate::master::ASSOCIATES);
+    let before = [
+        (!associates.is_empty(), "share of associates"),
+        (!exceptional.is_empty(), "exceptional items"),
+        (!extraordinary.is_empty(), "extraordinary items"),
+        (!partners.is_empty(), "partners' remuneration"),
+    ];
     let name = |from: usize| {
         let mut left: Vec<&str> = before[from..].iter().filter(|b| b.0).map(|b| b.1).collect();
         left.extend(has_tax(format).then_some("tax"));
         let end = left.pop().unwrap_or("tax");
         format!("{word} before {}", if left.is_empty() { end.into() } else { format!("{} and {end}", left.join(", ")) })
     };
-    step(&mut pl, "pl.pbe", name(0), exceptional);
-    step(&mut pl, "pl.pbx", name(1), extraordinary);
-    step(&mut pl, "pl.pbr", name(2), partners);
+    step(&mut pl, "pl.pbs", name(0), associates, 1);
+    step(&mut pl, "pl.pbe", name(1), exceptional, -1);
+    step(&mut pl, "pl.pbx", name(2), extraordinary, -1);
+    step(&mut pl, "pl.pbr", name(3), partners, -1);
     let (tax, closed) = (of("Tax expense"), of("Discontinu"));
     let mut t = from;
     // A proprietor and a trust have no tax line, and need no result before it.
@@ -287,7 +294,8 @@ fn result(books: &Books, heads: &[Heading]) -> Sheet {
     pl.add(RowKind::Total, "pl.pat", &year, None, t);
     let shares = put(&mut pl, of("Appropriation"), -1);
     if !shares.is_empty() {
-        pl.add(RowKind::Subtotal, "pl.carried", "Balance carried to the balance sheet", None, [vec![line("pl.pat", 1)], shares].concat());
+        let label = if format.is_company() { "Attributable to the owners of the parent" } else { "Balance carried to the balance sheet" };
+        pl.add(RowKind::Subtotal, "pl.carried", label, None, [vec![line("pl.pat", 1)], shares].concat());
     }
     pl
 }
@@ -426,6 +434,12 @@ fn own_notes(b: &Books, live: &dyn Fn(&str) -> bool, last: u32) -> Vec<Sheet> {
     }
     if b.format == Format::Div1 && !b.ratios_left_out() {
         put("Ratios", vec![disclosures::ratios(b, live, &Heads::div1())]);
+    }
+    if let Some(g) = b.group.as_ref().filter(|_| b.format == Format::Div1) {
+        put("Entities in the group and what each brings", more::group(b, g));
+        if g.segments {
+            put("Segments", more::group_segments(b));
+        }
     }
     if b.new_layout() && b.format == Format::Div1 {
         put("Additional regulatory information", vec![more::regulatory(b, live)]);

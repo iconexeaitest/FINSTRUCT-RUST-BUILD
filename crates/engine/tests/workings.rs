@@ -26,6 +26,7 @@ fn books(l: &[(&str, &str, i64)]) -> Books {
         facts: Default::default(),
         tolerance: 0,
         look: Default::default(),
+        group: None,
         signer: Default::default(),
         moves_note: String::new(),
     }

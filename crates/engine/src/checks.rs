@@ -20,6 +20,7 @@ fn check(id: &str, label: &str, ok: bool, good: String, bad: String) -> Check {
 /// A second calculation that shares nothing with `statements`: balances are added by statement and side only.
 pub fn second_calculation(b: &Books) -> [[Paise; 4]; 2] {
     let m = Master::of(b.format);
+    let ind_as = b.format == Format::Div2;
     let mut out = [[0; 4]; 2]; // assets, equity and liabilities, profit, other comprehensive income
     let all = b.ledgers.iter().map(|l| (&l.code, [l.cy, l.py])).chain(b.entries.iter().flat_map(|e| e.lines.iter().map(|l| (&l.code, [l.cy, l.py]))));
     for (code, v) in all {
@@ -28,6 +29,8 @@ pub fn second_calculation(b: &Books) -> [[Paise; 4]; 2] {
             match (l.statement.as_str(), l.side.as_deref()) {
                 ("BS", Some("ASSETS")) => out[y][0] += v[y],
                 ("BS", _) => out[y][1] -= v[y],
+                // What non-controlling interests take of other comprehensive income comes off that, not off the profit.
+                ("PL", _) if ind_as && l.group == "Appropriation" && l.code != "IA_GP002" => out[y][3] -= v[y],
                 ("PL", _) => out[y][2] -= v[y],
                 _ => out[y][3] -= v[y],
             }
@@ -143,7 +146,12 @@ pub fn run(b: &Books, p: &Pack) -> Vec<Check> {
     let second = second_calculation(b);
     let mine = |y: usize| {
         let g = |k: &str| if y == 0 { p.cy(k) } else { p.py(k).unwrap_or(0) };
-        [g("bs.assets"), g("bs.el"), g(if p.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" }), g("oci.total")]
+        [
+            g("bs.assets"),
+            g("bs.el"),
+            g(if p.values.contains_key("pl.carried") { "pl.carried" } else { "pl.pat" }),
+            g(if p.values.contains_key("oci.owners") { "oci.owners" } else { "oci.total" }),
+        ]
     };
     let ok = second[0] == mine(0) && second[1] == mine(1);
     v.push(check(

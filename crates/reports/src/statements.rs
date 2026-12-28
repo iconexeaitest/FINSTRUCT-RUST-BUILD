@@ -124,7 +124,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
     let at = [format!("As at 31 March {y}"), format!("As at 31 March {}", y - 1)];
     let of = [format!("Year ended 31 March {y}"), format!("Year ended 31 March {}", y - 1)];
     doc.title(b.company.clone());
-    doc.styled(format!("Financial statements for the year ended 31 March {y}"), Style::Centre);
+    doc.styled(b.titled(&format!("Financial statements for the year ended 31 March {y}")).replace("Consolidated F", "Consolidated f"), Style::Centre);
     doc.styled(b.format.name(), Style::Under);
     if units.len() > 1 {
         doc.styled(
@@ -135,10 +135,10 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
     doc.blocks.push(Block::Contents);
     for (n, unit) in units.iter().enumerate() {
         let tail = if n > 0 { format!(", in {}", if *unit == Unit::Rupee { "full rupees" } else { unit.label() }) } else { String::new() };
-        statement(&mut doc, b, *unit, &format!("Balance sheet as at 31 March {y}{tail}"), &[&pack.bs], at.clone());
+        statement(&mut doc, b, *unit, &b.titled(&format!("Balance sheet as at 31 March {y}{tail}")), &[&pack.bs], at.clone());
         sign(&mut doc, b);
         let new = b.format == Format::Div2 && y >= 2028;
-        let title = format!("{} for the year ended 31 March {y}{tail}", b.result_title());
+        let title = b.titled(&format!("{} for the year ended 31 March {y}{tail}", b.result_title()));
         if new {
             statement(&mut doc, b, *unit, &title, &[&pack.pl118], of.clone());
         } else {
@@ -157,7 +157,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
         }
         sign(&mut doc, b);
         if b.format == Format::Div2 {
-            statement(&mut doc, b, *unit, &format!("Statement of changes in equity for the year ended 31 March {y}{tail}"), &[&pack.soce], of.clone());
+            statement(&mut doc, b, *unit, &b.titled(&format!("Statement of changes in equity for the year ended 31 March {y}{tail}")), &[&pack.soce], of.clone());
             sign(&mut doc, b);
         }
         if b.cash_flow_left_out().is_none() && !pack.cfs.lines.is_empty() {
@@ -166,7 +166,7 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
             statement(&mut doc, b, *unit, &format!("{title} for the year ended 31 March {y}{tail}"), &[&pack.cfs], of.clone());
             sign(&mut doc, b);
         }
-        doc.annexure(format!("Notes to the financial statements{tail}"));
+        doc.annexure(b.titled(&format!("Notes to the financial statements{tail}")));
         doc.styled(format!("Amounts in {}", unit.label()), Style::Under);
         if b.new_layout() {
             footnotes(&mut doc, b, *unit);

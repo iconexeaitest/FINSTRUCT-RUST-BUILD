@@ -2,6 +2,7 @@
 pub mod about;
 pub mod actions;
 pub mod ai;
+mod aoc1;
 pub mod assist;
 pub mod branches;
 pub mod db;
@@ -9,6 +10,7 @@ pub mod duedates;
 pub mod erase;
 pub mod files;
 pub mod formats;
+pub mod group;
 pub mod intake;
 pub mod learn;
 pub mod model;
