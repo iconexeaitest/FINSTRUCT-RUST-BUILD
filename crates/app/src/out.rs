@@ -413,3 +413,47 @@ pub fn make(c: &Connection, id: i64, what: &str, form: &str, set: &str) -> Res<O
     };
     written(&doc, name, locked, MARK)
 }
+
+/// Every file that this year can give, made before the first one is saved, and what is left out with the reason.
+pub struct Set {
+    pub files: Vec<Out>,
+    pub left: Vec<(String, String)>,
+}
+
+pub fn full_set(c: &Connection, id: i64, forms: &[String], set: &str) -> Res<Set> {
+    if forms.is_empty() {
+        return Err("Tick at least one of Excel, Word and PDF".into());
+    }
+    let y = load(c, id)?;
+    if !y.mapped() {
+        return Err("Confirm the mapping first".into());
+    }
+    let company = matches!(y.client.entity.as_str(), "COMPANY" | "SECTION8");
+    let mut s = Set { files: vec![], left: vec![] };
+    for (what, name, ..) in LIST {
+        if (matches!(what, "board" | "notice") && !company) || (what == "branches" && branches::list(c, id)?.is_empty()) {
+            continue;
+        }
+        let name = match what {
+            "auditor" => "Auditor's report",
+            "board" => "Board's report",
+            "notice" => "AGM notice",
+            _ => name,
+        };
+        for form in ["xlsx", "docx", "pdf"].into_iter().filter(|f| forms.iter().any(|x| x == f)) {
+            if form == "xlsx" && matches!(what, "auditor" | "board" | "notice" | "policies" | "provisions") {
+                continue;
+            }
+            match make(c, id, what, form, set) {
+                Ok(o) => s.files.push(o),
+                // The statements and the trial balance are never left out quietly.
+                Err(e) if matches!(what, "statements" | "tb") => return Err(e),
+                Err(e) => {
+                    s.left.push((name.into(), e));
+                    break;
+                }
+            }
+        }
+    }
+    Ok(s)
+}

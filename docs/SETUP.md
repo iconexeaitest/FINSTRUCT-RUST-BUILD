@@ -1,7 +1,7 @@
 # Setup
 
 ## To use the app
-Run `FinStruct-4.0-setup-x64.exe`. The tested installer is in the folder `installers/FinStruct-4.0/` of the repository, with its SHA-256. It installs FinStruct 4.0 for the signed-in Windows user, without administrator rights, and adds shortcuts named FinStruct 4.0. FinStruct opens in its own window; no browser is used and no port is opened. It needs 64-bit Windows 10 or 11 and the WebView2 Runtime, which Windows 11 has and most Windows 10 computers got through updates.
+Unzip `FinStruct-4.1-x64.zip` from the folder `installers/FinStruct-4.1/` of the repository. It holds the installer, the user guide and the test report. Run `FinStruct-4.1-setup-x64.exe`. It installs FinStruct 4.1 for the signed-in Windows user, without administrator rights, and adds shortcuts named FinStruct 4.1. Over version 4.0 it replaces the program and its shortcuts, and the data stays. FinStruct opens in its own window; no browser is used and no port is opened. It needs 64-bit Windows 10 or 11 and the WebView2 Runtime, which Windows 11 has and most Windows 10 computers got through updates.
 
 At the first start you choose the data folder. The reviewer can change it later in Settings (S1, Office and security). On a network or synced folder, open FinStruct on one computer at a time. Removing the program leaves the data.
 
@@ -38,7 +38,11 @@ Optional: Node 20+ and Chrome for the screen walk (`tests/e2e/walk.mjs`), LibreO
 | `FINSTRUCT_ZOHO_STANDIN` | Address of the test stand-in for Zoho Books. Read in a debug build only | not set |
 
 ## To give out an installer
-Every push to a branch other than `main` builds and tests the installer. To put it into `installers/FinStruct-4.0/`, write `[publish 4.0]` in the message of the last commit of the push. When both jobs pass, the workflow commits the installer, its SHA-256 and a README to the branch as it is then (`installer/publish.sh`), so pull before the next push. The folder holds the newest installer only. It never publishes to `main`.
+Every push to a branch other than `main` builds and tests the installer. To put it into `installers/FinStruct-4.1/`, write `[publish 4.1]` in the message of the last commit of the push. The build stops at once when `docs/guide/FinStruct version 4.1 - User guide.docx` or `docs/test-report/FinStruct version 4.1 - Test report.docx` is missing. When both jobs pass, the workflow commits the installer, its SHA-256, the zip and a README to the branch as it is then (`installer/publish.sh`), so pull before the next push. The folder holds the newest installer only. It never publishes to `main`.
+
+## Before a release
+- Fill in `data/masters/MAKER.json`: maker, support contact, licence terms and privacy notice. H2, tab About, says which lines are blank.
+- After a change of `Cargo.lock`, run `python3 installer/licences.py`. It writes `data/THIRD_PARTY.txt`, which goes with the program; a test compares the two.
 
 ## Connectors
 - **Tally:** open the company in TallyPrime, then F1, Settings, Connectivity: act as Both or Server, port 9000. Use "From Tally" on C2. The address and the port are set by the reviewer on S1. Tally on another computer sends plain text over the network, so the reviewer allows it on S1, Data protection, with a reason.

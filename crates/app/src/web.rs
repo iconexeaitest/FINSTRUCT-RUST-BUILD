@@ -1,4 +1,5 @@
 //! The local web server: sign-in, the read routes and one write route.
+use crate::about;
 use crate::actions::{act, guard, outside, Pending, User};
 use crate::assist;
 use crate::db::{self, audit};
@@ -144,7 +145,7 @@ include!(concat!(env!("OUT_DIR"), "/help.rs"));
 
 macro_rules! ui {
     ($($path:literal => $kind:literal),* $(,)?) => {
-        fn ui_file(path: &str) -> Option<(&'static str, &'static [u8])> {
+        pub(crate) fn ui_file(path: &str) -> Option<(&'static str, &'static [u8])> {
             match path { $($path => Some(($kind, include_bytes!(concat!("../../../ui/", $path)))),)* _ => HELP.iter().find(|h| h.0 == path).map(|h| ("image/webp", h.1)) }
         }
     };
@@ -177,6 +178,11 @@ pub fn router(app: Arc<App>) -> Router {
         .route("/api/year/{id}", get(year))
         .route("/api/audit/{id}", get(trail))
         .route("/api/out/{id}/{what}/{form}", get(give_out))
+        .route("/api/full_set/{id}", post(full_set))
+        .route("/api/about", get(about_us))
+        .route("/api/licences", get(licences))
+        .route("/api/support", post(support))
+        .route("/api/support_file", post(support_file))
         .route("/api/paper/{id}/{paper}", get(paper))
         .route("/api/reports/{id}", get(reports_of))
         .route("/api/reference/{id}", get(reference))
@@ -566,6 +572,77 @@ async fn give_out(State(app): S, h: HeaderMap, Path((id, what, form)): Path<(i64
         Ok(for_folder(&c, download(o.mime, &o.name, o.bytes), o.folder))
     })
     .await
+}
+
+#[derive(serde::Deserialize)]
+struct SetIn {
+    forms: Vec<String>,
+    #[serde(default)]
+    set: String,
+}
+
+/// Every file of a year into the client's folder in one go. The person has seen the folder and pressed Save.
+async fn full_set(State(app): S, h: HeaderMap, Path(id): Path<i64>, Json(b): Json<SetIn>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        let who = user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        let s = out::full_set(&c, id, &b.forms, &b.set).map_err(bad)?;
+        let seal = settings::get(&c).encrypt_files;
+        let (mut saved, mut open, mut folder) = (Vec::new(), 0, String::new());
+        for o in &s.files {
+            let to = o.folder.as_ref().ok_or_else(|| bad("The client has no folder. Choose one on C1"))?;
+            let file = files::keep(to, &o.name, &o.bytes)
+                .map_err(|e| bad(format!("{} files were saved, then {} could not be: {e}. Look at the client's folder on C1 and save the set again", saved.len(), o.name)))?;
+            if seal && files::protect(&file).is_err() {
+                open += 1;
+            }
+            audit(&c, &who.name, Some(id), "File given out", &format!("{}{}, in the full set", o.name, if o.signed { ", signed" } else { "" })).map_err(|e| bad(dberr(e)))?;
+            folder = to.parent().unwrap_or(to).display().to_string();
+            saved.push(file.strip_prefix(&folder).unwrap_or(&file).display().to_string());
+        }
+        Ok(Json(json!({"saved": saved, "folder": folder, "left": s.left, "not_encrypted": open})))
+    })
+    .await
+}
+
+/// Version, maker and licences. Nothing here leaves the computer.
+async fn about_us(State(app): S, h: HeaderMap) -> Result<Json<Value>, Fail> {
+    user(&app, &h)?;
+    Ok(Json(about::view()))
+}
+
+async fn licences(State(app): S, h: HeaderMap) -> Result<Response, Fail> {
+    user(&app, &h)?;
+    let mut r = download("text/plain; charset=utf-8", "FinStruct third-party licences.txt", about::LICENCES.as_bytes().to_vec());
+    r.headers_mut().insert(ASK, header::HeaderValue::from_static("1"));
+    Ok(r)
+}
+
+/// The text of a support file, for the person to read before anything is saved.
+async fn support(State(app): S, h: HeaderMap, Json(b): Json<about::Seen>) -> Result<Json<Value>, Fail> {
+    block(move || {
+        user(&app, &h)?;
+        let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+        Ok(Json(json!({"text": about::support(&c, &b, app.port.is_none()).map_err(bad)?})))
+    })
+    .await
+}
+
+#[derive(serde::Deserialize)]
+struct SupportText {
+    text: String,
+}
+
+async fn support_file(State(app): S, h: HeaderMap, Json(b): Json<SupportText>) -> Result<Response, Fail> {
+    let who = user(&app, &h)?;
+    if b.text.trim().is_empty() || b.text.len() > 60_000 {
+        return Err(bad("The text is empty or too long"));
+    }
+    let c = app.db.lock().unwrap_or_else(PoisonError::into_inner);
+    audit(&c, &who.name, None, "Support file given out", "Version, system and messages, as the person read them").map_err(|e| bad(dberr(e)))?;
+    let mut r = download("text/plain; charset=utf-8", &format!("FinStruct support {}.txt", chrono::Local::now().format("%d-%m-%Y")), b.text.into_bytes());
+    r.headers_mut().insert(ASK, header::HeaderValue::from_static("1"));
+    Ok(r)
 }
 
 fn for_folder(c: &Connection, mut r: Response, folder: Option<PathBuf>) -> Response {

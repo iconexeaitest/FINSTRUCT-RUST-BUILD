@@ -1,4 +1,5 @@
 //! FinStruct behind its screens: the database, the rules on who may do what, and the routes.
+pub mod about;
 pub mod actions;
 pub mod ai;
 pub mod assist;

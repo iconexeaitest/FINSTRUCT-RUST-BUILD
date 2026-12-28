@@ -131,20 +131,20 @@ def field(p, code):
         p.add_run()._r.append(e)
 
 
-page.header.paragraphs[0].add_run("FinStruct version 4: user guide and test checklist")
+page.header.paragraphs[0].add_run("FinStruct version 4.1: user guide and test checklist")
 foot = page.footer.paragraphs[0]
 foot.add_run("Every company and figure in the pictures is invented. Page ")
 field(foot, "PAGE")
-doc.core_properties.title, doc.core_properties.author = "FinStruct version 4: user guide and test checklist", "FinStruct"
+doc.core_properties.title, doc.core_properties.author = "FinStruct version 4.1: user guide and test checklist", "FinStruct"
 
-para("FinStruct version 4: user guide and test checklist", "Title")
+para("FinStruct version 4.1: user guide and test checklist", "Title")
 para("FinStruct turns a trial balance into financial statements, and prepares the auditor's report, the Board's report and the AGM notice. It does this for **companies, LLPs, proprietors, partnership firms, AOPs and trusts**, from any layout of trial balance, with a working behind each adjustment. Every file comes as Excel, Word or PDF. This guide takes you through one full year, stage by stage. Each stage is also a test, and the checklist in part 4 has a box for each.")
 
 heading("1. Install, first start and sign-in", 1)
 para("**To try FinStruct, use the practice office.** Its sign-ins are ready:", keep=True)
 table([["Name", "Password", "Part"], ["Preparer", "Prepare@2026", "Prepares the work"], ["Reviewer", "Review@2026", "Checks and signs"]], [4, 5, 8])
 para("Everybody who has this guide knows these passwords. Use the practice office for the sample company and the test files only. Your **own office** has your own names and passwords, and the two never share a client.")
-numbered(["Unzip the download and open **FinStruct-4.0-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+numbered(["Unzip the download and open **FinStruct-4.1-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
           "Open FinStruct from the desktop or the Start menu. It opens in its own window. It uses no browser and opens no web address on your computer.",
           "Choose **Open the practice office**, then **Sign in** beside Preparer or Reviewer. To change the person, click the name at the top right and sign out."])
 picture("practice")
@@ -203,6 +203,6 @@ for s in ["Compare every total with the signed statements of that year before yo
           "Sheets for the physical verification of assets are not built yet."]:
     para(s, "List Bullet")
 
-out = HERE / "FinStruct version 4 - User guide.docx"
+out = HERE / "FinStruct version 4.1 - User guide.docx"
 doc.save(out)
 print(out, out.stat().st_size // 1024, "KB")

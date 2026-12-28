@@ -78,7 +78,13 @@ async function guard(f) {
 
 /* ---------- small parts ---------- */
 let sayTimer;
+/* The last messages of this window, for the support file on H2. They are kept nowhere else. */
+const TROUBLE = [];
+function trouble(text) { TROUBLE.push({ at: new Date().toTimeString().slice(0, 8), screen: S.screen || '', text: String(text) }); if (TROUBLE.length > 20) TROUBLE.shift(); }
+addEventListener('error', e => trouble(e.message));
+addEventListener('unhandledrejection', e => trouble(e.reason?.message || 'Unknown'));
 function say(text, bad) {
+  if (bad) trouble(text);
   $$('.toast').forEach(x => x.remove());
   const d = document.createElement('div');
   d.className = 'toast' + (bad ? ' err' : ''); d.setAttribute('role', 'status'); d.textContent = text;
@@ -97,7 +103,7 @@ function dialog(title, html, okText, ok, wide) {
     ev.preventDefault();
     if (!ok) return shut();
     guard(async () => {
-      try { await ok(f); if (w.isConnected) w.remove(); } catch (e) { const m = $('.msg', f); m.hidden = false; m.textContent = e.message; m.scrollIntoView({ block: 'nearest' }); }
+      try { await ok(f); if (w.isConnected) w.remove(); } catch (e) { trouble(e.message); const m = $('.in > .msg:last-child', f); m.hidden = false; m.textContent = e.message; m.scrollIntoView({ block: 'nearest' }); }
     });
   };
   ($('[autofocus]', f) || $('input,select,textarea', f) || $('.ft .btn:last-child', f)).focus();
@@ -479,8 +485,8 @@ const COMMON = {
 };
 /* One file of the open year. `S.set` says which figures Word and PDF carry: both, rounded or rupees. */
 const save = (what, form) => download(`out/${S.y.id}/${what}/${form}?set=${S.set || 'both'}`);
-async function download(path) {
-  const r = await fetch('/api/' + path);
+async function download(path, body) {
+  const r = await fetch('/api/' + path, body ? { method: 'POST', headers: { 'content-type': 'application/json', 'x-finstruct': '1' }, body: JSON.stringify(body) } : {});
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'The file could not be made');
   // The program's own window saves the file itself and says where.
   if (S.state.window) { const v = await r.json(); return say(v.cancelled ? 'Not saved' : v.problem || 'Saved to ' + v.saved, !!v.problem); }

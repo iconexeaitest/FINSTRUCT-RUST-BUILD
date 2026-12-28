@@ -1,9 +1,11 @@
 # Installs FinStruct as a person would, then checks the installed program: it opens its own window, listens on no
 # port, ignores an attempt to steer its window from outside, and leaves the data alone when it is removed.
 # A stand-in for version 3 (program, registry, shortcuts, data) must be the same after every step.
-param([Parameter(Mandatory)][string]$Setup)
+# With -Before, that older installer goes in first, makes its data, and the new one goes over it.
+param([Parameter(Mandatory)][string]$Setup, [string]$Before)
 $ErrorActionPreference = 'Stop'
-$title = 'FinStruct 4.0'
+$title = 'FinStruct 4.1'
+$old = 'FinStruct 4.0'
 $folder = "$env:LOCALAPPDATA\Programs\FinStruct 4"
 $program = "$folder\FinStruct.exe"
 # The usual place, so that this also proves where the program puts its data by itself.
@@ -40,10 +42,28 @@ $r = Start-Process $Setup "/S /D=$env:LOCALAPPDATA\Programs\FinStruct" -Wait -Pa
 if ($r.ExitCode -eq 0) { throw 'The installer accepted the folder of version 3' }
 Same3 'by a refused installation'
 
+# Version 4.0 is used once, so that there is data to keep.
+if ($Before) {
+    $r = Start-Process $Before '/S' -Wait -PassThru
+    if ($r.ExitCode) { throw "Version 4.0 ended with $($r.ExitCode)" }
+    $p = Start-Process $program -PassThru
+    foreach ($i in 1..60) { Start-Sleep 1; $p.Refresh(); if ($p.MainWindowTitle -eq $old) { break } }
+    if ($p.HasExited -or $p.MainWindowTitle -ne $old) { throw "Version 4.0 did not open: '$($p.MainWindowTitle)'" }
+    Start-Sleep 8
+    $p.CloseMainWindow() | Out-Null
+    if (-not $p.WaitForExit(20000)) { throw 'Version 4.0 did not close' }
+    if (-not (Test-Path "$data\finstruct.db")) { throw 'Version 4.0 made no database' }
+    $made = (Get-Item "$data\finstruct.db").CreationTimeUtc
+}
+
 $r = Start-Process $Setup '/S' -Wait -PassThru
 if ($r.ExitCode) { throw "The installer ended with $($r.ExitCode)" }
 foreach ($x in $program, "$desktop\$title.lnk", "$menu\$title.lnk") { if (-not (Test-Path $x)) { throw "Not installed: $x" } }
 Same3 'by the installation'
+if ($Before) {
+    foreach ($x in "$desktop\$old.lnk", "$menu\$old.lnk") { if (Test-Path $x) { throw "Left from version 4.0: $x" } }
+    if ((Get-Item "$data\finstruct.db").CreationTimeUtc -ne $made) { throw 'The database of version 4.0 was replaced' }
+}
 
 $env:WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS = '--remote-debugging-port=9555'
 $p = Start-Process $program -PassThru
@@ -51,6 +71,7 @@ foreach ($i in 1..60) { Start-Sleep 1; $p.Refresh(); if ($p.MainWindowTitle -eq 
 if ($p.HasExited -or $p.MainWindowTitle -ne $title) { throw "The window did not open: '$($p.MainWindowTitle)'" }
 Start-Sleep 8
 if (-not (Test-Path "$data\finstruct.db")) { throw 'The database was not made' }
+if ($Before -and (Get-Item "$data\finstruct.db").CreationTimeUtc -ne $made) { throw 'Version 4.1 did not keep the data of version 4.0' }
 
 # The program and everything it started, the web view included.
 $all = Get-CimInstance Win32_Process

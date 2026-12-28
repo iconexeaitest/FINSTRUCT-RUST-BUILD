@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
-# Commits the tested installer, its SHA-256 and a short README to installers/FinStruct-<version>/ on the branch.
+# Commits the tested installer, its SHA-256, a short README and the download (FinStruct-<version>-x64.zip with the
+# installer, the user guide and the test report) to installers/FinStruct-<version>/ on the branch.
 # The folder holds the newest installer only. The branch may have moved on during the build, so each try starts from
 # the branch as it is now.
 #   installer/publish.sh <folder with the installer> <branch> <commit it was built from>
+#   installer/publish.sh --check        only looks whether the two documents are there, before the long build
 set -euo pipefail
+here=$(cd "$(dirname "$0")/.." && pwd)
+version=$(sed -n 's/^version = "\([0-9]*\.[0-9]*\).*/\1/p' "$here/Cargo.toml" | head -1)
+papers=("docs/guide/FinStruct version $version - User guide.docx" "docs/test-report/FinStruct version $version - Test report.docx")
+for f in "${papers[@]}"; do
+  if [ ! -s "$here/$f" ]; then echo "Nothing is published: $f is missing"; exit 1; fi
+done
+if [ "${1:-}" = --check ]; then echo "The user guide and the test report are there"; exit 0; fi
 package=$1 branch=$2 built=$3
 if [ "$branch" = main ]; then echo "Never on main"; exit 1; fi
 files=("$package"/FinStruct-*-setup-x64.exe)
@@ -11,7 +20,19 @@ if [ ${#files[@]} -ne 1 ] || [ ! -f "${files[0]}" ]; then echo "One installer wa
 name=$(basename "${files[0]}")
 title=${name%-setup-x64.exe}
 folder=installers/$title
+if [ "$title" != "FinStruct-$version" ]; then echo "$name is not version $version"; exit 1; fi
 sum=$(sha256sum "${files[0]}" | cut -d' ' -f1)
+# The download is made once, before the branch is changed below.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+mkdir "$work/in"
+cp "${files[0]}" "$work/in/"
+for f in "${papers[@]}"; do cp "$here/$f" "$work/in/"; done
+zip=$title-x64.zip
+(cd "$work/in" && zip -q -X -9 "../$zip" ./*)
+# GitHub refuses a file of 100 MB.
+if [ "$(stat -c %s "$work/$zip")" -ge $((95 * 1024 * 1024)) ]; then echo "$zip is larger than 95 MB"; exit 1; fi
+zipsum=$(sha256sum "$work/$zip" | cut -d' ' -f1)
 git config user.name 'github-actions[bot]'
 git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
 
@@ -26,20 +47,21 @@ for try in 1 2 3 4 5; do
   fi
   rm -rf "$folder"
   mkdir -p "$folder"
-  cp "${files[0]}" "$folder/"
+  cp "${files[0]}" "$work/$zip" "$folder/"
   echo "$sum  $name" > "$folder/$name.sha256"
   cat > "$folder/README.md" <<EOF
 # ${title/-/ } for Windows
 
-1. Download **$name** (open it above, then choose Download raw file).
-2. Open it. The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway.
+1. Download **$zip** (open it above, then choose Download raw file) and unzip it. It holds the installer, the user guide and the test report.
+2. Open **$name**. The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway.
 3. Open **${title/-/ }** from the desktop.
 
-It needs 64-bit Windows 10 or 11 and no administrator rights. It stands beside version 3 and does not change its program or data. The first screen can bring in a copy of the version 3 data.
+It needs 64-bit Windows 10 or 11 and no administrator rights. It goes over version 4.0 and keeps its data. It stands beside version 3 and does not change its program or data. The first screen can bring in a copy of the version 3 data.
 
-To check the download, run \`Get-FileHash $name\` in PowerShell. It must show:
+To check a download, run \`Get-FileHash\` with its name in PowerShell. It must show:
 
-    $sum
+    $sum  $name
+    $zipsum  $zip
 
 Built from commit $built
 EOF

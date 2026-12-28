@@ -36,7 +36,7 @@ FinStruct turns a trial balance into financial statements for an Indian CA offic
 | `crates/workbook` | Linked Excel writer and its recalculation check |
 | `crates/app` | Routes, database, sign-in, guard, audit chain, data folder. Builds `finstruct`, the development server |
 | `crates/desktop` | The program for users: `FinStruct.exe`, one Tauri 2 window around `crates/app` |
-| `installer/` | NSIS script, the check that installs, opens and removes the program on Windows, and `publish.sh` for `installers/FinStruct-4.0/` |
+| `installer/` | NSIS script, the check that installs, opens and removes the program on Windows, and `publish.sh` for `installers/FinStruct-4.1/`, `licences.py` for `data/THIRD_PARTY.txt` |
 | `ui/` | Screens: plain HTML, CSS and JavaScript, one file per screen |
 | `data/` | Masters and rules as data. Each rule carries its source. `trial.json` is the test list of T1 and of the user guide |
 | `docs/`, `plan/` | Architecture, setup, law notes, build plan and tracker |
@@ -59,6 +59,7 @@ node tests/e2e/v4.mjs http://127.0.0.1:7118/ <pictures> [part]  # version 4, one
 node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
 python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3> <pictures of v4>
 node tests/e2e/protect.mjs http://127.0.0.1:7118/ <pictures>   # data protection, idle lock, keys, erasure
+node tests/e2e/release.mjs http://127.0.0.1:7118/ <pictures>   # first steps, full set, About and support file
 node tests/e2e/entities.mjs http://127.0.0.1:7118/ <folder> <case>   # ten kinds of client, trial balance to locked year
 node tests/e2e/help.mjs http://127.0.0.1:7118/   # takes the pictures of the help again; build afterwards
 python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.json
@@ -66,7 +67,7 @@ python3 plan/build_plan.py        # rebuild plan/index.html from plan/progress.j
 
 ## Scope: version 4, on top of version 3
 
-Version 4 adds: own report formats, reference templates and look (R2 to R4, tab Format), due dates (R1, tab Dates; data in `data/masters/DATES.json`), help menu and assistant (H2), preparation run (`prepare.rs`), changes by the reviewer with a reason, size and full view on every screen, installation beside version 3. A push whose head commit says `[publish 4.0]` puts the tested installer into `installers/FinStruct-4.0/`. ICAI text never enters the repository: a reference file is the office's own copy.
+Version 4 adds: own report formats, reference templates and look (R2 to R4, tab Format), due dates (R1, tab Dates; data in `data/masters/DATES.json`), help menu and assistant (H2), preparation run (`prepare.rs`), changes by the reviewer with a reason, size and full view on every screen, installation beside version 3. A push whose head commit says `[publish 4.1]` puts the tested installer and the zip into `installers/FinStruct-4.1/`; `installers/FinStruct-4.0/` stays. The support file and the About page are in `crates/app/src/about.rs`; the maker's details in `data/masters/MAKER.json` stay blank until the owner gives them. ICAI text never enters the repository: a reference file is the office's own copy.
 
 Version 3 adds: any layout of trial balance with columns matched by a person (C2), the sixteen-column working trial balance (W1), workings and own types (W2), seven adjustment cases (M2), policies (N2), ratios (F5), branches (C3), roll-over (C1), files as Excel, Word and PDF (O1). Next: consolidation, and physical verification sheets for the asset register.
 

@@ -87,7 +87,7 @@ pub fn template(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Resu
 fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<u8>, XlsxError> {
     // Laid out as the office's own Mapped_TB: headings in row 1, ledgers from row 2. The totals are on the sheet Checks.
     const TOP: u32 = 1;
-    let mut wb = Workbook::new();
+    let mut wb = crate::new_book();
     let mut ws = Worksheet::new();
     ws.set_name("Mapped_TB")?;
     let head = base().set_bold().set_text_wrap().set_background_color("1A237E").set_font_color("FFFFFF").set_align(FormatAlign::VerticalCenter);

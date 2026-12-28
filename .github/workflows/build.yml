@@ -40,6 +40,10 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
+      # A push that asks for the download needs the user guide and the test report. Better to stop now than after the build.
+      - if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish 4.1]')
+        shell: bash
+        run: bash installer/publish.sh --check
       - uses: actions/setup-node@v4
         with:
           node-version: 22
@@ -154,16 +158,18 @@ jobs:
         run: |
           if (-not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress | Select-Object -Last 3 }
           $version = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
-          # 4.0.0 is given out as 4.0.
+          # 4.1.0 is given out as 4.1.
           $setup = "$PWD\package\FinStruct-$($version -replace '\.\d+$')-setup-x64.exe"
           & 'C:\Program Files (x86)\NSIS\makensis.exe' /V2 "/DVER=$version" "/DEXE=$env:RUNNER_TEMP\FinStruct.exe" "/DOUT=$setup" installer\finstruct.nsi
           if ($LASTEXITCODE) { exit 1 }
-          installer\check.ps1 -Setup $setup
+          # First version 4.0 as it was given out, then this one over it.
+          installer\check.ps1 -Setup $setup -Before "$PWD\installers\FinStruct-4.0\FinStruct-4.0-setup-x64.exe"
       # The download: the installer, the user guide and the invented trial balances to test with.
       - shell: pwsh
         run: |
           New-Item -ItemType Directory 'package\Test files' | Out-Null
           Copy-Item 'docs\guide\*.docx' package
+          if (Test-Path 'docs\test-report') { Copy-Item 'docs\test-report\*.docx' package }
           Copy-Item 'tests\files\*.csv', 'tests\files\users\*.xlsx' 'package\Test files'
           Get-FileHash package\*.exe | Format-List
       - uses: actions/upload-artifact@v4
@@ -171,10 +177,11 @@ jobs:
           name: FinStruct-Windows
           path: package
           if-no-files-found: error
-  # Puts the tested installer into its folder in the repository, when the last commit of the push asks for it.
+  # Puts the tested installer, and the download with the guide and the test report, into installers/FinStruct-4.1/, when
+  # the last commit of the push asks for it. installers/FinStruct-4.0/ stays as it is.
   publish:
     needs: [test, windows]
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[publish 4.0]')
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main' && contains(github.event.head_commit.message, '[publish 4.1]')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

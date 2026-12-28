@@ -1,6 +1,16 @@
 'use strict';
 const CATS = [['INDAS', 'Corporate, Ind AS'], ['AS', 'Corporate, non-Ind AS'], ['LLP', 'LLPs'], ['FIRM', 'Firms'], ['TRUST', 'Trusts'], ['AOP', 'AOPs'], ['IND', 'Individuals']];
 const STAGE = { none: ['Not started', 'r'], tb: ['Trial balance', 'r'], mapping: ['Mapping', 'r'], notes: ['Notes', 'r'], review: ['Review', 'o'], locked: ['Locked', 'g'] };
+/* The way in for an office that has no client of its own yet. Each step shows whether it is done, and has one button. */
+function firstSteps(latest) {
+  const { clients, office } = S.state, sample = clients[0], y = sample && latest(sample), signer = office.settings.look.signer;
+  const steps = [
+    [!!sample, 'Try it with the sample company', 'Synthetic figures, no typing. You confirm its trial balance and its ledgers, and see the statements.', sample ? (y ? btn('Go on: ' + y.next, 'open_year', { arg: y.id }) : '') : preparer() ? btn('Open the sample company', 'sample') : why('The preparer opens it')],
+    [!!signer, 'Say who signs', 'The name, membership number and firm that are printed below the statements.', btn(signer ? 'Look at it' : 'Enter it on S1', 'signer')],
+    [false, 'Add your first client', 'A name, the kind of client and the year. Then choose its trial balance: Excel, CSV, Tally or Zoho Books.', preparer() ? btn('New client', 'new') : why('The preparer adds clients')],
+  ];
+  return `<section class="steps1"><h3 class="eh">First steps</h3><ol>${steps.map(([done, t, about, b]) => `<li class="${done ? 'done' : ''}"><span class="t">${done ? '✓' : ''}</span><div><b>${t}</b><p>${about}</p></div><div>${b}</div></li>`).join('')}</ol><p class="nt">After that this page shows every client with its next step. A click on a client opens the screen where that step is done.</p></section>`;
+}
 SCREENS.H1 = {
   title: 'Home', sub: 'Where every client stands, and what is waiting for a person',
   draw() {
@@ -21,9 +31,10 @@ SCREENS.H1 = {
     const list = rows => table(cols, rows).replace('<table', '<table class="hm"');
     const body = clients.length ? `<div class="hw"><section class="fp" data-full="Clients by category">${fullBtn}<h3 class="eh">Clients by category</h3><table style="width:100%" class="hm"><colgroup><col>${'<col style="width:112px">'.repeat(6)}</colgroup><thead><tr><th>Category</th>${['Clients', 'Not started', 'In progress', 'In review', 'Locked', 'Waiting'].map(h => `<th class="num">${h}</th>`).join('')}</tr></thead><tbody>${cats.join('')}</tbody></table></section>
 <section class="fp" data-full="${tab === 'all' ? 'All clients' : esc(tabs.find(t => t.id === tab).t)}">${fullBtn}<h3 class="eh">${tab === 'all' ? 'Waiting for a person' : esc(tabs.find(t => t.id === tab).t)}</h3><div class="nofull">${list(shown.map(row))}</div><div class="onlyfull">${list(clients.filter(c => tab === 'all' || c.category === tab).map(row))}</div></section></div>`
-      : empty('No clients yet', 'Add a client, or open the sample company to see a full year with synthetic figures.', preparer() ? btn('Open the sample company', 'sample') : '');
+      : '';
+    const start = clients.every(c => c.sample) ? firstSteps(latest) : '';
     const near = S.state.office.backup_beside ? must('Backups are on the same drive as the data. Choose another drive on S1, Office and security') : '';
-    return { tabs, tab, body, cmd: (preparer() ? btn('New client', 'new', { main: true }) + more(btn('Open the sample company', 'sample')) : why('The preparer adds clients. Open a client to review it')) + near };
+    return { tabs, tab, body: start ? `<div class="home">${start}${body}</div>` : body, cmd: (preparer() ? btn('New client', 'new', { main: true }) + more(btn('Open the sample company', 'sample')) : why('The preparer adds clients. Open a client to review it')) + near };
   },
   open(id) {
     const c = S.state.clients.find(x => x.id === +id), y = S.state.years.find(x => x.client === c.id);
@@ -33,6 +44,8 @@ SCREENS.H1 = {
   on: {
     cat(id) { S.tab.H1 = id; draw(); },
     async sample() { const v = await api('do/sample', {}); S.state = await api('state'); await openYear(v.year, 'C2'); },
+    open_year: id => { const y = S.state.years.find(y => y.id === +id); return openYear(y.id, y.screen); },
+    signer() { S.tab.S1 = 'office'; go('S1'); $('[name=signer]')?.focus(); },
     new() { S.client = null; S.y = null; go('C1'); },
   },
 };

@@ -1,13 +1,13 @@
 ; The FinStruct installer for 64-bit Windows, for the signed-in user (no administrator needed).
 ; Version 4 stands beside version 3: its own folder, registry keys and shortcuts. Nothing of version 3 is written or removed.
-; Build: makensis -DVER=4.0.0 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
+; Build: makensis -DVER=4.1.0 -DEXE=<FinStruct.exe> -DOUT=<setup.exe> installer/finstruct.nsi
 Unicode true
 !include "x64.nsh"
 !include "MUI2.nsh"
 Name "FinStruct ${VER}"
 OutFile "${OUT}"
 RequestExecutionLevel user
-!define APP "FinStruct 4.0"
+!define APP "FinStruct 4.1"
 !define OWN "Software\FinStruct 4"
 InstallDir "$LOCALAPPDATA\Programs\FinStruct 4"
 InstallDirRegKey HKCU "${OWN}" "Program"
@@ -88,6 +88,9 @@ Section "FinStruct"
   SetOutPath "$INSTDIR"
   File "/oname=FinStruct.exe" "${EXE}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
+  ; Version 4.1 goes over version 4.0, so its shortcuts are replaced. The data is in another folder and is not touched.
+  Delete "$SMPROGRAMS\FinStruct 4.0.lnk"
+  Delete "$DESKTOP\FinStruct 4.0.lnk"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\FinStruct.exe"
   CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\FinStruct.exe"
   WriteRegStr HKCU "${OWN}" "Program" "$INSTDIR"

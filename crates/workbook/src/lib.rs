@@ -42,6 +42,17 @@ const TB_TOP: u32 = 4;
 /// Where note 3 starts: notes 1 and 2 are words, two rows each and a gap.
 const NOTES_TOP: u32 = 11;
 
+/// A workbook that carries the day it was made, not the second, so that the same figures give the same file all day and a
+/// second save does not leave a second copy.
+pub(crate) fn new_book() -> Workbook {
+    let mut wb = Workbook::new();
+    let now = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs() as i64);
+    if let Ok(day) = rust_xlsxwriter::ExcelDateTime::from_timestamp(now - now % 86_400) {
+        wb.set_properties(&rust_xlsxwriter::DocProperties::new().set_creation_datetime(&day));
+    }
+    wb
+}
+
 /// The statements in rounded figures and once more in rupees, with the workings behind the entries.
 pub fn export_with(books: &Books, pack: &Pack, draft: bool, papers: &[Paper]) -> Result<Export, String> {
     // A year kept in rupees shows lakhs as its rounded set.
@@ -530,7 +541,7 @@ impl<'a> Writer<'a> {
     fn write(&mut self) -> Result<Vec<u8>, XlsxError> {
         self.place();
         let (b, p) = (self.books, self.pack);
-        let mut wb = Workbook::new();
+        let mut wb = new_book();
         let year = b.year_end;
 
         let mut ws = Worksheet::new();

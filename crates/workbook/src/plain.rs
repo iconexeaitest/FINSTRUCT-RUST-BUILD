@@ -24,7 +24,7 @@ fn number(t: &str) -> Option<f64> {
 
 pub fn lists(company: &str, lists: &[List]) -> Result<Vec<u8>, String> {
     let write = || -> Result<Vec<u8>, XlsxError> {
-        let mut wb = Workbook::new();
+        let mut wb = crate::new_book();
         let mut used: Vec<String> = Vec::new();
         for l in lists {
             let mut name: String = l.name.chars().map(|c| if "[]:*?/\\'".contains(c) { ' ' } else { c }).take(27).collect::<String>().trim().to_string();

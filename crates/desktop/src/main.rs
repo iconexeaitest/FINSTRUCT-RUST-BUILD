@@ -49,7 +49,7 @@ fn start() -> Result<(), String> {
             #[cfg(all(windows, feature = "driven"))]
             let window = window.additional_browser_args("--disable-features=msSmartScreenProtection --remote-debugging-port=9222");
             window
-                .title("FinStruct 4.0")
+                .title("FinStruct 4.1")
                 .inner_size(1440.0, 900.0)
                 .min_inner_size(900.0, 600.0)
                 .center()
