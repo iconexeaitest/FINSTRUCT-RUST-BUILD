@@ -60,6 +60,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
 
     doc.heading("Ordinary business");
     let fs = if standalone { "audited standalone financial statements" } else { "audited financial statements" };
+    let fs = if f.section8() { format!("{fs}, including the {},", f.result_title()) } else { fs.to_string() };
     let with = "together with the reports of the Board of Directors and the Auditors on them";
     doc.bold_item("1.", format!("To receive, consider and adopt the {fs} of the Company for the financial year ended {close}, {with}."));
     resolution(
@@ -96,6 +97,14 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             }
         }
     }
+    let office = f.g.answers.get("notice_signatory_designation").and_then(|v| v.as_str()).unwrap_or("").to_lowercase();
+    let number = if office.contains("secretary") {
+        "Membership No."
+    } else if office.contains("director") {
+        "DIN"
+    } else {
+        "Membership No. / DIN"
+    };
     doc.sign(
         vec![format!("Place: {}", f.text("board_place")), format!("Date: {}", f.date("notice_date"))],
         vec![
@@ -105,7 +114,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             String::new(),
             format!("**{}**", f.text("notice_signatory")),
             f.text("notice_signatory_designation"),
-            format!("Membership No. / DIN: {}", f.text("notice_signatory_membership")),
+            format!("{}: {}", number, f.text("notice_signatory_membership")),
         ],
     );
 
@@ -190,6 +199,9 @@ fn papers(f: &Facts, doc: &mut Doc, nth: &str, resolutions: &[(String, &str)]) {
         f.g.books.year_end
     ));
     doc.para("Note: This form of proxy, in order to be effective, should be duly completed and deposited at the registered office of the Company, not less than 48 hours before the commencement of the meeting.");
+    if f.section8() {
+        doc.para("The Company is registered under section 8 of the Act, so each proxy named above must be a member of the Company (Rule 19(1)).");
+    }
 
     doc.annexure("Attendance slip");
     doc.para(format!("{company}\nRegistered office: {}", f.text("registered_office")));
@@ -211,7 +223,7 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String], directors: bo
         n.push("As the AGM is held through VC or OAVM, the facility for the appointment of proxies is not available, and the proxy form, the attendance slip and the route map are not annexed to this Notice. Corporate Members may, under section 113 of the Act, authorise their representatives to attend the AGM and to vote through e-voting.".into());
         n.push("Members attending the AGM through VC or OAVM shall be counted for the purpose of reckoning the quorum under section 103 of the Companies Act, 2013.".into());
     } else {
-        n.push("A MEMBER ENTITLED TO ATTEND AND VOTE AT THE MEETING IS ENTITLED TO APPOINT A PROXY TO ATTEND AND VOTE INSTEAD OF THE MEMBER, AND THE PROXY NEED NOT BE A MEMBER OF THE COMPANY. The instrument appointing the proxy, in order to be effective, must be deposited at the registered office of the Company, duly completed and signed, not less than forty-eight hours before the commencement of the meeting. A person can act as proxy on behalf of Members not exceeding fifty and holding in the aggregate not more than ten per cent of the total share capital of the Company carrying voting rights.".into());
+        n.push(format!("A MEMBER ENTITLED TO ATTEND AND VOTE AT THE MEETING IS ENTITLED TO APPOINT A PROXY TO ATTEND AND VOTE INSTEAD OF THE MEMBER, {} The instrument appointing the proxy, in order to be effective, must be deposited at the registered office of the Company, duly completed and signed, not less than forty-eight hours before the commencement of the meeting. A person can act as proxy on behalf of Members not exceeding fifty and holding in the aggregate not more than ten per cent of the total share capital of the Company carrying voting rights.", if f.section8() { "BUT ONLY ANOTHER MEMBER OF THE COMPANY CAN BE APPOINTED AS PROXY (Rule 19(1) of the Companies (Management and Administration) Rules, 2014)." } else { "AND THE PROXY NEED NOT BE A MEMBER OF THE COMPANY." }));
         n.push("Corporate Members intending to send their authorised representatives to attend the meeting are requested to send a certified copy of the Board resolution authorising them to attend and vote on their behalf, under section 113 of the Companies Act, 2013 (\"the Act\").".into());
         n.push("Members, proxies and authorised representatives are requested to bring the attendance slip, duly completed and signed, to the meeting. The proxy form, the attendance slip and the route to the venue are annexed to this Notice.".into());
     }
@@ -259,6 +271,7 @@ fn notes(f: &Facts, video: bool, listed: bool, special: &[String], directors: bo
         n.push("Members who have not registered their e-mail addresses are requested to register them with their Depository Participants (electronic holdings) or the Registrar and Share Transfer Agent (physical holdings) to receive communications electronically.".into());
     }
     n.extend(lines(&f.may_text("additional_notes").unwrap_or_default()));
+    n.extend(crate::decide::explained(f, "notice"));
     n.push(format!("Subject to receipt of the requisite number of votes, the resolutions shall be deemed to be passed on the date of the AGM, {}.", f.week_date("agm_date")));
     n
 }

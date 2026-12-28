@@ -152,7 +152,7 @@ impl Work {
         if !r.gaps.is_empty() {
             v.push(format!("{} not answered. First: {}", r.gaps.len(), r.gaps[0].label));
         }
-        let left = r.conflicts.iter().filter(|c| c.why.is_none()).count();
+        let left = r.conflicts.iter().filter(|c| c.open()).count();
         if left > 0 {
             v.push(format!("{left} of the answers {} against the figures or the dates", if left == 1 { "speaks" } else { "speak" }));
         }
@@ -350,6 +350,13 @@ pub fn act(c: &Connection, u: &User, id: i64, action: &str, b: &Value) -> Res<Va
             let x = found.ok_or("This is no longer open")?;
             not_signed(&|r| r.conflicts.iter().any(|y| y.id == x.id))?;
             let why = words("reason", 1000)?;
+            // Two signed papers that contradict each other are put right, or the reader is told why both stand.
+            if !why.is_empty() && x.rule == "fix" {
+                return Err("No reason closes this one. Correct the answer".into());
+            }
+            if !why.is_empty() && x.rule == "print" && why.chars().count() < 40 {
+                return Err("This explanation is printed in the report. Write it as a full sentence".into());
+            }
             put(c, id, &format!("why.{key}"), (!why.is_empty()).then(|| json!(why)).as_ref(), u, "")?;
             log(if why.is_empty() { "Report answer: reason taken out" } else { "Report answer kept" }, format!("{}. {why}", x.text))?;
             Ok(json!({}))

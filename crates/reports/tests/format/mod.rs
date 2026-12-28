@@ -40,30 +40,149 @@ fn sorted(v: serde_json::Value) -> serde_json::Value {
     }
 }
 
-/// The prints were taken from version 3, before formats were there.
+/// Every wording that differs from version 3, with the finding of the score that asked for it: the finding, for a
+/// section 8 company alone, now, before. A new one is added here by name; the prints are never taken again.
+const REWORDED: [(&str, bool, &str, &str); 10] = [
+    ("R7 name of the statement", true, "the Income and Expenditure Account", "the Statement of Profit and Loss"),
+    ("R7 result", true, "its deficit", "its loss"),
+    ("R7 result", true, "the deficit of the Company", "the loss of the Company"),
+    ("R7 caption", true, "Surplus / (deficit) before finance costs, depreciation and tax", "Earnings before interest, tax, depreciation and amortisation (EBITDA)"),
+    ("R7 caption", true, "Surplus / (deficit)", "Profit / (loss)"),
+    (
+        "R7 thanks",
+        true,
+        "support of the members, donors, beneficiaries, suppliers, bankers and regulatory",
+        "support of the shareholders, customers, suppliers, bankers, business associates and regulatory",
+    ),
+    ("R7 notice", true, ", including the Statement of Profit and Loss,", ""),
+    ("R1 proxy", true, "BUT ONLY ANOTHER MEMBER OF THE COMPANY CAN BE APPOINTED AS PROXY (Rule 19(1) of the Companies (Management and Administration) Rules, 2014).", "AND THE PROXY NEED NOT BE A MEMBER OF THE COMPANY."),
+    (
+        "R3 pay in a private company",
+        false,
+        "The Company is a private company and accordingly the requirements of section 197 of the Act are not applicable.",
+        "In our opinion and to the best of our information and according to the explanations given to us, the remuneration paid by the Company to its directors during the year is in accordance with the provisions of section 197 read with Schedule V of the Act.",
+    ),
+    ("R10 cash flow", false, "the Cash Flow Statement", "the Statement of Cash Flows"),
+];
+/// Parts that version 3 did not have. Each is known by its first words.
+const ADDED: [(&str, &str); 7] = [
+    ("R8 secretarial standards", ". Compliance with secretarial standards"),
+    ("R8 secretarial standards", "The Company has complied with the applicable Secretarial Standards"),
+    ("R8 secretarial standards", "[Not yet answered: Complied with Secretarial Standards"),
+    ("loan of a director", ". Money received from directors"),
+    ("loan of a director", "Money received from a director of the Company, or from a relative"),
+    ("loan of a director", "Received from, "),
+    ("R1 proxy", "The Company is registered under section 8 of the Act, so each proxy"),
+];
+/// Questions that are new, or asked elsewhere: `None` where version 3 did not ask, else whether the answer could wait
+/// and the question behind it.
+type Asked = (&'static str, &'static str, Option<(bool, &'static str)>);
+const QUESTIONS: [Asked; 6] = [
+    ("R8 secretarial standards", "secretarial_standards", Some((true, "ibc_proceedings"))),
+    ("R8 secretarial standards", "secretarial_standards_exceptions", None),
+    ("loan of a director", "director_loans", None),
+    ("R6 Form MR-3", "mr3_report", None),
+    ("R3 pay in a private company", "managerial_remuneration", Some((false, "pending_litigation"))),
+    ("R3 pay in a private company", "is_public", None),
+];
+
+/// The report as version 3 wrote it: each named difference is taken back, and counted.
+fn as_before(r: &mut Report, entity: &str, kind: &str, used: &mut BTreeSet<&'static str>) {
+    let mut old = |t: &mut String| {
+        for (why, only, now, was) in REWORDED {
+            if (!only || entity == "SECTION8") && t.contains(now) {
+                *t = t.replace(now, was);
+                used.insert(why);
+            }
+        }
+    };
+    for o in &mut r.doc.own {
+        old(&mut o.standard);
+    }
+    for b in &mut r.doc.blocks {
+        match b {
+            Block::Para { text, .. } | Block::Item { text, .. } => old(text),
+            Block::Table { rows, .. } => rows.iter_mut().flatten().for_each(&mut old),
+            _ => {}
+        }
+    }
+    // The page for Form MR-3 goes with everything on it.
+    let blocks = &mut r.doc.blocks;
+    if let Some(at) = blocks.iter().position(|b| matches!(b, Block::Title { text, .. } if text.contains("Form MR-3"))) {
+        let end = blocks[at..].iter().position(|b| matches!(b, Block::Break)).map_or(blocks.len(), |n| at + n);
+        blocks.drain(at - 1..end);
+        used.insert("R6 Form MR-3");
+    }
+    // What the director answered stands right behind the table of the loans.
+    if let Some(at) = blocks.iter().position(|b| matches!(b, Block::Table { head, .. } if head[0].starts_with("Received from, "))) {
+        blocks.remove(at + 1);
+    }
+    blocks.retain(|b| {
+        let first = match b {
+            Block::Para { text, .. } | Block::Heading { text, .. } => text.trim_start_matches(|c: char| c.is_ascii_digit()),
+            Block::Table { head, .. } => &head[0],
+            _ => return true,
+        };
+        let new = ADDED.iter().find(|(_, t)| first.starts_with(t));
+        used.extend(new.map(|x| x.0));
+        new.is_none()
+    });
+    let mut no = 0;
+    for b in blocks.iter_mut().filter(|_| kind == "board") {
+        if let Block::Heading { level: 1, text } = b {
+            if let Some((n, rest)) = text.split_once(". ").filter(|x| x.0.parse::<u32>().is_ok()) {
+                no += 1;
+                assert!(n.parse::<u32>().unwrap() >= no);
+                *text = format!("{no}. {rest}");
+            }
+        }
+    }
+    let company = matches!(entity, "COMPANY" | "SECTION8");
+    for (why, key, before) in QUESTIONS.into_iter().filter(|_| company) {
+        // Where version 3 asked it too, it stands among the questions on the entity, at the top.
+        if key == "is_public" && (kind != "auditor" || r.asked.iter().position(|a| a.0 == key).is_some_and(|i| i < 6)) {
+            continue;
+        }
+        let n = r.asked.len();
+        r.asked.retain(|a| a.0 != key);
+        if n != r.asked.len() {
+            used.insert(why);
+        }
+        if let Some((may, at)) = before.and_then(|(may, next)| Some((may, r.asked.iter().position(|a| a.0 == next)?))) {
+            r.asked.insert(at, (key.into(), may));
+        }
+        if key != "managerial_remuneration" {
+            r.gaps.retain(|g| g.key.as_deref() != Some(key));
+        }
+    }
+}
+
+/// The prints were taken from version 3, before formats were there. What the score of version 4 changed is named above;
+/// every other letter is the same.
 #[test]
 fn without_a_format_every_report_is_that_of_version_3() {
-    let mut now = BTreeMap::new();
+    let (mut now, mut used) = (BTreeMap::new(), BTreeSet::new());
     all(|name, g, kind| {
         let mut own = g.answers.clone();
-        let r = build(g, kind).unwrap();
+        let mut r = build(g, kind).unwrap();
         // One paragraph in own words, as version 3 keeps it.
         if let Some(t) = r.doc.blocks.iter().find_map(|b| if let Block::Para { text, .. } = b { Some(text) } else { None }) {
             own.insert(own_key(kind, t), json!("Own words."));
         }
-        let o = build(&Given { answers: &own, ..*g }, kind).unwrap();
+        let mut o = build(&Given { answers: &own, ..*g }, kind).unwrap();
+        as_before(&mut r, g.entity, kind, &mut used);
+        as_before(&mut o, g.entity, kind, &mut used);
         let say = |r: &Report| format!("{}{}{}{:?}", sorted(json!(r.doc.blocks)), sorted(json!(r.doc.own)), sorted(json!(r.gaps)), r.asked);
         now.insert(name.to_string(), print(&(say(&r) + &say(&o))));
     });
     let file = format!("{}/../../tests/data/reports/v3_prints.json", env!("CARGO_MANIFEST_DIR"));
-    if std::env::var("TAKE_PRINTS").is_ok() {
-        std::fs::write(&file, serde_json::to_string_pretty(&now).unwrap() + "\n").unwrap();
-    }
     let saved: BTreeMap<String, String> = serde_json::from_str(&std::fs::read_to_string(file).unwrap()).unwrap();
     assert_eq!(saved.len(), 9 * 3 * 5 * 3);
-    for (k, v) in saved {
-        assert_eq!(now[&k], v, "{k}");
-    }
+    let other: Vec<_> = saved.iter().filter(|(k, v)| now[*k] != **v).map(|x| x.0).collect();
+    assert!(other.is_empty(), "{} reports say something else than in version 3: {other:#?}", other.len());
+    // A difference that no report shows any more is taken off the list.
+    let named: BTreeSet<&str> = REWORDED.iter().map(|x| x.0).chain(ADDED.map(|x| x.0)).chain(QUESTIONS.map(|x| x.0)).collect();
+    assert_eq!(used, named);
 }
 
 fn word(doc: &Doc) -> Vec<u8> {

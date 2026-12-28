@@ -1,7 +1,7 @@
 //! The financial statements and their notes as a paper, for Word and PDF. Every figure comes from the engine's pack;
 //! the same statements can follow each other in more than one unit.
 use crate::doc::{Block, Doc, Style};
-use finstruct_engine::notes::{Cell, Table};
+use finstruct_engine::notes::{self, Cell, Table};
 use finstruct_engine::statements::{Line, RowKind, Sheet};
 use finstruct_engine::{Books, Format, Pack, Paise, Unit};
 
@@ -44,9 +44,26 @@ fn statement(doc: &mut Doc, b: &Books, unit: Unit, title: &str, sheets: &[&Sheet
     }
     let [cy, py] = cols;
     doc.blocks.push(Block::Table { head: vec!["Particulars".into(), "Note".into(), cy, py], rows, widths: vec![52, 8, 20, 20], figures: vec![1, 2, 3], bold });
-    for t in b.footnotes() {
-        doc.para(t);
-    }
+    footnotes(doc, b, unit);
+}
+
+/// What is said below a statement. In exact figures nothing is rounded.
+fn footnotes(doc: &mut Doc, b: &Books, unit: Unit) {
+    let exact = unit == Unit::Rupee && b.look.decimals == 2;
+    b.footnotes().into_iter().filter(|t| !(exact && t.starts_with("Figures are rounded"))).for_each(|t| doc.para(t));
+}
+
+/// The ratios print without the amounts they come from; those stand in a table of their own, in three columns.
+fn ratios(doc: &mut Doc, b: &Books, unit: Unit, t: &Table) {
+    let at = t.rows.iter().position(|r| r.kind != RowKind::Line).unwrap_or(t.rows.len());
+    let mut list = t.clone();
+    let from = list.rows.split_off(at);
+    doc.styled(t.title.clone(), Style::Bold);
+    doc.blocks.push(table(b, unit, &list));
+    let Some((title, rows)) = from.split_first() else { return };
+    let rows = rows.iter().map(|r| notes::Row { cells: r.cells.get(2..4).unwrap_or(&r.cells).to_vec(), ..r.clone() }).collect();
+    doc.styled(format!("{} (amounts in {})", title.label, unit.label()), Style::Bold);
+    doc.blocks.push(table(b, unit, &Table { cols: t.cols.get(2..4).unwrap_or(&t.cols).to_vec(), rows, ..list }));
 }
 
 /// The place to sign, the same as below each statement in the workbook, with room for a signature.
@@ -81,7 +98,12 @@ pub fn table(b: &Books, unit: Unit, t: &Table) -> Block {
     }
     let mut head = vec!["Particulars".to_string()];
     head.extend(t.cols.iter().cloned());
-    let first = if n > 5 { 20 } else { 34 };
+    // Two columns of figures leave room for whole words in the first one.
+    let first = match n {
+        1 | 2 if !(0..n).any(words) => 60,
+        0..=5 => 34,
+        _ => 20,
+    };
     let mut widths = vec![first];
     widths.extend((0..n).map(|i| if words(i) { 100 * 3 / (2 * n as u32) } else { 100 / n as u32 }.min(26)));
     Block::Table { head, rows, widths, figures: (0..n).filter(|i| !words(*i)).map(|i| i + 1).collect(), bold }
@@ -139,11 +161,16 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
             sign(&mut doc, b);
         }
         if b.cash_flow_left_out().is_none() && !pack.cfs.lines.is_empty() {
-            statement(&mut doc, b, *unit, &format!("Cash flow statement for the year ended 31 March {y}{tail}"), &[&pack.cfs], of.clone());
+            // A year signed before version 4.1 prints as it was signed.
+            let title = if b.new_layout() { &pack.cfs.title } else { "Cash flow statement" };
+            statement(&mut doc, b, *unit, &format!("{title} for the year ended 31 March {y}{tail}"), &[&pack.cfs], of.clone());
             sign(&mut doc, b);
         }
         doc.annexure(format!("Notes to the financial statements{tail}"));
         doc.styled(format!("Amounts in {}", unit.label()), Style::Under);
+        if b.new_layout() {
+            footnotes(&mut doc, b, *unit);
+        }
         note_words(&mut doc, b, "1. Corporate information", "note.corporate");
         note_words(&mut doc, b, if b.format == Format::Div2 { "2. Material accounting policies" } else { "2. Significant accounting policies" }, "note.policies");
         for s in &pack.notes {
@@ -167,6 +194,10 @@ pub fn financials(b: &Books, pack: &Pack, units: &[Unit]) -> Doc {
                 });
             }
             for t in s.tables.iter().filter(|t| t.left_out.is_none()) {
+                if t.id == "ratios" && b.new_layout() {
+                    ratios(&mut doc, b, *unit, t);
+                    continue;
+                }
                 doc.styled(t.title.clone(), Style::Bold);
                 doc.blocks.push(table(b, *unit, t));
             }

@@ -64,8 +64,13 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         s.doc.words(&f.text("share_capital_note"), 0);
     }
     s.put("Material changes and commitments affecting the financial position", f.text("material_changes"));
+    if !full && !crate::decide::director_loans(f.g).is_empty() {
+        s.head("Money received from directors");
+        from_directors(f, s.doc);
+    }
     if full {
         s.put("Deposits", f.none_or("deposits_board", "The Company has not accepted any deposits within the meaning of Chapter V of the Act read with the Companies (Acceptance of Deposits) Rules, 2014 during the year, and no deposits were outstanding at the beginning or the end of the year."));
+        from_directors(f, s.doc);
         s.put("Particulars of loans, guarantees and investments under section 186", f.text("loans_guarantees_186"));
     }
     s.put("Contracts and arrangements with related parties", f.text("related_party_aoc2"));
@@ -128,6 +133,11 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     s.doc.sub("Statutory auditors");
     s.doc.words(&f.text("statutory_auditor_appointment"), 0);
     remarks(f, s.doc);
+    let apart = crate::decide::explained(f, "board");
+    if !apart.is_empty() {
+        s.doc.para("Where this Report and the Auditors' Report say different things, the Board explains:");
+        apart.iter().for_each(|t| s.doc.inner(t.as_str(), 1));
+    }
     if full {
         for (title, key, always) in [
             ("Secretarial auditors", "secretarial_auditor", crate::decide::secretarial_audit(f)),
@@ -164,10 +174,20 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             f.phrase("annual_return_url")
         ),
     );
+    // SS-1, paragraph 9, wants the statement from every company. Section 118 does not bind a section 8 company
+    // (G.S.R. 466(E) of 5 June 2015), so the standards do not either.
+    if !f.section8() {
+        let said = match f.need("secretarial_standards") {
+            Ok(Value::Bool(true)) => "The Company has complied with the applicable Secretarial Standards on Meetings of the Board of Directors (SS-1) and General Meetings (SS-2) issued by the Institute of Company Secretaries of India.".to_string(),
+            Ok(_) => format!(
+                "The Company has complied with the applicable Secretarial Standards on Meetings of the Board of Directors (SS-1) and General Meetings (SS-2) issued by the Institute of Company Secretaries of India, except as follows: {}",
+                f.text("secretarial_standards_exceptions")
+            ),
+            Err(gap) => gap,
+        };
+        s.put("Compliance with secretarial standards", said);
+    }
     if full {
-        if f.may("secretarial_standards") == Some(&Value::Bool(true)) {
-            s.put("Compliance with secretarial standards", "The Company has complied with the applicable Secretarial Standards on Meetings of the Board of Directors (SS-1) and General Meetings (SS-2) issued by the Institute of Company Secretaries of India.");
-        }
         s.put(
             "Proceedings under the Insolvency and Bankruptcy Code, 2016",
             f.none_or(
@@ -198,7 +218,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
             }
         }
     }
-    s.put("Acknowledgement", "Your Directors place on record their appreciation of the continued support of the shareholders, customers, suppliers, bankers, business associates and regulatory authorities, and of the contribution made by the employees of the Company at all levels.");
+    let friends = if f.section8() { "members, donors, beneficiaries, suppliers, bankers" } else { "shareholders, customers, suppliers, bankers, business associates" };
+    s.put("Acknowledgement", format!("Your Directors place on record their appreciation of the continued support of the {friends} and regulatory authorities, and of the contribution made by the employees of the Company at all levels."));
     let mut right = vec![
         "**For and on behalf of the Board of Directors**".into(),
         format!("**{}**", f.company()),
@@ -222,11 +243,42 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     }
     doc.sign(vec![format!("Place: {}", f.text("board_place")), format!("Date: {}", f.date("board_report_date"))], right);
     let own = f.may_text("board_annexures").unwrap_or_default();
+    // An annexure of the office's own, known by its title, stands in place of the program's.
+    let given = |words: &[&str]| blocks(&own).iter().any(|a| a.lines().next().is_some_and(|t| words.iter().any(|w| t.to_lowercase().contains(w))));
+    if full && f.yes("csr_applicable") == Some(true) && !given(&["csr", "corporate social"]) {
+        csr_annexure(f, doc, &fy);
+    }
+    let named = f.g.answers.get("secretarial_auditor").and_then(Value::as_str).is_some_and(|t| t.contains("MR-3"));
+    if full && (crate::decide::secretarial_audit(f) || named) && !given(&["mr-3", "secretarial audit"]) {
+        doc.annexure("Secretarial Audit Report in Form MR-3");
+        doc.para("The report of the secretarial auditor under section 204(1) of the Act and Rule 9 of the Companies (Appointment and Remuneration of Managerial Personnel) Rules, 2014 is attached behind this page and forms part of the Board's Report.");
+        doc.words(&f.text("mr3_report"), 0);
+    }
     for a in blocks(&own) {
         let (title, rest) = a.split_once('\n').unwrap_or((&a, ""));
         doc.annexure(title.trim());
         doc.words(rest, 0);
     }
+}
+
+/// Money that directors gave, with its details: Rule 2(1)(c)(viii) of the Deposits Rules, explanation to the proviso.
+fn from_directors(f: &Facts, doc: &mut Doc) {
+    let list = crate::decide::director_loans(f.g);
+    if list.is_empty() {
+        return;
+    }
+    doc.para("Money received from a director of the Company, or from a relative of a director of a private company, is not a deposit under Rule 2(1)(c)(viii) of the Companies (Acceptance of Deposits) Rules, 2014. The details are:");
+    let y = f.g.books.year_end;
+    let mut head = vec![format!("Received from, {}", f.g.books.unit.label()), format!("31 March {y}")];
+    let (mut widths, mut figures) = (vec![6, 2], vec![1]);
+    if !f.first_year() {
+        head.push(format!("31 March {}", y - 1));
+        widths.push(2);
+        figures.push(2);
+    }
+    let rows = list.into_iter().map(|(name, v)| [vec![name], v.iter().take(head.len() - 1).map(|v| f.amount(*v)).collect()].concat()).collect();
+    doc.blocks.push(Block::Table { head, rows, widths, figures, bold: vec![] });
+    doc.words(&f.text("director_loans"), 0);
 }
 
 fn share_capital(f: &Facts) -> Option<[Option<Paise>; 2]> {
@@ -251,18 +303,20 @@ fn highlights(f: &Facts, doc: &mut Doc, fy: &str, before: &str, first: bool) {
     let tax = (!taxes.is_empty()).then(|| [Some(taxes.iter().filter_map(|l| l.cy).sum::<Paise>()), Some(taxes.iter().filter_map(|l| l.py).sum())]);
     let ind_as = |k| f.figure(k).filter(|_| f.ind_as());
     let published = published(f);
+    let s8 = f.section8();
+    let own = |company: &'static str, not_for_profit: &'static str| if s8 { not_for_profit } else { company };
     let rows = [
         ("revenue from operations", "Revenue from operations", line("revenue from operations"), false),
         ("other income", "Other income", line("other income"), false),
         ("total income", "Total income", f.figure("pl.income"), true),
-        ("ebitda", "Earnings before interest, tax, depreciation and amortisation (EBITDA)", ebitda, true),
+        ("ebitda", own("Earnings before interest, tax, depreciation and amortisation (EBITDA)", "Surplus / (deficit) before finance costs, depreciation and tax"), ebitda, true),
         ("finance costs", "Less: Finance costs", finance, false),
         ("depreciation", "Less: Depreciation and amortisation expense", wear, false),
-        ("profit before exceptional", "Profit / (loss) before exceptional items and tax", f.figure("pl.pbe"), true),
+        ("profit before exceptional", own("Profit / (loss) before exceptional items and tax", "Surplus / (deficit) before exceptional items and tax"), f.figure("pl.pbe"), true),
         ("exceptional items", "Less: Exceptional items, loss / (gain)", line("exceptional items"), false),
-        ("profit before tax", "Profit / (loss) before tax", f.figure("pl.pbt"), true),
+        ("profit before tax", own("Profit / (loss) before tax", "Surplus / (deficit) before tax"), f.figure("pl.pbt"), true),
         ("tax expense", "Less: Tax expense", tax, false),
-        ("profit for the year", "Profit / (loss) for the year", f.figure("pl.pat"), true),
+        ("profit for the year", own("Profit / (loss) for the year", "Surplus / (deficit) for the year"), f.figure("pl.pat"), true),
         ("other comprehensive income", "Other comprehensive income, net of tax", ind_as("oci.total"), false),
         ("total comprehensive income", "Total comprehensive income for the year", ind_as("oci.tci"), true),
     ];
@@ -274,7 +328,9 @@ fn highlights(f: &Facts, doc: &mut Doc, fy: &str, before: &str, first: bool) {
         }
         let mut r = vec![label.to_string(), f.amount(now)];
         if !first {
-            r.push(published.iter().find(|p| p.0.starts_with(key)).map(|p| p.1.clone()).unwrap_or_else(|| last.map(|l| f.amount(l)).unwrap_or_default()));
+            r.push(
+                published.iter().find(|p| p.0.replace("surplus", "profit").starts_with(key)).map(|p| p.1.clone()).unwrap_or_else(|| last.map(|l| f.amount(l)).unwrap_or_default()),
+            );
         }
         out.push(r);
     }
@@ -366,6 +422,7 @@ fn csr(f: &Facts, s: &mut Sections, fy: &str) {
                 (a, b) => [a.err(), b.err()].into_iter().flatten().for_each(|gap| s.doc.para(gap)),
             }
             s.doc.words(&f.text("csr_details"), 0);
+            s.doc.para("The annual report on CSR activities under Rule 8 of the Companies (Corporate Social Responsibility Policy) Rules, 2014 is an annexure to this Report.");
         }
         Ok(_) => {
             s.doc.para(format!(
@@ -376,10 +433,123 @@ fn csr(f: &Facts, s: &mut Sections, fy: &str) {
     }
 }
 
+/// The annual report on CSR in the order of Annexure II to the CSR Policy Rules, as it reads since September 2022.
+fn csr_annexure(f: &Facts, doc: &mut Doc, fy: &str) {
+    doc.annexure(format!("Annual Report on CSR Activities for the Financial Year {fy}"));
+    doc.styled("Section 134(3)(o) of the Act and Rule 8(1) of the Companies (Corporate Social Responsibility Policy) Rules, 2014", Style::Under);
+    let mut no = 0;
+    let mut part = |doc: &mut Doc, title: &str| {
+        no += 1;
+        doc.sub(format!("{no}. {title}"));
+    };
+    // The question itself says "none": before an answer the chairperson is asked for with the rest.
+    let none = |k: &str| Some(f.text(k)).filter(|t| !t.starts_with(GAP)).is_some_and(|t| crate::decide::speaks(&t, &["committee", "member"]) == Some(false));
+    part(doc, "Outline of the CSR policy");
+    doc.words(&f.text("csr_policy"), 0);
+    part(doc, "Composition of the CSR committee");
+    let alone = none("csr_committee");
+    if alone {
+        doc.para("The amount to be spent is not above ₹ 50 lakh, so no CSR committee is required and the Board performs its functions (section 135(9)).");
+    } else {
+        let list = f.text("csr_committee");
+        let headed = list.starts_with(GAP) || !list.contains(" | ") || list.to_lowercase().starts_with("name");
+        doc.words(&if headed { list } else { format!("Name of the director | Designation | Meetings held | Meetings attended\n{list}") }, 0);
+    }
+    part(doc, "Web address of the CSR committee, the CSR policy and the CSR projects approved by the Board");
+    doc.words(&f.text("csr_web"), 0);
+    part(doc, "Impact assessment of CSR projects under Rule 8(3)");
+    doc.words(&f.text("csr_impact"), 0);
+
+    let money = |k: &str| f.need(k).map(|v| v.as_i64().unwrap_or(0));
+    let unit = f.g.books.unit;
+    let head = |t: &str| vec!["".to_string(), t.to_string(), unit.label().to_string()];
+    let table = |doc: &mut Doc, t: &str, rows: Vec<(&str, &str, Result<Paise, String>)>, bold: Vec<usize>| {
+        let rows = rows.into_iter().map(|(m, l, v)| vec![m.into(), l.into(), v.map_or_else(|gap| gap, |v| if v == 0 { "Nil".into() } else { f.amount(v) })]).collect();
+        doc.blocks.push(Block::Table { head: head(t), rows, widths: vec![1, 10, 3], figures: vec![2], bold });
+    };
+    let average = money("csr_average_profit");
+    let two = average.clone().map(|v| v / 50);
+    let (surplus, set_off) = (money("csr_surplus"), money("csr_set_off"));
+    let whole = match (&two, &surplus, &set_off) {
+        (Ok(a), Ok(b), Ok(c)) => Ok(a + b - c),
+        _ => Err(String::new()),
+    };
+    part(doc, "CSR obligation for the financial year");
+    table(
+        doc,
+        "Particulars",
+        vec![
+            ("(a)", "Average net profit of the three preceding financial years, section 135(5)", average),
+            ("(b)", "Two per cent of the average net profit", two.clone()),
+            ("(c)", "Surplus from CSR projects, programmes or activities of earlier years", surplus.clone()),
+            ("(d)", "Amount set off for the financial year", set_off),
+            ("(e)", "Total CSR obligation for the financial year (b + c − d)", whole.clone()),
+        ],
+        vec![4],
+    );
+    let (spent, admin, study) = (money("csr_spent"), money("csr_admin"), money("csr_impact_spent"));
+    let projects = match (&spent, &admin, &study) {
+        (Ok(a), Ok(b), Ok(c)) => Ok(a - b - c),
+        _ => Err(String::new()),
+    };
+    part(doc, "CSR amount spent for the financial year");
+    table(
+        doc,
+        "Particulars",
+        vec![
+            ("(a)", "Spent on CSR projects, ongoing and other", projects),
+            ("(b)", "Spent on administrative overheads", admin),
+            ("(c)", "Spent on impact assessment, where it applies", study),
+            ("(d)", "Total spent for the financial year (a + b + c)", spent.clone()),
+        ],
+        vec![3],
+    );
+    let left = match (&whole, &spent) {
+        (Ok(due), Ok(spent)) => Some(due - spent),
+        _ => None,
+    };
+    if let Some(left) = left {
+        if left > 0 {
+            doc.para(format!("{} is unspent. Its transfer under section 135(5) or (6):", f.money(left)));
+            doc.words(&f.text("csr_transfers"), 0);
+        } else {
+            doc.para("(e) No amount is unspent for the financial year.");
+        }
+        let over = two.as_ref().map_or(0, |two| (spent.as_ref().unwrap_or(two) - two).max(0));
+        let kept = surplus.clone().unwrap_or(0);
+        doc.para("(f) Excess amount for set-off in the next three financial years, if any:");
+        table(
+            doc,
+            "Particulars",
+            vec![
+                ("(i)", "Two per cent of the average net profit, section 135(5)", two),
+                ("(ii)", "Total amount spent for the financial year", spent),
+                ("(iii)", "Excess amount spent for the financial year (ii − i)", Ok(over)),
+                ("(iv)", "Surplus from CSR projects, programmes or activities of earlier years", surplus),
+                ("(v)", "Amount available for set-off in later financial years (iii − iv)", Ok((over - kept).max(0))),
+            ],
+            vec![4],
+        );
+    }
+    part(doc, "Unspent CSR amount of the three preceding financial years");
+    doc.words(&f.text("csr_past_unspent"), 0);
+    part(doc, "Capital assets created or acquired through CSR amounts in the financial year");
+    doc.words(&f.text("csr_assets"), 0);
+    if left.is_some_and(|l| l > 0) {
+        part(doc, "Why the Company did not spend two per cent of the average net profit, section 135(5)");
+        doc.words(&f.text("csr_reason"), 0);
+    }
+    let board = vec!["".into(), "".into(), format!("**{}**", f.text("chairman_name")), f.text("chairman_designation"), format!("DIN: {}", f.text("chairman_din"))];
+    let chair = if alone { "The Board performs the functions of the CSR committee".to_string() } else { format!("**{}**", f.text("csr_chair")) };
+    let right =
+        if alone { vec!["".into(), "".into(), chair, "".into(), "".into()] } else { vec!["".into(), "".into(), chair, "Chairperson of the CSR committee".into(), "".into()] };
+    doc.sign(board, right);
+}
+
 fn directors_say(f: &Facts, s: &mut Sections, close: &str) {
     s.head("Directors' responsibility statement");
     s.doc.para("Pursuant to section 134(3)(c) read with section 134(5) of the Act, the Directors, to the best of their knowledge and belief, confirm that:");
-    let result = if f.profit() < 0 { "loss" } else { "profit" };
+    let result = f.gain();
     let mut l = vec![
         "in the preparation of the annual accounts, the applicable accounting standards had been followed along with proper explanation relating to material departures".to_string(),
         format!("the Directors had selected such accounting policies and applied them consistently and made judgments and estimates that are reasonable and prudent so as to give a true and fair view of the state of affairs of the Company as at {close} and of the {result} of the Company for the year ended on that date"),

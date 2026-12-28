@@ -475,7 +475,8 @@ impl Year {
             reclass: self.reclass.iter().map(|r| r.item.clone()).collect(),
             facts: self.facts.iter().map(|(k, v)| (k.clone(), v.clone())).chain(self.no_ratios()).chain(self.marks()).collect(),
             tolerance: self.settings.tolerance,
-            look: self.settings.look.clone(),
+            // Exact figures add up, so nothing is said about rounding.
+            look: Look { footnote: self.settings.look.footnote && (self.unit != Unit::Rupee || self.settings.look.decimals < 2), ..self.settings.look.clone() },
             moves_note: self.tb_notes["filled"].as_str().unwrap_or_default().to_string(),
             signer: self.signer.clone(),
         }

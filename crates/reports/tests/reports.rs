@@ -190,6 +190,8 @@ fn every_report_for_every_client_can_be_written() {
         // Nothing answered, everything answered, and each choice of each question once.
         let mut first = all.clone();
         first.insert("first_year".into(), json!(true));
+        // Nothing was spent on CSR, so the annexure asks what became of the amount, and why.
+        first.extend([("csr_applicable".to_string(), json!(true)), ("csr_spent".to_string(), json!(0))]);
         let mut sets = vec![Answers::new(), all.clone(), full(&day), first];
         assert!(decide::profile(entity).iter().all(|k| question(k).is_some()));
         for q in &wording().questions {
@@ -322,6 +324,7 @@ fn figures_and_dates_speak_against_an_answer() {
     let b = books(Format::Div2, "meridian.csv");
     let p = pack_of(&b);
     let mut a = listed();
+    a.insert("dividend_recommended".into(), json!("The Board does not recommend a dividend."));
     let ids = |a: &Answers, kind: &str| -> Vec<(String, bool)> {
         build(&given(&b, &p, "COMPANY", a, None), kind).unwrap().conflicts.into_iter().map(|c| (c.id, c.why.is_some())).collect()
     };
@@ -361,6 +364,10 @@ fn figures_and_dates_speak_against_an_answer() {
         ("csr_applicable", json!(true)),
         ("csr_obligation", json!(100000000)),
         ("csr_spent", json!(200000000)),
+        ("csr_average_profit", json!(5000000000_i64)),
+        ("csr_admin", json!(0)),
+        ("csr_impact_spent", json!(0)),
+        ("frauds_reported", json!("The auditors reported no fraud under section 143(12) of the Act.")),
         ("forex_earnings", json!(0)),
         ("forex_outgo", json!(900000000)),
     ] {
@@ -378,7 +385,7 @@ fn figures_and_dates_speak_against_an_answer() {
         ("auditor", "other_information", status("nothing_to_report"), "other_information"),
         ("board", "csr_spent", json!(100000000), "csr_spent"),
         ("board", "forex_outgo", json!(0), "forex"),
-        ("board", "csr_details", json!("The annual report is annexed."), "annexed"),
+        ("board", "related_party_aoc2", json!("The contracts are annexed in Form AOC-2."), "must.annexed"),
         ("board", "vigil_mechanism", json!("The policy is on the website."), "web_address"),
         (
             "notice",
@@ -390,7 +397,7 @@ fn figures_and_dates_speak_against_an_answer() {
     ] {
         let mut x = good.clone();
         x.insert(key.into(), value);
-        if id == "annexed" {
+        if id == "must.annexed" {
             x.remove("board_annexures");
         }
         assert!(ids(&x, kind).iter().any(|c| c.0 == id), "{id}: {:?}", ids(&x, kind));
@@ -543,9 +550,9 @@ fn the_size_of_a_company_speaks_against_an_answer() {
     assert!(!has(&b, &a, "board", "forex_earnings"));
     a.insert("is_public".into(), json!(true));
     a.remove("ordinary_business_extra");
-    assert!(has(&b, &a, "notice", "rotation"));
+    assert!(has(&b, &a, "notice", "both.rotation"));
     a.insert("ordinary_business_extra".into(), json!("Re-appointment of Ms A, who retires by rotation"));
-    assert!(!has(&b, &a, "notice", "rotation"));
+    assert!(!has(&b, &a, "notice", "both.rotation"));
     // Cost records and a turnover of ₹ 100 crore point to a cost auditor, whose pay the members ratify.
     a.insert("cost_records".into(), json!("The Company maintains the cost records prescribed under section 148(1)."));
     a.insert("turnover_prev_year".into(), json!(100_00_00_000_00_i64));
@@ -562,4 +569,165 @@ fn the_size_of_a_company_speaks_against_an_answer() {
     assert!(!gap(&a));
     a.insert("max_borrowings_bank_fi".into(), json!(100_00_00_000_00_i64));
     assert!(gap(&a), "{:?}", build(&given(&b, &pack_of(&b), "COMPANY", &a, None), "board").unwrap().gaps);
+}
+
+/// The findings of the score of version 4: each contradiction is found, and what closes it.
+#[test]
+fn two_papers_of_a_year_do_not_contradict_each_other() {
+    let b = books(Format::Div2, "meridian.csv");
+    let p = pack_of(&b);
+    let of = |a: &Answers, kind: &str| build(&given(&b, &p, "COMPANY", a, None), kind).unwrap();
+    let status = |s: &str| json!({"status": s, "words": "Our words."});
+    let mut good = listed();
+    for (k, v) in [
+        ("cost_records", json!("The products of the Company are not covered by the rules on cost records.")),
+        ("caro_vi", status("negative")),
+        ("related_party_aoc2", json!("All contracts with related parties were at arm's length.")),
+        ("dividend_recommended", json!("The Board does not recommend a dividend.")),
+        ("frauds_reported", json!("The auditors reported no fraud.")),
+        ("subsidiaries_jv", json!("The Company has no subsidiary, joint venture or associate company.")),
+        ("caro_ix_e", status("negative")),
+        ("caro_ix_f", status("negative")),
+        ("internal_auditor", json!("I. Sample & Co are the internal auditors.")),
+        ("deposits_board", status("none")),
+        ("caro_v", status("affirmative")),
+        ("csr_applicable", json!(true)),
+        ("caro_xx_a", status("negative")),
+        ("caro_xx_b", status("negative")),
+        ("director_changes", json!("Mr. A retires by rotation and offers himself for re-appointment.")),
+    ] {
+        good.insert(k.into(), v);
+    }
+    let crossed = |a: &Answers, kind: &str| of(a, kind).conflicts.into_iter().filter(|c| c.id.starts_with("both.")).map(|c| c.id).collect::<Vec<_>>();
+    for kind in ["auditor", "board", "notice"] {
+        assert_eq!(crossed(&good, kind), Vec::<String>::new(), "{kind}");
+    }
+    for (kind, key, value, id) in [
+        ("auditor", "caro_vi", status("affirmative"), "both.cost_records"),
+        ("auditor", "cost_records", json!("The Company maintains the cost records prescribed under section 148(1)."), "both.cost_records"),
+        ("auditor", "caro_v", status("negative"), "both.deposits"),
+        ("auditor", "loans_guarantees_186", json!("The Company gave no loan or guarantee and made no investment."), "both.loans"),
+        ("auditor", "caro_ix_e", status("affirmative"), "both.subsidiaries"),
+        ("auditor", "caro_xiv_b", status("negative"), "both.internal_audit"),
+        ("auditor", "caro_xiii", status("negative"), "both.related"),
+        ("auditor", "frauds_reported", json!("The auditors reported one fraud by an employee."), "both.fraud"),
+        ("auditor", "caro_xx_a", status("not_applicable"), "both.csr"),
+        ("notice", "ordinary_business_extra", json!("To appoint the statutory auditors"), "both.rotation"),
+        ("notice", "cost_records", json!("The cost records are kept. Sample Cost & Co are the cost auditors."), "both.cost_auditor"),
+        ("notice", "dividend_recommended", json!("The Board recommends a dividend of ₹ 1 for each share."), "both.dividend"),
+    ] {
+        let mut a = good.clone();
+        a.insert(key.into(), value);
+        let papers: &[&str] = if kind == "auditor" { &["auditor", "board"] } else { &["notice"] };
+        for paper in papers {
+            assert_eq!(crossed(&a, paper), [id], "{key} on {paper}");
+        }
+        // A reason closes it only as an explanation that the reader finds in the paper.
+        let why = "The two statements deal with different periods of the same year.";
+        a.insert(format!("why.{id}"), json!(why));
+        for paper in papers {
+            assert!(of(&a, paper).conflicts.iter().any(|c| c.id == id && c.rule == "print" && !c.open()));
+        }
+        assert!(text(&of(&a, if kind == "auditor" { "board" } else { "notice" })).contains(why), "{id}");
+    }
+    // What only another answer can put right stays open whatever the reason.
+    for (key, value, id) in [
+        ("csr_average_profit", json!(9_00_00_000_00_i64), "must.csr_average"),
+        ("csr_admin", json!(50_00_000_00_i64), "must.csr_parts"),
+        ("related_party_aoc2", json!("The contracts are annexed."), "must.annexed"),
+    ] {
+        let mut a = good.clone();
+        a.remove("board_annexures");
+        a.insert(key.into(), value);
+        a.insert(format!("why.{id}"), json!("Checked, and the answer stands as it is."));
+        assert!(of(&a, "board").conflicts.iter().any(|c| c.id == id && c.open()), "{id}: {:?}", of(&a, "board").conflicts);
+    }
+}
+
+/// Clauses of the Order on loans and intangibles, both ways, against a balance sheet with and without them.
+#[test]
+fn a_clause_speaks_of_what_the_books_hold() {
+    let full = books(Format::Div2, "meridian.csv");
+    let mut empty = full.clone();
+    let loans: Vec<String> = pack_of(&full).bs.lines.iter().filter(|l| l.label.to_lowercase().contains("loans")).map(|l| l.key.clone()).collect();
+    assert!(!loans.is_empty());
+    let ids = |b: &Books, key: &str, s: &str| -> Vec<String> {
+        let mut a = listed();
+        a.insert("caro_iii_a".into(), json!({"status": "negative", "words": ""}));
+        a.insert(key.into(), json!({"status": s, "words": ""}));
+        build(&given(b, &pack_of(b), "COMPANY", &a, None), "auditor").unwrap().conflicts.into_iter().map(|c| c.id).collect()
+    };
+    let has_loans = |l: &finstruct_engine::Ledger| l.name.to_lowercase().contains("loan") && (l.cy > 0 || l.py > 0);
+    assert!(empty.ledgers.iter().any(has_loans));
+    empty.ledgers.retain(|l| !has_loans(l));
+    for key in ["caro_iii_c", "caro_iii_d", "caro_iii_e", "caro_iii_f"] {
+        assert!(ids(&full, key, "negative").contains(&key.to_string()), "{key}");
+        assert!(!ids(&empty, key, "negative").contains(&key.to_string()), "{key}");
+        assert!(ids(&empty, key, "affirmative").contains(&key.to_string()), "{key}: {:?}", ids(&empty, key, "affirmative"));
+    }
+}
+
+/// Rule 19(1), section 2(40) and the exemptions of 5 June 2015 for a company licensed under section 8.
+#[test]
+fn a_section_8_company_has_its_own_words() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let a = full(&day);
+    let o = decision("unmodified");
+    let of = |entity: &str, kind: &str| text(&build(&given(&b, &p, entity, &a, Some(&o)), kind).unwrap());
+    let notice = of("SECTION8", "notice");
+    assert!(notice.contains("ONLY ANOTHER MEMBER OF THE COMPANY CAN BE APPOINTED AS PROXY") && !notice.contains("NEED NOT BE A MEMBER"));
+    assert!(of("COMPANY", "notice").contains("NEED NOT BE A MEMBER"));
+    for kind in ["auditor", "board"] {
+        let t = of("SECTION8", kind);
+        assert!(t.contains(if kind == "auditor" { "Income and Expenditure Account" } else { "Surplus / (deficit) for the year" }), "{kind}");
+        assert!(!t.contains("Profit and Loss") && !t.contains("Profit / (loss)") && !t.contains("its loss"), "{kind}");
+        assert!(!t.contains("Secretarial Standards"), "{kind}");
+    }
+}
+
+/// Pay of directors, Secretarial Standards, money from a director, CSR and Form MR-3.
+#[test]
+fn the_reports_ask_for_what_the_law_wants_in_them() {
+    let b = books(Format::Div1, "formats/div1_two_years.csv");
+    let p = pack_of(&b);
+    let of = |a: &Answers, kind: &str| build(&given(&b, &p, "COMPANY", a, None), kind).unwrap();
+    let asked = |r: &Report, k: &str| r.asked.iter().any(|a| a.0 == k && !a.1);
+    // Section 197 limits the pay in a public company, and in a private one that belongs to it.
+    let mut a = listed();
+    a.insert("managerial_remuneration".into(), json!({"status": "none", "words": ""}));
+    assert!(text(&of(&a, "auditor")).contains("has not paid any remuneration to its directors"));
+    a.insert("is_public".into(), json!(false));
+    let r = of(&a, "auditor");
+    assert!(text(&r).contains("The Company is a private company and accordingly the requirements of section 197") && !asked(&r, "managerial_remuneration"));
+    a.insert("holding_or_subsidiary_of_public".into(), json!(true));
+    assert!(asked(&of(&a, "auditor"), "managerial_remuneration"));
+
+    let mut a = listed();
+    a.extend([("csr_applicable".to_string(), json!(true)), ("secretarial_standards".to_string(), json!(true))]);
+    let r = of(&a, "board");
+    let t = text(&r);
+    for k in ["director_loans", "secretarial_standards", "mr3_report", "csr_policy", "csr_average_profit", "csr_committee", "csr_chair"] {
+        assert!(asked(&r, k), "{k}");
+    }
+    assert!(t.contains("complied with the applicable Secretarial Standards") && !t.contains("except as follows"));
+    assert!(t.contains("Mr K Venkatesan") && t.contains("450.00") && t.contains("Rule 2(1)(c)(viii)"));
+    assert!(t.contains("Annual Report on CSR Activities for the Financial Year 2025-26") && t.contains("Secretarial Audit Report in Form MR-3"));
+    // ₹ 450 lakh against ₹ 350 lakh a year ago: something came from the director. And one person signs only as the chairperson.
+    let against = |a: &Answers, id: &str| of(a, "board").conflicts.iter().any(|c| c.id == id);
+    assert!(!against(&a, "director_loans") && !against(&a, "chair_signs"));
+    a.insert("director_loans".into(), json!("Nothing was accepted in the year."));
+    a.insert("chairman_designation".into(), json!("Director"));
+    assert!(against(&a, "director_loans") && against(&a, "chair_signs"));
+    a.insert("board_signing".into(), json!("two"));
+    assert!(!against(&a, "chair_signs"));
+    a.insert("notice_signatory_designation".into(), json!("Director"));
+    assert!(text(&of(&a, "notice")).contains("\nDIN: "));
+    // The report stays open until the page for the secretarial audit report is filled.
+    a.remove("mr3_report");
+    assert!(of(&a, "board").gaps.iter().any(|g| g.key.as_deref() == Some("mr3_report")));
+    // An annexure of the client's own takes the place of the program's.
+    a.insert("board_annexures".into(), json!("Annual report on CSR activities\nA line.\n---\nSecretarial audit report, Form MR-3\nA line."));
+    let r = of(&a, "board");
+    assert!(!asked(&r, "csr_policy") && !asked(&r, "mr3_report") && !text(&r).contains("Average net profit of the three"), "{:?}", r.asked);
 }

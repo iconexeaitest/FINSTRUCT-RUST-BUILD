@@ -10,12 +10,12 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
     ws.set_name("SchIII_Master")?;
     let bold = base().set_bold().set_border_bottom(FormatBorder::Medium).set_text_wrap();
     for (c, (h, w)) in [
-        ("Sub-Heading (MAPPING)", 90.0),
+        ("Sub-Heading (MAPPING)", 64.0),
         ("REF CODE", 12.0),
         ("BS / PL", 9.0),
-        ("Sch III GROUP", 30.0),
-        ("SUB-GROUP", 46.0),
-        ("HEADING", 60.0),
+        ("Sch III GROUP", 24.0),
+        ("SUB-GROUP", 32.0),
+        ("HEADING", 42.0),
         ("Code", 12.0),
         ("Usual class", 16.0),
     ]
@@ -28,11 +28,18 @@ pub(crate) fn master_sheet(kind: Kind) -> Result<Worksheet, XlsxError> {
     for (i, m) in master.lines.iter().filter(|m| m.mappable()).enumerate() {
         let [r, st, group, sub_group, heading, full, usual] = wtb::head_cells(master, m);
         for (c, t) in [full, r, st, group, sub_group, heading, m.code.clone(), usual].iter().enumerate() {
-            ws.write_string_with_format(1 + i as u32, c as u16, t, &base())?;
+            ws.write_string_with_format(1 + i as u32, c as u16, t, &base().set_text_wrap().set_align(FormatAlign::Top))?;
         }
     }
     ws.set_freeze_panes(1, 0)?;
+    ws.set_repeat_rows(0, 0)?.set_landscape().set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, count(kind) as u32, 7)?;
+    ws.set_footer("&L&\"Arial,Regular\"&10&A&R&\"Arial,Regular\"&10Page &P of &N");
     Ok(ws)
+}
+
+/// A long name takes a second line; it is never cut.
+fn wrapped(f: Format) -> Format {
+    f.set_text_wrap().set_align(FormatAlign::Top)
 }
 
 fn count(kind: Kind) -> usize {
@@ -88,8 +95,8 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     let num = base().set_num_format("#,##0.00;(#,##0.00);\"-\"");
     let input = num.clone().set_background_color("FFFAE8");
     // A figure that is there is grouped the Indian way. What is typed later follows the settings of the computer.
-    let grouped = |v: Paise| base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
-    let words = base().set_background_color("FFFAE8");
+    let grouped = |v: Paise| base().set_num_format(amount(v, Unit::Rupee, &Look::default())).set_align(FormatAlign::Top);
+    let words = base().set_background_color("FFFAE8").set_align(FormatAlign::Top);
     let last = TOP + (rows.len() + 100).max(500) as u32 - 1;
     let master = Master::of(kind);
     for r in TOP..=last {
@@ -97,7 +104,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
         let cells = row.and_then(|w| master.get(&w.code)).map(|m| wtb::head_cells(master, m));
         for (c, f) in lookups(kind, r).into_iter().filter(|x| x.0 < 6) {
             let shown = cells.as_ref().map_or("", |x| x[c as usize].as_str());
-            ws.write_formula_with_format(r, c, Formula::new(f).set_result(shown), &base())?;
+            ws.write_formula_with_format(r, c, Formula::new(f).set_result(shown), &if row.is_some() { wrapped(base()) } else { base() })?;
         }
         let x = r + 1;
         let fin = row.map_or(0, |w| w.fin);
@@ -116,8 +123,8 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
             }
             continue;
         };
-        ws.write_string_with_format(r, 5, &w.sub, &words)?;
-        ws.write_string_with_format(r, 6, &w.name, &words)?;
+        ws.write_string_with_format(r, 5, &w.sub, &wrapped(words.clone()))?;
+        ws.write_string_with_format(r, 6, &w.name, &wrapped(words.clone()))?;
         for (c, v) in [(7, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book)), (11, Some(w.file_adj[0] + w.our_adj[0])), (12, Some(w.file_adj[1] + w.our_adj[1])), (14, Some(w.py))]
         {
             match v {
@@ -125,7 +132,7 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
                 None => ws.write_blank(r, c, &input)?,
             };
         }
-        ws.write_string_with_format(r, 15, &w.flow, &words)?;
+        ws.write_string_with_format(r, 15, &w.flow, &words.clone().set_align(FormatAlign::Left).set_indent(1))?;
     }
     dropdowns(&mut ws, kind, TOP, last)?;
     // A balance without a mapping stands out, as in the office's own tool.
@@ -135,7 +142,9 @@ fn build(kind: Kind, title: &str, year_end: i32, rows: &[WtbRow]) -> Result<Vec<
     ws.add_conditional_format(TOP, 5, last, 6, &red)?;
     ws.set_freeze_panes(TOP, 6)?;
     ws.set_repeat_rows(0, 0)?;
-    ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0);
+    // An empty template prints one page to look at, a filled one its ledgers.
+    let used = if rows.is_empty() { 40 } else { rows.len() as u32 };
+    ws.set_landscape().set_paper_size(8).set_print_fit_to_pages(1, 0).set_print_area(0, 0, TOP + used - 1, 15)?;
     wb.push_worksheet(ws);
     wb.push_worksheet(checks(title, year_end, rows, TOP + 1, last + 1)?);
     wb.push_worksheet(master_sheet(kind)?);
@@ -184,6 +193,7 @@ fn checks(title: &str, year_end: i32, rows: &[WtbRow], from: u32, to: u32) -> Re
     ws.set_column_width(0, 70)?;
     ws.set_column_width(1, 20)?;
     ws.set_column_width(2, 10)?;
+    ws.set_paper_size(9).set_print_fit_to_pages(1, 0).set_print_area(0, 0, 13, 2)?;
     Ok(ws)
 }
 
@@ -210,7 +220,7 @@ impl Writer<'_> {
     pub(crate) fn trial_balance(&self, wb: &mut Workbook) -> Result<(), XlsxError> {
         let kind = self.books.format;
         let num = |v: Paise, input: bool| {
-            let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default()));
+            let f = base().set_num_format(amount(v, Unit::Rupee, &Look::default())).set_align(FormatAlign::Top);
             if input {
                 f.set_background_color("FFFAE8")
             } else {
@@ -228,7 +238,7 @@ impl Writer<'_> {
         for r in TB_TOP..end {
             let x = r + 1;
             for (c, f) in lookups(kind, r) {
-                ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &f), &base())?;
+                ws.write_formula_with_format(r, c, self.formula(&ws, r, c, &f), &wrapped(base()))?;
             }
             let row = self.tb.get((r - TB_TOP) as usize);
             let ours = |sign: &str| format!("SUMIFS(EN_CY,EN_ROW,{x},EN_CY,\"{sign}0\")");
@@ -247,9 +257,9 @@ impl Writer<'_> {
                 }
                 continue;
             };
-            ws.write_string_with_format(r, 5, &w.sub, &self.st.input)?;
+            ws.write_string_with_format(r, 5, &w.sub, &wrapped(self.st.input.clone()))?;
             // Names come from client files. Written as text, so a name that starts with "=" stays a name.
-            ws.write_string_with_format(r, 6, &w.name, &base())?;
+            ws.write_string_with_format(r, 6, &w.name, &wrapped(base()))?;
             for (c, v) in [(7u16, w.open), (8, w.dr), (9, w.cr), (10, Some(w.book))] {
                 // Closing follows from opening and transactions, as long as they lead to it.
                 if c == 10 && wtb::leads(w) && w.dr.or(w.cr).or(w.open).is_some() {
@@ -261,7 +271,7 @@ impl Writer<'_> {
                     None => ws.write_blank(r, c, &self.st.input)?,
                 };
             }
-            ws.write_string_with_format(r, 15, &w.flow, &self.st.input)?;
+            ws.write_string_with_format(r, 15, &w.flow, &self.st.input.clone().set_align(FormatAlign::Top).set_align(FormatAlign::Left).set_indent(1))?;
             for (c, v) in [(17u16, w.file_adj[0]), (18, w.file_adj[1]), (19, w.file_py)] {
                 ws.write_with_format(r, c, v as f64 / 100.0, &num(v, false))?;
             }
@@ -285,7 +295,8 @@ impl Writer<'_> {
         }
         ws.set_freeze_panes(4, 6)?;
         ws.set_repeat_rows(0, 3)?;
-        ws.set_landscape();
+        // Sixteen columns with paise need the larger paper, as in the template.
+        ws.set_landscape().set_paper_size(8).set_print_area(0, 0, end, 15)?;
         wb.push_worksheet(ws);
         for (n, c) in [("TB_CODE", "Q"), ("TB_CY", "N"), ("TB_PY", "O")] {
             wb.define_name(n, &format!("=Trial_Balance!${c}${}:${c}${end}", TB_TOP + 1))?;
