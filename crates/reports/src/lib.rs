@@ -9,6 +9,7 @@ pub mod decide;
 pub mod doc;
 pub mod format;
 pub mod look;
+mod group;
 mod notice;
 pub mod opinion;
 pub mod pdf;
@@ -206,6 +207,8 @@ pub struct Given<'a> {
     pub answers: &'a BTreeMap<String, Value>,
     /// The opinion as the reviewer confirmed it.
     pub opinion: Option<&'a opinion::Decision>,
+    /// On the parent's own year: the group it stands in, where that year is open.
+    pub family: Option<&'a finstruct_engine::group::Printed>,
 }
 
 #[derive(Serialize, Clone, Debug, PartialEq)]
@@ -411,6 +414,9 @@ impl<'a> Facts<'a> {
     }
     /// "Company", "Firm" and the rest, as the report calls the client.
     pub fn noun(&self) -> &'static str {
+        if self.g.books.group.is_some() {
+            return "Group";
+        }
         match self.g.entity {
             "COMPANY" | "SECTION8" => "Company",
             "LLP" => "LLP",

@@ -795,3 +795,15 @@ pub fn for_file(y: &Year, s: &Stand) -> (Vec<finstruct_workbook::GroupRow>, Vec<
     let entries = y.entries.iter().filter(|e| e.status == "posted").flat_map(|e| e.lines.iter().map(|l| line(e.no, &e.narration, l))).collect();
     (rows, entries)
 }
+
+/// The group that a parent's own year stands in, for its Board's report.
+pub fn of_parent(c: &Connection, y: &Year) -> Res<Option<finstruct_engine::group::Printed>> {
+    let id: Option<i64> = c
+        .query_row("SELECT y.id FROM clients g JOIN years y ON y.client=g.id WHERE g.group_of=?1 AND y.year_end=?2", params![y.client.id, y.year_end], |r| r.get(0))
+        .optional()
+        .map_err(dberr)?;
+    Ok(match id {
+        Some(id) => load(c, id)?.books().group,
+        None => None,
+    })
+}

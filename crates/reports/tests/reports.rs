@@ -132,7 +132,7 @@ fn decision(kind: &str) -> Decision {
 }
 
 fn given<'a>(books: &'a Books, pack: &'a Pack, entity: &'a str, answers: &'a Answers, opinion: Option<&'a Decision>) -> Given<'a> {
-    Given { books, pack, entity, answers, opinion }
+    Given { books, pack, entity, answers, opinion, family: None }
 }
 
 fn text(r: &Report) -> String {

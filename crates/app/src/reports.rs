@@ -81,6 +81,8 @@ pub(crate) struct Work {
     /// The office's own format of a report, where this year uses one.
     pub(crate) formats: BTreeMap<String, formats::Row>,
     looks: BTreeMap<String, Look>,
+    /// The group this parent stands in.
+    family: Option<finstruct_engine::group::Printed>,
 }
 
 pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
@@ -115,12 +117,13 @@ pub(crate) fn work(c: &Connection, id: i64) -> Res<Work> {
     let values = answers.iter().map(|(k, a)| (k.clone(), a.value.clone())).collect();
     let ratios = if year.client.print_ratios == "yes" { crate::ratios::view(c, &year, &books)?.into_iter().filter(|r| r.caro || r.set == "own").collect() } else { vec![] };
     let looks = KINDS.iter().map(|k| (k.0.to_string(), formats::look_of(c, year.client.id, k.0))).filter(|l| !l.1.plain()).collect();
-    Ok(Work { ratios, looks, year, books, pack, answers, values, opinion, stale, signed, formats: formats::chosen(c, id)? })
+    let family = crate::group::of_parent(c, &year)?;
+    Ok(Work { family, ratios, looks, year, books, pack, answers, values, opinion, stale, signed, formats: formats::chosen(c, id)? })
 }
 
 impl Work {
     pub(crate) fn given(&self) -> Given<'_> {
-        Given { books: &self.books, pack: &self.pack, entity: &self.year.client.entity, answers: &self.values, opinion: self.opinion.as_ref().filter(|_| !self.stale) }
+        Given { books: &self.books, pack: &self.pack, entity: &self.year.client.entity, answers: &self.values, opinion: self.opinion.as_ref().filter(|_| !self.stale), family: self.family.as_ref() }
     }
     fn report(&self, kind: &str) -> Res<Report> {
         let g = self.given();

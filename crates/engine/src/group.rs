@@ -217,6 +217,26 @@ pub struct Shown {
     pub net: [Paise; 2],
     pub profit: [Paise; 2],
     pub oci: [Paise; 2],
+    /// For the auditor's report: who audited it, and what its auditor remarks under CARO.
+    #[serde(default)]
+    pub cin: String,
+    #[serde(default)]
+    pub audited: String,
+    #[serde(default)]
+    pub auditor: String,
+    #[serde(default)]
+    pub caro: String,
+    /// Total assets, total income and the movement in cash, before anything is taken out.
+    #[serde(default)]
+    pub size: [Paise; 3],
+}
+impl Shown {
+    pub fn indian(&self) -> bool {
+        self.country.trim().eq_ignore_ascii_case("india")
+    }
+    pub fn by_equity(&self) -> bool {
+        matches!(self.relation, Relation::Associate | Relation::Joint)
+    }
 }
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 pub struct Printed {
@@ -1014,6 +1034,10 @@ pub fn consolidate(format: Format, year_end: i32, parts: &[Part], pairs: &[Pair]
     out.flows = flows;
     out.sums.retain(|s| (s.cy, s.py) != (0, 0) || s.off != [0, 0]);
     out.cells = units.into_iter().flat_map(|u| u.cells).filter(|c| c.inr != [0, 0] || c.own != [0, 0]).collect();
+    for s in &mut out.shown {
+        let of: Vec<&Cell> = out.cells.iter().filter(|c| parts[c.part].name == s.name).collect();
+        s.size = size(&of);
+    }
     out
 }
 
@@ -1028,5 +1052,19 @@ fn shown(p: &Part, net: [Paise; 2], profit: [Paise; 2], oci: [Paise; 2]) -> Show
         net,
         profit,
         oci,
+        cin: p.cin.trim().into(),
+        audited: p.audited.clone(),
+        auditor: p.auditor.trim().into(),
+        caro: p.caro.trim().into(),
+        size: [0; 3],
     }
+}
+
+/// Assets, income and the movement in cash of one entity in rupees, as it comes into the group.
+fn size(cells: &[&Cell]) -> [Paise; 3] {
+    let line = |c: &Cell| Master::find(&c.code);
+    let sum = |f: &dyn Fn(&crate::master::MasterLine) -> bool, y: usize| cells.iter().filter(|c| line(c).is_some_and(f)).map(|c| c.inr[y]).sum::<Paise>();
+    let cash = |m: &crate::master::MasterLine| m.statement == "BS" && m.code.contains("_AS") && m.heading.to_lowercase().starts_with("cash and");
+    let income = |m: &crate::master::MasterLine| m.statement == "PL" && ["revenue from operations", "other income"].iter().any(|h| m.heading.to_lowercase().contains(h));
+    [sum(&|m| m.statement == "BS" && m.code.contains("_AS"), 0), -sum(&income, 0), sum(&cash, 0) - sum(&cash, 1)]
 }

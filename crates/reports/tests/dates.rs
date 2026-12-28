@@ -35,7 +35,7 @@ fn of(entity: &str, format: Format, year_end: i32, last_year: bool, answers: Val
     };
     let pack = pack_of(&books);
     let answers: BTreeMap<String, Value> = serde_json::from_value(answers).unwrap();
-    let g = Given { books: &books, pack: &pack, entity, answers: &answers, opinion: None };
+    let g = Given { books: &books, pack: &pack, entity, answers: &answers, opinion: None, family: None };
     (dates(&g, (2026, 12, 24)), not_listed(&g).is_some())
 }
 fn row<'a>(v: &'a [Due], id: &str) -> &'a Due {

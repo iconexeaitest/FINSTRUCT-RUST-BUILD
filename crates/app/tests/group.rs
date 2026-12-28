@@ -67,6 +67,7 @@ async fn save(o: &Office, y: i64, name: &str, data: Value) {
     o.act(&o.maker, "group_part_save", json!({"year": y, "id": id, "data": data})).await.unwrap();
 }
 struct Group {
+    parent: i64,
     sterling: i64,
     falcon: i64,
     year: i64,
@@ -120,7 +121,7 @@ async fn group(o: &Office, two: bool) -> Group {
     for l in o.year(year).await["ledgers"].as_array().unwrap().iter().filter(|l| l["code"].is_null()) {
         o.act(&o.maker, "confirm", json!({"year": year, "ids": [l["id"]], "code": if two { "IA_AS049" } else { "CO_AS107" }})).await.unwrap();
     }
-    Group { sterling, falcon, year }
+    Group { parent: p, sterling, falcon, year }
 }
 async fn post(o: &Office, y: i64) {
     for e in o.year(y).await["entries"].as_array().unwrap().iter().filter(|e| e["status"] == "draft") {
@@ -153,6 +154,34 @@ async fn the_answer_key_comes_out_of_the_office() {
                 std::fs::write(format!("{dir}/{two}-{}", f.name), &f.bytes).unwrap();
             }
         }
+        // The auditor's report speaks of the group, and the Board's report of the parent tells of its entities.
+        save(&o, g.year, "Sterling", json!({"audited": "other", "auditor": "Sample & Co", "caro": "3(vii)(a): a delay in paying provident fund in two months", "cin": "U00000KA2000PTC000000"})).await;
+        save(&o, g.year, "Arcadia", json!({"audited": "unaudited", "caro": "none"})).await;
+        o.act(&o.maker, "answers", json!({"year": g.year, "answers": {"group_unaudited": "no", "is_public": true, "is_listed": false, "is_opc": false, "is_bank_or_insurance": false, "special_act": false, "holding_or_subsidiary": true}, "source": "Client's letter"})).await.unwrap();
+        o.act(&o.maker, "answers", json!({"year": g.parent, "answers": {"has_group": true, "is_public": true}, "source": "Client's letter"})).await.unwrap();
+        let says = |y: i64, what: &str| {
+            let c = o.state.db.lock().unwrap();
+            if let (Ok(dir), "auditor") = (std::env::var("GROUP_FILES"), what) {
+                let f = finstruct::out::make(&c, y, what, "pdf", "both").unwrap();
+                std::fs::write(format!("{dir}/{two}-{}", f.name), &f.bytes).unwrap();
+            }
+            json!(finstruct::reports::doc(&c, y, what).unwrap().2).to_string()
+        };
+        let a = says(g.year, "auditor");
+        for t in [
+            "the accompanying consolidated financial statements of Udaan Industries Limited (hereinafter referred to as",
+            "the consolidated state of affairs of the Group",
+            "We did not audit the financial statements of one subsidiary, Sterling Components Private Limited",
+            "share of net profit of ₹ 30.00 lakh for the year in respect of one associate, Arcadia Fabrics Limited",
+            "are not material to the Group",
+            "3(vii)(a): a delay in paying provident fund",
+            "to the extent applicable, that",
+        ] {
+            assert!(a.contains(t), "{t}\n{a}");
+        }
+        assert!(!a.contains("the Company "), "the company that reports is the Holding Company");
+        let b = says(g.parent, "board");
+        assert!(b.contains("Form AOC-1") && b.contains("Sterling Components Private Limited (subsidiary, 80%)"), "{b}");
         // Nothing of a client year is signed yet, so the group waits for them or for the reviewer's reason.
         assert!(!gate(&v, "onsolidation").0);
         for p in v["group"]["parts"].as_array().unwrap().iter().filter(|p| p["state"] == "open") {

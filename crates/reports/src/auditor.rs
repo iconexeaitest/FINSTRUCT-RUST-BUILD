@@ -31,6 +31,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     let o = Opinion { kind, head: head(kind) };
     let standalone = company && f.may("report_on_standalone") == Some(&Value::Bool(true));
     let (title, fs) = if standalone { ("Standalone Financial Statements", "standalone financial statements") } else { ("Financial Statements", "financial statements") };
+    let group = f.g.books.group.as_ref();
+    let (title, fs) = if group.is_some() { ("Consolidated Financial Statements", "consolidated financial statements") } else { (title, fs) };
     let result = f.result_title();
     let ind_as = f.ind_as();
     let mut parts = vec![format!("the Balance Sheet as at {close}"), format!("the {result}{}", if ind_as { " (including Other Comprehensive Income)" } else { "" })];
@@ -38,7 +40,10 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         parts.push("the Statement of Changes in Equity".into());
     }
     if f.has_cash_flow() {
-        parts.push(format!("the {}", f.g.pack.cfs.title));
+        parts.push(format!("the {}", f.g.pack.cfs.title.trim_start_matches("Consolidated ")));
+    }
+    if group.is_some() {
+        parts.iter_mut().for_each(|p| *p = p.replacen("the ", "the Consolidated ", 1));
     }
     let parts = and(&parts);
     let policies = if ind_as { "material" } else { "significant" };
@@ -58,7 +63,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         doc.para(f.gap("The opinion: the reviewer confirms it. The words of a clean opinion stand below until then"));
     }
     let audited = if o.kind == "disclaimer" { "We were engaged to audit" } else { "We have audited" };
-    doc.para(format!("{audited} the accompanying {fs} of {name} (\"the {noun}\"), which comprise {parts} for the year then ended, and notes to the {fs}, including a summary of {policies} accounting policies and other explanatory information."));
+    doc.para(format!("{audited} the accompanying {fs} of {name} {}, which comprise {parts} for the year then ended, and notes to the {fs}, including a summary of {policies} accounting policies and other explanatory information.", group.map_or(format!("(\"the {noun}\")"), crate::group::defined)));
     let frame = if ind_as {
         "in conformity with the Indian Accounting Standards prescribed under section 133 of the Act read with the Companies (Indian Accounting Standards) Rules, 2015, as amended (\"Ind AS\"), and other accounting principles generally accepted in India"
     } else if company {
@@ -67,7 +72,7 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
         "in conformity with the accounting principles generally accepted in India, including the Accounting Standards issued by the Institute of Chartered Accountants of India (\"ICAI\") to the extent they apply"
     };
     let gain = f.gain();
-    let mut shows = vec![format!("the state of affairs of the {noun} as at {close}")];
+    let mut shows = vec![format!("the {}state of affairs of the {noun} as at {close}", if group.is_some() { "consolidated " } else { "" })];
     if ind_as {
         let whole = f.figure("oci.tci").and_then(|v| v[0]).unwrap_or(0);
         shows.push(format!("its {gain} and total comprehensive {}", if whole < 0 { "loss" } else { "income" }));
@@ -80,6 +85,8 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     }
     let shows = format!("{} for the year ended on that date", and(&shows));
     let told = "to the best of our information and according to the explanations given to us";
+    let relies = group.is_some_and(crate::group::relies);
+    let told = if relies { format!("{told}, and based on the consideration of the reports of the other auditors on the entities named in the Other Matter section below") } else { told.to_string() };
     let (gives, gives_not) = match act {
         Some(act) => (
             format!("give the information required by {act} in the manner so required and give a true and fair view"),
@@ -169,10 +176,14 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
 
     let other = f.g.opinion.map(|d| d.other.as_str()).unwrap_or("");
     let first = f.first_year();
-    if first || !other.is_empty() {
+    let not_ours = group.is_some_and(|g| g.parts.iter().any(|p| p.relation != finstruct_engine::group::Relation::Parent && p.audited != "ours"));
+    if first || !other.is_empty() || not_ours {
         doc.sub("Other Matter");
         if first {
             doc.para(f.first_year_words());
+        }
+        if let Some(g) = group.filter(|_| not_ours) {
+            crate::group::other_auditors(f, g, doc);
         }
         paras(doc, other);
         if o.kind != "disclaimer" {
@@ -204,11 +215,13 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     let caro = if f.g.entity == "SECTION8" { Some(false) } else { f.decided("caro") };
     let ifc = f.decided("ifc");
     doc.item("1.", match caro {
+        Some(true) if group.is_some() => "As required by the Companies (Auditor's Report) Order, 2020 (\"the Order\"), issued by the Central Government of India in terms of sub-section (11) of section 143 of the Act, we give in **Annexure A** a statement on the matters specified in paragraph 3(xxi) of the Order.".to_string(),
         Some(true) => "As required by the Companies (Auditor's Report) Order, 2020 (\"the Order\"), issued by the Central Government of India in terms of sub-section (11) of section 143 of the Act, we give in **Annexure A** a statement on the matters specified in paragraphs 3 and 4 of the Order, to the extent applicable.".to_string(),
         Some(false) => "In our opinion and according to the information and explanations given to us, the Companies (Auditor's Report) Order, 2020 (\"the Order\"), issued by the Central Government of India in terms of sub-section (11) of section 143 of the Act, is not applicable to the Company.".into(),
         None => format!("{}whether CARO 2020 applies]", crate::GAP),
     }, 0);
-    doc.item("2.", "As required by section 143(3) of the Act, we report that:", 0);
+    let heard = if relies { ", based on our audit and on the consideration of the reports of the other auditors on the entities named in the Other Matter section above" } else { "" };
+    doc.item("2.", if group.is_some() { format!("As required by section 143(3) of the Act{heard}, we report, to the extent applicable, that:") } else { "As required by section 143(3) of the Act, we report that:".into() }, 0);
     let except = if o.kind == "qualified" { "except for the effects of the matter described in the Basis for Qualified Opinion section above, " } else { "" };
     let std = if ind_as { "Ind AS" } else { "Accounting Standards" };
     let mut l: Vec<String> = vec![
@@ -276,12 +289,21 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     }
     signature(f, doc);
     if caro == Some(true) {
-        annexure_a(f, doc, title, &close);
+        match group {
+            Some(g) => crate::group::caro(f, g, doc, &close),
+            None => annexure_a(f, doc, title, &close),
+        }
         signature(f, doc);
     }
     if ifc == Some(true) {
         annexure_b(f, doc, fs, &close, letter);
+        if let Some(g) = group {
+            crate::group::controls(g, doc);
+        }
         signature(f, doc);
+    }
+    if group.is_some() {
+        crate::group::rename(doc);
     }
 }
 

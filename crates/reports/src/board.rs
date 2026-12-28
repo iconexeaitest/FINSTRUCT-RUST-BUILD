@@ -76,6 +76,11 @@ pub(crate) fn write(f: &Facts, doc: &mut Doc) {
     s.put("Contracts and arrangements with related parties", f.text("related_party_aoc2"));
     if full {
         s.put("Subsidiaries, joint ventures and associate companies", f.text("subsidiaries_jv"));
+        if let Some(g) = f.g.family {
+            s.doc.words(&crate::group::board(f, g), 0);
+        } else if f.decided("consolidation") == Some(false) && f.yes("has_group") == Some(true) {
+            s.doc.para("The Company has not prepared consolidated financial statements, because it meets the conditions of the second proviso to Rule 6 of the Companies (Accounts) Rules, 2014.");
+        }
         energy_and_exchange(f, &mut s, &fy, &before, first);
         s.put("Risk management", f.text("risk_management"));
         csr(f, &mut s, &fy);

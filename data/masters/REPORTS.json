@@ -179,6 +179,46 @@
    "group": "Entity and applicability"
   },
   {
+   "key": "has_group",
+   "kind": "yes",
+   "label": "Has a subsidiary, an associate or a joint venture",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "rule6_members",
+   "kind": "yes",
+   "label": "Rule 6: it is wholly owned, or partly owned and no other member objects to there being no consolidated statements, after notice in writing",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "rule6_not_listed",
+   "kind": "yes",
+   "label": "Rule 6: its securities are not listed, nor about to be, in India or abroad",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "rule6_parent_files",
+   "kind": "yes",
+   "label": "Rule 6: its ultimate or an intermediate holding company files consolidated statements with the Registrar that follow the Accounting Standards",
+   "group": "Entity and applicability"
+  },
+  {
+   "key": "group_unaudited",
+   "kind": "choice",
+   "label": "Whether the entities that nobody audited are material to the group",
+   "group": "Auditor's report",
+   "choices": [
+    [
+     "no",
+     "Not material"
+    ],
+    [
+     "yes",
+     "Material"
+    ]
+   ]
+  },
+  {
    "key": "holding_or_subsidiary_of_larger",
    "kind": "yes",
    "label": "Holding or subsidiary of a larger entity that must follow all the Accounting Standards",
