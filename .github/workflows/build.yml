@@ -10,7 +10,16 @@ concurrency:
   # A running build finishes first, because the next one starts from what it compiled.
   cancel-in-progress: false
 jobs:
+  # A push that asks for the download needs the user guide and the test report. Better to stop now than after the build.
+  papers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish 4.1]')
+        run: bash installer/publish.sh --check
   test:
+    needs: papers
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
@@ -36,14 +45,11 @@ jobs:
             target
           key: ${{ steps.kept.outputs.cache-primary-key }}
   windows:
+    needs: papers
     runs-on: windows-latest
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
-      # A push that asks for the download needs the user guide and the test report. Better to stop now than after the build.
-      - if: github.event_name == 'push' && contains(github.event.head_commit.message, '[publish 4.1]')
-        shell: bash
-        run: bash installer/publish.sh --check
       - uses: actions/setup-node@v4
         with:
           node-version: 22
