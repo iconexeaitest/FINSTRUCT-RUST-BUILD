@@ -191,15 +191,15 @@ table([["Test", "What to test", "Passed", "Failed", "What you found"]] + [[t["id
 
 heading("5. Before you use a real client", 1)
 for s in ["Compare every total with the signed statements of that year before you rely on a figure.",
-          "The database on your computer is encrypted. An exported Excel file is not, so store it as you store other client files.",
+          "The database on your computer is encrypted. A saved file is not, unless Settings turns on Windows encryption, so keep it on an encrypted drive.",
           "As the reviewer, open Settings and note the recovery key. Keep it away from this computer.",
           "Leave the AI corner off unless you decide to use it. The built-in agents work without it and send nothing out.",
           "TallyPrime and Zoho Books were tested only against stand-ins, not against a live company. Check the totals after reading.",
           "Read each report in full before it is issued. The wording is our own summary of what the Standards on Auditing and the Companies Act ask for, and the person who signs answers for it.",
           "The library summarises the law in simple words. Read the official text before you rely on an entry.",
-          "The contents list of a Word report has no page numbers. The PDF has them.",
+          "The page numbers in the contents list of a Word report are corrected by Word when you open the file and agree to update it.",
           "The due dates come from the law as we read it in December 2026. Check a date with the official notice before you rely on it.",
-          "One legal entity at a time. Statements of a group are not built yet.",
+          "Consolidated statements are new. Compare the first group with your own working before you rely on it. A subsidiary sold in the year, control reached in steps and a group within a group are refused.",
           "Sheets for the physical verification of assets are not built yet."]:
     para(s, "List Bullet")
 

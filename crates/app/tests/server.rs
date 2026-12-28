@@ -403,7 +403,7 @@ async fn the_database_is_encrypted_on_the_disk() {
     std::fs::create_dir_all(&folder).unwrap();
     let moved = folder.join("finstruct.db");
     let c = rusqlite::Connection::open(&moved).unwrap();
-    c.execute_batch(&format!("PRAGMA key = \"x'{}'\"; CREATE TABLE t(a);", "ab".repeat(32))).unwrap();
+    c.execute_batch(&format!("PRAGMA key = \"x'{}'\"; CREATE TABLE t(a);", "9e".repeat(32))).unwrap();
     drop(c);
     assert!(db::open(&moved).unwrap_err().contains("its key is not on this computer"));
     std::fs::write(folder.join("recovery-key.txt"), "cd".repeat(32)).unwrap();

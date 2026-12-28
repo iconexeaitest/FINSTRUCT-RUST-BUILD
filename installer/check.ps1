@@ -34,8 +34,8 @@ function Version3 {
     $all += foreach ($k in $keys3) { $r = Get-Item $k; $r.GetValueNames() | ForEach-Object { "$k $_ $($r.GetValue($_))" } }
     $all -join "`n"
 }
-$before = Version3
-function Same3([string]$when) { if ((Version3) -ne $before) { throw "Version 3 was changed $when.`nBefore:`n$before`nAfter:`n$(Version3)" } }
+$three = Version3
+function Same3([string]$when) { if ((Version3) -ne $three) { throw "Version 3 was changed $when.`nBefore:`n$three`nAfter:`n$(Version3)" } }
 
 # Asked to go into the folder of version 3, the installer refuses. /D comes last and takes no quotes.
 $r = Start-Process $Setup "/S /D=$env:LOCALAPPDATA\Programs\FinStruct" -Wait -PassThru

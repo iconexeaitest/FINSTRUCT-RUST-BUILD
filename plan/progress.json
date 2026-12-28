@@ -1,5 +1,5 @@
 {
- "updated": "24-12-2026",
+ "updated": "28-12-2026",
  "stages": [
   {
    "id": "0",
@@ -606,15 +606,95 @@
    ]
   },
   {
+   "id": "Y1",
+   "name": "Version 4.1: consolidation",
+   "prototype": 4,
+   "gate": "Hand-worked answer key met in both divisions, last year included",
+   "steps": [
+    {
+     "t": "Group of companies on C4: line by line, equity method, companies abroad",
+     "s": "done",
+     "e": "crates/engine/tests/group.rs, crates/app/tests/group.rs, tests/e2e/group.mjs: 53 of 53 checks in each division"
+    },
+    {
+     "t": "Worksheet with live formulas, Form AOC-1, notes, segments",
+     "s": "done",
+     "e": "Recalculated and compared cell by cell"
+    },
+    {
+     "t": "Auditor's report on a group, section 129(3) and Rule 6",
+     "s": "done",
+     "e": "A Chartered Accountant has to read the wording"
+    },
+    {
+     "t": "Loss of control, steps, chains of holdings, Ind AS 118 for groups",
+     "s": "later",
+     "e": "Refused with a message"
+    }
+   ]
+  },
+  {
+   "id": "Y2",
+   "name": "Version 4.1: due dates and learning agents",
+   "prototype": 4,
+   "gate": "No lesson and no date works before the reviewer approves it",
+   "steps": [
+    {
+     "t": "Own due dates, and changes to listed ones",
+     "s": "done",
+     "e": "crates/app/tests, tests/e2e/learn.mjs"
+    },
+    {
+     "t": "Agent that looks for changed dates",
+     "s": "done",
+     "e": "Government sites only, off until turned on; a changed date was not yet met on a live page"
+    },
+    {
+     "t": "Lessons: offered, tried on past years, approved, marked down, paused, forgotten",
+     "s": "done",
+     "e": "crates/agents/src/lessons.rs, crates/app/src/learn.rs"
+    }
+   ]
+  },
+  {
+   "id": "Y3",
+   "name": "Version 4.1: security, audit and beta package",
+   "prototype": 4,
+   "gate": "Every area scored 4 or higher by a reviewer who has not seen the build",
+   "steps": [
+    {
+     "t": "Security check against the DPDP Act and its corrections",
+     "s": "done",
+     "e": "docs/SECURITY.md, tests/e2e/protect.mjs"
+    },
+    {
+     "t": "Unit, integration and screen audit",
+     "s": "done",
+     "e": "270 tests, ten walks; 18 defects found, 17 corrected, one waits for the maker's details"
+    },
+    {
+     "t": "Independent scores",
+     "s": "done",
+     "e": "Statements 4 to 5, reports 4.5 to 5, layout 4.5, consolidated statements 4"
+    },
+    {
+     "t": "Help corrected and rebuilt, user guide, test report",
+     "s": "done",
+     "e": "81 pictures; docs/guide, docs/test-report"
+    },
+    {
+     "t": "Zip with installer, guide and test report",
+     "s": "now",
+     "e": "installers/FinStruct-4.1, made by the Windows job"
+    }
+   ]
+  },
+  {
    "id": "7",
    "name": "Release",
    "prototype": 5,
    "gate": "Installer runs on a clean Windows PC",
    "steps": [
-    {
-     "t": "Consolidation",
-     "s": "later"
-    },
     {
      "t": "Encrypted client database and backups, with a recovery key",
      "s": "done"

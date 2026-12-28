@@ -951,7 +951,8 @@
    "The balance sheet of the group agrees on both sides."
   ],
   "pictures": [
-   "group"
+   "group-entities",
+   "group-worksheet"
   ]
  },
  {
@@ -966,9 +967,7 @@
   "see": [
    "The worksheet has live formulas and its last column is the statements' trial balance."
   ],
-  "pictures": [
-   "group"
-  ]
+  "pictures": []
  },
  {
   "id": "Q3",
@@ -985,7 +984,7 @@
    "A date that has passed warns and does not stop signing."
   ],
   "pictures": [
-   "dates"
+   "due-own"
   ]
  },
  {
@@ -1002,7 +1001,7 @@
    "Nothing changes until a person takes it and the reviewer approves it."
   ],
   "pictures": [
-   "dates"
+   "due-found"
   ]
  },
  {
@@ -1019,7 +1018,7 @@
    "A lesson that breaks a past year cannot be approved."
   ],
   "pictures": [
-   "learn"
+   "learnt"
   ]
  },
  {
@@ -1036,7 +1035,7 @@
    "The screen closes and asks for the sign-in."
   ],
   "pictures": [
-   "protect"
+   "protection"
   ]
  },
  {
@@ -1051,7 +1050,7 @@
    "Every file that applies is in the client's folder. The rest is listed with the reason."
   ],
   "pictures": [
-   "files"
+   "full-set"
   ]
  },
  {
