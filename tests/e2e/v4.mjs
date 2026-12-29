@@ -53,7 +53,7 @@ async function start() {
   for (const [n, v] of [['p', MAKER[0]], ['pp', MAKER[1]], ['r', CHECKER[0]], ['rp', CHECKER[1]]]) await type(`[name=${n}]`, v);
   await click('.btn.pri'); await said('Both people are saved');
   await signIn(MAKER);
-  await js(`(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1');await act('confirm_agreed');
+  await js(`(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'M1');await act('confirm_agreed');
     for(const l of S.y.ledgers.filter(l=>!l.code))await act('confirm',{ids:[l.id],code:l.proposal.code});go('R1')})()`);
   await until("S.screen==='R1'");
 }

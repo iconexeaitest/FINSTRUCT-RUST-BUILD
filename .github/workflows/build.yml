@@ -118,6 +118,19 @@ jobs:
           Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
           Start-Sleep 5
           exit $failed
+      # The practice office as a new user finds it: every sample client with its trial balance.
+      - shell: pwsh
+        if: hashFiles('tests/e2e/samples.mjs') != ''
+        env:
+          FINSTRUCT_DATA: ${{ runner.temp }}\samples data
+          ATTACH: "9222"
+        run: |
+          $p = Start-Process "$env:RUNNER_TEMP\driven.exe" -PassThru
+          node tests/e2e/samples.mjs window "$env:RUNNER_TEMP\pictures\samples"
+          $failed = $LASTEXITCODE
+          Stop-Process -Id $p.Id -ErrorAction SilentlyContinue
+          Start-Sleep 5
+          exit $failed
       # What version 4 added.
       - shell: pwsh
         if: hashFiles('tests/e2e/v4.mjs') != ''
@@ -165,7 +178,7 @@ jobs:
           if (-not (Test-Path 'C:\Program Files (x86)\NSIS\makensis.exe')) { choco install nsis -y --no-progress | Select-Object -Last 3 }
           $version = (Select-String Cargo.toml -Pattern '^version = "(.+)"').Matches[0].Groups[1].Value
           # 4.1.0 is given out as 4.1.
-          $setup = "$PWD\package\FinStruct-$($version -replace '\.\d+$')-setup-x64.exe"
+          $setup = "$PWD\package\FinStruct-$($version -replace '\.0$')-setup-x64.exe"
           & 'C:\Program Files (x86)\NSIS\makensis.exe' /V2 "/DVER=$version" "/DEXE=$env:RUNNER_TEMP\FinStruct.exe" "/DOUT=$setup" installer\finstruct.nsi
           if ($LASTEXITCODE) { exit 1 }
           # First version 4.0 as it was given out, then this one over it.
@@ -176,7 +189,7 @@ jobs:
           New-Item -ItemType Directory 'package\Test files' | Out-Null
           Copy-Item 'docs\guide\*.docx' package
           if (Test-Path 'docs\test-report') { Copy-Item 'docs\test-report\*.docx' package }
-          Copy-Item 'tests\files\*.csv', 'tests\files\users\*.xlsx' 'package\Test files'
+          Copy-Item 'tests\files\*.csv', 'tests\files\users\*.xlsx', 'tests\files\v4\*.xlsx', 'tests\files\v41\*.xlsx' 'package\Test files'
           Get-FileHash package\*.exe | Format-List
       - uses: actions/upload-artifact@v4
         with:

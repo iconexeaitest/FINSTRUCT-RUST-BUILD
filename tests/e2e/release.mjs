@@ -27,14 +27,9 @@ try {
   await click('.gate-in button', 'Sign in');
   await until("document.querySelector('.steps1')", 'the first steps');
   await shot('first-steps');
-  await click('.steps1 .btn', 'Open the sample company');
-  await until("S.screen==='C2'", 'the trial balance of the sample');
-  await click('.rail [data-go=H1]');
   await until("document.querySelector('.steps1 li.done')", 'the first step is ticked');
-  await shot('first-steps-going-on');
+  await until("S.state.clients.length===7 && S.state.years.every(y => y.stage==='mapping')", 'seven sample clients with their trial balances');
   await click('.steps1 .btn', 'Go on');
-  await until("S.screen==='C2'", 'the next step of the sample');
-  await click('.cmd .btn.pri');
   await until("S.screen==='M1'", 'the mapping');
   await click('.cmd .more summary');
   await click('.cmd .more .btn', 'Confirm');

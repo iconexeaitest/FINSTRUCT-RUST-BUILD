@@ -53,7 +53,6 @@ async fn settings_hold_and_the_ai_adviser_only_suggests() {
     assert_eq!(state().await["office"]["settings"]["tolerance"], 100);
 
     let y = o.act(&o.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
-    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
     assert!(o.act(&o.maker, "ai_suggest", json!({"year": y})).await.unwrap_err().1.contains("not turned on for this client"));
     let c = o.year(y).await["client"].clone();
     let mut client = c.clone();
@@ -165,8 +164,6 @@ async fn each_person_does_only_their_part() {
 async fn held_ledgers_are_never_confirmed_together() {
     let o = Office::new("held").await;
     let y = o.act(&o.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
-    assert_eq!(o.year(y).await["ledgers"].as_array().unwrap().len(), 0, "nothing is in the books until a person accepts it");
-    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
     let v = o.year(y).await;
     let all = v["ledgers"].as_array().unwrap();
     assert!(all.iter().all(|l| l["code"].is_null()), "no agent confirms a ledger");

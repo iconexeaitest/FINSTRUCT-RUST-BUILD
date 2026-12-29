@@ -3,7 +3,7 @@ use crate::db::{self, audit, now};
 use crate::model::{self, category, dberr, head, load, signed, Cache, Res, Year, ENTITIES};
 use crate::settings::{self, Settings};
 use crate::study;
-use crate::{ai, branches, duedates, erase, files, group, intake, learn, policies, prepare, ratios, reports, secrets, work};
+use crate::{ai, branches, duedates, erase, files, group, intake, learn, people, policies, prepare, ratios, reports, samples, secrets, work};
 use finstruct_agents::{self as agents, Knowledge, Past};
 use finstruct_connect::{
     report,
@@ -728,22 +728,7 @@ fn carry_out(c: &Connection, u: &User, action: &str, b: &Value, out: Option<Valu
             log("Format of the statements", format.into())?;
             Ok(json!({}))
         }
-        "sample" => {
-            let name = "Meridian Home Appliances Limited (sample)";
-            if let Some(y) = c.query_row("SELECT y.id FROM years y JOIN clients c ON c.id=y.client WHERE c.name=?1", [name], |r| r.get::<_, i64>(0)).optional().map_err(dberr)? {
-                return Ok(json!({"year": y}));
-            }
-            c.execute("INSERT INTO clients(name,entity,division,sample,changed) VALUES(?1,'COMPANY','II',1,?2)", params![name, now()]).map_err(dberr)?;
-            c.execute("INSERT INTO years(client,year_end,unit,changed) VALUES(?1,2026,'lakh',?2)", params![c.last_insert_rowid(), now()]).map_err(dberr)?;
-            let y = c.last_insert_rowid();
-            let mut t = tb::read(include_bytes!("../../../tests/data/meridian.csv"), "sample.csv").map_err(|e| e.join(". "))?;
-            // Without its codes, so that the agents do the work.
-            t.rows.iter_mut().for_each(|r| r.code = None);
-            t.columns.retain(|c| c.0 != "Code in the file");
-            audit(c, &u.name, Some(y), "Year opened", "Sample company with synthetic figures").map_err(dberr)?;
-            pending.insert(y, Waiting { source: "Sample file".into(), tb: t, file: None });
-            Ok(json!({"year": y}))
-        }
+        "sample" => Ok(json!({"year": if people::is_practice(c) { samples::all(c, u)? } else { samples::first(c, u)? }})),
         "tb_file" | "tally_tb" | "zoho_tb" => {
             let mut file = None;
             let (source, read) = if action == "tb_file" {
@@ -1391,7 +1376,7 @@ fn save_report(c: &Connection, year: i64, kind: &str, source: &str, rows: &Value
     c.execute("INSERT OR REPLACE INTO reports(year,kind,source,at,rows) VALUES(?1,?2,?3,?4,?5)", params![year, kind, source, now(), rows.to_string()]).map(|_| ()).map_err(dberr)
 }
 
-fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
+pub fn run_agents(c: &Connection, u: &User, id: i64) -> Res<()> {
     let y = load(c, id)?;
     if y.ledgers.is_empty() {
         return Err("Import a trial balance first".into());

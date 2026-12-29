@@ -45,7 +45,7 @@ function questionPage(list, off) {
   return `<div class="n2"><div class="grid" style="border-right:1px solid var(--line)">${table([['Part'], ['Open', 60, 'num st']], rows)}</div><div id="note" class="pagebody"><h3 class="eh">${esc(g)}</h3>${now.map(x => questionBox(x.q, off)).join('')}${later.length ? `<h3 class="eh">If it applies</h3>${later.map(x => questionBox(x.q, off, false)).join('')}` : ''}</div></div>`;
 }
 const answerOff = () => preparer() ? '' : 'Only the preparer can answer';
-const saveCmd = off => btn('Save the answers', 'answers', { main: true, off }) + (off ? '' : more(btn('Put in every offered answer', 'takeall'), S.y.client.sample ? btn('Fill the sample answers', 'sampleanswers') : ''));
+const saveCmd = off => btn('Save the answers', 'answers', { main: true, off }) + (off ? '' : more(btn('Put in every offered answer', 'takeall'), S.y.client.sample && S.y.client.category === 'INDAS' ? btn('Fill the sample answers', 'sampleanswers') : ''));
 document.addEventListener('input', ev => {
   const el = ev.target.closest('[data-q],[data-w]');
   if (!el || !S.rep) return;

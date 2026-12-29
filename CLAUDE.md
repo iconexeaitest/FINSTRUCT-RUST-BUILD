@@ -58,6 +58,7 @@ node tests/e2e/v3.mjs http://127.0.0.1:7118/ <pictures>        # version 3, with
 node tests/e2e/v4.mjs http://127.0.0.1:7118/ <pictures> [part]  # version 4, one function for each part
 node tests/e2e/signin.mjs http://127.0.0.1:7118/ <pictures>    # practice office, first start, passwords
 python3 docs/guide/build_guide.py <pictures of signin> <pictures of walk> <pictures of formats> <pictures of reports> <pictures of library> <pictures of v3> <pictures of v4>
+node tests/e2e/samples.mjs http://127.0.0.1:7118/ <pictures>   # practice office: every sample, trial balance to balance sheet
 node tests/e2e/protect.mjs http://127.0.0.1:7118/ <pictures>   # data protection, idle lock, keys, erasure
 node tests/e2e/release.mjs http://127.0.0.1:7118/ <pictures>   # first steps, full set, About and support file
 node tests/e2e/entities.mjs http://127.0.0.1:7118/ <folder> <case>   # ten kinds of client, trial balance to locked year
@@ -93,7 +94,7 @@ A library entry (`data/masters/STUDY.json`) is a summary in our own words with a
 - Every change to a figure needs a test against an answer key. See the `parity-check` skill.
 - A bug fix starts with a test that fails.
 - Update `plan/progress.json` when a step is finished, with the evidence, then rebuild the plan page.
-- The practice office (`crates/app/src/people.rs`) has printed sign-ins. A new action that uses a key, a connector or an outside service goes on its `refused_in_practice` list.
+- The practice office (`crates/app/src/people.rs`) has printed sign-ins and starts with seven sample clients (`crates/app/src/samples.rs`), their trial balances saved at once. Test what a user finds on opening it, not only what a script can reach. A new action that uses a key, a connector or an outside service goes on its `refused_in_practice` list.
 - A new table with a client or a year column goes on `TABLES` in `crates/app/src/erase.rs`, so that erasing a client takes it too. Controls and their limits are in `docs/SECURITY.md`.
 - A connector secret never enters the repository, the database, a log or the audit trail.
 - Test an import with the owner's own files in `tests/files/users`, unedited, before any handover.

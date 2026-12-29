@@ -49,7 +49,7 @@ try {
   for (const [k, v] of [['p', MAKER[0]], ['pp', MAKER[1]], ['r', CHECKER[0]], ['rp', CHECKER[1]]]) await type(`[name=${k}]`, v);
   await click('.btn.pri'); await said('Both people are saved');
   await signIn(MAKER);
-  await js("(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1')})()"); await until("S.screen==='M1'");
+  await js("(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'M1')})()"); await until("S.screen==='M1'");
   const y = await js('S.y.id');
 
   // A head that the agents did not propose is offered as a lesson, and the preparer cannot approve it.

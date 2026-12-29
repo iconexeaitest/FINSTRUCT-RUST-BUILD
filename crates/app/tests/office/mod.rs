@@ -83,7 +83,6 @@ impl Office {
     /// The sample company, with every ledger confirmed.
     pub async fn mapped(&self) -> i64 {
         let y = self.act(&self.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
-        self.act(&self.maker, "tb_accept", json!({"year": y})).await.unwrap();
         self.act(&self.maker, "confirm_agreed", json!({"year": y})).await.unwrap();
         self.confirm_rest(y).await;
         y

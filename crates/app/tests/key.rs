@@ -56,7 +56,7 @@ async fn the_key_can_be_changed() {
     // The practice office still opens, with its work.
     assert_eq!(post("/api/practice", String::new(), json!({"on": true})).await.0, 200);
     let p = post("/api/login", String::new(), json!({"name": "Preparer", "password": "Prepare@2026"})).await.2;
-    assert_eq!(call(&app, "GET", "/api/state", &p, None, &[]).await.1["clients"].as_array().unwrap().len(), 1);
+    assert_eq!(call(&app, "GET", "/api/state", &p, None, &[]).await.1["clients"].as_array().unwrap().len(), 7);
     post("/api/practice", String::new(), json!({"on": false})).await;
     drop((app, state));
 

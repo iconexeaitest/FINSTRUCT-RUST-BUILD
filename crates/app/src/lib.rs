@@ -22,6 +22,7 @@ pub mod prepare;
 pub mod protect;
 pub mod ratios;
 pub mod reports;
+pub mod samples;
 pub mod secrets;
 pub mod settings;
 pub mod study;

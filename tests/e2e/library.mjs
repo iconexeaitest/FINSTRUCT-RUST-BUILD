@@ -30,7 +30,7 @@ try {
   await is('LIB.all.length', 232, 'the whole library');
   await type('[data-lib]', 'ageing receivables'); await until("document.querySelectorAll('#liblist tr[data-row]').length<12"); await shot('library', 'The reference library. Search by any word; the official text is one click away.');
   await until("document.querySelector('.cmd .btn.pri').disabled", 'nothing can be quoted without a client year');
-  await js(`(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1');await act('confirm_agreed');
+  await js(`(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'M1');await act('confirm_agreed');
     for(const l of S.y.ledgers.filter(l=>!l.code))await act('confirm',{ids:[l.id],code:l.proposal.code});S.tab.N1='notes';go('N1')})()`);
   await js("(S.sel.N1=String(S.y.pack.notes.find(n=>n.title==='Trade receivables').note),draw(),document.querySelector('.quotes').scrollIntoView({block:'center'}))");
   await shot('note', 'Beside each note the preparer can quote a provision. It is not printed with the note.');

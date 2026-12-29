@@ -93,7 +93,6 @@ async fn a_person_decides_where_the_data_lives() {
     assert!(first.join("finstruct.db").exists() && !home.join("finstruct.db").exists());
     sign_in(&d, "Asha", "prepare-2026").await;
     let y = ask(&d, "/api/do/sample", Some(json!({}))).await.1["year"].as_i64().unwrap();
-    assert_eq!(ask(&d, "/api/do/tb_accept", Some(json!({"year": y}))).await.0, 200);
     let ledgers = ask(&d, &format!("/api/year/{y}"), None).await.1["ledgers"].as_array().unwrap().len();
     assert!(ledgers > 20);
 
@@ -170,7 +169,7 @@ async fn the_practice_office_is_apart_from_the_own_office() {
     for p in finstruct::people::PRACTICE {
         sign_in(&d, p.0, p.2).await;
         let s = ask(&d, "/api/state", None).await.1;
-        assert_eq!((&s["user"]["role"], s["clients"].as_array().unwrap().len(), &s["audit_ok"]), (&json!(p.1), 0, &json!(true)));
+        assert_eq!((&s["user"]["role"], s["clients"].as_array().unwrap().len(), &s["audit_ok"]), (&json!(p.1), 7, &json!(true)));
         // No key, no connection, no move, and the sign-ins stay as printed.
         for a in [
             "recovery_key",
@@ -207,7 +206,7 @@ async fn the_practice_office_is_apart_from_the_own_office() {
     assert_eq!(ask(&d, &format!("/api/year/{own}"), None).await.0, 200);
     ask(&d, "/api/practice", practice(true)).await;
     sign_in(&d, "Reviewer", "Review@2026").await;
-    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 1, "the practice work is kept too");
+    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 7, "the practice work is kept too");
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -269,4 +268,60 @@ async fn a_password_can_be_changed_and_reset() {
     let d = start(&home);
     assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Asha", "password": "Prepare@2026"}))).await.1["published"], true);
     assert_eq!(ask(&d, "/api/login", Some(json!({"name": "Vikram", "password": "review-2026x"}))).await.1["published"], false);
+}
+
+/// Version 4.1 kept the sample's trial balance in memory until a person accepted it. Whoever closed the program,
+/// signed in to the other office or came as the reviewer found an empty year, and asking again did not bring it back.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_samples_are_there_with_their_figures() {
+    let home = fresh("samples");
+    let d = start(&home);
+    let practice = |on: bool| Some(json!({ "on": on }));
+    ask(&d, "/api/practice", practice(true)).await;
+    // The reviewer sees them as well, although only the preparer adds clients.
+    sign_in(&d, "Reviewer", "Review@2026").await;
+    let s = ask(&d, "/api/state", None).await.1;
+    let mut kinds: Vec<&str> = s["clients"].as_array().unwrap().iter().map(|c| c["category"].as_str().unwrap()).collect();
+    kinds.sort_unstable();
+    assert_eq!(kinds, ["AOP", "AS", "FIRM", "IND", "INDAS", "LLP", "TRUST"]);
+    for y in s["years"].as_array().unwrap() {
+        let v = ask(&d, &format!("/api/year/{}", y["id"]), None).await.1;
+        let l = v["ledgers"].as_array().unwrap();
+        assert!(l.len() > 30, "{} has {} ledgers", y["client"], l.len());
+        for k in ["cy", "py"] {
+            assert_eq!(l.iter().map(|l| l[k].as_i64().unwrap()).sum::<i64>(), 0);
+        }
+        assert!(l.iter().all(|l| l["code"].is_null() && !l["proposal"].is_null()), "a head is proposed for each ledger and confirmed for none");
+        assert!(v["pending"].is_null());
+    }
+
+    // An office made by version 4.1 with an empty sample gets its figures. A client that was erased stays away.
+    let file = home.join("practice office").join("finstruct.db");
+    ask(&d, "/api/practice", practice(false)).await;
+    let c = db::open(&file).unwrap();
+    c.execute_batch("PRAGMA foreign_keys=OFF").unwrap();
+    c.execute("DELETE FROM ledgers WHERE year IN (SELECT y.id FROM years y JOIN clients c ON c.id=y.client WHERE c.name LIKE 'Meridian%')", []).unwrap();
+    c.execute("DELETE FROM years WHERE client IN (SELECT id FROM clients WHERE entity='LLP')", []).unwrap();
+    c.execute("DELETE FROM clients WHERE entity='LLP'", []).unwrap();
+    drop(c);
+    ask(&d, "/api/practice", practice(true)).await;
+    sign_in(&d, "Preparer", "Prepare@2026").await;
+    let s = ask(&d, "/api/state", None).await.1;
+    assert_eq!(s["clients"].as_array().unwrap().len(), 6);
+    let y = ask(&d, "/api/do/sample", Some(json!({}))).await.1["year"].as_i64().unwrap();
+    assert_eq!(ask(&d, &format!("/api/year/{y}"), None).await.1["ledgers"].as_array().unwrap().len(), 92);
+    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 7, "the button brings back what is missing");
+
+    // In the own office only the one sample comes, on request, and it outlives a new start.
+    ask(&d, "/api/practice", practice(false)).await;
+    ask(&d, "/api/setup", Some(people(""))).await;
+    sign_in(&d, "Asha", "prepare-2026").await;
+    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 0);
+    let y = ask(&d, "/api/do/sample", Some(json!({}))).await.1["year"].as_i64().unwrap();
+    drop(d);
+    let d = start(&home);
+    sign_in(&d, "Asha", "prepare-2026").await;
+    assert_eq!(ask(&d, "/api/do/sample", Some(json!({}))).await.1["year"], y);
+    assert_eq!(ask(&d, &format!("/api/year/{y}"), None).await.1["ledgers"].as_array().unwrap().len(), 92);
+    assert_eq!(ask(&d, "/api/state", None).await.1["clients"].as_array().unwrap().len(), 1);
 }

@@ -27,7 +27,7 @@ try {
   await until("document.querySelector('.gate-in')");
   // The practice office says that it is not for a real client.
   await click('[data-practice="1"]'); await until('S.state.practice'); await click('[data-enter=Preparer]'); await until('S.state.user');
-  await click('[data-act=sample]'); await until("S.screen==='C2'");
+  await click('.steps1 .btn', 'Go on'); await until("S.screen==='M1'"); await js("go('C2')"); await until("S.screen==='C2'");
   await until("document.body.innerText.includes('Do not use a real client here')"); await shot('practice');
   await size(900, 800); await is("document.querySelector('.cmd .must').getBoundingClientRect().width>100", true, 'the warning stays on a narrow screen'); await shot('practice-900'); await size(1440, 900);
   await signOut(); await click('[data-practice=""]'); await until('!S.state.practice');
@@ -35,7 +35,7 @@ try {
   for (const [k, v] of [['p', MAKER[0]], ['pp', MAKER[1]], ['r', CHECKER[0]], ['rp', CHECKER[1]]]) await type(`[name=${k}]`, v);
   await click('.btn.pri'); await said('Both people are saved');
   await signIn(MAKER);
-  await js("(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'C2')})()"); await until('S.y.pending');
+  await js("(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'C2')})()"); await until('S.y.ledgers.length===92');
   await shot('import');
 
   // Nobody at the desk: the screen closes by itself, with an open dialog and what was typed in it.

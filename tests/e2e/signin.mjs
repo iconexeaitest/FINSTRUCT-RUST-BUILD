@@ -36,7 +36,7 @@ try {
   await fits('practice sign-in'); await shot('practice', 'The practice office shows its two sign-ins and enters with one click.');
   await click('[data-enter=Preparer]'); await until('S.state.user');
   await is('[S.state.user.role,document.querySelector(".chip.practice").textContent]', ['preparer', 'Practice office'], 'signed in to the practice office');
-  await js("(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1')})()"); await until("S.screen==='M1'");
+  await js("(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'M1')})()"); await until("S.screen==='M1'");
   await fits('practice screens'); await shot('practice-work', 'Inside, every screen says that this is the practice office.');
   await click('.top [data-act=who]'); await is("!!document.querySelector('[data-change]')", false, 'no password to change here'); await key('Escape');
   await signOut(); await click('[data-enter=Reviewer]'); await until("S.state.user&&S.state.user.role==='reviewer'"); await signOut();

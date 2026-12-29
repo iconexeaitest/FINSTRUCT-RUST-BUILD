@@ -343,7 +343,7 @@ function signIn(root) {
   const pass = (n, l) => secretField(n, l, `autocomplete="${setup ? 'new-password' : 'current-password'}"`);
   const people = (st.people || []).map(p => `<b>${esc(p.name)}</b> (${p.role})`).join(' and ');
   const body = st.practice
-    ? `<h1>Practice office</h1><p>Try FinStruct here with the sample company or made-up figures. Everybody can read these sign-ins, so never enter a client's data here. Your own office is not touched.</p>
+    ? `<h1>Practice office</h1><p>Try FinStruct here with sample clients of every kind. Their trial balances are already in place. Everybody can read these sign-ins, so never enter a client's data here. Your own office is not touched.</p>
 <table class="ready"><thead><tr><th>Name</th><th>Password</th><th></th></tr></thead><tbody>${st.sign_ins.map(p => `<tr><td>${esc(p.name)}</td><td class="mono">${esc(p.password)}</td><td><button type="button" class="btn pri" data-enter="${esc(p.name)}">Sign in</button></td></tr>`).join('')}</tbody></table>
 <div class="msg err" hidden></div><button type="button" class="btn" data-practice="">Back to my own office</button>`
     : setup

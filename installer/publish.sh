@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Commits the tested installer, its SHA-256, a short README and the download (FinStruct-<version>-x64.zip with the
-# installer, the user guide and the test report) to installers/FinStruct-<version>/ on the branch.
+# installer, the user guide, the test report and the invented trial balances to test with) to installers/FinStruct-<version>/ on the branch.
 # The folder holds the newest installer only. The branch may have moved on during the build, so each try starts from
 # the branch as it is now.
 #   installer/publish.sh <folder with the installer> <branch> <commit it was built from>
@@ -19,8 +19,8 @@ files=("$package"/FinStruct-*-setup-x64.exe)
 if [ ${#files[@]} -ne 1 ] || [ ! -f "${files[0]}" ]; then echo "One installer was expected in $package"; exit 1; fi
 name=$(basename "${files[0]}")
 title=${name%-setup-x64.exe}
-folder=installers/$title
-if [ "$title" != "FinStruct-$version" ]; then echo "$name is not version $version"; exit 1; fi
+folder=installers/FinStruct-$version
+case "$title" in "FinStruct-$version" | "FinStruct-$version".*) ;; *) echo "$name is not version $version"; exit 1 ;; esac
 sum=$(sha256sum "${files[0]}" | cut -d' ' -f1)
 # The download is made once, before the branch is changed below.
 work=$(mktemp -d)
@@ -28,8 +28,9 @@ trap 'rm -rf "$work"' EXIT
 mkdir "$work/in"
 cp "${files[0]}" "$work/in/"
 for f in "${papers[@]}"; do cp "$here/$f" "$work/in/"; done
+cp -r "$package/Test files" "$work/in/"
 zip=$title-x64.zip
-(cd "$work/in" && zip -q -X -9 "../$zip" ./*)
+(cd "$work/in" && zip -q -r -X -9 "../$zip" ./*)
 # GitHub refuses a file of 100 MB.
 if [ "$(stat -c %s "$work/$zip")" -ge $((95 * 1024 * 1024)) ]; then echo "$zip is larger than 95 MB"; exit 1; fi
 zipsum=$(sha256sum "$work/$zip" | cut -d' ' -f1)
@@ -52,11 +53,11 @@ for try in 1 2 3 4 5; do
   cat > "$folder/README.md" <<EOF
 # ${title/-/ } for Windows
 
-1. Download **$zip** (open it above, then choose Download raw file) and unzip it. It holds the installer, the user guide and the test report.
+1. Download **$zip** (open it above, then choose Download raw file) and unzip it. It holds the installer, the user guide, the test report and a folder of test files.
 2. Open **$name**. The program is not signed, so Windows may show "Windows protected your PC". Choose More info, then Run anyway.
-3. Open **${title/-/ }** from the desktop.
+3. Open **FinStruct $version** from the desktop.
 
-It needs 64-bit Windows 10 or 11 and no administrator rights. It goes over version 4.0 and keeps its data. It stands beside version 3 and does not change its program or data. The first screen can bring in a copy of the version 3 data.
+It needs 64-bit Windows 10 or 11 and no administrator rights. It goes over versions 4.0 and 4.1 and keeps their data. It stands beside version 3 and does not change its program or data. The first screen can bring in a copy of the version 3 data.
 
 To check a download, run \`Get-FileHash\` with its name in PowerShell. It must show:
 

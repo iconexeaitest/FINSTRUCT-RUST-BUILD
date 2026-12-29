@@ -72,7 +72,7 @@ async fn a_support_file_holds_no_client_data() {
     let (code, v) = post(&o, "/api/support", body).await;
     let t = v["text"].as_str().unwrap();
     assert_eq!(code, 200);
-    for kept in ["Version: 4.1.0", "C2  Choose the framework", "The file could not be saved", "Close it if it is open"] {
+    for kept in ["Version: 4.1.1", "C2  Choose the framework", "The file could not be saved", "Close it if it is open"] {
         assert!(t.contains(kept), "{kept} is missing in {t}");
     }
     for gone in [ledger.as_str(), "Meridian", "73", "Asha", "kalyani", "Kalyani", "Zenith", "Traders"] {
@@ -82,6 +82,6 @@ async fn a_support_file_holds_no_client_data() {
     // Nothing of it for somebody who has not signed in.
     assert_eq!(call(&o.app, "GET", "/api/about", "", None, &[]).await.0, 401);
     let about = o.get("/api/about").await.1;
-    assert_eq!(about["version"], "4.1.0");
+    assert_eq!(about["version"], "4.1.1");
     assert!(about["parts"].as_u64().unwrap() > 400);
 }

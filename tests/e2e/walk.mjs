@@ -80,9 +80,9 @@ try {
   await click('.btn.pri', 'Add client'); await said('Client added');
 
   // The sample company from start to finish.
-  await goTo('H1'); await click('.more summary'); await click('.btn', 'Open the sample'); await until('S.y.pending');
-  await shot('import', 'The sample trial balance, read and proved: both years sum to zero.');
-  await key('Enter', { ctrl: true }); await until("S.screen==='M1'");
+  await goTo('H1'); await click('.more summary'); await click('.btn', 'Open the sample'); await until("S.screen==='M1'"); await goTo('C2');
+  await shot('import', 'The sample trial balance is in place, and both years sum to zero.');
+  await goTo('M1');
   await wait(3700);
   await shot('mapping', 'The agents propose a head for each ledger. Three need a person.');
   await click('.fitnote+.fb'); await shot('mapping-full', 'Full view of the same list, with the votes and scores.'); await key('Escape');

@@ -28,7 +28,7 @@ try {
   await click('.btn.pri'); await said('Both people are saved');
   await signIn(MAKER);
   // The year is made ready without the screens: `walk.mjs` covers them.
-  await js(`(async()=>{const y=(await api('do/sample',{})).year;await api('do/tb_accept',{year:y});await openYear(y,'M1');await act('confirm_agreed');
+  await js(`(async()=>{const y=(await api('do/sample',{})).year;await openYear(y,'M1');await act('confirm_agreed');
     for(const l of S.y.ledgers.filter(l=>!l.code))await act('confirm',{ids:[l.id],code:l.proposal.code});go('R1')})()`);
   await until("S.screen==='R1'"); await fresh();
   await shot('reports', 'The reports of one client, and what each still needs.');

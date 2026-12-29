@@ -686,6 +686,11 @@
      "t": "Zip with installer, guide and test report",
      "s": "done",
      "e": "installers/FinStruct-4.1, made by the Windows job"
+    },
+    {
+     "t": "4.1.1: the practice office starts with seven sample clients and their trial balances",
+     "s": "done",
+     "e": "tests/e2e/samples.mjs and the_samples_are_there_with_their_figures in crates/app/tests/window.rs"
     }
    ]
   },

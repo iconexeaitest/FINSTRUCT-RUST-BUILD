@@ -1463,7 +1463,7 @@ checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "finstruct"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "anthropic",
  "argon2",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-agents"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "finstruct-engine",
  "serde",
@@ -1501,7 +1501,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-connect"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "calamine",
  "csv",
@@ -1516,7 +1516,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-desktop"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "finstruct",
  "rfd",
@@ -1526,7 +1526,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-engine"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "calamine",
  "csv",
@@ -1536,7 +1536,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-reports"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "finstruct-engine",
  "krilla",
@@ -1549,7 +1549,7 @@ dependencies = [
 
 [[package]]
 name = "finstruct-workbook"
-version = "4.1.0"
+version = "4.1.1"
 dependencies = [
  "calamine",
  "finstruct-engine",

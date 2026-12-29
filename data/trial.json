@@ -5,7 +5,7 @@
   "title": "Install the program and sign in",
   "who": "Both",
   "do": [
-   "Unzip the download and open FinStruct-4.1-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
+   "Unzip the download and open FinStruct-4.1.1-setup-x64.exe. If Windows says \"Windows protected your PC\", choose More info, then Run anyway.",
    "Open FinStruct and choose Open the practice office. Choose Sign in beside Preparer (password Prepare@2026) or Reviewer (password Review@2026).",
    "Do the tests with invented figures there. For the tests that need your own office, sign out and choose Back to my own office.",
    "To go on with version 3 work, close version 3 and choose Bring in a copy of version 3 data. Then sign in with your version 3 name and password.",
@@ -14,6 +14,7 @@
   "see": [
    "FinStruct opens in its own window, not in a browser, and has a shortcut on the desktop and in the Start menu.",
    "Every screen of the practice office says Practice office at the top.",
+   "Home in the practice office lists seven sample clients, one of each kind. Each opens on Mapping (M1) with its trial balance in place.",
    "In your own office the same name or the same password for both people is refused, and so are the two practice passwords.",
    "The folder you chose now holds the file finstruct.db."
   ],
@@ -124,7 +125,7 @@
   "who": "Preparer",
   "do": [
    "On C2, choose the file \"1 Tallies.csv\" and choose Accept trial balance.",
-   "Or, on Home, use More, then Open the sample company. It holds the same figures."
+   "Or, on Home, use More, then Open the sample company. It holds the same figures, already accepted."
   ],
   "see": [
    "92 ledgers are read, with this year and last year. Mapping (M1) opens."
@@ -664,7 +665,7 @@
   "title": "See the working trial balance",
   "who": "Preparer",
   "do": [
-   "On H1, open the sample company, accept its trial balance and confirm the heads on M1. Open W1, then choose Full view.",
+   "On H1, open the sample company and confirm the heads on M1. Open W1, then choose Full view.",
    "Choose Save as Excel, change one mapping from the list in the file, and read the file back on C2."
   ],
   "see": [

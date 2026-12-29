@@ -80,7 +80,6 @@ fn rows(o: &Office) -> BTreeMap<&'static str, i64> {
 async fn the_preparation_run_only_proposes() {
     let o = Office::new("prepare").await;
     let y = o.act(&o.maker, "sample", json!({})).await.unwrap()["year"].as_i64().unwrap();
-    o.act(&o.maker, "tb_accept", json!({"year": y})).await.unwrap();
     // It stops at the mapping, and offers the list on which the agents agree.
     let p = o.year(y).await["prepared"].clone();
     assert_eq!((p["gate"]["screen"].as_str(), p["proposals"].as_array().unwrap().len()), (Some("M1"), 1), "{p}");

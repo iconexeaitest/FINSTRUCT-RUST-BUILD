@@ -143,8 +143,8 @@ para("FinStruct turns a trial balance into financial statements, and prepares th
 heading("1. Install, first start and sign-in", 1)
 para("**To try FinStruct, use the practice office.** Its sign-ins are ready:", keep=True)
 table([["Name", "Password", "Part"], ["Preparer", "Prepare@2026", "Prepares the work"], ["Reviewer", "Review@2026", "Checks and signs"]], [4, 5, 8])
-para("Everybody who has this guide knows these passwords. Use the practice office for the sample company and the test files only. Your **own office** has your own names and passwords, and the two never share a client.")
-numbered(["Unzip the download and open **FinStruct-4.1-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
+para("Everybody who has this guide knows these passwords. It starts with seven sample clients, one of each kind, with their trial balances in place. Use it for these and the test files only. Your **own office** has your own names and passwords, and the two never share a client.")
+numbered(["Unzip the download and open **FinStruct-4.1.1-setup-x64.exe**. The program is not signed yet, so Windows may say \"Windows protected your PC\". Choose **More info**, then **Run anyway**.",
           "Open FinStruct from the desktop or the Start menu. It opens in its own window. It uses no browser and opens no web address on your computer.",
           "Choose **Open the practice office**, then **Sign in** beside Preparer or Reviewer. To change the person, click the name at the top right and sign out."])
 picture("practice")
@@ -169,7 +169,7 @@ table([["Screen", "Use it to"], ["H1 Home", "See every client and what waits for
 para("Useful keys: **Ctrl K** goes to a screen, **Ctrl Enter** presses the main button, **Alt Enter** opens the full view, **Esc** goes back, **Ctrl +** and **Ctrl -** change the size, and **F1** lists the rest.")
 
 heading("3. One full year, step by step", 1)
-para("Use the files in the **Test files** folder, or the sample company, before you load a real client. All their figures are invented.")
+para("Use the files in the **Test files** folder, or the sample clients of the practice office, before you load a real client. All their figures are invented.")
 for area, tests in groupby(TESTS, key=lambda t: t["area"]):
     for t in tests:
         heading(f"{t['id']}. {t['title']}", 2)

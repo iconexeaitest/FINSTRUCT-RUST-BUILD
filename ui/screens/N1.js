@@ -1,6 +1,6 @@
 'use strict';
 const CONTINGENT = 'Contingent liabilities and commitments';
-const fillSample = () => S.y.client.sample && canEdit() ? more(btn('Fill the sample records', 'sample')) : '';
+const fillSample = () => S.y.client.sample && S.y.client.category === 'INDAS' && canEdit() ? more(btn('Fill the sample records', 'sample')) : '';
 SCREENS.N1 = {
   title: 'Notes', get sub() { return S.y.kind === 'div2' ? 'Laid out as listed companies publish them. The trial balance fills the notes; client records fill the placeholders' : 'The trial balance fills the notes; client records fill the placeholders'; },
   draw() {

@@ -4,6 +4,7 @@
 //! FinStruct. It never holds the office's own clients, and it reaches no key, connector or outside service.
 use crate::db::{self, audit};
 use crate::model::{dberr, Res};
+use crate::samples;
 use crate::web::App;
 use argon2::password_hash::{rand_core::OsRng, PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
 use argon2::Argon2;
@@ -105,11 +106,12 @@ pub fn practise(app: &App, on: bool) -> Res<()> {
     } else {
         let folder = home.join(FOLDER);
         std::fs::create_dir_all(&folder).map_err(|e| format!("The practice office could not be made: {e}"))?;
-        let new = db::open(&folder.join("finstruct.db"))?;
+        let mut new = db::open(&folder.join("finstruct.db"))?;
         if new.query_row("SELECT count(*)=0 FROM users", [], |r| r.get(0)).map_err(dberr)? {
             let person = |i: usize| -> Res<(String, String)> { Ok((PRACTICE[i].0.into(), seal(PRACTICE[i].2)?)) };
             add(&new, &person(0)?, &person(1)?).map_err(dberr)?;
         }
+        samples::practice(&mut new)?;
         *own = Some(std::mem::replace(&mut *c, new));
     }
     app.forget_all();
